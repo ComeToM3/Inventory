@@ -8,6 +8,8 @@ import 'package:inventory/core/domain/inventory_exception.dart';
 import 'package:inventory/core/domain/inventory_models.dart';
 import 'package:inventory/core/domain/stock_quantity.dart';
 
+import '../../helpers/engine_fixtures.dart';
+
 final _now = DateTime.utc(2026, 11, 18, 16);
 
 void main() {
@@ -29,23 +31,36 @@ void main() {
   });
 
   test('réordonne des frères et conserve l’ordre après réouverture', () async {
-    final a = await engine.createNode(name: 'Cuisine', type: NodeType.location);
-    final b = await engine.createNode(name: 'Salon', type: NodeType.location);
-    final c = await engine.createNode(name: 'Chambre', type: NodeType.location);
+    final root = await engine.goodsRoot();
+    final a = await engine.createNode(
+      name: 'Cuisine',
+      type: NodeType.location,
+      parentId: root.id,
+    );
+    final b = await engine.createNode(
+      name: 'Salon',
+      type: NodeType.location,
+      parentId: root.id,
+    );
+    final c = await engine.createNode(
+      name: 'Chambre',
+      type: NodeType.location,
+      parentId: root.id,
+    );
 
     expect(
-      (await engine.getRootLocations()).map((n) => n.name),
+      (await engine.getChildren(root.id)).map((n) => n.name),
       ['Cuisine', 'Salon', 'Chambre'],
     );
 
     await engine.reorderSiblings(
       space: InventorySpace.goods,
-      parentId: null,
+      parentId: root.id,
       orderedIds: [c.id, a.id, b.id],
     );
 
     expect(
-      (await engine.getRootLocations()).map((n) => n.name),
+      (await engine.getChildren(root.id)).map((n) => n.name),
       ['Chambre', 'Cuisine', 'Salon'],
     );
 
@@ -54,16 +69,23 @@ void main() {
     engine = InventoryEngine(database, clock: () => _now);
 
     expect(
-      (await engine.getRootLocations()).map((n) => n.name),
+      (await engine.getChildren(root.id)).map((n) => n.name),
       ['Chambre', 'Cuisine', 'Salon'],
     );
   });
 
   test('déplace vers un parent valide et place en fin de liste', () async {
-    final cuisine =
-        await engine.createNode(name: 'Cuisine', type: NodeType.location);
-    final cellier =
-        await engine.createNode(name: 'Cellier', type: NodeType.location);
+    final root = await engine.goodsRoot();
+    final cuisine = await engine.createNode(
+      name: 'Cuisine',
+      type: NodeType.location,
+      parentId: root.id,
+    );
+    final cellier = await engine.createNode(
+      name: 'Cellier',
+      type: NodeType.location,
+      parentId: root.id,
+    );
     final cafe = await engine.createNode(
       name: 'Café',
       type: NodeType.item,
@@ -83,8 +105,11 @@ void main() {
   });
 
   test('refuse un cycle et un parent incompatible', () async {
-    final home =
-        await engine.createNode(name: 'Maison', type: NodeType.location);
+    final home = await engine.createNode(
+      name: 'Maison',
+      type: NodeType.location,
+      parentId: (await engine.goodsRoot()).id,
+    );
     final box = await engine.createNode(
       name: 'Boîte',
       type: NodeType.itemContainer,
@@ -114,12 +139,16 @@ void main() {
   });
 
   test('refuse un déplacement entre espaces', () async {
-    final goods =
-        await engine.createNode(name: 'Maison', type: NodeType.location);
+    final goods = await engine.createNode(
+      name: 'Maison',
+      type: NodeType.location,
+      parentId: (await engine.goodsRoot()).id,
+    );
     final stock = await engine.createNode(
       name: 'Cellier',
       type: NodeType.location,
       space: InventorySpace.stock,
+      parentId: (await engine.stockRoot()).id,
     );
     final cafe = await engine.createNode(
       name: 'Café',
@@ -144,6 +173,7 @@ void main() {
       name: 'Cellier',
       type: NodeType.location,
       space: InventorySpace.stock,
+      parentId: (await engine.stockRoot()).id,
     );
     final a = await engine.createNode(
       name: 'Riz',
@@ -177,6 +207,7 @@ void main() {
       name: 'Liste',
       type: NodeType.location,
       space: InventorySpace.toBuy,
+      parentId: (await engine.toBuyRoot()).id,
     );
     final amp = await engine.createNode(
       name: 'Ampoule',

@@ -12,6 +12,7 @@ import 'package:inventory/core/database/inventory_database.dart';
 import 'package:inventory/core/domain/inventory_engine.dart';
 import 'package:inventory/core/domain/inventory_exception.dart';
 import 'package:inventory/core/domain/inventory_models.dart';
+import '../helpers/engine_fixtures.dart';
 
 void main() {
   test(
@@ -23,9 +24,9 @@ void main() {
       final history = InventoryHistoryController(tree);
 
       try {
-        final root = await engine.createNode(
-          name: 'Maison',
+        final root = await engine.createNode(name: 'Maison',
           type: NodeType.location,
+      parentId: (await engine.goodsRoot()).id,
         );
         final item = await engine.createNode(
           name: 'Lampe',
@@ -82,9 +83,9 @@ void main() {
       final tree = InventoryTreeController(engine);
 
       try {
-        final root = await engine.createNode(
-          name: 'Atelier',
+        final root = await engine.createNode(name: 'Atelier',
           type: NodeType.location,
+      parentId: (await engine.goodsRoot()).id,
         );
         final mistake = await engine.createNode(
           name: 'Erreur',
@@ -131,9 +132,9 @@ void main() {
       final tree = InventoryTreeController(engine);
 
       try {
-        final root = await engine.createNode(
-          name: 'Maison',
+        final root = await engine.createNode(name: 'Maison',
           type: NodeType.location,
+      parentId: (await engine.goodsRoot()).id,
         );
         final bag = await engine.createNode(
           name: 'Sac',
@@ -189,9 +190,9 @@ void main() {
       final captured = Completer<void>();
 
       try {
-        final root = await engine.createNode(
-          name: 'Maison',
+        final root = await engine.createNode(name: 'Maison',
           type: NodeType.location,
+      parentId: (await engine.goodsRoot()).id,
         );
         final first = await engine.createNode(
           name: 'Ancien',
@@ -256,9 +257,9 @@ void main() {
       final tree = InventoryTreeController(engine);
 
       try {
-        final root = await engine.createNode(
-          name: 'Maison',
+        final root = await engine.createNode(name: 'Maison',
           type: NodeType.location,
+      parentId: (await engine.goodsRoot()).id,
         );
         final item = await engine.createNode(
           name: 'Vase',
@@ -298,9 +299,9 @@ void main() {
     final tree = InventoryTreeController(engine);
 
     try {
-      final root = await engine.createNode(
-        name: 'Maison',
+      final root = await engine.createNode(name: 'Maison',
         type: NodeType.location,
+      parentId: (await engine.goodsRoot()).id,
       );
       final item = await engine.createNode(
         name: 'Actif',

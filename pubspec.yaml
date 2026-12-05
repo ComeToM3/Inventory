@@ -1,7 +1,7 @@
 name: inventory
 description: Application personnelle d'inventaire local.
 publish_to: none
-version: 2.0.0+4051
+version: 2.0.0+4098
 
 environment:
   sdk: ^3.12.0
@@ -24,6 +24,13 @@ dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/spelling/stems.txt.gz
+    - assets/spelling/preferred.txt
+    - assets/spelling/NOTICE.txt
+    - assets/spelling/LICENSE-fr.txt
+    - assets/spelling/LICENSE-en.txt
+    - assets/spelling/LICENSE-es.txt
 dev_dependencies:
   build_runner: ^2.15.1
   drift_dev: ^2.35.3

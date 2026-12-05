@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 
-/// Form / picker body: short content sits in the thumb-friendly mid band;
-/// long content scrolls. Footer stays docked.
+/// Form / picker body: short content is vertically centered; long content
+/// scrolls from the top. Footer stays docked.
 ///
-/// UX-02: vertical offset is derived from the **pre-IME** viewport height
-/// (`maxHeight + viewInsets.bottom`), so opening the keyboard does not flip
-/// or re-centre the field block (keeps UX-01-C stability).
+/// Adaptive rule via constraints:
+/// `ConstrainedBox(minHeight: stableViewport)` + `Center` ⇒
+/// free space ≈ max(0, (available − content) / 2) with no fixed top band.
+/// When content exceeds [stableViewport], the box grows and scrolling starts
+/// at the top — no artificial empty scroll extent.
+///
+/// UX-02: [stableViewport] uses the pre-IME height (`maxHeight + viewInsets`)
+/// so opening the keyboard does not re-centre the field block.
 class InventoryThumbBody extends StatelessWidget {
   const InventoryThumbBody({
     super.key,
@@ -17,10 +22,6 @@ class InventoryThumbBody extends StatelessWidget {
   final List<Widget> children;
   final Widget? footer;
   final EdgeInsets padding;
-
-  /// Fraction of the stable (keyboard-closed) body height left empty above
-  /// short content — places selectors near the middle, reachable by thumb.
-  static const _topBandFraction = 0.30;
 
   @override
   Widget build(BuildContext context) {
@@ -36,16 +37,16 @@ class InventoryThumbBody extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: children,
               );
-              // Reconstruct the closed-keyboard body height so top spacing
-              // stays constant when the IME resizes the scaffold.
+              // Closed-keyboard body height: keeps layout stable when IME opens.
               final stableHeight = constraints.maxHeight + imeBottom;
-              final topGap = (stableHeight * _topBandFraction)
-                  .clamp(0.0, constraints.maxHeight * 0.45);
               return SingleChildScrollView(
-                padding: padding.copyWith(top: padding.top + topGap),
+                padding: padding,
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
-                child: fields,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: stableHeight),
+                  child: Center(child: fields),
+                ),
               );
             },
           ),

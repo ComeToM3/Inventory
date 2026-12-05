@@ -10,6 +10,7 @@ import 'package:inventory/core/backup/backup_restorer.dart';
 import 'package:inventory/core/database/inventory_database.dart';
 import 'package:inventory/core/domain/inventory_engine.dart';
 import 'package:inventory/core/domain/inventory_models.dart';
+import '../../helpers/engine_fixtures.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
@@ -53,7 +54,7 @@ void main() {
       await targetDb.close();
     });
 
-    var seq = 1;
+    var seq = 100;
     final liveEngine = InventoryEngine(
       sourceDb,
       clock: () => DateTime.utc(2026, 11, 21, 12),
@@ -61,9 +62,9 @@ void main() {
           '00000000-0000-4000-8000-${(seq++).toString().padLeft(12, '0')}',
     );
 
-    final rootLoc = await liveEngine.createNode(
-      name: 'Maison',
+    final rootLoc = await liveEngine.createNode(name: 'Maison',
       type: NodeType.location,
+      parentId: (await liveEngine.goodsRoot()).id,
     );
     final item = await liveEngine.createNode(
       name: 'Lampe',
@@ -93,7 +94,7 @@ void main() {
       ],
     );
     await sourceDb.customStatement(
-      "INSERT OR REPLACE INTO app_preferences (key, value) VALUES ('show_advanced_by_default', 'true')",
+      "INSERT OR REPLACE INTO app_preferences (key, value) VALUES ('theme_unused_arch04', 'x')",
     );
 
     // Export via codec with collected files.
@@ -131,18 +132,18 @@ void main() {
             'name': n.name,
             'node_type': n.nodeType,
             'quantity': n.quantity,
-            'description': n.description,
+            'description': null,
             'condition': n.condition,
             'value_mode': n.valueMode,
             'financial_value_cents': n.financialValueCents,
             'sentimental_value': n.sentimentalValue,
             'stock_unit': n.stockUnit,
-            'unit_cost_cents': n.unitCostCents,
+            'unit_cost_cents': null,
             'stock_reference': n.stockReference,
             'desired_quantity': n.desiredQuantity,
             'target_price_cents': n.targetPriceCents,
             'sibling_order': n.siblingOrder,
-            'show_advanced': n.showAdvanced,
+            'show_advanced': false,
             'barcode_ref': n.barcodeRef,
             'purchase_date': n.purchaseDate,
             'purchase_price_cents': n.purchasePriceCents,
@@ -197,7 +198,7 @@ void main() {
       generateId: () =>
           '00000000-0000-4000-8000-${(seq++).toString().padLeft(12, '0')}',
     );
-    await targetEngine.createNode(name: 'Ancien', type: NodeType.location);
+    await targetEngine.createNode(name: 'Ancien', type: NodeType.location, parentId: (await targetEngine.goodsRoot()).id);
 
     final restorer = BackupRestorer(
       targetDb,
@@ -205,7 +206,7 @@ void main() {
         ..createSync(recursive: true),
     );
     final prepared = await restorer.prepare(bytes);
-    expect(prepared.summary.nodeCount, 2);
+    expect(prepared.summary.nodeCount, 3);
     await restorer.apply(prepared.snapshot);
     await restorer.acknowledgeJournal();
 
@@ -217,7 +218,7 @@ void main() {
     expect(await restoredDoc.readAsBytes(), docBytes);
 
     final restoredNodes = await targetDb.select(targetDb.nodes).get();
-    expect(restoredNodes.map((n) => n.name).toSet(), {'Maison', 'Lampe'});
+    expect(restoredNodes.map((n) => n.name).toSet(), {'Inventaire', 'Maison', 'Lampe'});
     final lamp = restoredNodes.singleWhere((n) => n.name == 'Lampe');
     expect(lamp.photoRelPath, 'photos/shot.webp');
     expect(lamp.iconKey, 'lightbulb');
@@ -225,10 +226,12 @@ void main() {
 
     final restoredPrefs = await targetDb.select(targetDb.appPreferences).get();
     expect(
-      restoredPrefs.any(
-        (p) => p.key == 'show_advanced_by_default' && p.value == 'true',
-      ),
+      restoredPrefs.any((p) => p.key == 'theme_unused_arch04' && p.value == 'x'),
       isTrue,
+    );
+    expect(
+      restoredPrefs.any((p) => p.key == 'show_advanced_by_default'),
+      isFalse,
     );
   });
 }

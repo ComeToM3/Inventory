@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/domain/inventory_models.dart';
 import 'app_strings.dart';
 import 'app_theme.dart';
+import 'inventory_node_leading.dart';
 
 /// Compact consultation sub-line: photo · documents · objective (UX-ARB-02).
 ///
@@ -39,7 +40,9 @@ class InventoryInlineSheet extends StatefulWidget {
       return null;
     }
     return switch (node.objective) {
-      ItemObjective.sell || ItemObjective.repair =>
+      ItemObjective.sell ||
+      ItemObjective.donate ||
+      ItemObjective.repair =>
         AppStrings.labelForObjective(node.objective),
       ItemObjective.none => null,
     };
@@ -106,12 +109,7 @@ class _InventoryInlineSheetState extends State<InventoryInlineSheet> {
     final showDocs = _docsLoaded && _hasDocuments;
 
     final indicators = <Widget>[
-      if (hasPhoto)
-        const Icon(
-          Icons.photo_outlined,
-          size: 18,
-          color: InventoryColors.petroleum,
-        ),
+      if (hasPhoto) InventoryGoodsPhotoThumb(node: widget.node, size: 18),
       if (showDocs)
         const Icon(
           Icons.attach_file,
@@ -131,35 +129,47 @@ class _InventoryInlineSheetState extends State<InventoryInlineSheet> {
     ];
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 0, 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: indicators.isEmpty
-                ? const SizedBox.shrink()
-                : Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 10,
-                    runSpacing: 0,
-                    children: indicators,
-                  ),
-          ),
-          if (widget.showEditButton && widget.onEdit != null)
-            IconButton(
-              tooltip: widget.editLabel ?? AppStrings.edit,
-              visualDensity: VisualDensity.compact,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-              onPressed: widget.onEdit,
-              icon: Icon(
-                widget.editLabel == null
-                    ? Icons.edit_outlined
-                    : Icons.drive_file_move_outline,
-                size: 20,
-                color: InventoryColors.petroleum,
-              ),
+      // No extra start inset: content starts with the main title column.
+      padding: EdgeInsets.zero,
+      child: SizedBox(
+        height: 34,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: indicators.isEmpty
+                  ? const SizedBox.shrink()
+                  : Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 0,
+                      children: indicators,
+                    ),
             ),
-        ],
+            if (widget.showEditButton && widget.onEdit != null)
+              Semantics(
+                label: widget.editLabel ?? AppStrings.edit,
+                button: true,
+                child: InkWell(
+                  onTap: widget.onEdit,
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox(
+                    width: 34,
+                    height: 34,
+                    child: Center(
+                      child: Icon(
+                        widget.editLabel == null
+                            ? Icons.edit_outlined
+                            : Icons.drive_file_move_outline,
+                        size: 18,
+                        color: InventoryColors.petroleum,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

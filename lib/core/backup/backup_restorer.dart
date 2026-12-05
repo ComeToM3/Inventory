@@ -282,13 +282,18 @@ class BackupRestorer {
 
   Future<void> _verifyMatchesSnapshot(BackupSnapshot snapshot) async {
     final current = await BackupSnapshotReader(_db).read();
+    // Historical category rows and show_advanced_by_default are not re-persisted.
+    final expectedPrefs = [
+      for (final row in snapshot.appPreferences)
+        if (row['key'] != 'show_advanced_by_default') row,
+    ];
     if (current.inventory['id'] != snapshot.inventory['id'] ||
         current.nodes.length != snapshot.nodes.length ||
-        current.categories.length != snapshot.categories.length ||
-        current.nodeCategories.length != snapshot.nodeCategories.length ||
+        current.categories.isNotEmpty ||
+        current.nodeCategories.isNotEmpty ||
         current.stockMovements.length != snapshot.stockMovements.length ||
         current.purchaseEvents.length != snapshot.purchaseEvents.length ||
-        current.appPreferences.length != snapshot.appPreferences.length ||
+        current.appPreferences.length != expectedPrefs.length ||
         current.nodeDocuments.length != snapshot.nodeDocuments.length) {
       throw const BackupException(BackupErrorCode.restoreFailed);
     }

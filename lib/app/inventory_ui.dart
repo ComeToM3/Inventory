@@ -104,8 +104,15 @@ ButtonStyle inventoryGoodsOutlinedStyle({bool selected = false}) {
   );
 }
 
-/// Presentation-only name (sentence first letter); storage stays unchanged.
+/// Presentation-only title. Storage stays unchanged.
 String inventoryDisplayName(String name) => InventoryName.display(name);
+
+/// Tree title color by recorded [NodeType] (not depth, children, or icon).
+Color inventoryTitleColor(NodeType type) => switch (type) {
+      NodeType.location => InventoryColors.titleLocation,
+      NodeType.itemContainer => InventoryColors.titleContainer,
+      NodeType.item => InventoryColors.titleItem,
+    };
 
 IconData inventoryNodeIcon(NodeType type) =>
     InventoryIconCatalog.genericFor(type);
@@ -158,14 +165,6 @@ String inventoryCompactValuation(InventoryNode node) {
   return '';
 }
 
-String inventorySearchValuationBadgeStock({
-  required int? quantityQuarters,
-  required String? unit,
-  required int? unitCostCents,
-}) {
-  final level = StockLevel.fromStoredQuarters(quantityQuarters ?? 0);
-  return level.label;
-}
 
 String inventorySearchValuationBadge({
   required NodeType type,

@@ -38,6 +38,12 @@ android/key.properties
 *.db-shm
 *.invbackup
 
+# Local distribution, verification scratch, and Python cache
+/dist/
+/tmp/
+__pycache__/
+*.pyc
+
 # Operating system and diagnostic files
 .DS_Store
 Thumbs.db

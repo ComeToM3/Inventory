@@ -1,10 +1,8 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import 'app_strings.dart';
 
-/// Shows a brief message under the AppBar so bottom actions stay free.
+/// Brief temporary message. Must not change main content geometry.
 void showInventoryMessage(BuildContext context, String message) {
   showInventoryMessageOn(
     ScaffoldMessenger.of(context),
@@ -15,9 +13,9 @@ void showInventoryMessage(BuildContext context, String message) {
 
 /// Same as [showInventoryMessage] when the route is about to pop.
 ///
-/// Uses [MaterialBanner] (not a floating [SnackBar] with a huge bottom margin):
-/// the previous SnackBar layout reported a near-fullscreen semantics region
-/// even though the visible bar was compact (UI-005).
+/// Uses a **floating** [SnackBar] (overlay). Do not use [MaterialBanner] here:
+/// banners reserve Scaffold body height and shift the tree / scroll on show
+/// and dismiss (V3-06-F).
 ///
 /// The [media] argument is kept for call-site compatibility with the prior API.
 void showInventoryMessageOn(
@@ -26,30 +24,18 @@ void showInventoryMessageOn(
   String message,
 ) {
   messenger.hideCurrentSnackBar();
+  // Clear any historical banner still pushing layout.
   messenger.clearMaterialBanners();
-  messenger.showMaterialBanner(
-    MaterialBanner(
-      padding: const EdgeInsetsDirectional.only(
-        start: 16,
-        end: 4,
-        top: 8,
-        bottom: 8,
-      ),
-      leading: const Icon(Icons.check_circle_outline, size: 22),
+  messenger.showSnackBar(
+    SnackBar(
       content: Text(message),
-      actions: [
-        IconButton(
-          tooltip: AppStrings.dismissMessage,
-          onPressed: messenger.hideCurrentMaterialBanner,
-          icon: const Icon(Icons.close),
-        ),
-      ],
+      behavior: SnackBarBehavior.floating,
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      duration: const Duration(seconds: 3),
+      action: SnackBarAction(
+        label: AppStrings.dismissMessage,
+        onPressed: messenger.hideCurrentSnackBar,
+      ),
     ),
-  );
-  // Auto-dismiss; a newer banner clears this one via [clearMaterialBanners].
-  unawaited(
-    Future<void>.delayed(const Duration(seconds: 3), () {
-      messenger.hideCurrentMaterialBanner();
-    }),
   );
 }

@@ -21,6 +21,7 @@ class InventoryParentField extends StatefulWidget {
     required this.selected,
     required this.onChanged,
     this.excludingSubtreeRootId,
+    this.forChildType,
     this.enabled = true,
     this.showQuickAdd = false,
     this.onQuickAdd,
@@ -33,6 +34,8 @@ class InventoryParentField extends StatefulWidget {
   final InventoryNode? selected;
   final ValueChanged<InventoryNode?> onChanged;
   final String? excludingSubtreeRootId;
+  /// When [NodeType.item] in Biens, Inventaire is omitted as a destination.
+  final NodeType? forChildType;
   final bool enabled;
   final bool showQuickAdd;
   final Future<void> Function()? onQuickAdd;
@@ -42,10 +45,10 @@ class InventoryParentField extends StatefulWidget {
   final double? trailingWidth;
 
   @override
-  State<InventoryParentField> createState() => _InventoryParentFieldState();
+  State<InventoryParentField> createState() => InventoryParentFieldState();
 }
 
-class _InventoryParentFieldState extends State<InventoryParentField> {
+class InventoryParentFieldState extends State<InventoryParentField> {
   static const _rootValue = '';
   static const _indentPerLevel = 16.0;
   var _loading = true;
@@ -66,6 +69,7 @@ class _InventoryParentFieldState extends State<InventoryParentField> {
     // scroll (_loading → progress → new ListWheel) and caused the visual zap.
     // Candidates depend on controller / exclusion, not on the current pick.
     if (oldWidget.excludingSubtreeRootId != widget.excludingSubtreeRootId ||
+        oldWidget.forChildType != widget.forChildType ||
         oldWidget.controller != widget.controller) {
       unawaited(_reload());
     }
@@ -81,12 +85,14 @@ class _InventoryParentFieldState extends State<InventoryParentField> {
     try {
       final candidates = await widget.controller.listContainmentCandidates(
         excludingSubtreeRootId: widget.excludingSubtreeRootId,
+        forChildType: widget.forChildType,
       );
       if (!mounted) return;
       setState(() {
         _candidates = candidates;
         _loading = false;
       });
+      _syncSelectionWithCandidates();
     } on Exception {
       if (!mounted) return;
       setState(() {
@@ -94,6 +100,33 @@ class _InventoryParentFieldState extends State<InventoryParentField> {
         _loading = false;
       });
     }
+  }
+
+  /// Keep the stored parent aligned with what the roulette shows.
+  ///
+  /// The wheel paints index 0 when [selected] is null without notifying; this
+  /// commits that visible candidate (or clears an inadmissible pick).
+  void _syncSelectionWithCandidates() {
+    final selected = widget.selected;
+    final knownIds = {for (final c in _candidates) c.node.id};
+    if (selected != null && knownIds.contains(selected.id)) return;
+    if (widget.allowRoot && selected == null) return;
+    if (_candidates.isEmpty) {
+      if (selected == null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (widget.selected != null) widget.onChanged(null);
+      });
+      return;
+    }
+    final first = _candidates.first.node;
+    if (selected?.id == first.id) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final current = widget.selected;
+      if (current != null && knownIds.contains(current.id)) return;
+      widget.onChanged(first);
+    });
   }
 
   String? get _selectedValue {

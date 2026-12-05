@@ -12,6 +12,8 @@ import 'package:inventory/core/backup/restoration_recovery.dart';
 import 'package:inventory/core/database/inventory_database.dart';
 import 'package:inventory/core/domain/inventory_engine.dart';
 import 'package:inventory/core/domain/inventory_models.dart';
+import 'package:inventory/core/domain/permanent_roots.dart';
+import '../../helpers/engine_fixtures.dart';
 
 void main() {
   final fixedNow = DateTime.utc(2026, 11, 14, 16, 0, 0);
@@ -39,8 +41,6 @@ void main() {
   Future<String> fingerprint(InventoryDatabase database) async {
     final inventories = await database.select(database.inventories).get();
     final nodes = await database.select(database.nodes).get();
-    final categories = await database.select(database.categories).get();
-    final associations = await database.select(database.nodeCategories).get();
     return jsonEncode({
       'inventories': [
         for (final row in inventories) [row.id, row.updatedAt],
@@ -49,12 +49,6 @@ void main() {
         for (final row in nodes)
           [row.id, row.name, row.parentId, row.status, row.updatedAt],
       ],
-      'categories': [
-        for (final row in categories) [row.id, row.name],
-      ],
-      'associations': [
-        for (final row in associations) [row.nodeId, row.categoryId],
-      ],
     });
   }
 
@@ -62,10 +56,9 @@ void main() {
     final source = await open();
     final target = await open();
     try {
-      final maison = await source.engine.createNode(
-        name: 'Maison',
+      final maison = await source.engine.createNode(name: 'Maison',
         type: NodeType.location,
-      );
+        parentId: (await source.engine.goodsRoot()).id,);
       final bureau = await source.engine.createNode(
         name: 'Bureau',
         type: NodeType.location,
@@ -87,21 +80,22 @@ void main() {
       await source.engine.withdrawItem(photo.id, WithdrawalReason.donation);
       final bytes = await source.exporter.buildFileBytes();
 
-      await target.engine.createNode(
-        name: 'Temporaire',
+      await target.engine.createNode(name: 'Temporaire',
         type: NodeType.location,
-      );
+        parentId: (await target.engine.goodsRoot()).id,);
 
       final restorer = BackupRestorer(target.database, clock: () => fixedNow);
       final prepared = await restorer.prepare(bytes);
-      expect(prepared.summary.nodeCount, 4);
+      expect(prepared.summary.nodeCount, 5); // + Inventaire permanent
       expect(prepared.summary.withdrawnCount, 1);
       await restorer.apply(prepared.snapshot);
       await restorer.acknowledgeJournal();
 
-      final nodes = await target.engine.getRootLocations();
-      expect(nodes.map((node) => node.name), ['Maison']);
-      final children = await target.engine.getChildren(nodes.single.id);
+      final roots = await target.engine.getRootLocations();
+      expect(roots.map((node) => node.name), [PermanentRoots.defaultName]);
+      final top = await target.engine.getChildren(roots.single.id);
+      expect(top.map((node) => node.name), ['Maison']);
+      final children = await target.engine.getChildren(top.single.id);
       expect(children.map((node) => node.name), ['Bureau']);
       final items = await target.engine.getChildren(children.single.id);
       expect(items.map((node) => node.name), ['Lampe']);
@@ -120,7 +114,8 @@ void main() {
   test('rejette un fichier altéré sans modifier la base active', () async {
     final fixture = await open();
     try {
-      await fixture.engine.createNode(name: 'Actuel', type: NodeType.location);
+      await fixture.engine.createNode(name: 'Actuel', type: NodeType.location,
+        parentId: (await fixture.engine.goodsRoot()).id,);
       final before = await fingerprint(fixture.database);
       final bytes = Uint8List.fromList(
         utf8.encode('INVENTORY-BACKUP\n{"format_id":"inventory-backup"}\n{}'),
@@ -141,9 +136,11 @@ void main() {
     final source = await open();
     final target = await open();
     try {
-      await source.engine.createNode(name: 'Archive', type: NodeType.location);
+      await source.engine.createNode(name: 'Archive', type: NodeType.location,
+        parentId: (await source.engine.goodsRoot()).id,);
       final bytes = await source.exporter.buildFileBytes();
-      await target.engine.createNode(name: 'Courant', type: NodeType.location);
+      await target.engine.createNode(name: 'Courant', type: NodeType.location,
+        parentId: (await target.engine.goodsRoot()).id,);
       final before = await fingerprint(target.database);
 
       final restorer = BackupRestorer(
@@ -177,9 +174,11 @@ void main() {
     final source = await open();
     final target = await open();
     try {
-      await source.engine.createNode(name: 'Archive', type: NodeType.location);
+      await source.engine.createNode(name: 'Archive', type: NodeType.location,
+        parentId: (await source.engine.goodsRoot()).id,);
       final bytes = await source.exporter.buildFileBytes();
-      await target.engine.createNode(name: 'Courant', type: NodeType.location);
+      await target.engine.createNode(name: 'Courant', type: NodeType.location,
+        parentId: (await target.engine.goodsRoot()).id,);
       final before = await fingerprint(target.database);
 
       final restorer = BackupRestorer(
@@ -208,10 +207,9 @@ void main() {
   test('refuse une sauvegarde avec cycle hiérarchique', () async {
     final fixture = await open();
     try {
-      final root = await fixture.engine.createNode(
-        name: 'A',
+      final root = await fixture.engine.createNode(name: 'A',
         type: NodeType.location,
-      );
+        parentId: (await fixture.engine.goodsRoot()).id,);
       final child = await fixture.engine.createNode(
         name: 'B',
         type: NodeType.location,
@@ -294,10 +292,9 @@ void main() {
     final target = await open();
     try {
       final bytes = await source.exporter.buildFileBytes();
-      await target.engine.createNode(
-        name: 'À remplacer',
+      await target.engine.createNode(name: 'À remplacer',
         type: NodeType.location,
-      );
+        parentId: (await target.engine.goodsRoot()).id,);
       final restorer = BackupRestorer(target.database, clock: () => fixedNow);
       final prepared = await restorer.prepare(bytes);
       expect(prepared.summary.nodeCount, 0);

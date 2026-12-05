@@ -403,17 +403,6 @@ class $NodesTable extends Nodes with TableInfo<$NodesTable, Node> {
     requiredDuringInsert: false,
     defaultValue: const Constant(1),
   );
-  static const VerificationMeta _descriptionMeta = const VerificationMeta(
-    'description',
-  );
-  @override
-  late final GeneratedColumn<String> description = GeneratedColumn<String>(
-    'description',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
   static const VerificationMeta _conditionMeta = const VerificationMeta(
     'condition',
   );
@@ -470,17 +459,6 @@ class $NodesTable extends Nodes with TableInfo<$NodesTable, Node> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _unitCostCentsMeta = const VerificationMeta(
-    'unitCostCents',
-  );
-  @override
-  late final GeneratedColumn<int> unitCostCents = GeneratedColumn<int>(
-    'unit_cost_cents',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-  );
   static const VerificationMeta _stockReferenceMeta = const VerificationMeta(
     'stockReference',
   );
@@ -525,21 +503,6 @@ class $NodesTable extends Nodes with TableInfo<$NodesTable, Node> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
-  );
-  static const VerificationMeta _showAdvancedMeta = const VerificationMeta(
-    'showAdvanced',
-  );
-  @override
-  late final GeneratedColumn<bool> showAdvanced = GeneratedColumn<bool>(
-    'show_advanced',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("show_advanced" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
   );
   static const VerificationMeta _barcodeRefMeta = const VerificationMeta(
     'barcodeRef',
@@ -681,18 +644,15 @@ class $NodesTable extends Nodes with TableInfo<$NodesTable, Node> {
     name,
     nodeType,
     quantity,
-    description,
     condition,
     valueMode,
     financialValueCents,
     sentimentalValue,
     stockUnit,
-    unitCostCents,
     stockReference,
     desiredQuantity,
     targetPriceCents,
     siblingOrder,
-    showAdvanced,
     barcodeRef,
     purchaseDate,
     purchasePriceCents,
@@ -768,15 +728,6 @@ class $NodesTable extends Nodes with TableInfo<$NodesTable, Node> {
         quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
       );
     }
-    if (data.containsKey('description')) {
-      context.handle(
-        _descriptionMeta,
-        description.isAcceptableOrUnknown(
-          data['description']!,
-          _descriptionMeta,
-        ),
-      );
-    }
     if (data.containsKey('condition')) {
       context.handle(
         _conditionMeta,
@@ -813,15 +764,6 @@ class $NodesTable extends Nodes with TableInfo<$NodesTable, Node> {
         stockUnit.isAcceptableOrUnknown(data['stock_unit']!, _stockUnitMeta),
       );
     }
-    if (data.containsKey('unit_cost_cents')) {
-      context.handle(
-        _unitCostCentsMeta,
-        unitCostCents.isAcceptableOrUnknown(
-          data['unit_cost_cents']!,
-          _unitCostCentsMeta,
-        ),
-      );
-    }
     if (data.containsKey('stock_reference')) {
       context.handle(
         _stockReferenceMeta,
@@ -855,15 +797,6 @@ class $NodesTable extends Nodes with TableInfo<$NodesTable, Node> {
         siblingOrder.isAcceptableOrUnknown(
           data['sibling_order']!,
           _siblingOrderMeta,
-        ),
-      );
-    }
-    if (data.containsKey('show_advanced')) {
-      context.handle(
-        _showAdvancedMeta,
-        showAdvanced.isAcceptableOrUnknown(
-          data['show_advanced']!,
-          _showAdvancedMeta,
         ),
       );
     }
@@ -1002,10 +935,6 @@ class $NodesTable extends Nodes with TableInfo<$NodesTable, Node> {
         DriftSqlType.int,
         data['${effectivePrefix}quantity'],
       ),
-      description: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}description'],
-      ),
       condition: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}condition'],
@@ -1026,10 +955,6 @@ class $NodesTable extends Nodes with TableInfo<$NodesTable, Node> {
         DriftSqlType.string,
         data['${effectivePrefix}stock_unit'],
       ),
-      unitCostCents: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}unit_cost_cents'],
-      ),
       stockReference: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}stock_reference'],
@@ -1045,10 +970,6 @@ class $NodesTable extends Nodes with TableInfo<$NodesTable, Node> {
       siblingOrder: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}sibling_order'],
-      )!,
-      showAdvanced: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}show_advanced'],
       )!,
       barcodeRef: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -1119,7 +1040,6 @@ class Node extends DataClass implements Insertable<Node> {
 
   /// Goods: piece count. Stock products: level storage 0/1/2/4 (M2.1-C).
   final int? quantity;
-  final String? description;
   final String? condition;
   final String? valueMode;
   final int? financialValueCents;
@@ -1127,9 +1047,6 @@ class Node extends DataClass implements Insertable<Node> {
 
   /// Internal Stock sentinel / legacy unit label; null outside stock products.
   final String? stockUnit;
-
-  /// Legacy optional unit cost; unused by M2.1-C UI.
-  final int? unitCostCents;
 
   /// Optional conceptual total for a Stock product (e.g. 10).
   final int? stockReference;
@@ -1143,11 +1060,7 @@ class Node extends DataClass implements Insertable<Node> {
   /// Manual display order among active siblings (same parent + space).
   final int siblingOrder;
 
-  /// Snapshot of advanced-section expansion at creation (or later toggles).
-  /// Independent of the global default preference after the node exists.
-  final bool showAdvanced;
-
-  /// Optional barcode / reference (goods advanced fields, M4.1-B).
+  /// Optional barcode / reference (goods; preserved, UI saisie hors périmètre).
   final String? barcodeRef;
 
   /// Optional purchase date as `yyyy-MM-dd` (goods only).
@@ -1180,18 +1093,15 @@ class Node extends DataClass implements Insertable<Node> {
     required this.name,
     required this.nodeType,
     this.quantity,
-    this.description,
     this.condition,
     this.valueMode,
     this.financialValueCents,
     this.sentimentalValue,
     this.stockUnit,
-    this.unitCostCents,
     this.stockReference,
     this.desiredQuantity,
     this.targetPriceCents,
     required this.siblingOrder,
-    required this.showAdvanced,
     this.barcodeRef,
     this.purchaseDate,
     this.purchasePriceCents,
@@ -1219,9 +1129,6 @@ class Node extends DataClass implements Insertable<Node> {
     if (!nullToAbsent || quantity != null) {
       map['quantity'] = Variable<int>(quantity);
     }
-    if (!nullToAbsent || description != null) {
-      map['description'] = Variable<String>(description);
-    }
     if (!nullToAbsent || condition != null) {
       map['condition'] = Variable<String>(condition);
     }
@@ -1237,9 +1144,6 @@ class Node extends DataClass implements Insertable<Node> {
     if (!nullToAbsent || stockUnit != null) {
       map['stock_unit'] = Variable<String>(stockUnit);
     }
-    if (!nullToAbsent || unitCostCents != null) {
-      map['unit_cost_cents'] = Variable<int>(unitCostCents);
-    }
     if (!nullToAbsent || stockReference != null) {
       map['stock_reference'] = Variable<int>(stockReference);
     }
@@ -1250,7 +1154,6 @@ class Node extends DataClass implements Insertable<Node> {
       map['target_price_cents'] = Variable<int>(targetPriceCents);
     }
     map['sibling_order'] = Variable<int>(siblingOrder);
-    map['show_advanced'] = Variable<bool>(showAdvanced);
     if (!nullToAbsent || barcodeRef != null) {
       map['barcode_ref'] = Variable<String>(barcodeRef);
     }
@@ -1295,9 +1198,6 @@ class Node extends DataClass implements Insertable<Node> {
       quantity: quantity == null && nullToAbsent
           ? const Value.absent()
           : Value(quantity),
-      description: description == null && nullToAbsent
-          ? const Value.absent()
-          : Value(description),
       condition: condition == null && nullToAbsent
           ? const Value.absent()
           : Value(condition),
@@ -1313,9 +1213,6 @@ class Node extends DataClass implements Insertable<Node> {
       stockUnit: stockUnit == null && nullToAbsent
           ? const Value.absent()
           : Value(stockUnit),
-      unitCostCents: unitCostCents == null && nullToAbsent
-          ? const Value.absent()
-          : Value(unitCostCents),
       stockReference: stockReference == null && nullToAbsent
           ? const Value.absent()
           : Value(stockReference),
@@ -1326,7 +1223,6 @@ class Node extends DataClass implements Insertable<Node> {
           ? const Value.absent()
           : Value(targetPriceCents),
       siblingOrder: Value(siblingOrder),
-      showAdvanced: Value(showAdvanced),
       barcodeRef: barcodeRef == null && nullToAbsent
           ? const Value.absent()
           : Value(barcodeRef),
@@ -1371,7 +1267,6 @@ class Node extends DataClass implements Insertable<Node> {
       name: serializer.fromJson<String>(json['name']),
       nodeType: serializer.fromJson<String>(json['nodeType']),
       quantity: serializer.fromJson<int?>(json['quantity']),
-      description: serializer.fromJson<String?>(json['description']),
       condition: serializer.fromJson<String?>(json['condition']),
       valueMode: serializer.fromJson<String?>(json['valueMode']),
       financialValueCents: serializer.fromJson<int?>(
@@ -1379,12 +1274,10 @@ class Node extends DataClass implements Insertable<Node> {
       ),
       sentimentalValue: serializer.fromJson<int?>(json['sentimentalValue']),
       stockUnit: serializer.fromJson<String?>(json['stockUnit']),
-      unitCostCents: serializer.fromJson<int?>(json['unitCostCents']),
       stockReference: serializer.fromJson<int?>(json['stockReference']),
       desiredQuantity: serializer.fromJson<int?>(json['desiredQuantity']),
       targetPriceCents: serializer.fromJson<int?>(json['targetPriceCents']),
       siblingOrder: serializer.fromJson<int>(json['siblingOrder']),
-      showAdvanced: serializer.fromJson<bool>(json['showAdvanced']),
       barcodeRef: serializer.fromJson<String?>(json['barcodeRef']),
       purchaseDate: serializer.fromJson<String?>(json['purchaseDate']),
       purchasePriceCents: serializer.fromJson<int?>(json['purchasePriceCents']),
@@ -1410,18 +1303,15 @@ class Node extends DataClass implements Insertable<Node> {
       'name': serializer.toJson<String>(name),
       'nodeType': serializer.toJson<String>(nodeType),
       'quantity': serializer.toJson<int?>(quantity),
-      'description': serializer.toJson<String?>(description),
       'condition': serializer.toJson<String?>(condition),
       'valueMode': serializer.toJson<String?>(valueMode),
       'financialValueCents': serializer.toJson<int?>(financialValueCents),
       'sentimentalValue': serializer.toJson<int?>(sentimentalValue),
       'stockUnit': serializer.toJson<String?>(stockUnit),
-      'unitCostCents': serializer.toJson<int?>(unitCostCents),
       'stockReference': serializer.toJson<int?>(stockReference),
       'desiredQuantity': serializer.toJson<int?>(desiredQuantity),
       'targetPriceCents': serializer.toJson<int?>(targetPriceCents),
       'siblingOrder': serializer.toJson<int>(siblingOrder),
-      'showAdvanced': serializer.toJson<bool>(showAdvanced),
       'barcodeRef': serializer.toJson<String?>(barcodeRef),
       'purchaseDate': serializer.toJson<String?>(purchaseDate),
       'purchasePriceCents': serializer.toJson<int?>(purchasePriceCents),
@@ -1445,18 +1335,15 @@ class Node extends DataClass implements Insertable<Node> {
     String? name,
     String? nodeType,
     Value<int?> quantity = const Value.absent(),
-    Value<String?> description = const Value.absent(),
     Value<String?> condition = const Value.absent(),
     Value<String?> valueMode = const Value.absent(),
     Value<int?> financialValueCents = const Value.absent(),
     Value<int?> sentimentalValue = const Value.absent(),
     Value<String?> stockUnit = const Value.absent(),
-    Value<int?> unitCostCents = const Value.absent(),
     Value<int?> stockReference = const Value.absent(),
     Value<int?> desiredQuantity = const Value.absent(),
     Value<int?> targetPriceCents = const Value.absent(),
     int? siblingOrder,
-    bool? showAdvanced,
     Value<String?> barcodeRef = const Value.absent(),
     Value<String?> purchaseDate = const Value.absent(),
     Value<int?> purchasePriceCents = const Value.absent(),
@@ -1477,7 +1364,6 @@ class Node extends DataClass implements Insertable<Node> {
     name: name ?? this.name,
     nodeType: nodeType ?? this.nodeType,
     quantity: quantity.present ? quantity.value : this.quantity,
-    description: description.present ? description.value : this.description,
     condition: condition.present ? condition.value : this.condition,
     valueMode: valueMode.present ? valueMode.value : this.valueMode,
     financialValueCents: financialValueCents.present
@@ -1487,9 +1373,6 @@ class Node extends DataClass implements Insertable<Node> {
         ? sentimentalValue.value
         : this.sentimentalValue,
     stockUnit: stockUnit.present ? stockUnit.value : this.stockUnit,
-    unitCostCents: unitCostCents.present
-        ? unitCostCents.value
-        : this.unitCostCents,
     stockReference: stockReference.present
         ? stockReference.value
         : this.stockReference,
@@ -1500,7 +1383,6 @@ class Node extends DataClass implements Insertable<Node> {
         ? targetPriceCents.value
         : this.targetPriceCents,
     siblingOrder: siblingOrder ?? this.siblingOrder,
-    showAdvanced: showAdvanced ?? this.showAdvanced,
     barcodeRef: barcodeRef.present ? barcodeRef.value : this.barcodeRef,
     purchaseDate: purchaseDate.present ? purchaseDate.value : this.purchaseDate,
     purchasePriceCents: purchasePriceCents.present
@@ -1531,9 +1413,6 @@ class Node extends DataClass implements Insertable<Node> {
       name: data.name.present ? data.name.value : this.name,
       nodeType: data.nodeType.present ? data.nodeType.value : this.nodeType,
       quantity: data.quantity.present ? data.quantity.value : this.quantity,
-      description: data.description.present
-          ? data.description.value
-          : this.description,
       condition: data.condition.present ? data.condition.value : this.condition,
       valueMode: data.valueMode.present ? data.valueMode.value : this.valueMode,
       financialValueCents: data.financialValueCents.present
@@ -1543,9 +1422,6 @@ class Node extends DataClass implements Insertable<Node> {
           ? data.sentimentalValue.value
           : this.sentimentalValue,
       stockUnit: data.stockUnit.present ? data.stockUnit.value : this.stockUnit,
-      unitCostCents: data.unitCostCents.present
-          ? data.unitCostCents.value
-          : this.unitCostCents,
       stockReference: data.stockReference.present
           ? data.stockReference.value
           : this.stockReference,
@@ -1558,9 +1434,6 @@ class Node extends DataClass implements Insertable<Node> {
       siblingOrder: data.siblingOrder.present
           ? data.siblingOrder.value
           : this.siblingOrder,
-      showAdvanced: data.showAdvanced.present
-          ? data.showAdvanced.value
-          : this.showAdvanced,
       barcodeRef: data.barcodeRef.present
           ? data.barcodeRef.value
           : this.barcodeRef,
@@ -1600,18 +1473,15 @@ class Node extends DataClass implements Insertable<Node> {
           ..write('name: $name, ')
           ..write('nodeType: $nodeType, ')
           ..write('quantity: $quantity, ')
-          ..write('description: $description, ')
           ..write('condition: $condition, ')
           ..write('valueMode: $valueMode, ')
           ..write('financialValueCents: $financialValueCents, ')
           ..write('sentimentalValue: $sentimentalValue, ')
           ..write('stockUnit: $stockUnit, ')
-          ..write('unitCostCents: $unitCostCents, ')
           ..write('stockReference: $stockReference, ')
           ..write('desiredQuantity: $desiredQuantity, ')
           ..write('targetPriceCents: $targetPriceCents, ')
           ..write('siblingOrder: $siblingOrder, ')
-          ..write('showAdvanced: $showAdvanced, ')
           ..write('barcodeRef: $barcodeRef, ')
           ..write('purchaseDate: $purchaseDate, ')
           ..write('purchasePriceCents: $purchasePriceCents, ')
@@ -1637,18 +1507,15 @@ class Node extends DataClass implements Insertable<Node> {
     name,
     nodeType,
     quantity,
-    description,
     condition,
     valueMode,
     financialValueCents,
     sentimentalValue,
     stockUnit,
-    unitCostCents,
     stockReference,
     desiredQuantity,
     targetPriceCents,
     siblingOrder,
-    showAdvanced,
     barcodeRef,
     purchaseDate,
     purchasePriceCents,
@@ -1673,18 +1540,15 @@ class Node extends DataClass implements Insertable<Node> {
           other.name == this.name &&
           other.nodeType == this.nodeType &&
           other.quantity == this.quantity &&
-          other.description == this.description &&
           other.condition == this.condition &&
           other.valueMode == this.valueMode &&
           other.financialValueCents == this.financialValueCents &&
           other.sentimentalValue == this.sentimentalValue &&
           other.stockUnit == this.stockUnit &&
-          other.unitCostCents == this.unitCostCents &&
           other.stockReference == this.stockReference &&
           other.desiredQuantity == this.desiredQuantity &&
           other.targetPriceCents == this.targetPriceCents &&
           other.siblingOrder == this.siblingOrder &&
-          other.showAdvanced == this.showAdvanced &&
           other.barcodeRef == this.barcodeRef &&
           other.purchaseDate == this.purchaseDate &&
           other.purchasePriceCents == this.purchasePriceCents &&
@@ -1707,18 +1571,15 @@ class NodesCompanion extends UpdateCompanion<Node> {
   final Value<String> name;
   final Value<String> nodeType;
   final Value<int?> quantity;
-  final Value<String?> description;
   final Value<String?> condition;
   final Value<String?> valueMode;
   final Value<int?> financialValueCents;
   final Value<int?> sentimentalValue;
   final Value<String?> stockUnit;
-  final Value<int?> unitCostCents;
   final Value<int?> stockReference;
   final Value<int?> desiredQuantity;
   final Value<int?> targetPriceCents;
   final Value<int> siblingOrder;
-  final Value<bool> showAdvanced;
   final Value<String?> barcodeRef;
   final Value<String?> purchaseDate;
   final Value<int?> purchasePriceCents;
@@ -1740,18 +1601,15 @@ class NodesCompanion extends UpdateCompanion<Node> {
     this.name = const Value.absent(),
     this.nodeType = const Value.absent(),
     this.quantity = const Value.absent(),
-    this.description = const Value.absent(),
     this.condition = const Value.absent(),
     this.valueMode = const Value.absent(),
     this.financialValueCents = const Value.absent(),
     this.sentimentalValue = const Value.absent(),
     this.stockUnit = const Value.absent(),
-    this.unitCostCents = const Value.absent(),
     this.stockReference = const Value.absent(),
     this.desiredQuantity = const Value.absent(),
     this.targetPriceCents = const Value.absent(),
     this.siblingOrder = const Value.absent(),
-    this.showAdvanced = const Value.absent(),
     this.barcodeRef = const Value.absent(),
     this.purchaseDate = const Value.absent(),
     this.purchasePriceCents = const Value.absent(),
@@ -1774,18 +1632,15 @@ class NodesCompanion extends UpdateCompanion<Node> {
     required String name,
     required String nodeType,
     this.quantity = const Value.absent(),
-    this.description = const Value.absent(),
     this.condition = const Value.absent(),
     this.valueMode = const Value.absent(),
     this.financialValueCents = const Value.absent(),
     this.sentimentalValue = const Value.absent(),
     this.stockUnit = const Value.absent(),
-    this.unitCostCents = const Value.absent(),
     this.stockReference = const Value.absent(),
     this.desiredQuantity = const Value.absent(),
     this.targetPriceCents = const Value.absent(),
     this.siblingOrder = const Value.absent(),
-    this.showAdvanced = const Value.absent(),
     this.barcodeRef = const Value.absent(),
     this.purchaseDate = const Value.absent(),
     this.purchasePriceCents = const Value.absent(),
@@ -1813,18 +1668,15 @@ class NodesCompanion extends UpdateCompanion<Node> {
     Expression<String>? name,
     Expression<String>? nodeType,
     Expression<int>? quantity,
-    Expression<String>? description,
     Expression<String>? condition,
     Expression<String>? valueMode,
     Expression<int>? financialValueCents,
     Expression<int>? sentimentalValue,
     Expression<String>? stockUnit,
-    Expression<int>? unitCostCents,
     Expression<int>? stockReference,
     Expression<int>? desiredQuantity,
     Expression<int>? targetPriceCents,
     Expression<int>? siblingOrder,
-    Expression<bool>? showAdvanced,
     Expression<String>? barcodeRef,
     Expression<String>? purchaseDate,
     Expression<int>? purchasePriceCents,
@@ -1847,19 +1699,16 @@ class NodesCompanion extends UpdateCompanion<Node> {
       if (name != null) 'name': name,
       if (nodeType != null) 'node_type': nodeType,
       if (quantity != null) 'quantity': quantity,
-      if (description != null) 'description': description,
       if (condition != null) 'condition': condition,
       if (valueMode != null) 'value_mode': valueMode,
       if (financialValueCents != null)
         'financial_value_cents': financialValueCents,
       if (sentimentalValue != null) 'sentimental_value': sentimentalValue,
       if (stockUnit != null) 'stock_unit': stockUnit,
-      if (unitCostCents != null) 'unit_cost_cents': unitCostCents,
       if (stockReference != null) 'stock_reference': stockReference,
       if (desiredQuantity != null) 'desired_quantity': desiredQuantity,
       if (targetPriceCents != null) 'target_price_cents': targetPriceCents,
       if (siblingOrder != null) 'sibling_order': siblingOrder,
-      if (showAdvanced != null) 'show_advanced': showAdvanced,
       if (barcodeRef != null) 'barcode_ref': barcodeRef,
       if (purchaseDate != null) 'purchase_date': purchaseDate,
       if (purchasePriceCents != null)
@@ -1885,18 +1734,15 @@ class NodesCompanion extends UpdateCompanion<Node> {
     Value<String>? name,
     Value<String>? nodeType,
     Value<int?>? quantity,
-    Value<String?>? description,
     Value<String?>? condition,
     Value<String?>? valueMode,
     Value<int?>? financialValueCents,
     Value<int?>? sentimentalValue,
     Value<String?>? stockUnit,
-    Value<int?>? unitCostCents,
     Value<int?>? stockReference,
     Value<int?>? desiredQuantity,
     Value<int?>? targetPriceCents,
     Value<int>? siblingOrder,
-    Value<bool>? showAdvanced,
     Value<String?>? barcodeRef,
     Value<String?>? purchaseDate,
     Value<int?>? purchasePriceCents,
@@ -1919,18 +1765,15 @@ class NodesCompanion extends UpdateCompanion<Node> {
       name: name ?? this.name,
       nodeType: nodeType ?? this.nodeType,
       quantity: quantity ?? this.quantity,
-      description: description ?? this.description,
       condition: condition ?? this.condition,
       valueMode: valueMode ?? this.valueMode,
       financialValueCents: financialValueCents ?? this.financialValueCents,
       sentimentalValue: sentimentalValue ?? this.sentimentalValue,
       stockUnit: stockUnit ?? this.stockUnit,
-      unitCostCents: unitCostCents ?? this.unitCostCents,
       stockReference: stockReference ?? this.stockReference,
       desiredQuantity: desiredQuantity ?? this.desiredQuantity,
       targetPriceCents: targetPriceCents ?? this.targetPriceCents,
       siblingOrder: siblingOrder ?? this.siblingOrder,
-      showAdvanced: showAdvanced ?? this.showAdvanced,
       barcodeRef: barcodeRef ?? this.barcodeRef,
       purchaseDate: purchaseDate ?? this.purchaseDate,
       purchasePriceCents: purchasePriceCents ?? this.purchasePriceCents,
@@ -1971,9 +1814,6 @@ class NodesCompanion extends UpdateCompanion<Node> {
     if (quantity.present) {
       map['quantity'] = Variable<int>(quantity.value);
     }
-    if (description.present) {
-      map['description'] = Variable<String>(description.value);
-    }
     if (condition.present) {
       map['condition'] = Variable<String>(condition.value);
     }
@@ -1989,9 +1829,6 @@ class NodesCompanion extends UpdateCompanion<Node> {
     if (stockUnit.present) {
       map['stock_unit'] = Variable<String>(stockUnit.value);
     }
-    if (unitCostCents.present) {
-      map['unit_cost_cents'] = Variable<int>(unitCostCents.value);
-    }
     if (stockReference.present) {
       map['stock_reference'] = Variable<int>(stockReference.value);
     }
@@ -2003,9 +1840,6 @@ class NodesCompanion extends UpdateCompanion<Node> {
     }
     if (siblingOrder.present) {
       map['sibling_order'] = Variable<int>(siblingOrder.value);
-    }
-    if (showAdvanced.present) {
-      map['show_advanced'] = Variable<bool>(showAdvanced.value);
     }
     if (barcodeRef.present) {
       map['barcode_ref'] = Variable<String>(barcodeRef.value);
@@ -2059,18 +1893,15 @@ class NodesCompanion extends UpdateCompanion<Node> {
           ..write('name: $name, ')
           ..write('nodeType: $nodeType, ')
           ..write('quantity: $quantity, ')
-          ..write('description: $description, ')
           ..write('condition: $condition, ')
           ..write('valueMode: $valueMode, ')
           ..write('financialValueCents: $financialValueCents, ')
           ..write('sentimentalValue: $sentimentalValue, ')
           ..write('stockUnit: $stockUnit, ')
-          ..write('unitCostCents: $unitCostCents, ')
           ..write('stockReference: $stockReference, ')
           ..write('desiredQuantity: $desiredQuantity, ')
           ..write('targetPriceCents: $targetPriceCents, ')
           ..write('siblingOrder: $siblingOrder, ')
-          ..write('showAdvanced: $showAdvanced, ')
           ..write('barcodeRef: $barcodeRef, ')
           ..write('purchaseDate: $purchaseDate, ')
           ..write('purchasePriceCents: $purchasePriceCents, ')
@@ -2083,652 +1914,6 @@ class NodesCompanion extends UpdateCompanion<Node> {
           ..write('withdrawnAt: $withdrawnAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $CategoriesTable extends Categories
-    with TableInfo<$CategoriesTable, Category> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $CategoriesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _inventoryIdMeta = const VerificationMeta(
-    'inventoryId',
-  );
-  @override
-  late final GeneratedColumn<String> inventoryId = GeneratedColumn<String>(
-    'inventory_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES inventories (id) ON DELETE RESTRICT',
-    ),
-  );
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
-  @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-    'name',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
-  @override
-  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
-    'created_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
-  @override
-  late final GeneratedColumn<String> updatedAt = GeneratedColumn<String>(
-    'updated_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    inventoryId,
-    name,
-    createdAt,
-    updatedAt,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'categories';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<Category> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
-    }
-    if (data.containsKey('inventory_id')) {
-      context.handle(
-        _inventoryIdMeta,
-        inventoryId.isAcceptableOrUnknown(
-          data['inventory_id']!,
-          _inventoryIdMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_inventoryIdMeta);
-    }
-    if (data.containsKey('name')) {
-      context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_nameMeta);
-    }
-    if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_createdAtMeta);
-    }
-    if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_updatedAtMeta);
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  List<Set<GeneratedColumn>> get uniqueKeys => [
-    {inventoryId, id},
-  ];
-  @override
-  Category map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Category(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      inventoryId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}inventory_id'],
-      )!,
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}created_at'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}updated_at'],
-      )!,
-    );
-  }
-
-  @override
-  $CategoriesTable createAlias(String alias) {
-    return $CategoriesTable(attachedDatabase, alias);
-  }
-}
-
-class Category extends DataClass implements Insertable<Category> {
-  final String id;
-  final String inventoryId;
-  final String name;
-  final String createdAt;
-  final String updatedAt;
-  const Category({
-    required this.id,
-    required this.inventoryId,
-    required this.name,
-    required this.createdAt,
-    required this.updatedAt,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
-    map['inventory_id'] = Variable<String>(inventoryId);
-    map['name'] = Variable<String>(name);
-    map['created_at'] = Variable<String>(createdAt);
-    map['updated_at'] = Variable<String>(updatedAt);
-    return map;
-  }
-
-  CategoriesCompanion toCompanion(bool nullToAbsent) {
-    return CategoriesCompanion(
-      id: Value(id),
-      inventoryId: Value(inventoryId),
-      name: Value(name),
-      createdAt: Value(createdAt),
-      updatedAt: Value(updatedAt),
-    );
-  }
-
-  factory Category.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Category(
-      id: serializer.fromJson<String>(json['id']),
-      inventoryId: serializer.fromJson<String>(json['inventoryId']),
-      name: serializer.fromJson<String>(json['name']),
-      createdAt: serializer.fromJson<String>(json['createdAt']),
-      updatedAt: serializer.fromJson<String>(json['updatedAt']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
-      'inventoryId': serializer.toJson<String>(inventoryId),
-      'name': serializer.toJson<String>(name),
-      'createdAt': serializer.toJson<String>(createdAt),
-      'updatedAt': serializer.toJson<String>(updatedAt),
-    };
-  }
-
-  Category copyWith({
-    String? id,
-    String? inventoryId,
-    String? name,
-    String? createdAt,
-    String? updatedAt,
-  }) => Category(
-    id: id ?? this.id,
-    inventoryId: inventoryId ?? this.inventoryId,
-    name: name ?? this.name,
-    createdAt: createdAt ?? this.createdAt,
-    updatedAt: updatedAt ?? this.updatedAt,
-  );
-  Category copyWithCompanion(CategoriesCompanion data) {
-    return Category(
-      id: data.id.present ? data.id.value : this.id,
-      inventoryId: data.inventoryId.present
-          ? data.inventoryId.value
-          : this.inventoryId,
-      name: data.name.present ? data.name.value : this.name,
-      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('Category(')
-          ..write('id: $id, ')
-          ..write('inventoryId: $inventoryId, ')
-          ..write('name: $name, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(id, inventoryId, name, createdAt, updatedAt);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is Category &&
-          other.id == this.id &&
-          other.inventoryId == this.inventoryId &&
-          other.name == this.name &&
-          other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
-}
-
-class CategoriesCompanion extends UpdateCompanion<Category> {
-  final Value<String> id;
-  final Value<String> inventoryId;
-  final Value<String> name;
-  final Value<String> createdAt;
-  final Value<String> updatedAt;
-  final Value<int> rowid;
-  const CategoriesCompanion({
-    this.id = const Value.absent(),
-    this.inventoryId = const Value.absent(),
-    this.name = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  CategoriesCompanion.insert({
-    required String id,
-    required String inventoryId,
-    required String name,
-    required String createdAt,
-    required String updatedAt,
-    this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       inventoryId = Value(inventoryId),
-       name = Value(name),
-       createdAt = Value(createdAt),
-       updatedAt = Value(updatedAt);
-  static Insertable<Category> custom({
-    Expression<String>? id,
-    Expression<String>? inventoryId,
-    Expression<String>? name,
-    Expression<String>? createdAt,
-    Expression<String>? updatedAt,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (inventoryId != null) 'inventory_id': inventoryId,
-      if (name != null) 'name': name,
-      if (createdAt != null) 'created_at': createdAt,
-      if (updatedAt != null) 'updated_at': updatedAt,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  CategoriesCompanion copyWith({
-    Value<String>? id,
-    Value<String>? inventoryId,
-    Value<String>? name,
-    Value<String>? createdAt,
-    Value<String>? updatedAt,
-    Value<int>? rowid,
-  }) {
-    return CategoriesCompanion(
-      id: id ?? this.id,
-      inventoryId: inventoryId ?? this.inventoryId,
-      name: name ?? this.name,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
-    }
-    if (inventoryId.present) {
-      map['inventory_id'] = Variable<String>(inventoryId.value);
-    }
-    if (name.present) {
-      map['name'] = Variable<String>(name.value);
-    }
-    if (createdAt.present) {
-      map['created_at'] = Variable<String>(createdAt.value);
-    }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<String>(updatedAt.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('CategoriesCompanion(')
-          ..write('id: $id, ')
-          ..write('inventoryId: $inventoryId, ')
-          ..write('name: $name, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $NodeCategoriesTable extends NodeCategories
-    with TableInfo<$NodeCategoriesTable, NodeCategory> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $NodeCategoriesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _inventoryIdMeta = const VerificationMeta(
-    'inventoryId',
-  );
-  @override
-  late final GeneratedColumn<String> inventoryId = GeneratedColumn<String>(
-    'inventory_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _nodeIdMeta = const VerificationMeta('nodeId');
-  @override
-  late final GeneratedColumn<String> nodeId = GeneratedColumn<String>(
-    'node_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
-    'categoryId',
-  );
-  @override
-  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
-    'category_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [inventoryId, nodeId, categoryId];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'node_categories';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<NodeCategory> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('inventory_id')) {
-      context.handle(
-        _inventoryIdMeta,
-        inventoryId.isAcceptableOrUnknown(
-          data['inventory_id']!,
-          _inventoryIdMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_inventoryIdMeta);
-    }
-    if (data.containsKey('node_id')) {
-      context.handle(
-        _nodeIdMeta,
-        nodeId.isAcceptableOrUnknown(data['node_id']!, _nodeIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_nodeIdMeta);
-    }
-    if (data.containsKey('category_id')) {
-      context.handle(
-        _categoryIdMeta,
-        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_categoryIdMeta);
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {nodeId, categoryId};
-  @override
-  NodeCategory map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return NodeCategory(
-      inventoryId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}inventory_id'],
-      )!,
-      nodeId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}node_id'],
-      )!,
-      categoryId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}category_id'],
-      )!,
-    );
-  }
-
-  @override
-  $NodeCategoriesTable createAlias(String alias) {
-    return $NodeCategoriesTable(attachedDatabase, alias);
-  }
-}
-
-class NodeCategory extends DataClass implements Insertable<NodeCategory> {
-  final String inventoryId;
-  final String nodeId;
-  final String categoryId;
-  const NodeCategory({
-    required this.inventoryId,
-    required this.nodeId,
-    required this.categoryId,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['inventory_id'] = Variable<String>(inventoryId);
-    map['node_id'] = Variable<String>(nodeId);
-    map['category_id'] = Variable<String>(categoryId);
-    return map;
-  }
-
-  NodeCategoriesCompanion toCompanion(bool nullToAbsent) {
-    return NodeCategoriesCompanion(
-      inventoryId: Value(inventoryId),
-      nodeId: Value(nodeId),
-      categoryId: Value(categoryId),
-    );
-  }
-
-  factory NodeCategory.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return NodeCategory(
-      inventoryId: serializer.fromJson<String>(json['inventoryId']),
-      nodeId: serializer.fromJson<String>(json['nodeId']),
-      categoryId: serializer.fromJson<String>(json['categoryId']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'inventoryId': serializer.toJson<String>(inventoryId),
-      'nodeId': serializer.toJson<String>(nodeId),
-      'categoryId': serializer.toJson<String>(categoryId),
-    };
-  }
-
-  NodeCategory copyWith({
-    String? inventoryId,
-    String? nodeId,
-    String? categoryId,
-  }) => NodeCategory(
-    inventoryId: inventoryId ?? this.inventoryId,
-    nodeId: nodeId ?? this.nodeId,
-    categoryId: categoryId ?? this.categoryId,
-  );
-  NodeCategory copyWithCompanion(NodeCategoriesCompanion data) {
-    return NodeCategory(
-      inventoryId: data.inventoryId.present
-          ? data.inventoryId.value
-          : this.inventoryId,
-      nodeId: data.nodeId.present ? data.nodeId.value : this.nodeId,
-      categoryId: data.categoryId.present
-          ? data.categoryId.value
-          : this.categoryId,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('NodeCategory(')
-          ..write('inventoryId: $inventoryId, ')
-          ..write('nodeId: $nodeId, ')
-          ..write('categoryId: $categoryId')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(inventoryId, nodeId, categoryId);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is NodeCategory &&
-          other.inventoryId == this.inventoryId &&
-          other.nodeId == this.nodeId &&
-          other.categoryId == this.categoryId);
-}
-
-class NodeCategoriesCompanion extends UpdateCompanion<NodeCategory> {
-  final Value<String> inventoryId;
-  final Value<String> nodeId;
-  final Value<String> categoryId;
-  final Value<int> rowid;
-  const NodeCategoriesCompanion({
-    this.inventoryId = const Value.absent(),
-    this.nodeId = const Value.absent(),
-    this.categoryId = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  NodeCategoriesCompanion.insert({
-    required String inventoryId,
-    required String nodeId,
-    required String categoryId,
-    this.rowid = const Value.absent(),
-  }) : inventoryId = Value(inventoryId),
-       nodeId = Value(nodeId),
-       categoryId = Value(categoryId);
-  static Insertable<NodeCategory> custom({
-    Expression<String>? inventoryId,
-    Expression<String>? nodeId,
-    Expression<String>? categoryId,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (inventoryId != null) 'inventory_id': inventoryId,
-      if (nodeId != null) 'node_id': nodeId,
-      if (categoryId != null) 'category_id': categoryId,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  NodeCategoriesCompanion copyWith({
-    Value<String>? inventoryId,
-    Value<String>? nodeId,
-    Value<String>? categoryId,
-    Value<int>? rowid,
-  }) {
-    return NodeCategoriesCompanion(
-      inventoryId: inventoryId ?? this.inventoryId,
-      nodeId: nodeId ?? this.nodeId,
-      categoryId: categoryId ?? this.categoryId,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (inventoryId.present) {
-      map['inventory_id'] = Variable<String>(inventoryId.value);
-    }
-    if (nodeId.present) {
-      map['node_id'] = Variable<String>(nodeId.value);
-    }
-    if (categoryId.present) {
-      map['category_id'] = Variable<String>(categoryId.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('NodeCategoriesCompanion(')
-          ..write('inventoryId: $inventoryId, ')
-          ..write('nodeId: $nodeId, ')
-          ..write('categoryId: $categoryId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5248,8 +4433,6 @@ abstract class _$InventoryDatabase extends GeneratedDatabase {
   $InventoryDatabaseManager get managers => $InventoryDatabaseManager(this);
   late final $InventoriesTable inventories = $InventoriesTable(this);
   late final $NodesTable nodes = $NodesTable(this);
-  late final $CategoriesTable categories = $CategoriesTable(this);
-  late final $NodeCategoriesTable nodeCategories = $NodeCategoriesTable(this);
   late final $LocalVerificationEntriesTable localVerificationEntries =
       $LocalVerificationEntriesTable(this);
   late final $RestorationJournalEntriesTable restorationJournalEntries =
@@ -5265,10 +4448,6 @@ abstract class _$InventoryDatabase extends GeneratedDatabase {
   late final Index nodesActiveNameIdx = Index(
     'nodes_active_name_idx',
     'CREATE INDEX nodes_active_name_idx ON nodes (inventory_id, status, name)',
-  );
-  late final Index nodeCategoriesCategoryIdx = Index(
-    'node_categories_category_idx',
-    'CREATE INDEX node_categories_category_idx ON node_categories (inventory_id, category_id)',
   );
   late final Index stockMovementsNodeIdx = Index(
     'stock_movements_node_idx',
@@ -5289,8 +4468,6 @@ abstract class _$InventoryDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     inventories,
     nodes,
-    categories,
-    nodeCategories,
     localVerificationEntries,
     restorationJournalEntries,
     stockMovements,
@@ -5299,7 +4476,6 @@ abstract class _$InventoryDatabase extends GeneratedDatabase {
     nodeDocuments,
     nodesParentIdx,
     nodesActiveNameIdx,
-    nodeCategoriesCategoryIdx,
     stockMovementsNodeIdx,
     purchaseEventsNeedIdx,
     nodeDocumentsNodeIdx,
@@ -5341,24 +4517,6 @@ final class $$InventoriesTableReferences
     ).filter((f) => f.inventoryId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_nodesRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$CategoriesTable, List<Category>>
-  _categoriesRefsTable(_$InventoryDatabase db) => MultiTypedResultKey.fromTable(
-    db.categories,
-    aliasName: 'inventories__id__categories__inventory_id',
-  );
-
-  $$CategoriesTableProcessedTableManager get categoriesRefs {
-    final manager = $$CategoriesTableTableManager(
-      $_db,
-      $_db.categories,
-    ).filter((f) => f.inventoryId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_categoriesRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -5467,31 +4625,6 @@ class $$InventoriesTableFilterComposer
           }) => $$NodesTableFilterComposer(
             $db: $db,
             $table: $db.nodes,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> categoriesRefs(
-    Expression<bool> Function($$CategoriesTableFilterComposer f) f,
-  ) {
-    final $$CategoriesTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.categories,
-      getReferencedColumn: (t) => t.inventoryId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CategoriesTableFilterComposer(
-            $db: $db,
-            $table: $db.categories,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -5655,31 +4788,6 @@ class $$InventoriesTableAnnotationComposer
     return f(composer);
   }
 
-  Expression<T> categoriesRefs<T extends Object>(
-    Expression<T> Function($$CategoriesTableAnnotationComposer a) f,
-  ) {
-    final $$CategoriesTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.categories,
-      getReferencedColumn: (t) => t.inventoryId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CategoriesTableAnnotationComposer(
-            $db: $db,
-            $table: $db.categories,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
   Expression<T> stockMovementsRefs<T extends Object>(
     Expression<T> Function($$StockMovementsTableAnnotationComposer a) f,
   ) {
@@ -5771,7 +4879,6 @@ class $$InventoriesTableTableManager
           Inventory,
           PrefetchHooks Function({
             bool nodesRefs,
-            bool categoriesRefs,
             bool stockMovementsRefs,
             bool purchaseEventsRefs,
             bool nodeDocumentsRefs,
@@ -5829,7 +4936,6 @@ class $$InventoriesTableTableManager
           prefetchHooksCallback:
               ({
                 nodesRefs = false,
-                categoriesRefs = false,
                 stockMovementsRefs = false,
                 purchaseEventsRefs = false,
                 nodeDocumentsRefs = false,
@@ -5838,7 +4944,6 @@ class $$InventoriesTableTableManager
                   db: db,
                   explicitlyWatchedTables: [
                     if (nodesRefs) db.nodes,
-                    if (categoriesRefs) db.categories,
                     if (stockMovementsRefs) db.stockMovements,
                     if (purchaseEventsRefs) db.purchaseEvents,
                     if (nodeDocumentsRefs) db.nodeDocuments,
@@ -5862,26 +4967,6 @@ class $$InventoriesTableTableManager
                                 table,
                                 p0,
                               ).nodesRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'inventory_id',
-                          typedResults: items,
-                        ),
-                      if (categoriesRefs)
-                        await $_getPrefetchedDataByColumns<
-                          Inventory,
-                          $InventoriesTable,
-                          Category,
-                          $CategoriesTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$InventoriesTableReferences
-                              ._categoriesRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$InventoriesTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).categoriesRefs,
                           currentColumn: 'id',
                           referencedColumn: 'inventory_id',
                           typedResults: items,
@@ -5968,7 +5053,6 @@ typedef $$InventoriesTableProcessedTableManager =
       Inventory,
       PrefetchHooks Function({
         bool nodesRefs,
-        bool categoriesRefs,
         bool stockMovementsRefs,
         bool purchaseEventsRefs,
         bool nodeDocumentsRefs,
@@ -5983,18 +5067,15 @@ typedef $$NodesTableCreateCompanionBuilder =
       required String name,
       required String nodeType,
       Value<int?> quantity,
-      Value<String?> description,
       Value<String?> condition,
       Value<String?> valueMode,
       Value<int?> financialValueCents,
       Value<int?> sentimentalValue,
       Value<String?> stockUnit,
-      Value<int?> unitCostCents,
       Value<int?> stockReference,
       Value<int?> desiredQuantity,
       Value<int?> targetPriceCents,
       Value<int> siblingOrder,
-      Value<bool> showAdvanced,
       Value<String?> barcodeRef,
       Value<String?> purchaseDate,
       Value<int?> purchasePriceCents,
@@ -6018,18 +5099,15 @@ typedef $$NodesTableUpdateCompanionBuilder =
       Value<String> name,
       Value<String> nodeType,
       Value<int?> quantity,
-      Value<String?> description,
       Value<String?> condition,
       Value<String?> valueMode,
       Value<int?> financialValueCents,
       Value<int?> sentimentalValue,
       Value<String?> stockUnit,
-      Value<int?> unitCostCents,
       Value<int?> stockReference,
       Value<int?> desiredQuantity,
       Value<int?> targetPriceCents,
       Value<int> siblingOrder,
-      Value<bool> showAdvanced,
       Value<String?> barcodeRef,
       Value<String?> purchaseDate,
       Value<int?> purchasePriceCents,
@@ -6106,11 +5184,6 @@ class $$NodesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get description => $composableBuilder(
-    column: $table.description,
-    builder: (column) => ColumnFilters(column),
-  );
-
   ColumnFilters<String> get condition => $composableBuilder(
     column: $table.condition,
     builder: (column) => ColumnFilters(column),
@@ -6136,11 +5209,6 @@ class $$NodesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get unitCostCents => $composableBuilder(
-    column: $table.unitCostCents,
-    builder: (column) => ColumnFilters(column),
-  );
-
   ColumnFilters<int> get stockReference => $composableBuilder(
     column: $table.stockReference,
     builder: (column) => ColumnFilters(column),
@@ -6158,11 +5226,6 @@ class $$NodesTableFilterComposer
 
   ColumnFilters<int> get siblingOrder => $composableBuilder(
     column: $table.siblingOrder,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get showAdvanced => $composableBuilder(
-    column: $table.showAdvanced,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6289,11 +5352,6 @@ class $$NodesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get description => $composableBuilder(
-    column: $table.description,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<String> get condition => $composableBuilder(
     column: $table.condition,
     builder: (column) => ColumnOrderings(column),
@@ -6319,11 +5377,6 @@ class $$NodesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get unitCostCents => $composableBuilder(
-    column: $table.unitCostCents,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<int> get stockReference => $composableBuilder(
     column: $table.stockReference,
     builder: (column) => ColumnOrderings(column),
@@ -6341,11 +5394,6 @@ class $$NodesTableOrderingComposer
 
   ColumnOrderings<int> get siblingOrder => $composableBuilder(
     column: $table.siblingOrder,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get showAdvanced => $composableBuilder(
-    column: $table.showAdvanced,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -6460,11 +5508,6 @@ class $$NodesTableAnnotationComposer
   GeneratedColumn<int> get quantity =>
       $composableBuilder(column: $table.quantity, builder: (column) => column);
 
-  GeneratedColumn<String> get description => $composableBuilder(
-    column: $table.description,
-    builder: (column) => column,
-  );
-
   GeneratedColumn<String> get condition =>
       $composableBuilder(column: $table.condition, builder: (column) => column);
 
@@ -6484,11 +5527,6 @@ class $$NodesTableAnnotationComposer
   GeneratedColumn<String> get stockUnit =>
       $composableBuilder(column: $table.stockUnit, builder: (column) => column);
 
-  GeneratedColumn<int> get unitCostCents => $composableBuilder(
-    column: $table.unitCostCents,
-    builder: (column) => column,
-  );
-
   GeneratedColumn<int> get stockReference => $composableBuilder(
     column: $table.stockReference,
     builder: (column) => column,
@@ -6506,11 +5544,6 @@ class $$NodesTableAnnotationComposer
 
   GeneratedColumn<int> get siblingOrder => $composableBuilder(
     column: $table.siblingOrder,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<bool> get showAdvanced => $composableBuilder(
-    column: $table.showAdvanced,
     builder: (column) => column,
   );
 
@@ -6623,18 +5656,15 @@ class $$NodesTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<String> nodeType = const Value.absent(),
                 Value<int?> quantity = const Value.absent(),
-                Value<String?> description = const Value.absent(),
                 Value<String?> condition = const Value.absent(),
                 Value<String?> valueMode = const Value.absent(),
                 Value<int?> financialValueCents = const Value.absent(),
                 Value<int?> sentimentalValue = const Value.absent(),
                 Value<String?> stockUnit = const Value.absent(),
-                Value<int?> unitCostCents = const Value.absent(),
                 Value<int?> stockReference = const Value.absent(),
                 Value<int?> desiredQuantity = const Value.absent(),
                 Value<int?> targetPriceCents = const Value.absent(),
                 Value<int> siblingOrder = const Value.absent(),
-                Value<bool> showAdvanced = const Value.absent(),
                 Value<String?> barcodeRef = const Value.absent(),
                 Value<String?> purchaseDate = const Value.absent(),
                 Value<int?> purchasePriceCents = const Value.absent(),
@@ -6656,18 +5686,15 @@ class $$NodesTableTableManager
                 name: name,
                 nodeType: nodeType,
                 quantity: quantity,
-                description: description,
                 condition: condition,
                 valueMode: valueMode,
                 financialValueCents: financialValueCents,
                 sentimentalValue: sentimentalValue,
                 stockUnit: stockUnit,
-                unitCostCents: unitCostCents,
                 stockReference: stockReference,
                 desiredQuantity: desiredQuantity,
                 targetPriceCents: targetPriceCents,
                 siblingOrder: siblingOrder,
-                showAdvanced: showAdvanced,
                 barcodeRef: barcodeRef,
                 purchaseDate: purchaseDate,
                 purchasePriceCents: purchasePriceCents,
@@ -6691,18 +5718,15 @@ class $$NodesTableTableManager
                 required String name,
                 required String nodeType,
                 Value<int?> quantity = const Value.absent(),
-                Value<String?> description = const Value.absent(),
                 Value<String?> condition = const Value.absent(),
                 Value<String?> valueMode = const Value.absent(),
                 Value<int?> financialValueCents = const Value.absent(),
                 Value<int?> sentimentalValue = const Value.absent(),
                 Value<String?> stockUnit = const Value.absent(),
-                Value<int?> unitCostCents = const Value.absent(),
                 Value<int?> stockReference = const Value.absent(),
                 Value<int?> desiredQuantity = const Value.absent(),
                 Value<int?> targetPriceCents = const Value.absent(),
                 Value<int> siblingOrder = const Value.absent(),
-                Value<bool> showAdvanced = const Value.absent(),
                 Value<String?> barcodeRef = const Value.absent(),
                 Value<String?> purchaseDate = const Value.absent(),
                 Value<int?> purchasePriceCents = const Value.absent(),
@@ -6724,18 +5748,15 @@ class $$NodesTableTableManager
                 name: name,
                 nodeType: nodeType,
                 quantity: quantity,
-                description: description,
                 condition: condition,
                 valueMode: valueMode,
                 financialValueCents: financialValueCents,
                 sentimentalValue: sentimentalValue,
                 stockUnit: stockUnit,
-                unitCostCents: unitCostCents,
                 stockReference: stockReference,
                 desiredQuantity: desiredQuantity,
                 targetPriceCents: targetPriceCents,
                 siblingOrder: siblingOrder,
-                showAdvanced: showAdvanced,
                 barcodeRef: barcodeRef,
                 purchaseDate: purchaseDate,
                 purchasePriceCents: purchasePriceCents,
@@ -6816,504 +5837,6 @@ typedef $$NodesTableProcessedTableManager =
       (Node, $$NodesTableReferences),
       Node,
       PrefetchHooks Function({bool inventoryId})
-    >;
-typedef $$CategoriesTableCreateCompanionBuilder =
-    CategoriesCompanion Function({
-      required String id,
-      required String inventoryId,
-      required String name,
-      required String createdAt,
-      required String updatedAt,
-      Value<int> rowid,
-    });
-typedef $$CategoriesTableUpdateCompanionBuilder =
-    CategoriesCompanion Function({
-      Value<String> id,
-      Value<String> inventoryId,
-      Value<String> name,
-      Value<String> createdAt,
-      Value<String> updatedAt,
-      Value<int> rowid,
-    });
-
-final class $$CategoriesTableReferences
-    extends BaseReferences<_$InventoryDatabase, $CategoriesTable, Category> {
-  $$CategoriesTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static $InventoriesTable _inventoryIdTable(_$InventoryDatabase db) =>
-      db.inventories.createAlias('categories__inventory_id__inventories__id');
-
-  $$InventoriesTableProcessedTableManager get inventoryId {
-    final $_column = $_itemColumn<String>('inventory_id')!;
-
-    final manager = $$InventoriesTableTableManager(
-      $_db,
-      $_db.inventories,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_inventoryIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-}
-
-class $$CategoriesTableFilterComposer
-    extends Composer<_$InventoryDatabase, $CategoriesTable> {
-  $$CategoriesTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  $$InventoriesTableFilterComposer get inventoryId {
-    final $$InventoriesTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.inventoryId,
-      referencedTable: $db.inventories,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$InventoriesTableFilterComposer(
-            $db: $db,
-            $table: $db.inventories,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$CategoriesTableOrderingComposer
-    extends Composer<_$InventoryDatabase, $CategoriesTable> {
-  $$CategoriesTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  $$InventoriesTableOrderingComposer get inventoryId {
-    final $$InventoriesTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.inventoryId,
-      referencedTable: $db.inventories,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$InventoriesTableOrderingComposer(
-            $db: $db,
-            $table: $db.inventories,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$CategoriesTableAnnotationComposer
-    extends Composer<_$InventoryDatabase, $CategoriesTable> {
-  $$CategoriesTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
-
-  GeneratedColumn<String> get createdAt =>
-      $composableBuilder(column: $table.createdAt, builder: (column) => column);
-
-  GeneratedColumn<String> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
-  $$InventoriesTableAnnotationComposer get inventoryId {
-    final $$InventoriesTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.inventoryId,
-      referencedTable: $db.inventories,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$InventoriesTableAnnotationComposer(
-            $db: $db,
-            $table: $db.inventories,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$CategoriesTableTableManager
-    extends
-        RootTableManager<
-          _$InventoryDatabase,
-          $CategoriesTable,
-          Category,
-          $$CategoriesTableFilterComposer,
-          $$CategoriesTableOrderingComposer,
-          $$CategoriesTableAnnotationComposer,
-          $$CategoriesTableCreateCompanionBuilder,
-          $$CategoriesTableUpdateCompanionBuilder,
-          (Category, $$CategoriesTableReferences),
-          Category,
-          PrefetchHooks Function({bool inventoryId})
-        > {
-  $$CategoriesTableTableManager(_$InventoryDatabase db, $CategoriesTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$CategoriesTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$CategoriesTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$CategoriesTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> inventoryId = const Value.absent(),
-                Value<String> name = const Value.absent(),
-                Value<String> createdAt = const Value.absent(),
-                Value<String> updatedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => CategoriesCompanion(
-                id: id,
-                inventoryId: inventoryId,
-                name: name,
-                createdAt: createdAt,
-                updatedAt: updatedAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String inventoryId,
-                required String name,
-                required String createdAt,
-                required String updatedAt,
-                Value<int> rowid = const Value.absent(),
-              }) => CategoriesCompanion.insert(
-                id: id,
-                inventoryId: inventoryId,
-                name: name,
-                createdAt: createdAt,
-                updatedAt: updatedAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$CategoriesTable, Category>(table),
-                  $$CategoriesTableReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: ({inventoryId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (inventoryId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.inventoryId,
-                                referencedTable: $$CategoriesTableReferences
-                                    ._inventoryIdTable(db),
-                                referencedColumn: $$CategoriesTableReferences
-                                    ._inventoryIdTable(db)
-                                    .id,
-                              )
-                              as T;
-                    }
-
-                    return state;
-                  },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
-        ),
-      );
-}
-
-typedef $$CategoriesTableProcessedTableManager =
-    ProcessedTableManager<
-      _$InventoryDatabase,
-      $CategoriesTable,
-      Category,
-      $$CategoriesTableFilterComposer,
-      $$CategoriesTableOrderingComposer,
-      $$CategoriesTableAnnotationComposer,
-      $$CategoriesTableCreateCompanionBuilder,
-      $$CategoriesTableUpdateCompanionBuilder,
-      (Category, $$CategoriesTableReferences),
-      Category,
-      PrefetchHooks Function({bool inventoryId})
-    >;
-typedef $$NodeCategoriesTableCreateCompanionBuilder =
-    NodeCategoriesCompanion Function({
-      required String inventoryId,
-      required String nodeId,
-      required String categoryId,
-      Value<int> rowid,
-    });
-typedef $$NodeCategoriesTableUpdateCompanionBuilder =
-    NodeCategoriesCompanion Function({
-      Value<String> inventoryId,
-      Value<String> nodeId,
-      Value<String> categoryId,
-      Value<int> rowid,
-    });
-
-class $$NodeCategoriesTableFilterComposer
-    extends Composer<_$InventoryDatabase, $NodeCategoriesTable> {
-  $$NodeCategoriesTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get inventoryId => $composableBuilder(
-    column: $table.inventoryId,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get nodeId => $composableBuilder(
-    column: $table.nodeId,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get categoryId => $composableBuilder(
-    column: $table.categoryId,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $$NodeCategoriesTableOrderingComposer
-    extends Composer<_$InventoryDatabase, $NodeCategoriesTable> {
-  $$NodeCategoriesTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get inventoryId => $composableBuilder(
-    column: $table.inventoryId,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get nodeId => $composableBuilder(
-    column: $table.nodeId,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get categoryId => $composableBuilder(
-    column: $table.categoryId,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $$NodeCategoriesTableAnnotationComposer
-    extends Composer<_$InventoryDatabase, $NodeCategoriesTable> {
-  $$NodeCategoriesTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get inventoryId => $composableBuilder(
-    column: $table.inventoryId,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get nodeId =>
-      $composableBuilder(column: $table.nodeId, builder: (column) => column);
-
-  GeneratedColumn<String> get categoryId => $composableBuilder(
-    column: $table.categoryId,
-    builder: (column) => column,
-  );
-}
-
-class $$NodeCategoriesTableTableManager
-    extends
-        RootTableManager<
-          _$InventoryDatabase,
-          $NodeCategoriesTable,
-          NodeCategory,
-          $$NodeCategoriesTableFilterComposer,
-          $$NodeCategoriesTableOrderingComposer,
-          $$NodeCategoriesTableAnnotationComposer,
-          $$NodeCategoriesTableCreateCompanionBuilder,
-          $$NodeCategoriesTableUpdateCompanionBuilder,
-          (
-            NodeCategory,
-            BaseReferences<
-              _$InventoryDatabase,
-              $NodeCategoriesTable,
-              NodeCategory
-            >,
-          ),
-          NodeCategory,
-          PrefetchHooks Function()
-        > {
-  $$NodeCategoriesTableTableManager(
-    _$InventoryDatabase db,
-    $NodeCategoriesTable table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$NodeCategoriesTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$NodeCategoriesTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$NodeCategoriesTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> inventoryId = const Value.absent(),
-                Value<String> nodeId = const Value.absent(),
-                Value<String> categoryId = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => NodeCategoriesCompanion(
-                inventoryId: inventoryId,
-                nodeId: nodeId,
-                categoryId: categoryId,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String inventoryId,
-                required String nodeId,
-                required String categoryId,
-                Value<int> rowid = const Value.absent(),
-              }) => NodeCategoriesCompanion.insert(
-                inventoryId: inventoryId,
-                nodeId: nodeId,
-                categoryId: categoryId,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$NodeCategoriesTable, NodeCategory>(table),
-                  BaseReferences<
-                    _$InventoryDatabase,
-                    $NodeCategoriesTable,
-                    NodeCategory
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $$NodeCategoriesTableProcessedTableManager =
-    ProcessedTableManager<
-      _$InventoryDatabase,
-      $NodeCategoriesTable,
-      NodeCategory,
-      $$NodeCategoriesTableFilterComposer,
-      $$NodeCategoriesTableOrderingComposer,
-      $$NodeCategoriesTableAnnotationComposer,
-      $$NodeCategoriesTableCreateCompanionBuilder,
-      $$NodeCategoriesTableUpdateCompanionBuilder,
-      (
-        NodeCategory,
-        BaseReferences<_$InventoryDatabase, $NodeCategoriesTable, NodeCategory>,
-      ),
-      NodeCategory,
-      PrefetchHooks Function()
     >;
 typedef $$LocalVerificationEntriesTableCreateCompanionBuilder =
     LocalVerificationEntriesCompanion Function({
@@ -9096,10 +7619,6 @@ class $InventoryDatabaseManager {
       $$InventoriesTableTableManager(_db, _db.inventories);
   $$NodesTableTableManager get nodes =>
       $$NodesTableTableManager(_db, _db.nodes);
-  $$CategoriesTableTableManager get categories =>
-      $$CategoriesTableTableManager(_db, _db.categories);
-  $$NodeCategoriesTableTableManager get nodeCategories =>
-      $$NodeCategoriesTableTableManager(_db, _db.nodeCategories);
   $$LocalVerificationEntriesTableTableManager get localVerificationEntries =>
       $$LocalVerificationEntriesTableTableManager(
         _db,

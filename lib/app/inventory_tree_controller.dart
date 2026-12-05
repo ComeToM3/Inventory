@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../core/domain/inventory_engine.dart';
 import '../core/domain/inventory_exception.dart';
 import '../core/domain/inventory_models.dart';
+import '../core/domain/inventory_name.dart';
+import '../core/domain/permanent_roots.dart';
 import '../core/domain/purchase_models.dart';
 import '../core/domain/stock_quantity.dart';
 import '../core/media/goods_document_store.dart';
@@ -147,6 +150,9 @@ class InventoryTreeController extends ChangeNotifier {
   }
 
   /// Opens all [NodeType.location] branches; leaves biens-contenants collapsed.
+  ///
+  /// Does not notify on each location: the tree stays on the loading state
+  /// until the full initial expand settles (avoids Inventaire-only flash).
   Future<void> _expandLocationsInitial() async {
     if (_disposed || _initialLocationsExpandDone) return;
     try {
@@ -172,7 +178,6 @@ class InventoryTreeController extends ChangeNotifier {
             if (child.type == NodeType.location) pending.add(child);
           }
         }
-        notifyListeners();
       }
     } finally {
       _initialLocationsExpandDone = true;
@@ -252,6 +257,12 @@ class InventoryTreeController extends ChangeNotifier {
   }) {
     if (!target.type.canContain) return false;
     if (target.id == dragged.id) return false;
+    // Goods: cannot nest a simple item directly under Inventaire.
+    if (space == InventorySpace.goods &&
+        dragged.type == NodeType.item &&
+        PermanentRoots.isPermanentId(target.id)) {
+      return false;
+    }
     return !_isCachedAncestor(ancestorId: dragged.id, nodeId: target.id);
   }
 
@@ -450,7 +461,13 @@ class InventoryTreeController extends ChangeNotifier {
           _subtreeTotals.putIfAbsent(id, () => const SubtreeFinancialNone());
         }
       }
-      if (!_disposed) notifyListeners();
+      // Defer: notifying mid-frame can cancel in-progress row taps (Biens
+      // loads subtree totals more often than Stock / À acheter).
+      if (!_disposed) {
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          if (!_disposed) notifyListeners();
+        });
+      }
     }
   }
 
@@ -485,7 +502,10 @@ class InventoryTreeController extends ChangeNotifier {
 
   /// Flat list of containment candidates with path labels for in-form selectors.
   Future<List<({InventoryNode node, String pathLabel, int depth})>>
-  listContainmentCandidates({String? excludingSubtreeRootId}) =>
+  listContainmentCandidates({
+    String? excludingSubtreeRootId,
+    NodeType? forChildType,
+  }) =>
       _trackOperation(() async {
         final excluded = <String>{};
         if (excludingSubtreeRootId != null) {
@@ -508,14 +528,20 @@ class InventoryTreeController extends ChangeNotifier {
         Future<void> walk(InventoryNode node, List<String> pathNames) async {
           if (excluded.contains(node.id)) return;
           if (node.type.canContain) {
-            results.add((
-              node: node,
-              pathLabel: [...pathNames, node.name].join(' → '),
-              depth: pathNames.length,
-            ));
+            final display = InventoryName.display(node.name);
+            final skipSelf = space == InventorySpace.goods &&
+                forChildType == NodeType.item &&
+                PermanentRoots.isPermanentId(node.id);
+            if (!skipSelf) {
+              results.add((
+                node: node,
+                pathLabel: [...pathNames, display].join(' → '),
+                depth: pathNames.length,
+              ));
+            }
             final children = await _engine.getChildren(node.id);
             for (final child in children) {
-              await walk(child, [...pathNames, node.name]);
+              await walk(child, [...pathNames, display]);
             }
           }
         }
@@ -670,6 +696,94 @@ class InventoryTreeController extends ChangeNotifier {
     return moved;
   });
 
+  /// Updates only the goods objective, preserving every other field.
+  Future<InventoryNode> updateItemObjective(
+    String nodeId,
+    ItemObjective objective,
+  ) =>
+      _trackOperation(() async {
+        final current = await _engine.getNode(nodeId);
+        if (current.space != InventorySpace.goods || !current.type.isItem) {
+          throw const InventoryException(InventoryErrorCode.requiresItem);
+        }
+        final saved = await _engine.updateAndOptionallyMove(
+          nodeId,
+          name: current.name,
+          condition: current.condition,
+          quantity: current.quantity ?? 1,
+          valuation: current.valuation,
+          isItem: true,
+          newParentId: current.parentId,
+          move: false,
+          barcodeRef: current.barcodeRef,
+          purchaseDate: current.purchaseDate,
+          purchasePriceCents: current.purchasePriceCents,
+          purchasePlace: current.purchasePlace,
+          objective: objective,
+          photoRelPath: current.photoRelPath,
+          iconKey: current.iconKey,
+        );
+        if (_disposed) return saved;
+        _applyConfirmedNode(saved);
+        await _refreshParent(saved.parentId);
+        return saved;
+      });
+
+  /// Renames in place (raw name); display orthography stays presentation-only.
+  Future<InventoryNode> renameNode(String nodeId, String name) =>
+      _trackOperation(() async {
+        final saved = await _engine.renameNode(nodeId, name);
+        if (_disposed) return saved;
+        _applyConfirmedNode(saved);
+        await _refreshParent(saved.parentId);
+        return saved;
+      });
+
+  /// Goods: updates financial / sentimental valuation only.
+  Future<InventoryNode> updateItemValuation(
+    String nodeId,
+    NodeValuation? valuation,
+  ) =>
+      _trackOperation(() async {
+        final current = await _engine.getNode(nodeId);
+        if (current.space != InventorySpace.goods || !current.type.isItem) {
+          throw const InventoryException(InventoryErrorCode.requiresItem);
+        }
+        final saved = await _engine.updateAndOptionallyMove(
+          nodeId,
+          name: current.name,
+          condition: current.condition,
+          quantity: current.quantity ?? 1,
+          valuation: valuation,
+          isItem: true,
+          newParentId: current.parentId,
+          move: false,
+          barcodeRef: current.barcodeRef,
+          purchaseDate: current.purchaseDate,
+          purchasePriceCents: current.purchasePriceCents,
+          purchasePlace: current.purchasePlace,
+          objective: current.objective,
+          photoRelPath: current.photoRelPath,
+          iconKey: current.iconKey,
+        );
+        if (_disposed) return saved;
+        _invalidateSubtreeTotals();
+        _applyConfirmedNode(saved);
+        await _refreshParent(saved.parentId);
+        return saved;
+      });
+
+  /// Goods: location → item-container, same id and descendants.
+  Future<InventoryNode> convertLocationToItemContainer(String nodeId) =>
+      _trackOperation(() async {
+        final saved = await _engine.convertLocationToItemContainer(nodeId);
+        if (_disposed) return saved;
+        _invalidateSubtreeTotals();
+        _applyConfirmedNode(saved);
+        await _refreshParent(saved.parentId);
+        return saved;
+      });
+
   /// Withdraws an active item and removes it from the active tree cache.
   Future<InventoryNode> withdrawItem(String nodeId, WithdrawalReason reason) =>
       _trackOperation(() async {
@@ -776,7 +890,6 @@ class InventoryTreeController extends ChangeNotifier {
     String? condition,
     int? stockReference,
     int? targetPriceCents,
-    bool? showAdvanced,
     String? barcodeRef,
     String? purchaseDate,
     int? purchasePriceCents,
@@ -795,7 +908,6 @@ class InventoryTreeController extends ChangeNotifier {
       condition: condition,
       stockReference: stockReference,
       targetPriceCents: targetPriceCents,
-      showAdvanced: showAdvanced,
       barcodeRef: barcodeRef,
       purchaseDate: purchaseDate,
       purchasePriceCents: purchasePriceCents,
@@ -809,17 +921,6 @@ class InventoryTreeController extends ChangeNotifier {
     return node;
   });
 
-  Future<InventoryNode> updateShowAdvanced(
-    String nodeId, {
-    required bool showAdvanced,
-  }) => _trackOperation(() async {
-    final node = await _engine.updateShowAdvanced(
-      nodeId,
-      showAdvanced: showAdvanced,
-    );
-    _applyConfirmedNode(node);
-    return node;
-  });
 
   Future<InventoryNode> updateToBuyNeed(
     String nodeId, {

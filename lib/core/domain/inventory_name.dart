@@ -1,26 +1,41 @@
 import 'inventory_exception.dart';
+import 'title_orthography.dart';
 
-/// Name rules shared by storage writes and UI presentation (DEV-32).
+/// Name rules shared by storage writes and UI presentation.
+///
+/// [normalizeForStorage] keeps the typed text. [display] is presentation only.
 abstract final class InventoryName {
   static const maxLength = 80;
 
-  /// Sentence-style first letter only when the stored name has no uppercase
-  /// yet. Leaves brands and technical spellings untouched
-  /// (`iPhone`, `USB-C`, `4K`, `eBay`, `macOS`, …).
+  /// Corrects reliable misspellings when the lexicon is ready, then capitalizes
+  /// each fully lowercase word. A word that already contains an uppercase
+  /// letter is left unchanged (`iPhone`, `USB`, `M4`, `MSR`).
   static String display(String name) {
     if (name.isEmpty) return name;
-    // Any existing uppercase letter means the graphie is intentional.
-    if (name != name.toLowerCase()) return name;
-    final first = name[0];
-    final upper = first.toUpperCase();
-    if (upper == first.toLowerCase()) return name;
-    return '$upper${name.substring(1)}';
+    final corrected = TitleOrthography.instance.correctTitle(name);
+    final buffer = StringBuffer();
+    for (final match in RegExp(r'\s+|\S+').allMatches(corrected)) {
+      final part = match.group(0)!;
+      buffer.write(_presentWord(part));
+    }
+    return buffer.toString();
   }
 
-  /// Trim, enforce length for new/changed names, optionally sentence-case.
+  static String _presentWord(String word) {
+    if (word.trim().isEmpty) return word;
+    if (word != word.toLowerCase()) return word;
+    final runes = word.runes.toList(growable: false);
+    if (runes.isEmpty) return word;
+    final first = String.fromCharCode(runes.first);
+    final upper = first.toUpperCase();
+    if (upper == first) return word;
+    return upper + String.fromCharCodes(runes.skip(1));
+  }
+
+  /// Trim, reject an empty title, and enforce [maxLength].
   ///
-  /// Historical names longer than [maxLength] may be re-saved unchanged.
-  /// A different name longer than [maxLength] is rejected.
+  /// Does not change letters, accents, case, or internal punctuation.
+  /// A stored name longer than [maxLength] may be re-saved unchanged.
   static String normalizeForStorage(
     String name, {
     String? existingStored,
@@ -34,7 +49,6 @@ abstract final class InventoryName {
     if (trimmed.length > maxLength && !unchanged) {
       throw const InventoryException(InventoryErrorCode.nameTooLong);
     }
-    if (unchanged) return trimmed;
-    return display(trimmed);
+    return trimmed;
   }
 }

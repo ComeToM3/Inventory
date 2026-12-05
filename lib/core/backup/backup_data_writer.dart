@@ -10,7 +10,6 @@ abstract final class BackupDataWriter {
     await database.delete(database.nodeDocuments).go();
     await database.delete(database.stockMovements).go();
     await database.delete(database.purchaseEvents).go();
-    await database.delete(database.nodeCategories).go();
     // Delete nodes child-before-parent to satisfy ON DELETE RESTRICT parents.
     final nodes = await database.select(database.nodes).get();
     final rows = [
@@ -25,7 +24,6 @@ abstract final class BackupDataWriter {
         database.nodes,
       )..where((row) => row.id.equals(id))).go();
     }
-    await database.delete(database.categories).go();
     await database.delete(database.inventories).go();
     await database.delete(database.appPreferences).go();
   }
@@ -46,19 +44,7 @@ abstract final class BackupDataWriter {
           ),
         );
 
-    for (final category in snapshot.categories) {
-      await database
-          .into(database.categories)
-          .insert(
-            CategoriesCompanion.insert(
-              id: category['id']! as String,
-              inventoryId: category['inventory_id']! as String,
-              name: category['name']! as String,
-              createdAt: category['created_at']! as String,
-              updatedAt: category['updated_at']! as String,
-            ),
-          );
-    }
+    // Historical categories in backups are ignored (tables removed V3-ARCH-04).
 
     for (final nodeId in parentBeforeChildOrder(snapshot.nodes)) {
       final node = snapshot.nodes.firstWhere((row) => row['id'] == nodeId);
@@ -73,18 +59,15 @@ abstract final class BackupDataWriter {
               name: node['name']! as String,
               nodeType: node['node_type']! as String,
               quantity: Value(node['quantity'] as int?),
-              description: Value(node['description'] as String?),
               condition: Value(node['condition'] as String?),
               valueMode: Value(node['value_mode'] as String?),
               financialValueCents: Value(node['financial_value_cents'] as int?),
               sentimentalValue: Value(node['sentimental_value'] as int?),
               stockUnit: Value(node['stock_unit'] as String?),
-              unitCostCents: Value(node['unit_cost_cents'] as int?),
               stockReference: Value(node['stock_reference'] as int?),
               desiredQuantity: Value(node['desired_quantity'] as int?),
               targetPriceCents: Value(node['target_price_cents'] as int?),
               siblingOrder: Value((node['sibling_order'] as int?) ?? 0),
-              showAdvanced: Value((node['show_advanced'] as bool?) ?? false),
               barcodeRef: Value(node['barcode_ref'] as String?),
               purchaseDate: Value(node['purchase_date'] as String?),
               purchasePriceCents: Value(node['purchase_price_cents'] as int?),
@@ -97,18 +80,6 @@ abstract final class BackupDataWriter {
               withdrawnAt: Value(node['withdrawn_at'] as String?),
               createdAt: node['created_at']! as String,
               updatedAt: node['updated_at']! as String,
-            ),
-          );
-    }
-
-    for (final association in snapshot.nodeCategories) {
-      await database
-          .into(database.nodeCategories)
-          .insert(
-            NodeCategoriesCompanion.insert(
-              inventoryId: association['inventory_id']! as String,
-              nodeId: association['node_id']! as String,
-              categoryId: association['category_id']! as String,
             ),
           );
     }
@@ -152,11 +123,13 @@ abstract final class BackupDataWriter {
     }
 
     for (final row in snapshot.appPreferences) {
+      final key = row['key']! as String;
+      if (key == 'show_advanced_by_default') continue;
       await database
           .into(database.appPreferences)
           .insert(
             AppPreferencesCompanion.insert(
-              key: row['key']! as String,
+              key: key,
               value: row['value']! as String,
             ),
           );

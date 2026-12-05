@@ -14,6 +14,12 @@ abstract final class InventoryColors {
   static const selectedRow = Color(0xFFE8ECEC);
   static const mutedText = Color(0xFF5F6B6A);
   static const chipFill = Color(0xFFE4EEF2);
+  /// Tree title — location (identifiable petroleum green).
+  static const titleLocation = petroleum;
+  /// Tree title — item container (clear slate/blue, distinct from petroleum).
+  static const titleContainer = Color(0xFF2B6CB0);
+  /// Tree title — simple item (neutral grey, not near petroleum).
+  static const titleItem = Color(0xFF5C6564);
 }
 
 abstract final class AppTheme {

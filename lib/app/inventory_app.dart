@@ -8,6 +8,7 @@ import '../core/backup/backup_exporter.dart';
 import '../core/backup/restoration_recovery.dart';
 import '../core/database/inventory_database.dart';
 import '../core/domain/inventory_engine.dart';
+import '../core/domain/title_orthography.dart';
 import 'app_strings.dart';
 import 'app_theme.dart';
 import 'main_navigation_screen.dart';
@@ -38,6 +39,8 @@ class _InventoryAppState extends State<InventoryApp> {
 
   Future<void> _boot() async {
     unawaited(BackupExporter.cleanupOrphanTemps());
+    // Lexicon load is best-effort: typography-only display remains if it fails.
+    await TitleOrthography.instance.ensureLoaded();
     try {
       final recovery = await RestorationRecovery(_database).inspect();
       if (!mounted) return;

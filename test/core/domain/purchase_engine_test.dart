@@ -9,6 +9,8 @@ import 'package:inventory/core/domain/inventory_models.dart';
 import 'package:inventory/core/domain/purchase_models.dart';
 import 'package:inventory/core/domain/stock_quantity.dart';
 
+import '../../helpers/engine_fixtures.dart';
+
 final _now = DateTime.utc(2026, 11, 18, 12);
 
 void main() {
@@ -34,6 +36,7 @@ void main() {
       name: 'Courses',
       type: NodeType.location,
       space: InventorySpace.toBuy,
+      parentId: (await engine.toBuyRoot()).id,
     );
     final need = await engine.createNode(
       name: 'Ampoule',
@@ -61,6 +64,7 @@ void main() {
       name: 'Magasin',
       type: NodeType.location,
       space: InventorySpace.toBuy,
+      parentId: (await engine.toBuyRoot()).id,
     );
     final need = await engine.createNode(
       name: 'Ampoule',
@@ -74,6 +78,7 @@ void main() {
       name: 'Maison',
       type: NodeType.location,
       space: InventorySpace.goods,
+      parentId: (await engine.goodsRoot()).id,
     );
 
     final partial = await engine.acquireNeed(
@@ -120,6 +125,7 @@ void main() {
       name: 'Liste',
       type: NodeType.location,
       space: InventorySpace.toBuy,
+      parentId: (await engine.toBuyRoot()).id,
     );
     final need = await engine.createNode(
       name: 'Café',
@@ -132,6 +138,7 @@ void main() {
       name: 'Garde-manger',
       type: NodeType.location,
       space: InventorySpace.stock,
+      parentId: (await engine.stockRoot()).id,
     );
     final existing = await engine.createNode(
       name: 'Café',
@@ -165,6 +172,7 @@ void main() {
       name: 'Liste',
       type: NodeType.location,
       space: InventorySpace.toBuy,
+      parentId: (await engine.toBuyRoot()).id,
     );
     final needA = await engine.createNode(
       name: 'Riz',
@@ -184,6 +192,7 @@ void main() {
       name: 'Cellier',
       type: NodeType.location,
       space: InventorySpace.stock,
+      parentId: (await engine.stockRoot()).id,
     );
     final product = await engine.createNode(
       name: 'Riz',
@@ -223,6 +232,7 @@ void main() {
       name: 'Liste',
       type: NodeType.location,
       space: InventorySpace.toBuy,
+      parentId: (await engine.toBuyRoot()).id,
     );
     final need = await engine.createNode(
       name: 'Thé',
@@ -251,6 +261,7 @@ void main() {
       name: 'Liste',
       type: NodeType.location,
       space: InventorySpace.toBuy,
+      parentId: (await engine.toBuyRoot()).id,
     );
     final need = await engine.createNode(
       name: 'Piles',
@@ -286,6 +297,7 @@ void main() {
       name: 'Liste',
       type: NodeType.location,
       space: InventorySpace.toBuy,
+      parentId: (await engine.toBuyRoot()).id,
     );
     await engine.createNode(
       name: 'Ampoule',
@@ -298,6 +310,7 @@ void main() {
       name: 'Maison',
       type: NodeType.location,
       space: InventorySpace.goods,
+      parentId: (await engine.goodsRoot()).id,
     );
     await engine.createNode(
       name: 'Ampoule',

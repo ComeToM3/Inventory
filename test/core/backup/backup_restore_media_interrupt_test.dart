@@ -10,6 +10,7 @@ import 'package:inventory/core/backup/restoration_recovery.dart';
 import 'package:inventory/core/database/inventory_database.dart';
 import 'package:inventory/core/domain/inventory_engine.dart';
 import 'package:inventory/core/domain/inventory_models.dart';
+import '../../helpers/engine_fixtures.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
@@ -49,7 +50,7 @@ void main() {
     File(p.join(root.path, 'documents', 'a.pdf')).writeAsBytesSync(docBytes);
     File(p.join(root.path, 'documents', 'b.png')).writeAsBytesSync([1, 2, 3, 4]);
 
-    var seq = 1;
+    var seq = 100;
     String nextId() =>
         '00000000-0000-4000-8000-${(seq++).toString().padLeft(12, '0')}';
 
@@ -64,7 +65,7 @@ void main() {
       clock: () => fixedNow,
       generateId: nextId,
     );
-    final loc = await engine.createNode(name: 'Maison', type: NodeType.location);
+    final loc = await engine.createNode(name: 'Maison', type: NodeType.location, parentId: (await engine.goodsRoot()).id);
     final item = await engine.createNode(
       name: 'Lampe',
       type: NodeType.item,
@@ -134,18 +135,18 @@ VALUES (?, ?, ?, 'a.pdf', 'documents/a.pdf', 'application/pdf', ?, 0, ?),
             'name': n.name,
             'node_type': n.nodeType,
             'quantity': n.quantity,
-            'description': n.description,
+            'description': null,
             'condition': n.condition,
             'value_mode': n.valueMode,
             'financial_value_cents': n.financialValueCents,
             'sentimental_value': n.sentimentalValue,
             'stock_unit': n.stockUnit,
-            'unit_cost_cents': n.unitCostCents,
+            'unit_cost_cents': null,
             'stock_reference': n.stockReference,
             'desired_quantity': n.desiredQuantity,
             'target_price_cents': n.targetPriceCents,
             'sibling_order': n.siblingOrder,
-            'show_advanced': n.showAdvanced,
+            'show_advanced': false,
             'barcode_ref': n.barcodeRef,
             'purchase_date': n.purchaseDate,
             'purchase_price_cents': n.purchasePriceCents,
@@ -208,7 +209,7 @@ VALUES (?, ?, ?, 'a.pdf', 'documents/a.pdf', 'application/pdf', ?, 0, ?),
       clock: () => fixedNow,
       generateId: () => '00000000-0000-4000-8000-000000009999',
     );
-    await targetEngine.createNode(name: 'Ancien', type: NodeType.location);
+    await targetEngine.createNode(name: 'Ancien', type: NodeType.location, parentId: (await targetEngine.goodsRoot()).id);
 
     final restorer = BackupRestorer(f.target);
     final prepared = await restorer.prepare(f.bytes);
@@ -234,7 +235,7 @@ VALUES (?, ?, ?, 'a.pdf', 'documents/a.pdf', 'application/pdf', ?, 0, ?),
       clock: () => fixedNow,
       generateId: () => '00000000-0000-4000-8000-000000009998',
     );
-    await targetEngine.createNode(name: 'Courant', type: NodeType.location);
+    await targetEngine.createNode(name: 'Courant', type: NodeType.location, parentId: (await targetEngine.goodsRoot()).id);
     final before = await f.target.select(f.target.nodes).get();
 
     final restorer = BackupRestorer(
@@ -247,7 +248,11 @@ VALUES (?, ?, ?, 'a.pdf', 'documents/a.pdf', 'application/pdf', ?, 0, ?),
       throwsA(isA<BackupException>()),
     );
     final after = await f.target.select(f.target.nodes).get();
-    expect(after.single.name, 'Courant');
+    // Permanent roots coexist with the pre-restore node; assert identity of the
+    // active inventory, not a single-row table.
+    expect(after.map((n) => n.name), contains('Courant'));
+    expect(after.map((n) => n.name), isNot(contains('Maison')));
+    expect(before.map((n) => n.id).toSet(), after.map((n) => n.id).toSet());
     expect(before.length, after.length);
     expect(
       (await BackupRestorer.currentJournal(f.target))?.status,
@@ -269,7 +274,7 @@ VALUES (?, ?, ?, 'a.pdf', 'documents/a.pdf', 'application/pdf', ?, 0, ?),
       clock: () => fixedNow,
       generateId: () => '00000000-0000-4000-8000-000000009997',
     );
-    await targetEngine.createNode(name: 'Courant', type: NodeType.location);
+    await targetEngine.createNode(name: 'Courant', type: NodeType.location, parentId: (await targetEngine.goodsRoot()).id);
 
     final restorer = BackupRestorer(
       f.target,

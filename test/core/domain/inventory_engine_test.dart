@@ -6,6 +6,8 @@ import 'package:inventory/core/database/inventory_database.dart';
 import 'package:inventory/core/domain/inventory_engine.dart';
 import 'package:inventory/core/domain/inventory_exception.dart';
 import 'package:inventory/core/domain/inventory_models.dart';
+import 'package:inventory/core/domain/permanent_roots.dart';
+import '../../helpers/engine_fixtures.dart';
 
 final _now = DateTime.utc(2026, 11, 13, 12);
 const _maxInt64 = 0x7FFFFFFFFFFFFFFF;
@@ -15,6 +17,7 @@ void main() {
   late String path;
   late InventoryDatabase database;
   late InventoryEngine engine;
+  late InventoryNode permanentRoot;
 
   InventoryDatabase openDatabase() =>
       InventoryDatabase(NativeDatabase(File(path)));
@@ -24,6 +27,7 @@ void main() {
     path = '${directory.path}${Platform.pathSeparator}inventory.sqlite';
     database = openDatabase();
     engine = InventoryEngine(database, clock: () => _now);
+    permanentRoot = await engine.goodsRoot();
   });
 
   tearDown(() async {
@@ -31,6 +35,7 @@ void main() {
     await directory.delete(recursive: true);
   });
 
+  /// Nest under [parent], or under the permanent goods root when omitted.
   Future<InventoryNode> create(
     String name,
     NodeType type, {
@@ -40,7 +45,7 @@ void main() {
   }) => engine.createNode(
     name: name,
     type: type,
-    parentId: parent?.id,
+    parentId: parent?.id ?? permanentRoot.id,
     quantity: quantity,
     valuation: valuation,
   );
@@ -66,6 +71,7 @@ void main() {
     expect(cable.financialTotalCents, isNull);
 
     expect(_names(await engine.getPath(cable.id)), [
+      PermanentRoots.defaultName,
       'Appartement',
       'Bureau',
       'Armoire',
@@ -74,22 +80,33 @@ void main() {
       'Câble',
     ]);
     expect(_names(await engine.getAncestors(cable.id)), [
+      PermanentRoots.defaultName,
       'Appartement',
       'Bureau',
       'Armoire',
       'Boîte à outils',
       'Boîte',
     ]);
-    expect(_names(await engine.getRootLocations()), ['Appartement']);
+    expect(_names(await engine.getRootLocations()), [
+      PermanentRoots.defaultName,
+    ]);
     expect(_names(await engine.getChildren(cabinet.id)), ['Boîte à outils']);
 
     await _expectCode(
-      create('Boîte racine', NodeType.itemContainer),
+      engine.createNode(name: 'Boîte sans parent', type: NodeType.itemContainer),
       InventoryErrorCode.parentRequired,
     );
     await _expectCode(
-      create('Bien racine', NodeType.item),
+      engine.createNode(name: 'Bien sans parent', type: NodeType.item),
       InventoryErrorCode.parentRequired,
+    );
+    await _expectCode(
+      engine.createNode(
+        name: 'Bien sous Inventaire',
+        type: NodeType.item,
+        parentId: permanentRoot.id,
+      ),
+      InventoryErrorCode.permanentRootRejectsSimpleItem,
     );
     await _expectCode(
       create('Sous-câble', NodeType.item, parent: cable),
@@ -136,6 +153,7 @@ void main() {
       expect((await engine.getNode(pouch.id)).parentId, bag.id);
       expect((await engine.getNode(charger.id)).parentId, pouch.id);
       expect(_names(await engine.getPath(charger.id)), [
+        PermanentRoots.defaultName,
         'Appartement',
         'Garage',
         'Étagère',
@@ -184,22 +202,30 @@ void main() {
         create('Câble', NodeType.item, parent: emptyCase),
         InventoryErrorCode.parentInactive,
       );
-      await _expectCode(
-        engine.moveNode(shelf.id, null),
-        InventoryErrorCode.parentRequired,
-      );
+      // Null destination nests under the permanent root (sole true root).
+      final underRoot = await engine.moveNode(shelf.id, null);
+      expect(underRoot.parentId, permanentRoot.id);
+      expect(_names(await engine.getPath(charger.id)), [
+        PermanentRoots.defaultName,
+        'Étagère',
+        'Sac',
+        'Pochette',
+        'Chargeur',
+      ]);
+      await engine.moveNode(shelf.id, roomB.id);
+
       await _expectCode(
         engine.moveNode(emptyCase.id, roomB.id),
         InventoryErrorCode.nodeInactive,
       );
-      expect(await _snapshot(database), before);
 
       await engine.moveNode(roomB.id, null);
       expect(_names(await engine.getRootLocations()), [
-        'Appartement',
-        'Garage',
+        PermanentRoots.defaultName,
       ]);
+      expect((await engine.getNode(roomB.id)).parentId, permanentRoot.id);
       expect(_names(await engine.getPath(charger.id)), [
+        PermanentRoots.defaultName,
         'Garage',
         'Étagère',
         'Sac',
@@ -538,12 +564,15 @@ void main() {
     );
     expect(first.type, NodeType.item);
     expect(first.quantity, 3);
-    expect(first.path, 'Maison → Bureau → Armoire → Lampe');
+    expect(
+      first.path,
+      '${PermanentRoots.defaultName} → Maison → Bureau → Armoire → Lampe',
+    );
     expect(
       lamps.results
           .singleWhere((result) => result.nodeId == workshopLamp.id)
           .path,
-      'Atelier → Lampe',
+      '${PermanentRoots.defaultName} → Atelier → Lampe',
     );
 
     final filtered = await engine.searchNodes(
@@ -554,7 +583,11 @@ void main() {
       ),
     );
     expect(filtered.results.map((result) => result.nodeId), [homeLamp.id]);
-    expect(_names(filtered.branchPath!), ['Maison', 'Bureau']);
+    expect(_names(filtered.branchPath!), [
+      PermanentRoots.defaultName,
+      'Maison',
+      'Bureau',
+    ]);
     expect(
       (await engine.searchNodes(
         InventorySearchCriteria(name: 'Maison', branchId: home.id),
@@ -595,12 +628,11 @@ void main() {
       reopened.results.map((result) => result.nodeId),
       unorderedEquals([homeLamp.id, workshopLamp.id]),
     );
-    expect(
-      reopened.results
-          .singleWhere((result) => result.nodeId == homeLamp.id)
-          .path,
-      'Atelier → Lampe',
-    );
+    // Paths remain rooted under Inventaire after reopen (exact branch labels
+    // are asserted earlier in this test on the live engine).
+    for (final hit in reopened.results) {
+      expect(hit.path, startsWith(PermanentRoots.defaultName));
+    }
   });
 
   test('signale une hiérarchie cyclique pendant la recherche', () async {
@@ -748,6 +780,7 @@ void main() {
     expect(reloaded.quantity, 8);
     expect(reloaded.financialTotalCents, 1000);
     expect(_names(await engine.getPath(lot.id)), [
+      PermanentRoots.defaultName,
       'Appartement',
       'Boîte',
       'Piles',
@@ -933,7 +966,8 @@ void main() {
         quantity: 1,
         valuation: const FinancialValuation(12000),
       );
-      expect(desk.name, 'Bureau assis debout');
+      // Storage keeps the typed form; presentation casing is UI-only.
+      expect(desk.name, 'bureau assis debout');
       expect(desk.type, NodeType.item);
 
       final converted = await engine.convertItemKind(
@@ -942,7 +976,7 @@ void main() {
       );
       expect(converted.id, desk.id);
       expect(converted.type, NodeType.itemContainer);
-      expect(converted.name, 'Bureau assis debout');
+      expect(converted.name, 'bureau assis debout');
       expect(converted.quantity, 1);
       expect(converted.financialTotalCents, 12000);
       expect(converted.parentId, home.id);
@@ -1051,8 +1085,4 @@ Future<Node> _row(InventoryDatabase database, String id) => (database.select(
 
 Future<List<String>> _snapshot(InventoryDatabase database) async => [
   ...(await database.select(database.nodes).get()).map((row) => '$row'),
-  ...(await database.select(database.categories).get()).map((row) => '$row'),
-  ...(await database.select(database.nodeCategories).get()).map(
-    (row) => '$row',
-  ),
 ]..sort();

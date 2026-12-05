@@ -1,0 +1,16 @@
+{
+  "sqlite_schema": 15,
+  "export_format": 2,
+  "export_data_schema": 4,
+  "photo_sha256": "20a7ec84684f7fe124cb3727d049734ab0b7da2f52fcafbcef989ecfd91e870b",
+  "document_sha256": "31f6e801877001d228e10e5602e5d9178db4563b3b2931b37b6b6de294b2f4ba",
+  "stock_movements": 2,
+  "purchase_events": 1,
+  "legacy_small_nodes": ["LampeDEV15", "MaisonDEV15"],
+  "legacy_large_nodes": 11,
+  "legacy_large_schema": 1,
+  "max_long_side": 320,
+  "webp_quality": 80,
+  "v2_codec_archive_bytes": 11455,
+  "v2_codec_archive_sha256": "e59dfac72d7339ca87033ea49bdf6b333704dfcc7102e7741471fb165c5b1fb7"
+}

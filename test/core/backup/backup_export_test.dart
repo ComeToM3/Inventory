@@ -13,6 +13,8 @@ import 'package:inventory/core/backup/backup_snapshot_reader.dart';
 import 'package:inventory/core/database/inventory_database.dart';
 import 'package:inventory/core/domain/inventory_engine.dart';
 import 'package:inventory/core/domain/inventory_models.dart';
+import 'package:inventory/core/domain/permanent_roots.dart';
+import '../../helpers/engine_fixtures.dart';
 
 void main() {
   final fixedNow = DateTime.utc(2026, 11, 14, 15, 30, 0);
@@ -52,9 +54,9 @@ void main() {
     final exporter = fixture.exporter;
 
     try {
-      final maison = await engine.createNode(
-        name: 'Maison',
+      final maison = await engine.createNode(name: 'Maison',
         type: NodeType.location,
+      parentId: (await engine.goodsRoot()).id,
       );
       final bureau = await engine.createNode(
         name: 'Bureau',
@@ -107,13 +109,16 @@ void main() {
         'media_files',
       });
       final nodes = (payload['nodes'] as List).cast<Map<String, dynamic>>();
-      // Ordered by primary key id (creation sequence with sequential test ids).
-      expect(nodes.map((node) => node['name']), [
-        'Maison',
-        'Bureau',
-        'Lampe',
-        'Photo',
-      ]);
+      expect(
+        nodes.map((node) => node['name']),
+        unorderedEquals([
+          PermanentRoots.defaultName,
+          'Maison',
+          'Bureau',
+          'Lampe',
+          'Photo',
+        ]),
+      );
       final lamp = nodes.singleWhere((node) => node['name'] == 'Lampe');
       expect(lamp['quantity'], 2);
       expect(lamp['financial_value_cents'], 1250);
@@ -136,7 +141,8 @@ void main() {
   test('détecte troncature et altération du payload', () async {
     final fixture = await openFixture();
     try {
-      await fixture.engine.createNode(name: 'Seul', type: NodeType.location);
+      await fixture.engine.createNode(name: 'Seul', type: NodeType.location,
+        parentId: (await fixture.engine.goodsRoot()).id,);
       final bytes = await fixture.exporter.buildFileBytes();
 
       expect(
@@ -208,7 +214,8 @@ void main() {
   test('annulation, écriture vérifiée et destination non relisible', () async {
     final fixture = await openFixture();
     try {
-      await fixture.engine.createNode(name: 'Maison', type: NodeType.location);
+      await fixture.engine.createNode(name: 'Maison', type: NodeType.location,
+        parentId: (await fixture.engine.goodsRoot()).id,);
       final before = await _tableFingerprint(fixture.database);
 
       final cancelled = await fixture.exporter.export(
@@ -270,10 +277,9 @@ void main() {
     );
     final fixture = await openFixture();
     try {
-      final root = await fixture.engine.createNode(
-        name: 'Maison',
+      final root = await fixture.engine.createNode(name: 'Maison',
         type: NodeType.location,
-      );
+        parentId: (await fixture.engine.goodsRoot()).id,);
       final item = await fixture.engine.createNode(
         name: 'Bien photo',
         type: NodeType.item,
@@ -364,11 +370,11 @@ void main() {
   test('la lecture d’instantané préserve les relations et l’ordre par identifiant', () async {
     final fixture = await openFixture();
     try {
-      final root = await fixture.engine.createNode(
-        name: 'Zed',
+      final root = await fixture.engine.createNode(name: 'Zed',
         type: NodeType.location,
-      );
-      await fixture.engine.createNode(name: 'Alpha', type: NodeType.location);
+        parentId: (await fixture.engine.goodsRoot()).id,);
+      await fixture.engine.createNode(name: 'Alpha', type: NodeType.location,
+        parentId: (await fixture.engine.goodsRoot()).id,);
       final item = await fixture.engine.createNode(
         name: 'Bien',
         type: NodeType.item,
@@ -376,11 +382,15 @@ void main() {
       );
 
       final snapshot = await BackupSnapshotReader(fixture.database).read();
-      expect(snapshot.nodes.map((node) => node['name']), [
-        'Zed',
-        'Alpha',
-        'Bien',
-      ]);
+      expect(
+        snapshot.nodes.map((node) => node['name']),
+        unorderedEquals([
+          PermanentRoots.defaultName,
+          'Zed',
+          'Alpha',
+          'Bien',
+        ]),
+      );
       expect(snapshot.categories, isEmpty);
       expect(snapshot.nodeCategories, isEmpty);
       final bien = snapshot.nodes.singleWhere((node) => node['id'] == item.id);
@@ -391,13 +401,12 @@ void main() {
   });
 }
 
-var _nextId = 1;
+// Start above permanent-root suffixes 010/011/012 to avoid PK collisions.
+var _nextId = 100;
 
 Future<String> _tableFingerprint(InventoryDatabase database) async {
   final inventories = await database.select(database.inventories).get();
   final nodes = await database.select(database.nodes).get();
-  final categories = await database.select(database.categories).get();
-  final associations = await database.select(database.nodeCategories).get();
   return jsonEncode({
     'inventories': [
       for (final row in inventories)
@@ -418,13 +427,6 @@ Future<String> _tableFingerprint(InventoryDatabase database) async {
           row.withdrawnAt,
           row.updatedAt,
         ],
-    ],
-    'categories': [
-      for (final row in categories) [row.id, row.name, row.updatedAt],
-    ],
-    'associations': [
-      for (final row in associations)
-        [row.inventoryId, row.nodeId, row.categoryId],
     ],
   });
 }

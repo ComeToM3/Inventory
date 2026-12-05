@@ -1,8 +1,9 @@
 /// Shared Inventory backup contract.
 ///
 /// [backupFormatVersion] is the `.invbackup` framing version (independent of
-/// the SQLite Drift schemaVersion). [backupDataSchemaVersion] describes the
-/// JSON business payload shape.
+/// the SQLite Drift schemaVersion). [backupDataSchemaVersion] is the payload
+/// version a reader is expected to understand. Schema 4 keeps the schema 3
+/// JSON shape.
 library;
 
 const backupMagic = 'INVENTORY-BACKUP';
@@ -15,7 +16,9 @@ const backupMinFormatVersion = 1;
 /// Current export schema.
 /// Schema 1 = V1 (no `space`); schema 2 = nodes include `space`;
 /// schema 3 = V2 fields + stock/purchase/prefs/documents + media manifest.
-const backupDataSchemaVersion = 3;
+/// Schema 4 = the same JSON shape as schema 3. Raised so a V2 reader rejects
+/// the file in the header, before restore. Imports still accept 1 through 4.
+const backupDataSchemaVersion = 4;
 const backupMinDataSchemaVersion = 1;
 const backupFileExtension = 'invbackup';
 const backupMimeType = 'application/octet-stream';

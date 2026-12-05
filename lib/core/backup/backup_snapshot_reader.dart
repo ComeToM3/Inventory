@@ -65,15 +65,6 @@ class BackupSnapshotReader {
         final nodes = await (_db.select(
           _db.nodes,
         )..orderBy([(row) => OrderingTerm.asc(row.id)])).get();
-        final categories = await (_db.select(
-          _db.categories,
-        )..orderBy([(row) => OrderingTerm.asc(row.id)])).get();
-        final associations =
-            await (_db.select(_db.nodeCategories)..orderBy([
-                  (row) => OrderingTerm.asc(row.nodeId),
-                  (row) => OrderingTerm.asc(row.categoryId),
-                ]))
-                .get();
         final stockMovements =
             await (_db.select(_db.stockMovements)..orderBy([
                   (row) => OrderingTerm.asc(row.createdAt),
@@ -104,8 +95,6 @@ class BackupSnapshotReader {
         return (
           inventory: inventory,
           nodes: nodes,
-          categories: categories,
-          associations: associations,
           stockMovements: stockMovements,
           purchaseEvents: purchaseEvents,
           preferences: preferences,
@@ -130,18 +119,20 @@ class BackupSnapshotReader {
               'name': node.name,
               'node_type': node.nodeType,
               'quantity': node.quantity,
-              'description': node.description,
+              // Historical backup shape (schema données ≥ 3); not persisted.
+              'description': null,
               'condition': node.condition,
               'value_mode': node.valueMode,
               'financial_value_cents': node.financialValueCents,
               'sentimental_value': node.sentimentalValue,
               'stock_unit': node.stockUnit,
-              'unit_cost_cents': node.unitCostCents,
+              'unit_cost_cents': null,
               'stock_reference': node.stockReference,
               'desired_quantity': node.desiredQuantity,
               'target_price_cents': node.targetPriceCents,
               'sibling_order': node.siblingOrder,
-              'show_advanced': node.showAdvanced,
+              // Obsolete flag kept as false for schema-4 JSON compatibility.
+              'show_advanced': false,
               'barcode_ref': node.barcodeRef,
               'purchase_date': node.purchaseDate,
               'purchase_price_cents': node.purchasePriceCents,
@@ -156,24 +147,10 @@ class BackupSnapshotReader {
               'updated_at': node.updatedAt,
             },
         ],
-        categories: [
-          for (final category in rows.categories)
-            {
-              'id': category.id,
-              'inventory_id': category.inventoryId,
-              'name': category.name,
-              'created_at': category.createdAt,
-              'updated_at': category.updatedAt,
-            },
-        ],
-        nodeCategories: [
-          for (final association in rows.associations)
-            {
-              'inventory_id': association.inventoryId,
-              'node_id': association.nodeId,
-              'category_id': association.categoryId,
-            },
-        ],
+        // Categories removed from live schema (V3-ARCH-04); keep empty arrays
+        // so historical backup JSON shape (données 3/4) remains valid.
+        categories: const [],
+        nodeCategories: const [],
         stockMovements: [
           for (final row in rows.stockMovements)
             {
@@ -205,10 +182,11 @@ class BackupSnapshotReader {
         ],
         appPreferences: [
           for (final row in rows.preferences)
-            {
-              'key': row.key,
-              'value': row.value,
-            },
+            if (row.key != 'show_advanced_by_default')
+              {
+                'key': row.key,
+                'value': row.value,
+              },
         ],
         nodeDocuments: [
           for (final row in rows.documents)

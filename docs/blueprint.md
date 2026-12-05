@@ -1,8 +1,10 @@
 # Blueprint — Application personnelle d'inventaire physique
 
-Version 2.0 · 10 novembre 2026 · Document de référence architectural et fonctionnel
+Version 2.0 · 10 novembre 2026 · Document **historique** (origine V1)
 
-**Recentrage V1 (version 2.0) :** la V1 est désormais exclusivement une application Android, entièrement locale et hors ligne, sans synchronisation ni second appareil. Les sections historiques relatives à Windows et à la synchronisation réseau sont conservées en fin de document, à titre de référence pour une éventuelle évolution future, mais elles ne constituent plus des exigences de la V1.
+**Autorité actuelle :** pour Inventory V3, consulter `docs/Inventory-v3.md` (référence courante, V3-FINAL-02) et `docs/testing.md`. Ce blueprint ne fait plus autorité sur le schéma, l’architecture d’interaction ni le périmètre livré.
+
+**Recentrage V1 (version 2.0) :** la V1 était exclusivement une application Android, entièrement locale et hors ligne, sans synchronisation ni second appareil. Les sections relatives à Windows et à la synchronisation réseau sont conservées en fin de document, à titre de mémoire, mais elles ne constituent pas des exigences V3.
 
 Objectif : développer une application Flutter Android permettant d'inventorier, classer, localiser et retrouver ses biens physiques grâce à une hiérarchie de contenants imbriqués, avec une gestion simple de la valeur financière et sentimentale des biens.
 

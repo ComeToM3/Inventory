@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:path/path.dart' as p;
@@ -12,7 +14,12 @@ import '../domain/uuid_generator.dart';
 class GoodsPhotoStore {
   GoodsPhotoStore();
 
-  static const maxLongSide = 1280;
+  /// Long-side cap for a newly optimized main photo.
+  ///
+  /// Shared with the image picker (`maxWidth` / `maxHeight`), which scales the
+  /// source so both sides fit. Compression then targets the same long-side
+  /// bound without enlarging a smaller image. Existing files are not rewritten.
+  static const maxLongSide = 320;
   static const webpQuality = 80;
   static const _photosDirName = 'photos';
   static const _tempDirName = 'tmp';
@@ -52,6 +59,34 @@ class GoodsPhotoStore {
     return file;
   }
 
+  /// Target pixel size so the long side is at most [maxLongSide].
+  ///
+  /// `flutter_image_compress` uses `min(w/minWidth, h/minHeight)` as its scale
+  /// factor. Passing a square `320×320` therefore keeps the short side at 320
+  /// and can leave the long side larger. Passing the exact target size avoids
+  /// that.
+  static (int width, int height) targetSize(int width, int height) {
+    final longSide = math.max(width, height);
+    if (longSide <= maxLongSide || width <= 0 || height <= 0) {
+      return (width, height);
+    }
+    final scale = longSide / maxLongSide;
+    return (
+      math.max(1, (width / scale).round()),
+      math.max(1, (height / scale).round()),
+    );
+  }
+
+  Future<(int, int)> _decodeSize(File source) async {
+    final bytes = await source.readAsBytes();
+    final codec = await ui.instantiateImageCodec(bytes);
+    final frame = await codec.getNextFrame();
+    final image = frame.image;
+    final size = (image.width, image.height);
+    image.dispose();
+    return size;
+  }
+
   /// Optimizes [sourcePath] into a temporary WebP under `photos/tmp/`.
   /// Does not modify the user's original gallery/camera file beyond reading.
   Future<File> optimizeToTemp(String sourcePath) async {
@@ -59,6 +94,8 @@ class GoodsPhotoStore {
     if (!await source.exists()) {
       throw StateError('Source image missing');
     }
+    final (srcW, srcH) = await _decodeSize(source);
+    final (targetW, targetH) = targetSize(srcW, srcH);
     final tmp = await _tempDirectory();
     final target = File(p.join(tmp.path, '${generateUuidV4()}.webp'));
     final result = await FlutterImageCompress.compressAndGetFile(
@@ -66,8 +103,8 @@ class GoodsPhotoStore {
       target.path,
       format: CompressFormat.webp,
       quality: webpQuality,
-      minWidth: maxLongSide,
-      minHeight: maxLongSide,
+      minWidth: targetW,
+      minHeight: targetH,
       keepExif: false,
     );
     if (result == null) {

@@ -10,6 +10,7 @@ import 'inventory_name.dart';
 import 'permanent_roots.dart';
 import 'purchase_models.dart';
 import 'stock_quantity.dart';
+import 'title_orthography.dart';
 import 'uuid_generator.dart';
 
 /// Single entry point for every inventory change. Each public operation runs
@@ -244,9 +245,29 @@ class InventoryEngine {
     variables.add(Variable.withString(inventoryId));
     variables.add(Variable.withString(criteria.space.storageValue));
     final name = criteria.name.trim();
+    Set<String>? displayMatchIds;
     if (name.isNotEmpty) {
-      filters.add('moor_contains(n.name, ?, 0) = 1');
-      variables.add(Variable.withString(name));
+      displayMatchIds = await _idsMatchingDisplayName(
+        inventoryId: inventoryId,
+        space: criteria.space,
+        query: name,
+      );
+      if (displayMatchIds.isEmpty) {
+        filters.add('moor_contains(n.name, ?, 0) = 1');
+        variables.add(Variable.withString(name));
+      } else {
+        final placeholders = List.filled(
+          displayMatchIds.length,
+          '?',
+        ).join(', ');
+        filters.add(
+          '(moor_contains(n.name, ?, 0) = 1 OR n.id IN ($placeholders))',
+        );
+        variables.add(Variable.withString(name));
+        for (final id in displayMatchIds) {
+          variables.add(Variable.withString(id));
+        }
+      }
     }
     if (criteria.type case final type?) {
       filters.add('n.node_type = ?');
@@ -357,24 +378,6 @@ class InventoryEngine {
   /// To-buy needs store [quantity] as remaining and [desiredQuantity] as the
   /// wished count (both start equal). Optional [targetPriceCents] is a unit
   /// target, not a paid price or goods valuation.
-  Future<bool> readShowAdvancedByDefault() =>
-      _db.readShowAdvancedByDefault();
-
-  Future<void> writeShowAdvancedByDefault(bool value) =>
-      _db.writeShowAdvancedByDefault(value);
-
-  /// Updates only the per-fiche advanced-section expansion flag.
-  Future<InventoryNode> updateShowAdvanced(
-    String nodeId, {
-    required bool showAdvanced,
-  }) => _run(() async {
-    await _requireNode(nodeId);
-    await _writeNode(
-      nodeId,
-      NodesCompanion(showAdvanced: Value(showAdvanced)),
-    );
-    return _toNode(await _requireNode(nodeId));
-  });
 
   Future<InventoryNode> createNode({
     required String name,
@@ -386,7 +389,6 @@ class InventoryEngine {
     NodeValuation? valuation,
     int? stockReference,
     int? targetPriceCents,
-    bool? showAdvanced,
     String? barcodeRef,
     String? purchaseDate,
     int? purchasePriceCents,
@@ -484,6 +486,11 @@ class InventoryEngine {
       throw const InventoryException(InventoryErrorCode.parentRequired);
     }
     await _requireValidParent(parentId, inventoryId, childSpace: space);
+    _rejectGoodsSimpleUnderPermanentRoot(
+      space: space,
+      type: type,
+      parentId: parentId,
+    );
 
     final id = _generateId();
     final now = _timestamp();
@@ -492,10 +499,6 @@ class InventoryEngine {
       space: space,
       parentId: parentId,
     );
-    final supportsAdvanced = _supportsAdvancedSection(space: space, type: type);
-    final resolvedShowAdvanced = supportsAdvanced
-        ? (showAdvanced ?? await _db.readShowAdvancedByDefault())
-        : false;
     await _db
         .into(_db.nodes)
         .insert(
@@ -507,18 +510,15 @@ class InventoryEngine {
             name: normalizedName,
             nodeType: type.storageValue,
             quantity: Value(itemQuantity),
-            description: const Value(null),
             condition: Value(_normalizeOptional(condition)),
             valueMode: Value(_valueMode(itemValuation)),
             financialValueCents: Value(_financialCents(itemValuation)),
             sentimentalValue: Value(_sentimentalRating(itemValuation)),
             stockUnit: Value(isStockProduct ? stockUnitSentinel : null),
-            unitCostCents: const Value(null),
             stockReference: Value(isStockProduct ? stockReference : null),
             desiredQuantity: Value(desiredQuantity),
             targetPriceCents: Value(isToBuyNeed ? targetPriceCents : null),
             siblingOrder: Value(siblingOrder),
-            showAdvanced: Value(resolvedShowAdvanced),
             barcodeRef: Value(
               isGoodsItem ? _normalizeOptional(barcodeRef) : null,
             ),
@@ -687,13 +687,17 @@ class InventoryEngine {
         inventoryId,
         childSpace: InventorySpace.goods,
       );
+      _rejectGoodsSimpleUnderPermanentRoot(
+        space: InventorySpace.goods,
+        type: NodeType.item,
+        parentId: destinationParentId,
+      );
       destinationNodeId = _generateId();
       final goodsOrder = await _nextSiblingOrder(
         inventoryId: inventoryId,
         space: InventorySpace.goods,
         parentId: destinationParentId,
       );
-      final goodsShowAdvanced = await _db.readShowAdvancedByDefault();
       await _db
           .into(_db.nodes)
           .insert(
@@ -705,18 +709,15 @@ class InventoryEngine {
               name: need.name,
               nodeType: NodeType.item.storageValue,
               quantity: Value(quantity),
-              description: const Value(null),
               condition: const Value(null),
               valueMode: Value(_valueMode(goodsValuation)),
               financialValueCents: Value(_financialCents(goodsValuation)),
               sentimentalValue: Value(_sentimentalRating(goodsValuation)),
               stockUnit: const Value(null),
-              unitCostCents: const Value(null),
               stockReference: const Value(null),
               desiredQuantity: const Value(null),
               targetPriceCents: const Value(null),
               siblingOrder: Value(goodsOrder),
-              showAdvanced: Value(goodsShowAdvanced),
               objective: Value(ItemObjective.none.storageValue),
               createdAt: now,
               updatedAt: now,
@@ -743,7 +744,6 @@ class InventoryEngine {
           space: InventorySpace.stock,
           parentId: destinationParentId,
         );
-        final stockShowAdvanced = await _db.readShowAdvancedByDefault();
         await _db
             .into(_db.nodes)
             .insert(
@@ -755,18 +755,15 @@ class InventoryEngine {
                 name: need.name,
                 nodeType: NodeType.item.storageValue,
                 quantity: Value(StockLevel.full.storageQuarters),
-                description: const Value(null),
-                condition: const Value(null),
+                  condition: const Value(null),
                 valueMode: const Value(null),
                 financialValueCents: const Value(null),
                 sentimentalValue: const Value(null),
                 stockUnit: const Value(stockUnitSentinel),
-                unitCostCents: const Value(null),
                 stockReference: const Value(null),
                 desiredQuantity: const Value(null),
                 targetPriceCents: const Value(null),
                 siblingOrder: Value(stockOrder),
-                showAdvanced: Value(stockShowAdvanced),
                 createdAt: now,
                 updatedAt: now,
               ),
@@ -948,7 +945,6 @@ LIMIT ?
         name: Value(normalizedName),
         stockReference: Value(stockReference),
         stockUnit: const Value(stockUnitSentinel),
-        unitCostCents: const Value(null),
         iconKey: Value(_normalizeOptional(iconKey)),
       ),
     );
@@ -1345,6 +1341,55 @@ LIMIT ?
         return _toNode(await _requireNode(nodeId));
       });
 
+  /// Renames any active non-permanent node in place (id / parent / order kept).
+  Future<InventoryNode> renameNode(String nodeId, String name) =>
+      _run(() async {
+        if (PermanentRoots.isPermanentId(nodeId)) {
+          throw const InventoryException(
+            InventoryErrorCode.permanentRootProtected,
+          );
+        }
+        final node = await _requireNode(nodeId);
+        _requireActive(node);
+        final normalizedName = InventoryName.normalizeForStorage(
+          name,
+          existingStored: node.name,
+        );
+        await _writeNode(
+          nodeId,
+          NodesCompanion(name: Value(normalizedName)),
+        );
+        return _toNode(await _requireNode(nodeId));
+      });
+
+  /// Goods only: ordinary location → item-container, keeping id and children.
+  Future<InventoryNode> convertLocationToItemContainer(String nodeId) =>
+      _run(() async {
+        if (PermanentRoots.isPermanentId(nodeId)) {
+          throw const InventoryException(
+            InventoryErrorCode.permanentRootProtected,
+          );
+        }
+        final node = await _requireNode(nodeId);
+        _requireActive(node);
+        if (InventorySpace.parse(node.space) != InventorySpace.goods) {
+          throw const InventoryException(InventoryErrorCode.spaceMismatch);
+        }
+        if (_nodeType(node) != NodeType.location) {
+          throw const InventoryException(InventoryErrorCode.invalidHierarchy);
+        }
+        // Defaults for newly applicable item fields; leave valuation empty.
+        await _writeNode(
+          nodeId,
+          NodesCompanion(
+            nodeType: Value(NodeType.itemContainer.storageValue),
+            quantity: const Value(1),
+            objective: Value(ItemObjective.none.storageValue),
+          ),
+        );
+        return _toNode(await _requireNode(nodeId));
+      });
+
   Future<void> _writeItemKind(String nodeId, NodeType target) async {
     if (target != NodeType.item && target != NodeType.itemContainer) {
       throw const InventoryException(InventoryErrorCode.requiresItem);
@@ -1354,6 +1399,13 @@ LIMIT ?
     if (current == target) return;
     if (!target.canContain) {
       await _requireNoChildren(node);
+    }
+    if (target == NodeType.item) {
+      _rejectGoodsSimpleUnderPermanentRoot(
+        space: InventorySpace.parse(node.space),
+        type: NodeType.item,
+        parentId: node.parentId ?? PermanentRoots.goodsId,
+      );
     }
     await _writeNode(
       nodeId,
@@ -1447,10 +1499,30 @@ LIMIT ?
       childSpace: space,
       movingNodeId: nodeId,
     );
+    _rejectGoodsSimpleUnderPermanentRoot(
+      space: space,
+      type: _nodeType(node),
+      parentId: resolvedParentId,
+    );
     // Ordinary moves never change space; cross-space transfers are later ops.
     await _writeNode(
       nodeId,
       NodesCompanion(parentId: Value(resolvedParentId)),
+    );
+  }
+
+  /// Biens only: permanent Inventaire holds locations and containers, not
+  /// simple items. Existing simple items under Inventaire remain readable.
+  void _rejectGoodsSimpleUnderPermanentRoot({
+    required InventorySpace space,
+    required NodeType type,
+    required String parentId,
+  }) {
+    if (space != InventorySpace.goods) return;
+    if (type != NodeType.item) return;
+    if (!PermanentRoots.isPermanentId(parentId)) return;
+    throw const InventoryException(
+      InventoryErrorCode.permanentRootRejectsSimpleItem,
     );
   }
 
@@ -1488,9 +1560,6 @@ LIMIT ?
   });
 
   Future<InventoryNode> _ensurePermanentRoot(InventorySpace space) async {
-    if (space == InventorySpace.goods) {
-      await _db.repairAccidentalSellObjectivesOnce();
-    }
     final inventoryId = await _requireInventoryId();
     final rootId = PermanentRoots.idFor(space);
     final now = _timestamp();
@@ -1510,18 +1579,15 @@ LIMIT ?
               name: PermanentRoots.defaultName,
               nodeType: NodeType.location.storageValue,
               quantity: const Value(null),
-              description: const Value(null),
               condition: const Value(null),
               valueMode: const Value(null),
               financialValueCents: const Value(null),
               sentimentalValue: const Value(null),
               stockUnit: const Value(null),
-              unitCostCents: const Value(null),
               stockReference: const Value(null),
               desiredQuantity: const Value(null),
               targetPriceCents: const Value(null),
               siblingOrder: const Value(0),
-              showAdvanced: const Value(false),
               createdAt: now,
               updatedAt: now,
             ),
@@ -1712,6 +1778,37 @@ LIMIT ?
             : InventoryErrorCode.storageFailure,
         cause: error,
       );
+
+  /// Active names whose original or corrected display form contains [query].
+  Future<Set<String>> _idsMatchingDisplayName({
+    required String inventoryId,
+    required InventorySpace space,
+    required String query,
+  }) async {
+    final rows = await _db
+        .customSelect(
+          '''
+      SELECT id, name FROM nodes
+      WHERE inventory_id = ? AND status = 'active' AND space = ?
+      ''',
+          variables: [
+            Variable.withString(inventoryId),
+            Variable.withString(space.storageValue),
+          ],
+          readsFrom: {_db.nodes},
+        )
+        .get();
+    final ortho = TitleOrthography.instance;
+    final ids = <String>{};
+    for (final row in rows) {
+      final id = row.read<String>('id');
+      final nodeName = row.read<String>('name');
+      if (ortho.matchesQuery(nodeName, query)) {
+        ids.add(id);
+      }
+    }
+    return ids;
+  }
 
   // Validation helpers.
 
@@ -1922,12 +2019,10 @@ LIMIT ?
             )
           : null,
       stockUnit: isStockProduct ? node.stockUnit : null,
-      unitCostCents: null,
       stockReference: isStockProduct ? node.stockReference : null,
       desiredQuantity: isToBuyNeed ? node.desiredQuantity : null,
       targetPriceCents: isToBuyNeed ? node.targetPriceCents : null,
       siblingOrder: node.siblingOrder,
-      showAdvanced: node.showAdvanced,
       barcodeRef: space == InventorySpace.goods && type.isItem
           ? node.barcodeRef
           : null,
@@ -1967,16 +2062,6 @@ LIMIT ?
     );
   }
 
-  /// Advanced section applies to goods items/containers, stock products and
-  /// to-buy needs — not to locations or organisational containers.
-  static bool _supportsAdvancedSection({
-    required InventorySpace space,
-    required NodeType type,
-  }) {
-    if (type == NodeType.location) return false;
-    if (space == InventorySpace.goods) return type.isItem;
-    return type == NodeType.item;
-  }
 
   static void _validateGoodsAdvanced({
     String? purchaseDate,

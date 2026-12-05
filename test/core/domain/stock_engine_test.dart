@@ -5,6 +5,8 @@ import 'package:inventory/core/domain/inventory_engine.dart';
 import 'package:inventory/core/domain/inventory_models.dart';
 import 'package:inventory/core/domain/stock_quantity.dart';
 
+import '../../helpers/engine_fixtures.dart';
+
 void main() {
   late InventoryDatabase database;
   late InventoryEngine engine;
@@ -23,6 +25,7 @@ void main() {
       name: 'Cuisine',
       type: NodeType.location,
       space: InventorySpace.stock,
+      parentId: (await engine.stockRoot()).id,
     );
     final coffee = await engine.createNode(
       name: 'Café',
@@ -34,7 +37,6 @@ void main() {
     expect(coffee.stockLevel, StockLevel.full);
     expect(coffee.quantity, StockLevel.full.storageQuarters);
     expect(coffee.stockReference, 10);
-    expect(coffee.unitCostCents, isNull);
 
     var current = await engine.cycleStockLevel(coffee.id);
     expect(current.stockLevel, StockLevel.half);
@@ -63,26 +65,28 @@ void main() {
   });
 
   test('stock search does not leak goods', () async {
-    final goodsRoot = await engine.createNode(
+    final house = await engine.createNode(
       name: 'Maison',
       type: NodeType.location,
+      parentId: (await engine.goodsRoot()).id,
     );
     await engine.createNode(
       name: 'Café',
       type: NodeType.item,
       space: InventorySpace.goods,
-      parentId: goodsRoot.id,
+      parentId: house.id,
     );
-    final stockRoot = await engine.createNode(
+    final kitchen = await engine.createNode(
       name: 'Cuisine',
       type: NodeType.location,
       space: InventorySpace.stock,
+      parentId: (await engine.stockRoot()).id,
     );
     await engine.createNode(
       name: 'Café',
       type: NodeType.item,
       space: InventorySpace.stock,
-      parentId: stockRoot.id,
+      parentId: kitchen.id,
     );
 
     final stockHits = await engine.searchNodes(
@@ -109,6 +113,7 @@ void main() {
       name: 'Garde-manger',
       type: NodeType.location,
       space: InventorySpace.stock,
+      parentId: (await engine.stockRoot()).id,
     );
     final eggs = await engine.createNode(
       name: 'Œufs',

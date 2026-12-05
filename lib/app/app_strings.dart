@@ -11,34 +11,19 @@ abstract final class AppStrings {
   static const search = 'Recherche';
   static const history = 'Historique';
   static const settings = 'Paramètres';
-  static const advancedInformation = 'Informations avancées';
-  static const showAdvancedByDefault =
-      'Afficher les informations avancées par défaut';
-  static const showAdvancedByDefaultHelp =
-      'S’applique uniquement aux nouvelles fiches. '
-      'Chaque fiche conserve ensuite son propre état.';
-  static const barcodeOrReference = 'Référence ou code-barres';
-  static const barcodeOrReferenceHint = 'Facultatif';
-  static const purchaseDate = 'Date d’achat';
-  static const purchaseDateHint = 'Facultatif';
-  static const purchaseDateInvalid = 'Indiquez une date valide.';
-  static const clearPurchaseDate = 'Effacer la date';
-  static const purchasePrice = 'Prix payé';
-  static const purchasePriceHint =
-      'Facultatif — n’affecte pas la valorisation du bien';
-  static const purchasePlace = 'Lieu ou vendeur';
-  static const purchasePlaceHint = 'Facultatif';
   static const expandBranch = 'Afficher le contenu';
   static const collapseBranch = 'Masquer le contenu';
   static const itemObjective = 'Objectif';
   static const objectiveNone = 'Aucun';
   static const objectiveSell = 'Vendre';
+  static const objectiveDonate = 'Donner';
   static const objectiveRepair = 'Réparer';
 
   static String labelForObjective(ItemObjective objective) =>
       switch (objective) {
         ItemObjective.none => objectiveNone,
         ItemObjective.sell => objectiveSell,
+        ItemObjective.donate => objectiveDonate,
         ItemObjective.repair => objectiveRepair,
       };
 
@@ -163,9 +148,17 @@ abstract final class AppStrings {
   static const goodsItemType = 'Bien';
   static const goodsItemExample = 'Ex. : Livre, Câble, Armoire, Boîte';
   static const isContainerLabel = 'Contenant';
+  static const rename = 'Renommer';
+  static const convertToContainer = 'Transformer en bien-contenant';
+  static const convertToContainerConfirm =
+      'L’emplacement devient un bien-contenant. '
+      'Ses contenus et son identifiant sont conservés.';
+  static const convertToContainerSuccess = 'Transformé en bien-contenant.';
+  static const convertToContainerError =
+      'Impossible de transformer cet emplacement.';
+  static const finishEntry = 'Terminer';
   static const add = 'Ajouter';
   static const addRootLocation = 'Ajouter un emplacement';
-  static const addRootLocationTooltip = 'Ajouter un emplacement principal';
   static const chooseParent = 'Choisir un emplacement';
   static const chooseParentHelp =
       'Ouvrez une branche, puis choisissez un emplacement ou un bien-contenant.';
@@ -317,6 +310,10 @@ abstract final class AppStrings {
   static const deleteError = 'Impossible de supprimer cette fiche. Réessayez.';
   static const permanentRootProtected =
       'L’emplacement Inventaire ne peut pas être supprimé ni déplacé.';
+  static const permanentRootRejectsSimpleItem =
+      'Inventaire ne peut contenir directement que des emplacements '
+      'ou des biens-contenants. Placez les biens simples dans un emplacement '
+      'ou un contenant.';
   static const deleteHasChildren =
       'Cet élément contient encore d’autres éléments. '
       'Déplacez ou traitez d’abord son contenu, puis reprenez la suppression.';
@@ -426,7 +423,6 @@ abstract final class AppStrings {
 
   static String quantity(int value) => '× $value';
   static String contentCount(int value) => '($value)';
-  static String addInside(String name) => 'Ajouter dans $name';
   static String viewNode(String name) => 'Fiche de $name';
   static String parentName(String name) => 'Dans : $name';
   static String cad(int cents) =>

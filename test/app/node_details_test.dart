@@ -9,13 +9,15 @@ import 'package:inventory/core/domain/inventory_engine.dart';
 import 'package:inventory/core/domain/inventory_exception.dart';
 import 'package:inventory/core/domain/inventory_models.dart';
 
+import '../helpers/engine_fixtures.dart';
+
 void main() {
   test(
     'la sauvegarde bloque une double écriture et conserve l’état après échec',
     () async {
       final database = InventoryDatabase(NativeDatabase.memory());
       final engine = _EditEngine(database);
-      final root = await engine.createNode(
+      final root = await engine.createUnderRoot(
         name: 'Maison',
         type: NodeType.location,
       );
@@ -101,7 +103,7 @@ void main() {
     () async {
       final database = InventoryDatabase(NativeDatabase.memory());
       final engine = _EditEngine(database);
-      final root = await engine.createNode(
+      final root = await engine.createUnderRoot(
         name: 'Maison',
         type: NodeType.location,
       );
@@ -191,6 +193,13 @@ class _EditEngine extends InventoryEngine {
     NodeType? itemKind,
     String? newParentId,
     required bool move,
+    String? barcodeRef,
+    String? purchaseDate,
+    int? purchasePriceCents,
+    String? purchasePlace,
+    ItemObjective? objective,
+    String? photoRelPath,
+    String? iconKey,
   }) async {
     writeCalls++;
     await holdWrite?.future;
@@ -207,6 +216,13 @@ class _EditEngine extends InventoryEngine {
       itemKind: itemKind,
       newParentId: newParentId,
       move: move,
+      barcodeRef: barcodeRef,
+      purchaseDate: purchaseDate,
+      purchasePriceCents: purchasePriceCents,
+      purchasePlace: purchasePlace,
+      objective: objective,
+      photoRelPath: photoRelPath,
+      iconKey: iconKey,
     );
   }
 

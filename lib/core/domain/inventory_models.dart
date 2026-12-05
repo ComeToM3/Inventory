@@ -63,6 +63,7 @@ enum WithdrawalReason {
 enum ItemObjective {
   none('none'),
   sell('sell'),
+  donate('donate'),
   repair('repair');
 
   const ItemObjective(this.storageValue);
@@ -134,12 +135,10 @@ class InventoryNode {
     required this.quantity,
     required this.valuation,
     this.stockUnit,
-    this.unitCostCents,
     this.stockReference,
     this.desiredQuantity,
     this.targetPriceCents,
     this.siblingOrder = 0,
-    this.showAdvanced = false,
     this.barcodeRef,
     this.purchaseDate,
     this.purchasePriceCents,
@@ -170,8 +169,6 @@ class InventoryNode {
   /// Internal Stock sentinel / legacy unit label; not shown in M2.1-C UI.
   final String? stockUnit;
 
-  /// Legacy optional unit cost; unused in M2.1-C UI.
-  final int? unitCostCents;
 
   /// Optional conceptual total (e.g. 10); not shown in the tree.
   final int? stockReference;
@@ -184,9 +181,6 @@ class InventoryNode {
 
   /// Manual order among active siblings (same parent).
   final int siblingOrder;
-
-  /// Per-fiche advanced section expansion (snapshot at creation, then local).
-  final bool showAdvanced;
 
   /// Optional barcode / reference (goods items only).
   final String? barcodeRef;

@@ -8,6 +8,7 @@ import '../core/domain/purchase_models.dart';
 import 'app_strings.dart';
 import 'app_theme.dart';
 import 'inventory_action_bar.dart';
+import 'inventory_creation_screen.dart';
 import 'inventory_parent_field.dart';
 import 'inventory_thumb_layout.dart';
 import 'inventory_tree_controller.dart';
@@ -36,6 +37,7 @@ class PurchaseAcquireScreen extends StatefulWidget {
 class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
   final _paidController = TextEditingController();
   final _valueController = TextEditingController();
+  final _parentFieldKey = GlobalKey<InventoryParentFieldState>();
   late int _quantity;
   var _destination = InventorySpace.goods;
   var _stockMode = StockAcquireMode.createNew;
@@ -48,6 +50,10 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
   var _loadingProducts = false;
 
   int get _maxQuantity => widget.need.quantity ?? 1;
+
+  bool get _needsParent =>
+      _destination == InventorySpace.goods ||
+      _stockMode == StockAcquireMode.createNew;
 
   @override
   void initState() {
@@ -98,13 +104,23 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
     }
   }
 
-  int? _parseCents(String raw) {
-    final trimmed = raw.trim();
-    if (trimmed.isEmpty) return null;
-    final normalized = trimmed.replaceAll(',', '.');
-    final value = double.tryParse(normalized);
-    if (value == null || value < 0) return null;
-    return (value * 100).round();
+  Future<void> _quickCreateLocation() async {
+    if (_saving || !_needsParent) return;
+    final created = await Navigator.of(context).push<Object?>(
+      MaterialPageRoute(
+        builder: (_) => InventoryCreationScreen(
+          controller: _destController,
+          type: NodeType.location,
+          initialParent: _destinationParent,
+        ),
+      ),
+    );
+    if (!mounted || created is! InventoryNode) return;
+    setState(() {
+      _destinationParent = created;
+      _errorMessage = null;
+    });
+    await _parentFieldKey.currentState?.reload();
   }
 
   NodeValuation? get _valuation {
@@ -112,7 +128,7 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
       case InventoryValuationMode.none:
         return null;
       case InventoryValuationMode.financial:
-        final cents = _parseCents(_valueController.text);
+        final cents = parseCadCents(_valueController.text);
         if (cents == null) return null;
         return FinancialValuation(cents);
       case InventoryValuationMode.sentimental:
@@ -130,9 +146,7 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
     if (_quantity < 1 || _quantity > _maxQuantity) {
       return AppStrings.quantityInvalid;
     }
-    final needsParent = _destination == InventorySpace.goods ||
-        _stockMode == StockAcquireMode.createNew;
-    if (needsParent && _destinationParent == null) {
+    if (_needsParent && _destinationParent == null) {
       return AppStrings.parentRequired;
     }
     if (_destination == InventorySpace.stock &&
@@ -141,7 +155,7 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
       return AppStrings.chooseStockProduct;
     }
     final paidRaw = _paidController.text.trim();
-    if (paidRaw.isNotEmpty && _parseCents(paidRaw) == null) {
+    if (paidRaw.isNotEmpty && parseCadCents(paidRaw) == null) {
       return AppStrings.amountInvalid;
     }
     if (_destination == InventorySpace.goods) {
@@ -184,7 +198,7 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
         stockMode: _destination == InventorySpace.stock
             ? _stockMode
             : StockAcquireMode.createNew,
-        paidPriceCents: _parseCents(_paidController.text),
+        paidPriceCents: parseCadCents(_paidController.text),
         goodsValuation:
             _destination == InventorySpace.goods ? _valuation : null,
       );
@@ -203,6 +217,8 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
           InventoryErrorCode.invalidPurchaseQuantity ||
           InventoryErrorCode.invalidQuantity =>
             AppStrings.quantityInvalid,
+          InventoryErrorCode.permanentRootRejectsSimpleItem =>
+            AppStrings.permanentRootRejectsSimpleItem,
           InventoryErrorCode.parentRequired ||
           InventoryErrorCode.parentNotFound ||
           InventoryErrorCode.parentInactive ||
@@ -356,6 +372,8 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
                         _stockMode = value;
                         if (value == StockAcquireMode.createNew) {
                           _existingStockProduct = null;
+                        } else {
+                          _destinationParent = null;
                         }
                         _errorMessage = null;
                       });
@@ -400,11 +418,16 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
             ),
             const SizedBox(height: 6),
             InventoryParentField(
+              key: _parentFieldKey,
               controller: _destController,
               allowRoot: false,
               selected: _destinationParent,
+              forChildType: _destination == InventorySpace.goods
+                  ? NodeType.item
+                  : null,
               enabled: !_saving,
-              showQuickAdd: false,
+              showQuickAdd: true,
+              onQuickAdd: _quickCreateLocation,
               compactRoulette: true,
               onChanged: (next) => setState(() {
                 _destinationParent = next;
@@ -450,7 +473,6 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
                   const TextInputType.numberWithOptions(decimal: true),
               style: Theme.of(context).textTheme.bodyLarge,
               decoration: const InputDecoration(
-                isDense: true,
                 contentPadding: EdgeInsets.symmetric(horizontal: 12),
               ),
               onChanged: (_) {

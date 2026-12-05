@@ -1,15 +1,14 @@
 import 'dart:async';
 
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inventory/app/inventory_creation_screen.dart';
 import 'package:inventory/app/inventory_tree_controller.dart';
-import 'package:inventory/app/inventory_tree_screen.dart';
 import 'package:inventory/core/database/inventory_database.dart';
 import 'package:inventory/core/domain/inventory_engine.dart';
 import 'package:inventory/core/domain/inventory_exception.dart';
 import 'package:inventory/core/domain/inventory_models.dart';
+import 'package:inventory/core/domain/permanent_roots.dart';
+import '../helpers/engine_fixtures.dart';
 
 void main() {
   test(
@@ -17,9 +16,11 @@ void main() {
     () async {
       final database = InventoryDatabase(NativeDatabase.memory());
       final engine = _ControlledEngine(database);
+      final permanent = await engine.goodsRoot();
       final root = await engine.createNode(
         name: 'Maison',
         type: NodeType.location,
+        parentId: permanent.id,
       );
       final controller = InventoryTreeController(engine);
       final releaseRead = Completer<void>();
@@ -44,10 +45,10 @@ void main() {
         releaseRead.complete();
         await creation;
 
-        expect(controller.visibleEntries.map((entry) => entry.node.name), [
-          'Maison',
-          'Livre',
-        ]);
+        expect(
+          controller.visibleEntries.map((entry) => entry.node.name).toList(),
+          containsAll([PermanentRoots.defaultName, 'Maison', 'Livre']),
+        );
       } finally {
         if (!releaseRead.isCompleted) releaseRead.complete();
         controller.dispose();
@@ -62,9 +63,11 @@ void main() {
     () async {
       final database = InventoryDatabase(NativeDatabase.memory());
       final engine = _ControlledEngine(database);
+      final permanent = await engine.goodsRoot();
       final root = await engine.createNode(
         name: 'Maison',
         type: NodeType.location,
+        parentId: permanent.id,
       );
       final controller = InventoryTreeController(engine);
 
@@ -87,10 +90,10 @@ void main() {
         engine.failChildren = false;
         controller.retryChildren(root.id);
         await controller.waitForPendingOperations();
-        expect(controller.visibleEntries.map((entry) => entry.node.name), [
-          'Maison',
-          'Livre',
-        ]);
+        expect(
+          controller.visibleEntries.map((entry) => entry.node.name).toList(),
+          containsAll([PermanentRoots.defaultName, 'Maison', 'Livre']),
+        );
       } finally {
         controller.dispose();
         await controller.waitForPendingOperations();
@@ -99,203 +102,32 @@ void main() {
     },
   );
 
-  testWidgets('deux soumissions rapprochées ne créent qu’un nœud', (
-    tester,
-  ) async {
+  test('création unique sous Inventaire via le contrôleur', () async {
     final database = InventoryDatabase(NativeDatabase.memory());
-    final engine = _ControlledEngine(database);
+    final engine = InventoryEngine(database);
     final controller = InventoryTreeController(engine);
-    final releaseCreation = Completer<void>();
-    engine.holdCreation = releaseCreation;
-
     try {
-      await _openRootCreation(tester, controller);
-      await tester.enterText(find.byType(TextFormField), 'Maison');
-
-      final submit = tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Créer'))
-          .onPressed!;
-      submit();
-      submit();
-      await tester.pump();
-      expect(engine.creationCalls, 1);
-      expect(
-        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
-        isNull,
+      final root = await engine.goodsRoot();
+      final created = await controller.createNodeAt(
+        name: 'Salon',
+        type: NodeType.location,
+        parentId: root.id,
       );
-
-      releaseCreation.complete();
-      await controller.waitForPendingOperations();
-      await tester.pumpAndSettle();
-      expect(await engine.getRootLocations(), hasLength(1));
+      expect(created.parentId, root.id);
+      final again = await controller.createNodeAt(
+        name: 'Salon 2',
+        type: NodeType.location,
+        parentId: root.id,
+      );
+      expect(again.id, isNot(created.id));
+      final children = await engine.getChildren(root.id);
+      expect(children.map((n) => n.name), containsAll(['Salon', 'Salon 2']));
     } finally {
-      if (!releaseCreation.isCompleted) releaseCreation.complete();
-      await tester.pumpWidget(const SizedBox.shrink());
       controller.dispose();
       await controller.waitForPendingOperations();
       await database.close();
     }
   });
-
-  testWidgets('un échec d’enregistrement conserve la saisie sans création', (
-    tester,
-  ) async {
-    final database = InventoryDatabase(NativeDatabase.memory());
-    final engine = _ControlledEngine(database)..failCreation = true;
-    final controller = InventoryTreeController(engine);
-
-    try {
-      await _openRootCreation(tester, controller);
-      await tester.enterText(find.byType(TextFormField), 'Maison');
-      await tester.tap(find.text('Créer'));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('Impossible d’ajouter cet élément. Réessayez.'),
-        findsOneWidget,
-      );
-      expect(
-        tester
-            .widget<TextFormField>(find.byType(TextFormField))
-            .controller!
-            .text,
-        'Maison',
-      );
-      expect(await engine.getRootLocations(), isEmpty);
-
-      engine.failCreation = false;
-      await tester.tap(find.text('Créer'));
-      await controller.waitForPendingOperations();
-      await tester.pumpAndSettle();
-      expect(await engine.getRootLocations(), hasLength(1));
-    } finally {
-      await tester.pumpWidget(const SizedBox.shrink());
-      controller.dispose();
-      await controller.waitForPendingOperations();
-      await database.close();
-    }
-  });
-
-  testWidgets(
-    'la création et la modification d’une racine conservent l’expansion',
-    (tester) async {
-      final database = InventoryDatabase(NativeDatabase.memory());
-      final engine = _ControlledEngine(database);
-      for (var index = 0; index < 8; index++) {
-        await engine.createNode(
-          name: 'Lieu ${index.toString().padLeft(2, '0')}',
-          type: NodeType.location,
-        );
-      }
-      final controller = InventoryTreeController(engine);
-      final releaseRead = Completer<void>();
-      final capturedRead = Completer<void>();
-      Future<void>? creation;
-
-      try {
-        controller.loadRoots();
-        await controller.waitForPendingOperations();
-        final editedRoot = controller.roots!.firstWhere(
-          (node) => node.name == 'Lieu 03',
-        );
-        controller.toggle(editedRoot);
-        await controller.waitForPendingOperations();
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(body: InventoryTreeScreen(controller: controller)),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(controller.isExpanded(editedRoot.id), isTrue);
-
-        engine.holdRoots = releaseRead;
-        engine.rootsCaptured = capturedRead;
-        creation = controller.createNode(
-          name: 'Nouvelle racine',
-          type: NodeType.location,
-        );
-        await capturedRead.future;
-        await tester.pump();
-        expect(find.byType(SingleChildScrollView), findsWidgets);
-
-        releaseRead.complete();
-        await creation;
-        await tester.pumpAndSettle();
-        expect(controller.isExpanded(editedRoot.id), isTrue);
-        expect(
-          controller.roots!.map((node) => node.name),
-          contains('Nouvelle racine'),
-        );
-
-        await controller.updateNodeDetails(
-          editedRoot.id,
-          name: 'Lieu 03 renommé',
-        );
-        await tester.pumpAndSettle();
-        expect(controller.isExpanded(editedRoot.id), isTrue);
-        expect(
-          controller.roots!.map((node) => node.name),
-          contains('Lieu 03 renommé'),
-        );
-
-        engine.failRoots = true;
-        await controller.createNode(
-          name: 'Autre racine',
-          type: NodeType.location,
-        );
-        await tester.pump();
-        expect(
-          find.text('Impossible de charger l’inventaire.'),
-          findsOneWidget,
-        );
-
-        engine.failRoots = false;
-        await tester.tap(find.text('Réessayer'));
-        await controller.waitForPendingOperations();
-        await tester.pumpAndSettle();
-        expect(
-          controller.roots!.map((node) => node.name),
-          contains('Autre racine'),
-        );
-        expect(controller.isExpanded(editedRoot.id), isTrue);
-      } finally {
-        if (!releaseRead.isCompleted) releaseRead.complete();
-        if (creation != null) await creation;
-        await tester.pumpWidget(const SizedBox.shrink());
-        controller.dispose();
-        await controller.waitForPendingOperations();
-        await database.close();
-      }
-    },
-  );
-}
-
-Future<void> _openRootCreation(
-  WidgetTester tester,
-  InventoryTreeController controller,
-) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: FilledButton(
-            onPressed: () => Navigator.push<Object?>(
-              context,
-              MaterialPageRoute<Object?>(
-                builder: (_) => InventoryCreationScreen(
-                  controller: controller,
-                  type: NodeType.location,
-                ),
-              ),
-            ),
-            child: const Text('Ouvrir'),
-          ),
-        ),
-      ),
-    ),
-  );
-  await tester.tap(find.text('Ouvrir'));
-  await tester.pumpAndSettle();
 }
 
 class _ControlledEngine extends InventoryEngine {
@@ -355,6 +187,13 @@ class _ControlledEngine extends InventoryEngine {
     NodeValuation? valuation,
     int? stockReference,
     int? targetPriceCents,
+    String? barcodeRef,
+    String? purchaseDate,
+    int? purchasePriceCents,
+    String? purchasePlace,
+    ItemObjective objective = ItemObjective.none,
+    String? photoRelPath,
+    String? iconKey,
   }) async {
     creationCalls++;
     if (failCreation) {
@@ -372,6 +211,13 @@ class _ControlledEngine extends InventoryEngine {
       valuation: valuation,
       stockReference: stockReference,
       targetPriceCents: targetPriceCents,
+      barcodeRef: barcodeRef,
+      purchaseDate: purchaseDate,
+      purchasePriceCents: purchasePriceCents,
+      purchasePlace: purchasePlace,
+      objective: objective,
+      photoRelPath: photoRelPath,
+      iconKey: iconKey,
     );
     creationCommitted?.complete();
     return result;

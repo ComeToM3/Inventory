@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/database/inventory_database.dart';
 import '../core/domain/inventory_engine.dart';
 import '../core/domain/inventory_models.dart';
+import '../core/domain/permanent_roots.dart';
 import 'app_strings.dart';
 import 'help_screen.dart';
 import 'inventory_creation_screen.dart';
@@ -207,7 +208,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     );
   }
 
-  List<NodeType> _creatableTypesFor(InventorySpace space) {
+  List<NodeType> _creatableTypesFor(
+    InventorySpace space, {
+    InventoryNode? parent,
+  }) {
+    // Biens under Inventaire: locations + containers only (no simple item).
+    if (space == InventorySpace.goods &&
+        parent != null &&
+        PermanentRoots.isPermanentId(parent.id)) {
+      return const [NodeType.location, NodeType.itemContainer];
+    }
     // Biens / Stock / À acheter : Emplacement + item unifié.
     // Contenant = bascule dans le formulaire Biens (pas d’option séparée).
     return const [NodeType.location, NodeType.item];
@@ -232,13 +242,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         await _controllers[space]!.ensurePermanentRootNode();
     if (!mounted) return;
 
+    final allowed = _creatableTypesFor(space, parent: parent);
     final pending = nav.push<Object?>(
       MaterialPageRoute(
         builder: (pickerContext) => _TypePickerScreen(
-          allowedTypes: _creatableTypesFor(space),
+          allowedTypes: allowed,
           stockLabels: space == InventorySpace.stock,
           toBuyLabels: space == InventorySpace.toBuy,
-          unifyGoodsItem: space == InventorySpace.goods,
+          unifyGoodsItem:
+              space == InventorySpace.goods && allowed.contains(NodeType.item),
           onTypeSelected: (type) async {
             final formPending = Navigator.of(pickerContext).push<Object?>(
               MaterialPageRoute(
@@ -270,7 +282,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         ? created.parentId
         : initialParent?.id;
     _treeKeys[space]?.currentState?.settleAfterMutation(parentId: parentId);
-    showInventoryMessage(context, AppStrings.creationSuccess);
+    // Creation success is visible in the tree — no snackbar (V3-06-H).
   }
 
   Future<void> _startEdit({
@@ -311,14 +323,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         parentId: node.parentId,
       );
     }
+    // Ordinary edit success is visible in the tree — no snackbar (V3-06-H).
     final message = switch (saved) {
       'withdrawn' => AppStrings.withdrawSuccess,
       'abandoned' => AppStrings.abandonSuccess,
       'acquired' => AppStrings.purchaseSuccess,
       'deleted' => AppStrings.deleteSuccess,
-      _ => AppStrings.editSuccess,
+      _ => null,
     };
-    showInventoryMessage(context, message);
+    if (message != null) showInventoryMessage(context, message);
   }
 
   void _onSpaceSelected(int index) {
@@ -328,6 +341,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       }
       return;
     }
+    _treeKeys[_space]?.currentState?.clearTransientUi();
     setState(() => _spaceIndex = index);
   }
 
@@ -335,6 +349,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     final next = (_spaceIndex + delta) % _spaces.length;
     final index = next < 0 ? next + _spaces.length : next;
     if (index == _spaceIndex) return;
+    _treeKeys[_space]?.currentState?.clearTransientUi();
     setState(() => _spaceIndex = index);
   }
 
@@ -351,7 +366,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     if (startX <= _edgeBackGuard || startX >= width - _edgeBackGuard) {
       return;
     }
-    if (_treeKeys[_space]?.currentState?.isDragging ?? false) return;
+    if (_treeKeys.values.any((key) => key.currentState?.blocksSpaceSwipe ?? false)) {
+      return;
+    }
     final vx = details.primaryVelocity ?? 0;
     if (vx <= -_swipeVelocity) {
       _swipeSpace(1);
@@ -470,37 +487,38 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               ),
           ],
         ),
-        body: GestureDetector(
+        body: IndexedStack(
+          index: _spaceIndex,
+          children: [
+            for (final space in _spaces) _buildSpaceBody(space),
+          ],
+        ),
+        // Space swipe lives on the nav bar so the tree can own horizontal row actions.
+        bottomNavigationBar: GestureDetector(
           behavior: HitTestBehavior.translucent,
           onHorizontalDragStart: _onSwipeStart,
           onHorizontalDragEnd: _onSwipeEnd,
-          child: IndexedStack(
-            index: _spaceIndex,
-            children: [
-              for (final space in _spaces) _buildSpaceBody(space),
+          child: NavigationBar(
+            selectedIndex: _spaceIndex,
+            onDestinationSelected: _onSpaceSelected,
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home),
+                label: AppStrings.spaceGoods,
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.inventory_2_outlined),
+                selectedIcon: Icon(Icons.inventory_2),
+                label: AppStrings.spaceStock,
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.shopping_cart_outlined),
+                selectedIcon: Icon(Icons.shopping_cart),
+                label: AppStrings.spaceToBuy,
+              ),
             ],
           ),
-        ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _spaceIndex,
-          onDestinationSelected: _onSpaceSelected,
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
-              label: AppStrings.spaceGoods,
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.inventory_2_outlined),
-              selectedIcon: Icon(Icons.inventory_2),
-              label: AppStrings.spaceStock,
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.shopping_cart_outlined),
-              selectedIcon: Icon(Icons.shopping_cart),
-              label: AppStrings.spaceToBuy,
-            ),
-          ],
         ),
       ),
     );

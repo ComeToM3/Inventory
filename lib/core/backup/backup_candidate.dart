@@ -21,12 +21,18 @@ class BackupCandidate {
       await BackupDataWriter.insertSnapshot(database, snapshot);
       await assertSqliteHealthy(database);
       final reloaded = await BackupSnapshotReader(database).read();
+      // Categories are accepted in historical backups but never re-persisted
+      // (V3-ARCH-04); reloaded lists are therefore always empty.
+      final expectedPrefs = [
+        for (final row in snapshot.appPreferences)
+          if (row['key'] != 'show_advanced_by_default') row,
+      ];
       if (reloaded.nodes.length != snapshot.nodes.length ||
-          reloaded.categories.length != snapshot.categories.length ||
-          reloaded.nodeCategories.length != snapshot.nodeCategories.length ||
+          reloaded.categories.isNotEmpty ||
+          reloaded.nodeCategories.isNotEmpty ||
           reloaded.stockMovements.length != snapshot.stockMovements.length ||
           reloaded.purchaseEvents.length != snapshot.purchaseEvents.length ||
-          reloaded.appPreferences.length != snapshot.appPreferences.length ||
+          reloaded.appPreferences.length != expectedPrefs.length ||
           reloaded.nodeDocuments.length != snapshot.nodeDocuments.length ||
           reloaded.inventory['id'] != snapshot.inventory['id']) {
         throw const BackupException(BackupErrorCode.invalidBusinessData);

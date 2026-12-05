@@ -70,6 +70,7 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
   final _stockReferenceController = TextEditingController();
   var _initialStockReference = '';
   var _stockLevel = StockLevel.full;
+  var _initialStockLevel = StockLevel.full;
   final _targetPriceController = TextEditingController();
   var _initialTargetPrice = '';
   /// Hidden legacy fields (UX-CORR-03): kept in memory so saves do not wipe them.
@@ -99,7 +100,6 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
   var _ready = true;
   late NodeType _itemKind;
   late NodeType _initialItemKind;
-  var _showAdvanced = false;
   String? _errorMessage;
 
   bool get _isEdit => widget.existing != null;
@@ -127,13 +127,6 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
 
   bool get _supportsContinue => _isItem && !_isEdit;
 
-  /// Goods items/containers, stock products, to-buy needs — not locations
-  /// or organisational Stock/À acheter containers.
-  bool get _supportsAdvancedSection {
-    if (_effectiveType == NodeType.location) return false;
-    if (_isStock || _isToBuy) return _effectiveType == NodeType.item;
-    return _effectiveType.isItem;
-  }
 
   /// M4.1-B advanced fields are goods-only (no Stock / À acheter changes).
   bool get _supportsGoodsAdvancedFields =>
@@ -273,6 +266,15 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
                 onChanged: _saving
                     ? null
                     : (value) {
+                        if (!value &&
+                            _parent != null &&
+                            PermanentRoots.isPermanentId(_parent!.id)) {
+                          setState(() {
+                            _errorMessage =
+                                AppStrings.permanentRootRejectsSimpleItem;
+                          });
+                          return;
+                        }
                         setState(() {
                           _itemKind =
                               value ? NodeType.itemContainer : NodeType.item;
@@ -359,7 +361,8 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
           _parent?.id != _initialParent?.id ||
           (_supportsItemKind && _itemKind != _initialItemKind) ||
           (_isStockProduct &&
-              _stockReferenceController.text != _initialStockReference) ||
+              (_stockReferenceController.text != _initialStockReference ||
+                  _stockLevel != _initialStockLevel)) ||
           (_isToBuyNeed &&
               (_quantity != _initialQuantity ||
                   _targetPriceController.text != _initialTargetPrice)) ||
@@ -375,7 +378,9 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
     return _nameController.text.isNotEmpty ||
         _parent?.id != _baselineParent?.id ||
         (_supportsItemKind && _itemKind != _initialItemKind) ||
-        (_isStockProduct && _stockReferenceController.text.isNotEmpty) ||
+        (_isStockProduct &&
+            (_stockReferenceController.text.isNotEmpty ||
+                _stockLevel != StockLevel.full)) ||
         (_isToBuyNeed &&
             (_quantity != InventoryEngineDefaults.quantity ||
                 _targetPriceController.text.isNotEmpty)) ||
@@ -414,6 +419,12 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
     _baselineParent = widget.initialParent;
     _initialParent = widget.initialParent;
     _itemKind = widget.type.isItem ? widget.type : NodeType.item;
+    if (_supportsItemKind &&
+        _parent != null &&
+        PermanentRoots.isPermanentId(_parent!.id) &&
+        _itemKind == NodeType.item) {
+      _itemKind = NodeType.itemContainer;
+    }
     _initialItemKind = _itemKind;
     if (_isEdit) {
       _ready = false;
@@ -426,12 +437,7 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
         _valueController.text = '0';
         _initialValue = '0';
       }
-      if (_supportsAdvancedSection) {
-        _ready = false;
-        unawaited(_loadCreateAdvancedPreference());
-      } else {
-        _scheduleNameFocus();
-      }
+      _scheduleNameFocus();
     }
   }
 
@@ -443,22 +449,6 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
     });
   }
 
-  Future<void> _loadCreateAdvancedPreference() async {
-    try {
-      final value =
-          await widget.controller.engine.readShowAdvancedByDefault();
-      if (!mounted) return;
-      setState(() {
-        _showAdvanced = value;
-        _ready = true;
-      });
-      _scheduleNameFocus();
-    } on Exception {
-      if (!mounted) return;
-      setState(() => _ready = true);
-      _scheduleNameFocus();
-    }
-  }
 
   Future<void> _loadExisting() async {
     final existing = widget.existing!;
@@ -478,7 +468,6 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
       _initialParent = path.length > 1 ? path[path.length - 2] : null;
       _parent = _initialParent;
       _baselineParent = _initialParent;
-      _showAdvanced = node.showAdvanced;
       if (_supportsGoodsAdvancedFields) {
         _preservedBarcodeRef = node.barcodeRef;
         _preservedPurchasePlace = node.purchasePlace;
@@ -504,6 +493,7 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
             node.stockReference == null ? '' : '${node.stockReference}';
         _stockReferenceController.text = _initialStockReference;
         _stockLevel = node.stockLevel ?? StockLevel.full;
+        _initialStockLevel = _stockLevel;
       } else if (node.isToBuyNeed) {
         _initialQuantity = node.quantity ?? InventoryEngineDefaults.quantity;
         _quantity = _initialQuantity;
@@ -557,24 +547,12 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
     super.dispose();
   }
 
-  Future<void> _onStockLevelChanged(StockLevel next) async {
+  void _onStockLevelChanged(StockLevel next) {
     if (_saving) return;
-    final previous = _stockLevel;
     setState(() {
       _stockLevel = next;
       _errorMessage = null;
     });
-    final existing = widget.existing;
-    if (existing == null || !existing.isStockProduct) return;
-    try {
-      await widget.controller.setStockLevel(existing.id, next);
-    } on Exception {
-      if (!mounted) return;
-      setState(() {
-        _stockLevel = previous;
-        _errorMessage = AppStrings.saveError;
-      });
-    }
   }
 
   Future<void> _pickIcon() async {
@@ -1020,7 +998,6 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
         valuation: _isStock || _isToBuy ? null : _valuation,
         stockReference: _isStockProduct ? _parsedStockReference : null,
         targetPriceCents: _isToBuyNeed ? _parsedTargetPriceCents : null,
-        showAdvanced: _supportsAdvancedSection ? _showAdvanced : false,
         barcodeRef: null,
         purchaseDate: null,
         purchasePriceCents: null,
@@ -1113,6 +1090,9 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
           stockReference: _parsedStockReference,
           iconKey: _manualIconKey,
         );
+        if (_stockLevel != _initialStockLevel) {
+          await widget.controller.setStockLevel(existing.id, _stockLevel);
+        }
       } else if (_isToBuyNeed) {
         await widget.controller.updateToBuyNeed(
           existing.id,
@@ -1230,6 +1210,8 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
       InventoryErrorCode.parentRequired => AppStrings.parentRequired,
       InventoryErrorCode.invalidQuantity => AppStrings.quantityInvalid,
       InventoryErrorCode.invalidStockUnit => AppStrings.stockReferenceInvalid,
+      InventoryErrorCode.permanentRootRejectsSimpleItem =>
+        AppStrings.permanentRootRejectsSimpleItem,
       InventoryErrorCode.parentNotFound ||
       InventoryErrorCode.parentInactive ||
       InventoryErrorCode.parentCannotContain ||
@@ -1380,6 +1362,77 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
       setState(() {
         _saving = false;
         _errorMessage = AppStrings.saveError;
+      });
+    }
+  }
+
+  Future<void> _convertLocationToContainer() async {
+    final existing = widget.existing;
+    if (existing == null ||
+        _saving ||
+        _isPermanentRoot ||
+        existing.space != InventorySpace.goods ||
+        existing.type != NodeType.location) {
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text(AppStrings.convertToContainer),
+        content: Text(
+          '${AppStrings.convertToContainerConfirm}\n\n'
+          '« ${inventoryDisplayName(existing.name)} »',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text(AppStrings.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text(AppStrings.convertToContainer),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    setState(() {
+      _saving = true;
+      _errorMessage = null;
+    });
+    try {
+      final converted =
+          await widget.controller.convertLocationToItemContainer(existing.id);
+      if (!mounted) return;
+      await Navigator.of(context).pushReplacement(
+        MaterialPageRoute<Object?>(
+          builder: (_) => InventoryCreationScreen(
+            controller: widget.controller,
+            type: NodeType.itemContainer,
+            existing: converted,
+            goodsController: widget.goodsController,
+            stockController: widget.stockController,
+          ),
+        ),
+      );
+    } on InventoryException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _errorMessage = switch (error.code) {
+          InventoryErrorCode.permanentRootProtected =>
+            AppStrings.permanentRootProtected,
+          InventoryErrorCode.spaceMismatch ||
+          InventoryErrorCode.invalidHierarchy =>
+            AppStrings.convertToContainerError,
+          _ => AppStrings.convertToContainerError,
+        };
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _errorMessage = AppStrings.convertToContainerError;
       });
     }
   }
@@ -1657,6 +1710,19 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
                           else
                             InventoryActionBar(
                               actions: [
+                                if (!_isStock &&
+                                    !_isToBuy &&
+                                    widget.existing?.type ==
+                                        NodeType.location)
+                                  InventoryBarAction(
+                                    label: AppStrings.convertToContainer,
+                                    style: InventoryActionStyle.outlined,
+                                    onPressed: _saving
+                                        ? null
+                                        : () => unawaited(
+                                              _convertLocationToContainer(),
+                                            ),
+                                  ),
                                 if (_isItem)
                                   InventoryBarAction(
                                     label: AppStrings.withdrawFromInventory,
@@ -1717,6 +1783,7 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
                             allowRoot: false,
                             selected: _parent,
                             excludingSubtreeRootId: widget.existing?.id,
+                            forChildType: _effectiveType,
                             enabled: !_saving,
                             showQuickAdd: _supportsQuickLocation,
                             onQuickAdd: _quickCreateLocation,
@@ -1726,6 +1793,11 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
                                 : null,
                             onChanged: (next) => setState(() {
                               _parent = next;
+                              if (next != null &&
+                                  PermanentRoots.isPermanentId(next.id) &&
+                                  _itemKind == NodeType.item) {
+                                _itemKind = NodeType.itemContainer;
+                              }
                               _errorMessage = null;
                             }),
                           ),
@@ -1803,6 +1875,7 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
                             allowRoot: false,
                             selected: _parent,
                             excludingSubtreeRootId: widget.existing?.id,
+                            forChildType: _effectiveType,
                             enabled: !_saving,
                             showQuickAdd: _supportsQuickLocation,
                             onQuickAdd: _quickCreateLocation,
@@ -1827,8 +1900,7 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
                               child: InventoryStockLevelStepper(
                                 level: _stockLevel,
                                 enabled: !_saving,
-                                onChanged: (next) =>
-                                    unawaited(_onStockLevelChanged(next)),
+                                onChanged: _onStockLevelChanged,
                               ),
                             ),
                           ),
@@ -1846,7 +1918,6 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
                               keyboardType: TextInputType.number,
                               style: Theme.of(context).textTheme.bodyLarge,
                               decoration: const InputDecoration(
-                                isDense: true,
                                 contentPadding:
                                     EdgeInsets.symmetric(horizontal: 12),
                               ),
@@ -1895,7 +1966,6 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
                               ),
                               style: Theme.of(context).textTheme.bodyLarge,
                               decoration: const InputDecoration(
-                                isDense: true,
                                 contentPadding:
                                     EdgeInsets.symmetric(horizontal: 12),
                               ),

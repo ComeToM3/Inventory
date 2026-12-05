@@ -10,6 +10,7 @@ import 'package:inventory/app/inventory_tree_controller.dart';
 import 'package:inventory/core/database/inventory_database.dart';
 import 'package:inventory/core/domain/inventory_engine.dart';
 import 'package:inventory/core/domain/inventory_models.dart';
+import '../helpers/engine_fixtures.dart';
 import 'package:inventory/core/domain/inventory_name.dart';
 
 void main() {
@@ -35,9 +36,9 @@ void main() {
   testWidgets(
     'édition : conversion bien simple → contenant puis enfants',
     (tester) async {
-      final home = await engine.createNode(
-        name: 'maison',
+      final home = await engine.createNode(name: 'maison',
         type: NodeType.location,
+      parentId: (await engine.goodsRoot()).id,
       );
       final desk = await engine.createNode(
         name: 'bureau assis debout',
@@ -45,7 +46,7 @@ void main() {
         parentId: home.id,
         valuation: const FinancialValuation(12000),
       );
-      expect(desk.name, 'Bureau assis debout');
+      expect(desk.name, 'bureau assis debout');
 
       await tester.pumpWidget(
         MaterialApp(

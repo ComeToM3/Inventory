@@ -62,7 +62,12 @@ class InventoryActionBar extends StatelessWidget {
     final child = switch (action.style) {
       InventoryActionStyle.text => TextButton(
         onPressed: action.onPressed,
-        child: Text(action.label ?? ''),
+        child: Text(
+          action.label ?? '',
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
       InventoryActionStyle.tonalIcon => IconButton.filledTonal(
         tooltip: action.tooltip ?? action.label,
@@ -78,29 +83,54 @@ class InventoryActionBar extends StatelessWidget {
       InventoryActionStyle.outlined => action.icon == null
           ? OutlinedButton(
               onPressed: action.onPressed,
-              child: Text(action.label ?? ''),
+              child: Text(
+                action.label ?? '',
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+              ),
             )
           : OutlinedButton.icon(
               onPressed: action.onPressed,
               icon: Icon(action.icon),
-              label: Text(action.label ?? ''),
+              label: Text(
+                action.label ?? '',
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
       InventoryActionStyle.filled => action.icon == null
           ? FilledButton(
               onPressed: action.onPressed,
-              child: Text(action.label ?? ''),
+              child: Text(
+                action.label ?? '',
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+              ),
             )
           : FilledButton.icon(
               onPressed: action.onPressed,
               icon: Icon(action.icon),
-              label: Text(action.label ?? ''),
+              label: Text(
+                action.label ?? '',
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
       InventoryActionStyle.destructive => TextButton(
         onPressed: action.onPressed,
         style: TextButton.styleFrom(
           foregroundColor: Theme.of(context).colorScheme.error,
         ),
-        child: Text(action.label ?? ''),
+        child: Text(
+          action.label ?? '',
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
     };
     if (action.tooltip != null && action.style != InventoryActionStyle.tonalIcon) {

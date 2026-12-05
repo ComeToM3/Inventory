@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
@@ -21,6 +22,9 @@ class InventoryCompactRoulette extends StatefulWidget {
     this.enabled = true,
     this.semanticsLabel,
     this.semanticsValue,
+    this.viewportHeight = compactRouletteHeight,
+    this.itemExtent = compactRouletteItemExtent,
+    this.showChrome = true,
   });
 
   final int itemCount;
@@ -30,6 +34,11 @@ class InventoryCompactRoulette extends StatefulWidget {
   final bool enabled;
   final String? semanticsLabel;
   final String? semanticsValue;
+  /// Defaults preserve the fiche roulette; tree quick-add may pass a tighter size.
+  final double viewportHeight;
+  final double itemExtent;
+  /// When false (quick-add), no border / card fill — value matches tree price text.
+  final bool showChrome;
 
   @override
   State<InventoryCompactRoulette> createState() =>
@@ -79,6 +88,116 @@ class _InventoryCompactRouletteState extends State<InventoryCompactRoulette> {
   @override
   Widget build(BuildContext context) {
     final count = widget.itemCount;
+    final chrome = widget.showChrome;
+    final wheel = SizedBox(
+      height: widget.viewportHeight,
+      width: double.infinity,
+      // Opaque box: the entire viewport (including masked bands) receives hits.
+      child: ColoredBox(
+        color: Colors.transparent,
+        child: count <= 0
+            ? const SizedBox.expand()
+            : NotificationListener<ScrollNotification>(
+                // Keep wheel scroll local — do not drive the tree ScrollView.
+                onNotification: (notification) => true,
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (bounds) {
+                    // Opaque from the top of the selected row downward.
+                    final selectedTop =
+                        bounds.height / 2 - widget.itemExtent / 2;
+                    final t = bounds.height <= 0
+                        ? 0.0
+                        : (selectedTop / bounds.height).clamp(0.0, 1.0);
+                    return LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: const [
+                        Color(0x00000000),
+                        Color(0x00000000),
+                        Color(0xFFFFFFFF),
+                        Color(0xFFFFFFFF),
+                      ],
+                      stops: [0.0, t, t, 1.0],
+                    ).createShader(bounds);
+                  },
+                  child: ListWheelScrollView.useDelegate(
+                    controller: _controller,
+                    itemExtent: widget.itemExtent,
+                    // Flat wheel: avoids perspective lifting the selection.
+                    diameterRatio: 4.0,
+                    perspective: 0.001,
+                    overAndUnderCenterOpacity: 0.65,
+                    clipBehavior: Clip.none,
+                    physics: const FixedExtentScrollPhysics(
+                      parent: BouncingScrollPhysics(
+                        decelerationRate: ScrollDecelerationRate.normal,
+                      ),
+                    ),
+                    onSelectedItemChanged: (index) {
+                      if (_syncing) return;
+                      widget.onSelectedIndexChanged(index);
+                    },
+                    childDelegate: ListWheelChildBuilderDelegate(
+                      childCount: count,
+                      builder: (context, index) {
+                        if (index < 0 || index >= count) {
+                          return const SizedBox.shrink();
+                        }
+                        final selected =
+                            index == _clampedIndex(widget.selectedIndex);
+                        final bare = !chrome;
+                        return Align(
+                          alignment: Alignment.center,
+                          child: Text(
+                            widget.labelForIndex(index),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: selected
+                                  ? (bare ? FontWeight.w600 : FontWeight.w700)
+                                  : FontWeight.w500,
+                              fontSize: selected
+                                  ? (bare ? 14.0 : 15.0)
+                                  : (bare ? 11.0 : 12.0),
+                              height: 1.0,
+                              color: selected
+                                  ? InventoryColors.petroleumDark
+                                  : InventoryColors.mutedText,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+      ),
+    );
+
+    Widget body = chrome
+        ? DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: InventoryColors.outline),
+              color: InventoryColors.card,
+            ),
+            child: wheel,
+          )
+        : wheel;
+
+    // Tree raises MediaQuery.touchSlop to 56 for long-press drag. Restore the
+    // platform default so small vertical moves engage this wheel (quick-add).
+    if (!chrome) {
+      body = MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          gestureSettings: const DeviceGestureSettings(touchSlop: kTouchSlop),
+        ),
+        child: body,
+      );
+    }
+
     return Semantics(
       label: widget.semanticsLabel,
       value: widget.semanticsValue,
@@ -86,91 +205,7 @@ class _InventoryCompactRouletteState extends State<InventoryCompactRoulette> {
         opacity: widget.enabled ? 1 : 0.5,
         child: IgnorePointer(
           ignoring: !widget.enabled || count <= 0,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: InventoryColors.outline),
-              color: InventoryColors.card,
-            ),
-            child: SizedBox(
-              height: compactRouletteHeight,
-              width: double.infinity,
-              child: count <= 0
-                  ? const SizedBox.expand()
-                  : NotificationListener<ScrollNotification>(
-                      onNotification: (notification) => true,
-                      child: ShaderMask(
-                        blendMode: BlendMode.dstIn,
-                        shaderCallback: (bounds) {
-                          // Opaque from the top of the selected row downward.
-                          final selectedTop = bounds.height / 2 -
-                              compactRouletteItemExtent / 2;
-                          final t = bounds.height <= 0
-                              ? 0.0
-                              : (selectedTop / bounds.height).clamp(0.0, 1.0);
-                          return LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: const [
-                              Color(0x00000000),
-                              Color(0x00000000),
-                              Color(0xFFFFFFFF),
-                              Color(0xFFFFFFFF),
-                            ],
-                            stops: [0.0, t, t, 1.0],
-                          ).createShader(bounds);
-                        },
-                        child: ListWheelScrollView.useDelegate(
-                          controller: _controller,
-                          itemExtent: compactRouletteItemExtent,
-                          // Flat wheel: avoids perspective lifting the selection.
-                          diameterRatio: 4.0,
-                          perspective: 0.001,
-                          overAndUnderCenterOpacity: 0.65,
-                          clipBehavior: Clip.none,
-                          physics: const FixedExtentScrollPhysics(
-                            parent: BouncingScrollPhysics(
-                              decelerationRate: ScrollDecelerationRate.normal,
-                            ),
-                          ),
-                          onSelectedItemChanged: (index) {
-                            if (_syncing) return;
-                            widget.onSelectedIndexChanged(index);
-                          },
-                          childDelegate: ListWheelChildBuilderDelegate(
-                            childCount: count,
-                            builder: (context, index) {
-                              if (index < 0 || index >= count) {
-                                return const SizedBox.shrink();
-                              }
-                              final selected =
-                                  index == _clampedIndex(widget.selectedIndex);
-                              return Align(
-                                alignment: Alignment.center,
-                                child: Text(
-                                  widget.labelForIndex(index),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontWeight: selected
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                    fontSize: selected ? 15 : 12,
-                                    height: 1.0,
-                                    color: selected
-                                        ? InventoryColors.petroleumDark
-                                        : InventoryColors.mutedText,
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                    ),
-            ),
-          ),
+          child: body,
         ),
       ),
     );
