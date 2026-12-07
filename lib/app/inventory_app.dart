@@ -9,6 +9,7 @@ import '../core/backup/restoration_recovery.dart';
 import '../core/database/inventory_database.dart';
 import '../core/domain/inventory_engine.dart';
 import '../core/domain/title_orthography.dart';
+import '../core/reminders/reminder_scheduler.dart';
 import 'app_strings.dart';
 import 'app_theme.dart';
 import 'main_navigation_screen.dart';
@@ -24,16 +25,23 @@ class InventoryApp extends StatefulWidget {
 
 class _InventoryAppState extends State<InventoryApp> {
   late final InventoryDatabase _database;
+  late final ReminderScheduler _scheduler;
   late InventoryEngine _engine;
   RestorationRecoveryState? _recovery;
   bool _recoveryBlocking = false;
   bool _booting = true;
+  String? _pendingReminderId;
 
   @override
   void initState() {
     super.initState();
     _database = widget.database;
-    _engine = InventoryEngine(_database);
+    _scheduler = ReminderScheduler();
+    _engine = InventoryEngine(
+      _database,
+      onReminderSchedule: _scheduler.handle,
+    );
+    _scheduler.attachEngine(_engine);
     unawaited(_boot());
   }
 
@@ -42,9 +50,15 @@ class _InventoryAppState extends State<InventoryApp> {
     // Lexicon load is best-effort: typography-only display remains if it fails.
     await TitleOrthography.instance.ensureLoaded();
     try {
+      await _scheduler.initialize();
+      unawaited(_scheduler.requestPermissionIfNeeded());
+      unawaited(_scheduler.reconcileAll());
+      final pendingReminder =
+          await _scheduler.consumePendingNotificationReminderId();
       final recovery = await RestorationRecovery(_database).inspect();
       if (!mounted) return;
       setState(() {
+        _pendingReminderId = pendingReminder;
         _recovery = recovery;
         _recoveryBlocking =
             recovery?.messageKind == RestorationRecoveryMessage.unreliable;
@@ -86,7 +100,9 @@ class _InventoryAppState extends State<InventoryApp> {
   }
 
   Future<void> _onInventoryRestored() async {
-    // Tree controllers are owned by MainNavigationScreen and reset there.
+    // Purge prior OS schedules then rebuild from restored SQLite truth.
+    await _scheduler.cancelAll();
+    await _scheduler.reconcileAll();
   }
 
   @override
@@ -156,7 +172,9 @@ class _InventoryAppState extends State<InventoryApp> {
           : MainNavigationScreen(
               engine: _engine,
               database: _database,
+              reminderScheduler: _scheduler,
               onInventoryRestored: _onInventoryRestored,
+              initialReminderId: _pendingReminderId,
             ),
     );
   }

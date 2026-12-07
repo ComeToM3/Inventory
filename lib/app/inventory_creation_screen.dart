@@ -39,6 +39,7 @@ class InventoryCreationScreen extends StatefulWidget {
     this.existing,
     this.goodsController,
     this.stockController,
+    this.onCreateAction,
   });
 
   final InventoryTreeController controller;
@@ -47,6 +48,9 @@ class InventoryCreationScreen extends StatefulWidget {
   final InventoryNode? existing;
   final InventoryTreeController? goodsController;
   final InventoryTreeController? stockController;
+
+  /// Optional V4 hook: create an action for the existing goods node.
+  final Future<void> Function(InventoryNode node)? onCreateAction;
 
   @override
   State<InventoryCreationScreen> createState() =>
@@ -73,6 +77,7 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
   var _initialStockLevel = StockLevel.full;
   final _targetPriceController = TextEditingController();
   var _initialTargetPrice = '';
+  /// Present only when a reminder already exists (V4-05-C5 fiche frequency).
   /// Hidden legacy fields (UX-CORR-03): kept in memory so saves do not wipe them.
   String? _preservedBarcodeRef;
   String? _preservedPurchaseDate;
@@ -1477,6 +1482,7 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
         _errorMessage = switch (error.code) {
           InventoryErrorCode.nodeHasChildren =>
             AppStrings.cannotDeleteWithChildren,
+          InventoryErrorCode.nodeHasActions => AppStrings.nodeHasActionsError,
           InventoryErrorCode.permanentRootProtected =>
             AppStrings.permanentRootProtected,
           InventoryErrorCode.nodeNotFound ||
@@ -1578,6 +1584,7 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
         _errorMessage = switch (error.code) {
           InventoryErrorCode.nodeHasChildren =>
             AppStrings.cannotWithdrawWithChildren,
+          InventoryErrorCode.nodeHasActions => AppStrings.nodeHasActionsError,
           InventoryErrorCode.requiresItem => AppStrings.withdrawNotAllowed,
           InventoryErrorCode.nodeNotFound ||
           InventoryErrorCode.nodeInactive => AppStrings.nodeUnavailable,
@@ -1829,6 +1836,24 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
                         ),
                         const SizedBox(height: _goodsLabelControlGap),
                         _buildObjectiveControl(),
+                        if (widget.existing != null &&
+                            widget.onCreateAction != null) ...[
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: _saving
+                                  ? null
+                                  : () => unawaited(
+                                        widget.onCreateAction!(
+                                          widget.existing!,
+                                        ),
+                                      ),
+                              icon: const Icon(Icons.flag_outlined, size: 18),
+                              label: const Text(AppStrings.createActionFromGoods),
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 12),
                         // L4 — Valorisation
                         Text(

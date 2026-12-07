@@ -1,0 +1,301 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../app_theme.dart';
+import '../inventory_node_leading.dart';
+
+/// Shared hierarchy geometry for Inventory tree spaces (V3 Option C / V4-03-C3).
+///
+/// V4-05-C7: indent and stroke are designed **together**. A pure center→center
+/// step of ~12 dp left almost no horizontal run (~1 px), so branches read as
+/// vertical rails. Restoring a large indent alone is rejected.
+///
+/// Solution: keep a compact icon step, and place the guide axis near the **left
+/// of the parent icon slot** (still icon-anchored). The elbow then has a real
+/// horizontal segment to the child icon without pushing deep trees off-screen.
+///
+/// `indentPerLevel ≈ branchFromIconLeft + minElbowRun + branchToIconGap`
+abstract final class TreeHierarchy {
+  /// Clearance between elbow end and the child icon’s left edge.
+  static const branchToIconGap = 2.0;
+
+  /// Guide sits this far into the icon slot (from the slot’s left).
+  /// Anchors the stem to the parent icon without requiring full radius+elbow.
+  static const branchFromIconLeft = 3.0;
+
+  /// Minimum horizontal run so the elbow reads as a branch, not a rail.
+  static const minElbowRun = 11.0;
+
+  /// Compact parent→child step (derived; see class doc).
+  static const indentPerLevel =
+      branchFromIconLeft + minElbowRun + branchToIconGap;
+
+  /// Unique guide axes through depth 5 (0…5).
+  static const maxVisualIndent = indentPerLevel * 5;
+
+  static const iconTextGap = 6.0;
+  static const strokeWidth = 1.2;
+  static const strokeColor = Color(0xFF8A9695);
+
+  /// Zone B — financial / heart / stock level.
+  static const priceColumnWidth = 56.0;
+
+  /// Optional reminder frequency trailing (`N` + bell, V4-05-C4).
+  static const reminderColumnWidth = 44.0;
+
+  /// Zone C — `+` / edit / confirm (40 dp touch).
+  static const actionColumnWidth = 40.0;
+
+  static double indentForDepth(int depth) =>
+      (depth * indentPerLevel).clamp(0.0, maxVisualIndent);
+
+  static double hierarchyWidthForDepth(int depth) =>
+      indentForDepth(depth) + InventoryNodeLeading.size + iconTextGap;
+
+  /// Secondary info leading: one hierarchy step, not icon+gap.
+  static double secondaryLeadingWidth(int depth) {
+    final step = indentForDepth(depth) + indentPerLevel;
+    final paintNeed = guideAxisX(depth) + strokeWidth;
+    return math.max(step, paintNeed);
+  }
+
+  /// Icon disc center (placement only).
+  static double iconCenterX(int depth) =>
+      indentForDepth(depth) + (InventoryNodeLeading.size / 2);
+
+  /// Vertical guide / elbow origin — left of the icon, still in the glyph slot.
+  static double guideAxisX(int depth) =>
+      indentForDepth(depth) + branchFromIconLeft;
+
+  /// End of the horizontal elbow — just left of the child icon.
+  static double branchConnectorEndX(int depth) =>
+      math.max(0.0, indentForDepth(depth) - branchToIconGap);
+
+  /// Horizontal length of the elbow for [depth] (0 at root).
+  static double elbowRunForDepth(int depth) {
+    if (depth <= 0) return 0;
+    return math.max(
+      0.0,
+      branchConnectorEndX(depth) - guideAxisX(depth - 1),
+    );
+  }
+
+  static TreeHierarchyGuideData guideForDepth(
+    int depth,
+    int? nextDepth, {
+    bool drawDescentStem = false,
+  }) {
+    return TreeHierarchyGuideData(
+      depth: depth,
+      continuesBelow: [
+        for (var level = 0; level < depth; level++)
+          nextDepth != null && nextDepth > level,
+      ],
+      drawDescentStem: drawDescentStem,
+    );
+  }
+}
+
+class TreeHierarchyGuideData {
+  const TreeHierarchyGuideData({
+    required this.depth,
+    required this.continuesBelow,
+    required this.drawDescentStem,
+    this.passThrough = false,
+  });
+
+  final int depth;
+  final List<bool> continuesBelow;
+  final bool drawDescentStem;
+  final bool passThrough;
+
+  TreeHierarchyGuideData get asPassThrough => TreeHierarchyGuideData(
+        depth: depth,
+        continuesBelow: continuesBelow,
+        drawDescentStem: drawDescentStem,
+        passThrough: true,
+      );
+}
+
+class TreeHierarchyGuidePainter extends CustomPainter {
+  const TreeHierarchyGuidePainter({
+    required this.guide,
+    required this.connectorEndX,
+    required this.iconRadius,
+    this.attachmentColor,
+  });
+
+  final TreeHierarchyGuideData guide;
+  final double connectorEndX;
+  final double iconRadius;
+
+  /// Soft accent for this row’s elbow / descent (element nature). Ancestors stay
+  /// on [TreeHierarchy.strokeColor] to avoid a rainbow of verticals.
+  final Color? attachmentColor;
+
+  Color get _stemColor => TreeHierarchy.strokeColor;
+
+  Color get _attachColor =>
+      attachmentColor ?? TreeHierarchy.strokeColor;
+
+  Paint _paint(Color color) => Paint()
+    ..color = color
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = TreeHierarchy.strokeWidth
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round
+    ..isAntiAlias = true;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.height <= 0) return;
+    final centerY = size.height / 2;
+    final stem = _paint(_stemColor);
+    final attach = _paint(_attachColor);
+
+    if (guide.passThrough) {
+      for (var level = 0; level < guide.depth; level++) {
+        if (guide.continuesBelow[level]) {
+          final x = TreeHierarchy.guideAxisX(level);
+          canvas.drawLine(Offset(x, 0), Offset(x, size.height), stem);
+        }
+      }
+      if (guide.drawDescentStem) {
+        final x = TreeHierarchy.guideAxisX(guide.depth);
+        canvas.drawLine(Offset(x, 0), Offset(x, size.height), attach);
+      }
+      return;
+    }
+
+    for (var level = 0; level < guide.depth; level++) {
+      final x = TreeHierarchy.guideAxisX(level);
+      final continues = guide.continuesBelow[level];
+      if (level < guide.depth - 1) {
+        if (continues) {
+          canvas.drawLine(Offset(x, 0), Offset(x, size.height), stem);
+        }
+        continue;
+      }
+
+      // Attachment: L or T elbow from parent guide axis → child icon left.
+      // Never enter this row’s icon disc (disc starts at indentForDepth).
+      final endX = connectorEndX;
+      final hasElbow = endX >= x + TreeHierarchy.minElbowRun - 0.5;
+      final iconLeft = TreeHierarchy.indentForDepth(guide.depth);
+      final iconTop = (centerY - iconRadius).clamp(0.0, size.height);
+      final iconBottom = (centerY + iconRadius).clamp(0.0, size.height);
+
+      if (hasElbow) {
+        canvas.drawLine(Offset(x, 0), Offset(x, centerY), attach);
+        if (continues) {
+          // Sibling continuation — stops for the last child.
+          canvas.drawLine(Offset(x, centerY), Offset(x, size.height), stem);
+        }
+        canvas.drawLine(Offset(x, centerY), Offset(endX, centerY), attach);
+      } else if (iconLeft > x + 0.5) {
+        // Partial run still preferred over glyph traversal.
+        canvas.drawLine(Offset(x, 0), Offset(x, centerY), attach);
+        if (continues) {
+          canvas.drawLine(Offset(x, centerY), Offset(x, size.height), stem);
+        }
+        canvas.drawLine(Offset(x, centerY), Offset(iconLeft - 0.5, centerY), attach);
+      } else {
+        if (iconTop > 0) {
+          canvas.drawLine(Offset(x, 0), Offset(x, iconTop), attach);
+        }
+        if (continues && iconBottom < size.height) {
+          canvas.drawLine(
+            Offset(x, iconBottom),
+            Offset(x, size.height),
+            stem,
+          );
+        }
+      }
+    }
+
+    if (guide.drawDescentStem) {
+      final x = TreeHierarchy.guideAxisX(guide.depth);
+      // Leave the icon disc: start just below the glyph.
+      final startY = (centerY + iconRadius).clamp(0.0, size.height);
+      if (startY < size.height) {
+        canvas.drawLine(Offset(x, startY), Offset(x, size.height), attach);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant TreeHierarchyGuidePainter oldDelegate) {
+    return oldDelegate.guide.depth != guide.depth ||
+        oldDelegate.guide.drawDescentStem != guide.drawDescentStem ||
+        oldDelegate.guide.passThrough != guide.passThrough ||
+        oldDelegate.connectorEndX != connectorEndX ||
+        oldDelegate.iconRadius != iconRadius ||
+        oldDelegate.attachmentColor != attachmentColor ||
+        !_sameBoolList(
+          oldDelegate.guide.continuesBelow,
+          guide.continuesBelow,
+        );
+  }
+}
+
+bool _sameBoolList(List<bool> a, List<bool> b) {
+  if (identical(a, b)) return true;
+  if (a.length != b.length) return false;
+  for (var index = 0; index < a.length; index++) {
+    if (a[index] != b[index]) return false;
+  }
+  return true;
+}
+
+/// Leading gutter: hierarchy guides + icon at the consolidated indent.
+class TreeHierarchyGutter extends StatelessWidget {
+  const TreeHierarchyGutter({
+    super.key,
+    required this.depth,
+    required this.guide,
+    required this.icon,
+    this.attachmentColor,
+  });
+
+  final int depth;
+  final TreeHierarchyGuideData guide;
+  final Widget icon;
+
+  /// Soft accent for this row’s attachment stroke (optional, C7).
+  final Color? attachmentColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final indent = TreeHierarchy.indentForDepth(depth);
+    return SizedBox(
+      width: TreeHierarchy.hierarchyWidthForDepth(depth),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          IgnorePointer(
+            child: CustomPaint(
+              painter: TreeHierarchyGuidePainter(
+                guide: guide,
+                connectorEndX: TreeHierarchy.branchConnectorEndX(depth),
+                iconRadius: InventoryNodeLeading.size / 2,
+                attachmentColor: attachmentColor,
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: EdgeInsets.only(left: indent),
+              child: icon,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Convenience: muted title color for filiation attachment.
+Color treeGuideAccentForTitle(Color titleColor) =>
+    InventoryColors.guideAccentFor(titleColor);

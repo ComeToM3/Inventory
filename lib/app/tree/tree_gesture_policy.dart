@@ -41,10 +41,15 @@ abstract final class TreeGesturePolicy {
 
   static bool swipeHasPurchase(InventoryNode node) => node.isToBuyNeed;
 
-  /// LTR panel: Renommer, [Retirer], Supprimer.
+  /// Direct node reminders: none (V4-05-C6). Rappels only on Actions.
+  static bool reminderEligible(InventoryNode node) => false;
+
+  /// LTR panel: Renommer, [Retirer], Supprimer, [Rappel].
   static int leadingSwipeCount(InventoryNode node) {
     if (!swipeEnabled(node)) return 0;
-    return swipeHasWithdraw(node) ? 3 : 2;
+    var count = swipeHasWithdraw(node) ? 3 : 2;
+    if (reminderEligible(node)) count += 1;
+    return count;
   }
 
   /// RTL panel: objectives (goods items) or Acheter / Abandonner (needs).
@@ -61,8 +66,7 @@ abstract final class TreeGesturePolicy {
   static double trailingSwipeExtent(InventoryNode node) =>
       trailingSwipeCount(node) * swipeActionSlot;
 
+  /// Financial and sentimental valuations are editable inline (V4-05-C4).
   static bool valuationEditable(InventoryNode node) =>
-      node.space == InventorySpace.goods &&
-      node.type.isItem &&
-      node.valuation is! SentimentalValuation;
+      node.space == InventorySpace.goods && node.type.isItem;
 }

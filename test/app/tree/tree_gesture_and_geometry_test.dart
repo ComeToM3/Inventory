@@ -42,7 +42,7 @@ void main() {
       expect(TreeGesturePolicy.swipeHasWithdraw(loc), isFalse);
     });
 
-    test('Biens item: LTR×3 + RTL×4', () {
+    test('Biens item: LTR×2 + RTL×4 (sans rappel direct)', () {
       final item = _node(
         id: 'i1',
         space: InventorySpace.goods,
@@ -54,7 +54,7 @@ void main() {
       expect(TreeGesturePolicy.valuationEditable(item), isTrue);
     });
 
-    test('Biens sentimental: valorisation non éditable inline', () {
+    test('Biens sentimental: valorisation éditable inline (V4-05-C4)', () {
       final item = _node(
         id: 'i2',
         space: InventorySpace.goods,
@@ -62,10 +62,10 @@ void main() {
         parentId: 'loc',
         valuation: const SentimentalValuation(3),
       );
-      expect(TreeGesturePolicy.valuationEditable(item), isFalse);
+      expect(TreeGesturePolicy.valuationEditable(item), isTrue);
     });
 
-    test('À acheter need: LTR×2 + RTL×2 (acheter/abandonner)', () {
+    test('À acheter need: LTR×2 + RTL×2 (acheter/abandonner, sans rappel)', () {
       final need = _node(
         id: 'n1',
         space: InventorySpace.toBuy,
@@ -73,6 +73,7 @@ void main() {
         parentId: PermanentRoots.toBuyId,
       );
       expect(TreeGesturePolicy.swipeHasPurchase(need), isTrue);
+      expect(TreeGesturePolicy.reminderEligible(need), isFalse);
       expect(TreeGesturePolicy.leadingSwipeCount(need), 2);
       expect(TreeGesturePolicy.trailingSwipeCount(need), 2);
     });
@@ -95,23 +96,26 @@ void main() {
           quickOpen: false,
           infoOpen: false,
           valuationEditing: false,
+          reminderEditing: false,
           dragging: false,
           treeViewportShrunk: false,
         ),
         isFalse,
       );
       for (final flag in [
-        (q: true, i: false, v: false, d: false, s: false),
-        (q: false, i: true, v: false, d: false, s: false),
-        (q: false, i: false, v: true, d: false, s: false),
-        (q: false, i: false, v: false, d: true, s: false),
-        (q: false, i: false, v: false, d: false, s: true),
+        (q: true, i: false, v: false, r: false, d: false, s: false),
+        (q: false, i: true, v: false, r: false, d: false, s: false),
+        (q: false, i: false, v: true, r: false, d: false, s: false),
+        (q: false, i: false, v: false, r: true, d: false, s: false),
+        (q: false, i: false, v: false, r: false, d: true, s: false),
+        (q: false, i: false, v: false, r: false, d: false, s: true),
       ]) {
         expect(
           TreeGeometryPolicy.holdTreeAnchor(
             quickOpen: flag.q,
             infoOpen: flag.i,
             valuationEditing: flag.v,
+            reminderEditing: flag.r,
             dragging: flag.d,
             treeViewportShrunk: flag.s,
           ),

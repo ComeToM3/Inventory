@@ -3,9 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/database/inventory_database.dart';
+import '../core/domain/action_models.dart';
 import '../core/domain/inventory_engine.dart';
 import '../core/domain/inventory_models.dart';
 import '../core/domain/permanent_roots.dart';
+import '../core/domain/reminder_models.dart';
+import '../core/reminders/reminder_scheduler.dart';
+import 'actions/action_creation_screen.dart';
+import 'actions/actions_tree_controller.dart';
+import 'actions/actions_tree_screen.dart';
 import 'app_strings.dart';
 import 'help_screen.dart';
 import 'inventory_creation_screen.dart';
@@ -17,6 +23,7 @@ import 'inventory_tree_controller.dart';
 import 'inventory_tree_screen.dart';
 import 'inventory_ui.dart';
 import 'purchase_history_screen.dart';
+import 'reminders/bell_reminders_sheet.dart';
 import 'settings_screen.dart';
 import 'stock_history_screen.dart';
 
@@ -25,6 +32,9 @@ const _spaces = [
   InventorySpace.stock,
   InventorySpace.toBuy,
 ];
+
+const _actionsTabIndex = 3;
+const _tabCount = 4;
 
 /// Ignore horizontal swipes that start near the screen edge (system back).
 const _edgeBackGuard = 28.0;
@@ -35,12 +45,18 @@ class MainNavigationScreen extends StatefulWidget {
     super.key,
     required this.engine,
     required this.database,
+    this.reminderScheduler,
     this.onInventoryRestored,
+    this.initialReminderId,
   });
 
   final InventoryEngine engine;
   final InventoryDatabase database;
+  final ReminderScheduler? reminderScheduler;
   final Future<void> Function()? onInventoryRestored;
+
+  /// Cold-start navigation from an Android notification (consultation only).
+  final String? initialReminderId;
 
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
@@ -50,12 +66,19 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   late final Map<InventorySpace, InventoryTreeController> _controllers;
   late final Map<InventorySpace, GlobalKey<InventoryTreeScreenState>> _treeKeys;
   late final Map<InventorySpace, GlobalKey<NavigatorState>> _navKeys;
+  late final ActionsTreeController _actionsController;
+  final _actionsTreeKey = GlobalKey<ActionsTreeScreenState>();
+  final _actionsNavKey = GlobalKey<NavigatorState>();
+  var _actionsFormParked = false;
   /// When true, form routes stay mounted but the tree is shown (UX-03 §4).
   final _parkedForms = <InventorySpace, bool>{};
   var _spaceIndex = 0;
   double? _swipeStartX;
 
-  InventorySpace get _space => _spaces[_spaceIndex];
+  bool get _isActions => _spaceIndex == _actionsTabIndex;
+
+  InventorySpace get _space =>
+      _isActions ? InventorySpace.goods : _spaces[_spaceIndex];
 
   InventoryTreeController get _activeController => _controllers[_space]!;
 
@@ -65,19 +88,29 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   InventoryTreeController get _stockController =>
       _controllers[InventorySpace.stock]!;
 
-  bool get _isStock => _space == InventorySpace.stock;
+  bool get _isStock => !_isActions && _space == InventorySpace.stock;
 
-  bool get _isToBuy => _space == InventorySpace.toBuy;
+  bool get _isToBuy => !_isActions && _space == InventorySpace.toBuy;
 
   bool get _canMutateSpace => true;
 
   bool _navCanPop(InventorySpace space) =>
       _navKeys[space]?.currentState?.canPop() ?? false;
 
-  bool _formsVisible(InventorySpace space) =>
-      _navCanPop(space) && !(_parkedForms[space] ?? false);
+  bool get _actionsNavCanPop =>
+      _actionsNavKey.currentState?.canPop() ?? false;
 
-  bool get _spaceHasOverlay => _formsVisible(_space);
+  bool _formsVisible(InventorySpace space) =>
+      !_isActions && _navCanPop(space) && !(_parkedForms[space] ?? false);
+
+  bool get _actionsFormsVisible =>
+      _isActions && _actionsNavCanPop && !_actionsFormParked;
+
+  bool get _spaceHasOverlay =>
+      _isActions ? _actionsFormsVisible : _formsVisible(_spaces[_spaceIndex]);
+
+  String get _spaceLabel =>
+      _isActions ? AppStrings.spaceActions : AppStrings.labelForSpace(_space);
 
   void _syncOverlayChrome() {
     if (mounted) setState(() {});
@@ -97,16 +130,31 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     _navKeys = {
       for (final space in _spaces) space: GlobalKey<NavigatorState>(),
     };
+    _actionsController = ActionsTreeController(widget.engine);
     for (final controller in _controllers.values) {
       controller.loadRoots();
+    }
+    unawaited(_actionsController.reload());
+    widget.reminderScheduler?.onOpenReminderFromNotification =
+        _openReminderFromNotification;
+    final initial = widget.initialReminderId;
+    if (initial != null && initial.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_openReminderFromNotification(initial));
+      });
     }
   }
 
   @override
   void dispose() {
+    if (widget.reminderScheduler?.onOpenReminderFromNotification ==
+        _openReminderFromNotification) {
+      widget.reminderScheduler?.onOpenReminderFromNotification = null;
+    }
     for (final controller in _controllers.values) {
       controller.dispose();
     }
+    _actionsController.dispose();
     super.dispose();
   }
 
@@ -116,8 +164,25 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     for (final controller in _controllers.values) {
       controller.resetAfterRestore();
     }
+    _actionsController.resetAfterRestore();
     _parkedForms.clear();
+    _actionsFormParked = false;
     if (mounted) setState(() {});
+  }
+
+  /// From a Biens fiche: switch to Actions and open inline creation on [target].
+  Future<void> _createActionFromGoodsFiche(InventoryNode target) async {
+    if (!mounted) return;
+    // Leave the fiche without discarding unsaved edits unexpectedly: pop only
+    // if the goods form is the top route.
+    final goodsNav = _navKeys[InventorySpace.goods]?.currentState;
+    if (goodsNav != null && goodsNav.canPop()) {
+      goodsNav.pop();
+    }
+    setState(() => _spaceIndex = _actionsTabIndex);
+    await _actionsController.reload();
+    if (!mounted) return;
+    await _actionsTreeKey.currentState?.openQuickCreateForTarget(target);
   }
 
   Future<void> _openNodeInTree(String nodeId) async {
@@ -133,6 +198,124 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     _parkedForms[_space] = false;
     _syncOverlayChrome();
     await _treeKeys[_space]?.currentState?.openDetailFor(nodeId);
+  }
+
+  Future<void> _openBell() async {
+    if (!mounted) return;
+    final entries = await widget.engine.listBellReminders();
+    if (!mounted) return;
+    final selected = await showBellRemindersSheet(context, entries: entries);
+    if (selected == null || !mounted) return;
+    await _navigateToBellEntry(selected);
+  }
+
+  Future<void> _openReminderFromNotification(String reminderId) async {
+    if (!mounted || reminderId.isEmpty) return;
+    // Demo / technical ids have no domain row.
+    final reminder = await widget.engine.getReminder(reminderId);
+    if (reminder == null || !mounted) return;
+    final entries = await widget.engine.listBellReminders();
+    BellReminderEntry? entry;
+    for (final candidate in entries) {
+      if (candidate.reminder.id == reminderId) {
+        entry = candidate;
+        break;
+      }
+    }
+    // Still navigate even if not currently bell-relevant (e.g. snoozed since
+    // notification fired) — consultation has no métier effect; locate target.
+    entry ??= await _bellEntryFallback(reminder);
+    if (entry == null || !mounted) return;
+    await _navigateToBellEntry(entry);
+  }
+
+  Future<BellReminderEntry?> _bellEntryFallback(
+    InventoryReminder reminder,
+  ) async {
+    final all = await widget.engine.listReminders();
+    if (!all.any((r) => r.id == reminder.id)) return null;
+    // Rebuild presentation via listBellReminders path is unavailable when not
+    // relevant; resolve target labels directly.
+    if (reminder.actionId != null) {
+      try {
+        final action = await widget.engine.getAction(reminder.actionId!);
+        final target = await widget.engine.getNode(action.targetNodeId);
+        return BellReminderEntry(
+          reminder: reminder,
+          title: action.title,
+          subtitle: target.name,
+          space: BellReminderEntry.spaceActions,
+          actionId: action.id,
+          nodeId: target.id,
+        );
+      } on Object {
+        return null;
+      }
+    }
+    try {
+      final node = await widget.engine.getNode(reminder.nodeId!);
+      return BellReminderEntry(
+        reminder: reminder,
+        title: node.name,
+        subtitle: AppStrings.labelForSpace(node.space),
+        space: node.space.storageValue,
+        nodeId: node.id,
+      );
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<void> _navigateToBellEntry(BellReminderEntry entry) async {
+    final rootNav = Navigator.of(context, rootNavigator: true);
+    if (rootNav.canPop()) {
+      rootNav.pop();
+    }
+    if (entry.space == BellReminderEntry.spaceActions) {
+      for (final space in _spaces) {
+        _parkedForms[space] = true;
+        final nav = _navKeys[space]?.currentState;
+        if (nav != null && nav.canPop()) {
+          nav.popUntil((route) => route.isFirst);
+        }
+        _parkedForms[space] = false;
+      }
+      _actionsFormParked = true;
+      final actionsNav = _actionsNavKey.currentState;
+      if (actionsNav != null && actionsNav.canPop()) {
+        actionsNav.popUntil((route) => route.isFirst);
+      }
+      _actionsFormParked = false;
+      setState(() => _spaceIndex = _actionsTabIndex);
+      _syncOverlayChrome();
+      final actionId = entry.actionId;
+      if (actionId == null) return;
+      await _actionsTreeKey.currentState?.openDetailForAction(actionId);
+      return;
+    }
+
+    final space = InventorySpace.parse(entry.space);
+    final spaceIndex = _spaces.indexOf(space);
+    if (spaceIndex < 0) return;
+    for (final s in _spaces) {
+      _parkedForms[s] = true;
+      final nav = _navKeys[s]?.currentState;
+      if (nav != null && nav.canPop()) {
+        nav.popUntil((route) => route.isFirst);
+      }
+      _parkedForms[s] = false;
+    }
+    _actionsFormParked = true;
+    final actionsNav = _actionsNavKey.currentState;
+    if (actionsNav != null && actionsNav.canPop()) {
+      actionsNav.popUntil((route) => route.isFirst);
+    }
+    _actionsFormParked = false;
+    setState(() => _spaceIndex = spaceIndex);
+    _syncOverlayChrome();
+    final nodeId = entry.nodeId;
+    if (nodeId == null) return;
+    await _treeKeys[space]?.currentState?.openDetailFor(nodeId);
   }
 
   Future<void> _openSearch() async {
@@ -196,6 +379,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       MaterialPageRoute(
         builder: (_) => SettingsScreen(
           database: widget.database,
+          engine: widget.engine,
+          reminderScheduler: widget.reminderScheduler,
           onInventoryRestored: _handleInventoryRestored,
         ),
       ),
@@ -304,6 +489,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           existing: node,
           goodsController: _goodsController,
           stockController: _stockController,
+          onCreateAction: space == InventorySpace.goods
+              ? (target) => _createActionFromGoodsFiche(target)
+              : null,
         ),
       ),
     );
@@ -336,21 +524,129 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   void _onSpaceSelected(int index) {
     if (index == _spaceIndex) {
-      if (_navCanPop(_space) && !(_parkedForms[_space] ?? false)) {
+      if (_isActions && _actionsNavCanPop && !_actionsFormParked) {
+        setState(() => _actionsFormParked = true);
+      } else if (!_isActions &&
+          _navCanPop(_space) &&
+          !(_parkedForms[_space] ?? false)) {
         setState(() => _parkedForms[_space] = true);
       }
       return;
     }
-    _treeKeys[_space]?.currentState?.clearTransientUi();
+    if (!_isActions) {
+      _treeKeys[_space]?.currentState?.clearTransientUi();
+    } else {
+      _actionsTreeKey.currentState?.clearTransientUi();
+    }
     setState(() => _spaceIndex = index);
+    if (index == _actionsTabIndex) {
+      unawaited(_actionsController.reload());
+    }
   }
 
   void _swipeSpace(int delta) {
-    final next = (_spaceIndex + delta) % _spaces.length;
-    final index = next < 0 ? next + _spaces.length : next;
+    final next = (_spaceIndex + delta) % _tabCount;
+    final index = next < 0 ? next + _tabCount : next;
     if (index == _spaceIndex) return;
-    _treeKeys[_space]?.currentState?.clearTransientUi();
+    if (!_isActions) {
+      _treeKeys[_space]?.currentState?.clearTransientUi();
+    } else {
+      _actionsTreeKey.currentState?.clearTransientUi();
+    }
     setState(() => _spaceIndex = index);
+    if (index == _actionsTabIndex) {
+      unawaited(_actionsController.reload());
+    }
+  }
+
+  Future<void> _startActionCreation(InventoryNode contextNode) async {
+    final nav = _actionsNavKey.currentState;
+    if (nav == null) return;
+    if (nav.canPop()) {
+      setState(() => _actionsFormParked = false);
+      return;
+    }
+    final isLocation = contextNode.type == NodeType.location ||
+        PermanentRoots.isPermanentId(contextNode.id);
+    final isContainer = contextNode.type == NodeType.itemContainer;
+    // Location / container: hierarchical picker (self + descendants for container).
+    // Simple item: fixed target.
+    final pending = nav.push<Object?>(
+      MaterialPageRoute(
+        builder: (_) => ActionCreationScreen(
+          controller: _actionsController,
+          contextNode: isLocation || isContainer ? contextNode : null,
+          fixedTarget:
+              !isLocation && !isContainer ? contextNode : null,
+          includeContextAsTarget: isContainer,
+        ),
+      ),
+    );
+    setState(() => _actionsFormParked = false);
+    _syncOverlayChrome();
+    final created = await pending;
+    _syncOverlayChrome();
+    if (!mounted || created != true) return;
+    await _actionsController.reload();
+  }
+
+  Future<void> _startActionEdit(
+    InventoryAction action,
+    InventoryNode? target,
+  ) async {
+    final nav = _actionsNavKey.currentState;
+    if (nav == null) return;
+    if (nav.canPop()) {
+      nav.popUntil((route) => route.isFirst);
+    }
+    final pending = nav.push<Object?>(
+      MaterialPageRoute(
+        builder: (_) => ActionCreationScreen(
+          controller: _actionsController,
+          existing: action,
+          fixedTarget: target,
+        ),
+      ),
+    );
+    setState(() => _actionsFormParked = false);
+    _syncOverlayChrome();
+    await pending;
+    _syncOverlayChrome();
+    if (!mounted) return;
+    await _actionsController.reload();
+  }
+
+  Widget _buildActionsBody() {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ActionsTreeScreen(
+          key: _actionsTreeKey,
+          controller: _actionsController,
+          onOpenFullCreate: (node) => unawaited(_startActionCreation(node)),
+          onOpenFullEdit: (action, target) =>
+              unawaited(_startActionEdit(action, target)),
+        ),
+        Offstage(
+          offstage: !_actionsFormsVisible,
+          child: TickerMode(
+            enabled: _actionsFormsVisible,
+            child: Navigator(
+              key: _actionsNavKey,
+              onGenerateInitialRoutes: (navigator, initialRoute) {
+                return [
+                  PageRouteBuilder<void>(
+                    opaque: false,
+                    settings: const RouteSettings(name: '/'),
+                    pageBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ];
+              },
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   void _onSwipeStart(DragStartDetails details) {
@@ -366,7 +662,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     if (startX <= _edgeBackGuard || startX >= width - _edgeBackGuard) {
       return;
     }
-    if (_treeKeys.values.any((key) => key.currentState?.blocksSpaceSwipe ?? false)) {
+    if (_treeKeys.values.any((key) => key.currentState?.blocksSpaceSwipe ?? false) ||
+        (_actionsTreeKey.currentState?.blocksSpaceSwipe ?? false)) {
       return;
     }
     final vx = details.primaryVelocity ?? 0;
@@ -421,7 +718,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       canPop: !_spaceHasOverlay,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
-        await _navKeys[_space]?.currentState?.maybePop();
+        if (_isActions) {
+          await _actionsNavKey.currentState?.maybePop();
+        } else {
+          await _navKeys[_space]?.currentState?.maybePop();
+        }
         _syncOverlayChrome();
       },
       child: Scaffold(
@@ -434,7 +735,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               Text(AppStrings.appTitle),
               const SizedBox(width: 10),
               Text(
-                '· ${AppStrings.labelForSpace(_space)}',
+                '· $_spaceLabel',
                 style: const TextStyle(
                   fontWeight: FontWeight.w400,
                   fontSize: 16,
@@ -443,15 +744,32 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             ],
           ),
           actions: [
-            if (_canMutateSpace && !_spaceHasOverlay)
-              IconButton(
-                tooltip: AppStrings.search,
-                onPressed: () => unawaited(_openSearch()),
-                icon: const Icon(Icons.search),
+            // No Material Tooltip: long-press on AppBar icons must not show a
+            // bubble at the top of the screen (C7 / ARCH-04-C3). A11y via Semantics.
+            if (!_spaceHasOverlay)
+              Semantics(
+                button: true,
+                label: AppStrings.bellTooltip,
+                child: IconButton(
+                  tooltip: null,
+                  enableFeedback: true,
+                  onPressed: () => unawaited(_openBell()),
+                  icon: const Icon(Icons.notifications_none_outlined),
+                ),
+              ),
+            if (_canMutateSpace && !_spaceHasOverlay && !_isActions)
+              Semantics(
+                button: true,
+                label: AppStrings.search,
+                child: IconButton(
+                  tooltip: null,
+                  onPressed: () => unawaited(_openSearch()),
+                  icon: const Icon(Icons.search),
+                ),
               ),
             if (!_spaceHasOverlay)
               PopupMenuButton<String>(
-                tooltip: AppStrings.moreActions,
+                tooltip: '',
                 onSelected: (value) {
                   switch (value) {
                     case 'root':
@@ -465,12 +783,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   }
                 },
                 itemBuilder: (context) => [
-                  if (_canMutateSpace)
+                  if (_canMutateSpace && !_isActions)
                     const PopupMenuItem(
                       value: 'root',
                       child: Text(AppStrings.add),
                     ),
-                  if (_canMutateSpace)
+                  if (_canMutateSpace && !_isActions)
                     const PopupMenuItem(
                       value: 'history',
                       child: Text(AppStrings.history),
@@ -491,6 +809,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           index: _spaceIndex,
           children: [
             for (final space in _spaces) _buildSpaceBody(space),
+            _buildActionsBody(),
           ],
         ),
         // Space swipe lives on the nav bar so the tree can own horizontal row actions.
@@ -516,6 +835,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 icon: Icon(Icons.shopping_cart_outlined),
                 selectedIcon: Icon(Icons.shopping_cart),
                 label: AppStrings.spaceToBuy,
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.flag_outlined),
+                selectedIcon: Icon(Icons.flag),
+                label: AppStrings.spaceActions,
               ),
             ],
           ),

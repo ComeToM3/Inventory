@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/domain/inventory_engine.dart';
 import '../core/domain/inventory_models.dart';
 import 'app_strings.dart';
 import 'app_theme.dart';
@@ -17,6 +18,7 @@ class InventoryInlineSheet extends StatefulWidget {
     this.editLabel,
     this.showEditButton = true,
     this.loadHasDocuments,
+    this.engine,
   });
 
   final InventoryNode node;
@@ -29,6 +31,9 @@ class InventoryInlineSheet extends StatefulWidget {
 
   /// Goods items only; omitted → no document indicator.
   final Future<bool> Function()? loadHasDocuments;
+
+  /// When set, shows a read-only reminder status chip if a reminder exists.
+  final InventoryEngine? engine;
 
   static bool hasMainPhoto(InventoryNode node) =>
       node.space == InventorySpace.goods &&
@@ -107,8 +112,21 @@ class _InventoryInlineSheetState extends State<InventoryInlineSheet> {
     final hasPhoto = InventoryInlineSheet.hasMainPhoto(widget.node);
     final objective = InventoryInlineSheet.objectiveLabel(widget.node);
     final showDocs = _docsLoaded && _hasDocuments;
+    final path = widget.pathLabel.trim();
 
     final indicators = <Widget>[
+      // Path is the stable consultation anchor (V3 sous-ligne) — always visible
+      // so an empty photo/docs/objective set does not look like a failed open.
+      if (path.isNotEmpty)
+        Text(
+          path,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: InventoryColors.mutedText,
+            fontSize: 13,
+          ),
+        ),
       if (hasPhoto) InventoryGoodsPhotoThumb(node: widget.node, size: 18),
       if (showDocs)
         const Icon(
@@ -126,6 +144,7 @@ class _InventoryInlineSheetState extends State<InventoryInlineSheet> {
             fontSize: 13,
           ),
         ),
+      // V4-05-C6: no node reminder chip — rappels only on Actions.
     ];
 
     return Padding(
@@ -137,14 +156,12 @@ class _InventoryInlineSheetState extends State<InventoryInlineSheet> {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
-              child: indicators.isEmpty
-                  ? const SizedBox.shrink()
-                  : Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 0,
-                      children: indicators,
-                    ),
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 0,
+                children: indicators,
+              ),
             ),
             if (widget.showEditButton && widget.onEdit != null)
               Semantics(

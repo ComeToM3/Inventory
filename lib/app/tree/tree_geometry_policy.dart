@@ -8,12 +8,14 @@ abstract final class TreeGeometryPolicy {
     required bool quickOpen,
     required bool infoOpen,
     required bool valuationEditing,
+    required bool reminderEditing,
     required bool dragging,
     required bool treeViewportShrunk,
   }) =>
       quickOpen ||
       infoOpen ||
       valuationEditing ||
+      reminderEditing ||
       dragging ||
       treeViewportShrunk;
 }

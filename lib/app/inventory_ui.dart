@@ -107,12 +107,30 @@ ButtonStyle inventoryGoodsOutlinedStyle({bool selected = false}) {
 /// Presentation-only title. Storage stays unchanged.
 String inventoryDisplayName(String name) => InventoryName.display(name);
 
-/// Tree title color by recorded [NodeType] (not depth, children, or icon).
-Color inventoryTitleColor(NodeType type) => switch (type) {
-      NodeType.location => InventoryColors.titleLocation,
-      NodeType.itemContainer => InventoryColors.titleContainer,
-      NodeType.item => InventoryColors.titleItem,
+/// Tree title / icon color by nature (type + space for leaf specialties).
+///
+/// Location and container keep one identity across Biens / Stock / À acheter /
+/// Actions. Item leaves diverge by space: bien, produit Stock, besoin À acheter.
+Color inventoryTitleColor(
+  NodeType type, {
+  InventorySpace space = InventorySpace.goods,
+}) {
+  if (type == NodeType.item) {
+    return switch (space) {
+      InventorySpace.stock => InventoryColors.titleStockProduct,
+      InventorySpace.toBuy => InventoryColors.titleToBuyNeed,
+      InventorySpace.goods => InventoryColors.titleItem,
     };
+  }
+  return switch (type) {
+    NodeType.location => InventoryColors.titleLocation,
+    NodeType.itemContainer => InventoryColors.titleContainer,
+    NodeType.item => InventoryColors.titleItem,
+  };
+}
+
+Color inventoryTitleColorForNode(InventoryNode node) =>
+    inventoryTitleColor(node.type, space: node.space);
 
 IconData inventoryNodeIcon(NodeType type) =>
     InventoryIconCatalog.genericFor(type);
@@ -341,7 +359,8 @@ class InventoryStockLevelStepper extends StatelessWidget {
   final bool enabled;
 
   static StockLevel? _lower(StockLevel level) => switch (level) {
-    StockLevel.full => StockLevel.half,
+    StockLevel.full => StockLevel.threeQuarters,
+    StockLevel.threeQuarters => StockLevel.half,
     StockLevel.half => StockLevel.quarter,
     StockLevel.quarter => StockLevel.empty,
     StockLevel.empty => null,
@@ -350,7 +369,8 @@ class InventoryStockLevelStepper extends StatelessWidget {
   static StockLevel? _higher(StockLevel level) => switch (level) {
     StockLevel.empty => StockLevel.quarter,
     StockLevel.quarter => StockLevel.half,
-    StockLevel.half => StockLevel.full,
+    StockLevel.half => StockLevel.threeQuarters,
+    StockLevel.threeQuarters => StockLevel.full,
     StockLevel.full => null,
   };
 

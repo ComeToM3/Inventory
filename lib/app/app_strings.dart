@@ -1,5 +1,7 @@
+import '../core/domain/action_models.dart';
 import '../core/domain/inventory_models.dart';
 import '../core/domain/purchase_models.dart';
+import '../core/domain/reminder_models.dart';
 import '../core/domain/stock_quantity.dart';
 
 abstract final class AppStrings {
@@ -8,6 +10,77 @@ abstract final class AppStrings {
   static const spaceGoods = 'Biens';
   static const spaceStock = 'Stock';
   static const spaceToBuy = 'À acheter';
+  static const spaceActions = 'Actions';
+  static const actionsNeedGoods =
+      'Créez d’abord un emplacement ou un bien dans Biens, puis ajoutez une action ici.';
+  static const addAction = 'Ajouter une action';
+  static const actionTitleLabel = 'Intention';
+  static const actionNotesLabel = 'Précisions';
+  static const actionNotesHint =
+      'Piste, condition, raison d’attendre, préparation…';
+  static const actionOriginManual = 'Manuel';
+  static const actionOriginObjective = 'Objectif';
+  static const actionTargetLabel = 'Élément associé';
+
+  static String actionOriginLabel(ActionOrigin origin) => switch (origin) {
+        ActionOrigin.manual => actionOriginManual,
+        ActionOrigin.objectiveSell =>
+          '$actionOriginObjective · $objectiveSell',
+        ActionOrigin.objectiveDonate =>
+          '$actionOriginObjective · $objectiveDonate',
+        ActionOrigin.objectiveRepair =>
+          '$actionOriginObjective · $objectiveRepair',
+      };
+
+  static const reminderCycleHint = 'Parcourir la fréquence';
+
+  static String reminderFrequencyTrailingSemantics(
+    int days, {
+    required bool effective,
+  }) {
+    final state = effective ? reminderEnabled : reminderDisabled;
+    return '$reminderConfigured · $days $reminderUnitDays · $state · $reminderCycleHint';
+  }
+  static const deleteActionTitle = 'Retirer cette action ?';
+  static const deleteActionBody =
+      'L’intention sera supprimée. L’élément matériel est conservé.';
+  static const actionSaveError = 'Impossible d’enregistrer cette action.';
+  static const actionDeleteError = 'Impossible de retirer cette action.';
+  static const actionUnavailable = 'Cette action n’est plus disponible.';
+  static const nodeHasActionsError =
+      'Retirez d’abord les actions associées à cet élément (ou à son contenu).';
+  static const createActionFromGoods = 'Ajouter une action';
+  static const reminderAction = 'Rappel';
+  static const reminderActivate = 'Activer le rappel';
+  static const reminderConfigure = 'Configurer un rappel';
+  static const reminderConfigured = 'Rappel';
+  static const reminderFrequency = 'Fréquence';
+  static const reminderUnitDays = 'jours';
+  static const reminderUnitWeeks = 'semaines';
+  static const reminderEnabled = 'Actif';
+  static const reminderDisabled = 'Désactivé';
+  static const reminderSnooze = 'Reporter une fois';
+  static const reminderHideSnooze = 'Masquer le report';
+  static const reminderApplySnooze = 'Appliquer le report';
+  static const reminderRemove = 'Retirer le rappel';
+  static const reminderSaveError = 'Impossible d’enregistrer ce rappel.';
+  static const bellTitle = 'Rappels';
+  static const bellTooltip = 'Rappels pertinents';
+  static const bellEmpty = 'Aucun rappel ne demande actuellement votre attention.';
+
+  static String reminderConsultationLabel({
+    required int days,
+    required bool enabled,
+  }) {
+    final display = reminderDaysToDisplay(days);
+    final unit = switch (display.unit) {
+      ReminderDurationUnit.days => reminderUnitDays,
+      ReminderDurationUnit.weeks => reminderUnitWeeks,
+    };
+    final state = enabled ? reminderEnabled : reminderDisabled;
+    return '$reminderConfigured · ${display.value} $unit · $state';
+  }
+  static const confirm = 'Confirmer';
   static const search = 'Recherche';
   static const history = 'Historique';
   static const settings = 'Paramètres';

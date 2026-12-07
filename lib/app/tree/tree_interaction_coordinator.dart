@@ -26,6 +26,9 @@ class TreeInteractionCoordinator extends ChangeNotifier {
   bool get blocksSpaceSwipe => _session.blocksSpaceSwipe;
   bool get infoOpen => _session.infoOpen;
   bool get valuationEditing => _session.valuationEditing;
+  bool get reminderEditing => _session.reminderEditing;
+  String? get reminderTargetId => _session.reminderTargetId;
+  bool get reminderTargetIsAction => _session.reminderTargetIsAction;
   bool get isDragging => _session.isDragging;
   bool get pressArmed => _session.pressArmed;
   bool get moving => _session.moving;
@@ -43,6 +46,7 @@ class TreeInteractionCoordinator extends ChangeNotifier {
   bool get quickSaving => _session.quickSaving;
   String? get valuationNodeId => _session.valuationNodeId;
   int get valuationCents => _session.valuationCents;
+  bool get valuationIsSentimental => _session.valuationIsSentimental;
   bool get valuationSaving => _session.valuationSaving;
   String? get draggingId => _session.draggingId;
   String? get tapNodeId => _session.tapNodeId;
@@ -57,6 +61,7 @@ class TreeInteractionCoordinator extends ChangeNotifier {
         quickOpen: quickOpen,
         infoOpen: infoOpen,
         valuationEditing: valuationEditing,
+        reminderEditing: reminderEditing,
         dragging: isDragging,
         treeViewportShrunk: treeViewportShrunk,
       );
@@ -78,10 +83,13 @@ class TreeInteractionCoordinator extends ChangeNotifier {
   bool clearTransientUi() {
     final closeQuick = _session.quickRenameOpen ||
         (_session.quickCreateOpen && !_session.draftNonEmpty);
-    if (!_session.infoOpen && !_session.swipeOpen && !closeQuick) {
+    if (!_session.infoOpen &&
+        !_session.swipeOpen &&
+        !_session.reminderEditing &&
+        !closeQuick) {
       return false;
     }
-    var next = _session.clearedInfo().clearedSwipe();
+    var next = _session.clearedInfo().clearedSwipe().clearedReminder();
     if (closeQuick) {
       next = next.clearedQuick();
     }
@@ -90,11 +98,13 @@ class TreeInteractionCoordinator extends ChangeNotifier {
     return closeQuick;
   }
 
-  /// Search / detail entry: open info for [nodeId], close swipe + valuation.
+  /// Search / detail / cloche entry: open consultation info for [nodeId].
+  /// Closes swipe, valuation and reminder editor (consultation ≠ configuration).
   void openDetailInfo(String nodeId) {
     _session = _session
         .clearedSwipe()
         .clearedValuation()
+        .clearedReminder()
         .copyWith(infoOpenId: nodeId);
     notifyListeners();
   }
@@ -116,7 +126,7 @@ class TreeInteractionCoordinator extends ChangeNotifier {
   /// Closes empty quick / rename; closes swipe.
   bool toggleInfo(String nodeId) {
     if (quickDraftBlocks) return false;
-    var next = _session.clearedSwipe().clearedValuation();
+    var next = _session.clearedSwipe().clearedValuation().clearedReminder();
     if (next.quickOpen) {
       next = next.clearedQuick();
     }
@@ -129,6 +139,28 @@ class TreeInteractionCoordinator extends ChangeNotifier {
     _session = next;
     notifyListeners();
     return true;
+  }
+
+  /// Opens inline reminder config for a node or action.
+  ///
+  /// Exclusive with consultation info and swipe/valuation (V4-05-C1): the
+  /// editor is a sub-line under the target, not a second concurrent sheet.
+  void openReminderEditor(String targetId, {bool isAction = false}) {
+    _session = _session
+        .clearedSwipe()
+        .clearedValuation()
+        .clearedInfo()
+        .copyWith(
+          reminderTargetId: targetId,
+          reminderTargetIsAction: isAction,
+        );
+    notifyListeners();
+  }
+
+  void closeReminderEditor() {
+    if (!_session.reminderEditing) return;
+    _session = _session.clearedReminder();
+    notifyListeners();
   }
 
   void closeInfo() {
@@ -154,6 +186,7 @@ class TreeInteractionCoordinator extends ChangeNotifier {
     _session = _session
         .clearedInfo()
         .clearedValuation()
+        .clearedReminder()
         .copyWith(
           swipeNodeId: nodeId,
           swipeOffset: 0,
@@ -266,14 +299,20 @@ class TreeInteractionCoordinator extends ChangeNotifier {
 
   // --- Valuation -----------------------------------------------------------
 
-  void openValuation({required String nodeId, required int cents}) {
+  void openValuation({
+    required String nodeId,
+    int cents = 0,
+    bool sentimental = false,
+  }) {
     _session = _session
         .clearedInfo()
         .clearedSwipe()
         .clearedQuick()
+        .clearedReminder()
         .copyWith(
           valuationNodeId: nodeId,
           valuationCents: cents,
+          valuationIsSentimental: sentimental,
           valuationSaving: false,
         );
     notifyListeners();

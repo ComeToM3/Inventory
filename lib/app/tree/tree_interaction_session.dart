@@ -20,7 +20,10 @@ class TreeInteractionSession {
     this.draftNonEmpty = false,
     this.valuationNodeId,
     this.valuationCents = 0,
+    this.valuationIsSentimental = false,
     this.valuationSaving = false,
+    this.reminderTargetId,
+    this.reminderTargetIsAction = false,
     this.draggingId,
     this.pressArmed = false,
     this.moving = false,
@@ -49,7 +52,14 @@ class TreeInteractionSession {
 
   final String? valuationNodeId;
   final int valuationCents;
+
+  /// When true, [valuationCents] holds sentimental rating 1–5 (V4-05-C4).
+  final bool valuationIsSentimental;
   final bool valuationSaving;
+
+  /// Node or action id currently editing a reminder inline.
+  final String? reminderTargetId;
+  final bool reminderTargetIsAction;
 
   final String? draggingId;
   final bool pressArmed;
@@ -67,6 +77,7 @@ class TreeInteractionSession {
   bool get quickCreateOpen => quickParentId != null;
   bool get quickRenameOpen => quickRenameId != null;
   bool get valuationEditing => valuationNodeId != null;
+  bool get reminderEditing => reminderTargetId != null;
   bool get isDragging => draggingId != null || pressArmed;
 
   bool get blocksSpaceSwipe =>
@@ -98,7 +109,11 @@ class TreeInteractionSession {
     String? valuationNodeId,
     bool clearValuation = false,
     int? valuationCents,
+    bool? valuationIsSentimental,
     bool? valuationSaving,
+    String? reminderTargetId,
+    bool clearReminder = false,
+    bool? reminderTargetIsAction,
     String? draggingId,
     bool clearDragging = false,
     bool? pressArmed,
@@ -134,7 +149,14 @@ class TreeInteractionSession {
       valuationNodeId:
           clearValuation ? null : (valuationNodeId ?? this.valuationNodeId),
       valuationCents: valuationCents ?? this.valuationCents,
+      valuationIsSentimental: clearValuation
+          ? false
+          : (valuationIsSentimental ?? this.valuationIsSentimental),
       valuationSaving: valuationSaving ?? this.valuationSaving,
+      reminderTargetId:
+          clearReminder ? null : (reminderTargetId ?? this.reminderTargetId),
+      reminderTargetIsAction:
+          reminderTargetIsAction ?? this.reminderTargetIsAction,
       draggingId: clearDragging ? null : (draggingId ?? this.draggingId),
       pressArmed: pressArmed ?? this.pressArmed,
       moving: moving ?? this.moving,
@@ -169,7 +191,14 @@ class TreeInteractionSession {
 
   TreeInteractionSession clearedValuation() => copyWith(
         clearValuation: true,
+        valuationCents: 0,
+        valuationIsSentimental: false,
         valuationSaving: false,
+      );
+
+  TreeInteractionSession clearedReminder() => copyWith(
+        clearReminder: true,
+        reminderTargetIsAction: false,
       );
 
   TreeInteractionSession resetTapSequence() => copyWith(

@@ -45,6 +45,7 @@ void main() {
         parentId: PermanentRoots.stockId,
         name: 'Produit',
       );
+      expect(TreeGesturePolicy.reminderEligible(stockProduct), isFalse);
       expect(TreeGesturePolicy.leadingSwipeCount(stockProduct), 2);
       expect(TreeGesturePolicy.trailingSwipeCount(stockProduct), 0);
     });
@@ -181,6 +182,7 @@ void main() {
           quickOpen: true,
           infoOpen: false,
           valuationEditing: false,
+          reminderEditing: false,
           dragging: false,
           treeViewportShrunk: false,
         ),
@@ -191,6 +193,7 @@ void main() {
           quickOpen: false,
           infoOpen: false,
           valuationEditing: false,
+          reminderEditing: false,
           dragging: false,
           treeViewportShrunk: false,
         ),

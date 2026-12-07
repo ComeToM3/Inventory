@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../core/backup/backup_contract.dart';
 import '../core/database/inventory_database.dart';
+import '../core/domain/inventory_engine.dart';
+import '../core/reminders/reminder_scheduler.dart';
 import 'about_screen.dart';
 import 'app_strings.dart';
 import 'backup_export_controller.dart';
@@ -16,10 +18,14 @@ class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
     required this.database,
+    this.engine,
+    this.reminderScheduler,
     this.onInventoryRestored,
   });
 
   final InventoryDatabase database;
+  final InventoryEngine? engine;
+  final ReminderScheduler? reminderScheduler;
   final Future<void> Function()? onInventoryRestored;
 
   @override
@@ -45,7 +51,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   bool get _busy => _export.exporting || _restore.busy;
-
 
   Future<void> _startExport() async {
     if (_busy) return;

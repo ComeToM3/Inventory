@@ -14,12 +14,23 @@ abstract final class InventoryColors {
   static const selectedRow = Color(0xFFE8ECEC);
   static const mutedText = Color(0xFF5F6B6A);
   static const chipFill = Color(0xFFE4EEF2);
-  /// Tree title — location (identifiable petroleum green).
-  static const titleLocation = petroleum;
-  /// Tree title — item container (clear slate/blue, distinct from petroleum).
-  static const titleContainer = Color(0xFF2B6CB0);
-  /// Tree title — simple item (neutral grey, not near petroleum).
-  static const titleItem = Color(0xFF5C6564);
+  /// Tree title / icon — location (approved petrol blue; distinct from AppBar).
+  static const titleLocation = Color(0xFF287C83);
+  /// Tree title / icon — item container.
+  static const titleContainer = Color(0xFF4279BD);
+  /// Tree title / icon — goods item (ochre).
+  static const titleItem = Color(0xFF92702C);
+  /// Tree title / icon — stock product.
+  static const titleStockProduct = Color(0xFF38875B);
+  /// Tree title / icon — to-buy need.
+  static const titleToBuyNeed = Color(0xFF8660B5);
+  /// Tree title / icon — action leaf (terracotta).
+  static const titleAction = Color(0xFFC16B48);
+
+  /// Soften a title color for filiation accents (readable on surface).
+  static Color guideAccentFor(Color titleColor) {
+    return Color.lerp(titleColor, mutedText, 0.28) ?? titleColor;
+  }
 }
 
 abstract final class AppTheme {

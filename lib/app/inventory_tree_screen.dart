@@ -9,6 +9,7 @@ import '../core/domain/inventory_exception.dart';
 import '../core/domain/inventory_models.dart';
 import '../core/domain/inventory_name.dart';
 import '../core/domain/permanent_roots.dart';
+import '../core/domain/reminder_models.dart';
 import '../core/domain/stock_quantity.dart';
 import 'app_strings.dart';
 import 'app_theme.dart';
@@ -22,22 +23,12 @@ import 'inventory_ui.dart';
 import 'inventory_valuation_field.dart'
     show financialMaxStepIndex, financialStepCents;
 import 'purchase_acquire_screen.dart';
+import 'reminders/reminder_config_panel.dart';
 import 'tree/tree.dart';
 
-/// Compact hierarchy indent: siblings share an axis; children sit slightly right.
-/// Must keep each child icon to the right of its parent icon center.
-const _indentPerLevel = 22.0;
-const _maxVisualIndent = 66.0;
-const _iconTextGap = 8.0;
-const _hierarchyStrokeWidth = 1.0;
-const _branchToIconGap = 1.0;
-/// Perceptible but sober branch color (stronger than surface outline).
-const _hierarchyStrokeColor = Color(0xFF8A9695);
-/// Zone B — financial / heart / stock level (centered axis).
-const _priceColumnWidth = 56.0;
-/// Zone C — `+` add / edit pencil (centered axis, 40 dp touch).
-const _actionColumnWidth = 40.0;
-/// Heart glyph size in the valuation column (stroke thickened in painter).
+/// Hierarchy geometry — shared [TreeHierarchy] (V4-03-C3).
+const _priceColumnWidth = TreeHierarchy.priceColumnWidth;
+const _actionColumnWidth = TreeHierarchy.actionColumnWidth;
 const _heartGlyphSize = 20.0;
 
 /// Local aliases — single source of truth is [TreeGesturePolicy].
@@ -60,6 +51,9 @@ bool _swipeHasWithdraw(InventoryNode node) =>
 bool _swipeHasPurchase(InventoryNode node) =>
     TreeGesturePolicy.swipeHasPurchase(node);
 
+bool _reminderEligible(InventoryNode node) =>
+    TreeGesturePolicy.reminderEligible(node);
+
 int _leadingSwipeCount(InventoryNode node) =>
     TreeGesturePolicy.leadingSwipeCount(node);
 
@@ -69,64 +63,26 @@ int _trailingSwipeCount(InventoryNode node) =>
 bool _valuationEditable(InventoryNode node) =>
     TreeGesturePolicy.valuationEditable(node);
 
-double _indentForDepth(int depth) =>
-    (depth * _indentPerLevel).clamp(0.0, _maxVisualIndent);
+double _indentForDepth(int depth) => TreeHierarchy.indentForDepth(depth);
 
-double _hierarchyWidthForDepth(int depth) =>
-    _indentForDepth(depth) + InventoryNodeLeading.size + _iconTextGap;
+double _secondaryLeadingWidth(int depth) =>
+    TreeHierarchy.secondaryLeadingWidth(depth);
 
-/// Secondary info leading: one hierarchy step (parent→child), not icon+gap.
-double _secondaryLeadingWidth(int depth) {
-  final step = _indentForDepth(depth) + _indentPerLevel;
-  final paintNeed = _iconCenterX(depth) + _hierarchyStrokeWidth;
-  return math.max(step, paintNeed);
-}
-
-/// Horizontal axis of the leading icon for a node rendered at [depth].
-double _iconCenterX(int depth) =>
-    _indentForDepth(depth) + (InventoryNodeLeading.size / 2);
-
-/// Stop the elbow just before the child icon edge.
 double _branchConnectorEndX(int depth) =>
-    math.max(0.0, _indentForDepth(depth) - _branchToIconGap);
+    TreeHierarchy.branchConnectorEndX(depth);
 
-class _HierarchyGuideData {
-  const _HierarchyGuideData({
-    required this.depth,
-    required this.continuesBelow,
-    required this.drawDescentStem,
-    this.passThrough = false,
-  });
-
-  final int depth;
-  final List<bool> continuesBelow;
-  /// True when this row has at least one visible descendant under it.
-  final bool drawDescentStem;
-  /// Secondary / spacer strip: vertical stems only, no elbow.
-  final bool passThrough;
-
-  _HierarchyGuideData get asPassThrough => _HierarchyGuideData(
-        depth: depth,
-        continuesBelow: continuesBelow,
-        drawDescentStem: drawDescentStem,
-        passThrough: true,
-      );
-}
+typedef _HierarchyGuideData = TreeHierarchyGuideData;
 
 _HierarchyGuideData _guideForDepth(
   int depth,
   int? nextDepth, {
   bool drawDescentStem = false,
-}) {
-  return _HierarchyGuideData(
-    depth: depth,
-    continuesBelow: [
-      for (var level = 0; level < depth; level++)
-        nextDepth != null && nextDepth > level,
-    ],
-    drawDescentStem: drawDescentStem,
-  );
-}
+}) =>
+    TreeHierarchy.guideForDepth(
+      depth,
+      nextDepth,
+      drawDescentStem: drawDescentStem,
+    );
 
 class InventoryTreeScreen extends StatefulWidget {
   const InventoryTreeScreen({
@@ -193,8 +149,12 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
   String? get _valuationNodeId => _ix.valuationNodeId;
   int get _valuationCents => _ix.valuationCents;
   set _valuationCents(int v) => _ix.setValuationCents(v);
+  bool get _valuationIsSentimental => _ix.valuationIsSentimental;
   bool get _valuationSaving => _ix.valuationSaving;
   set _valuationSaving(bool v) => _ix.setValuationSaving(v);
+
+  /// Node-id → reminder for trailing (V4-05-C4). Refreshed on demand.
+  Map<String, InventoryReminder> _remindersByNodeId = const {};
   String? get _tapNodeId => _ix.tapNodeId;
   int get _tapCount => _ix.tapCount;
   String? get _pendingNavNodeId => _ix.pendingNavNodeId;
@@ -229,6 +189,18 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
     super.initState();
     _ix.addListener(_onInteractionChanged);
     _quickName.addListener(_syncDraftFromField);
+    unawaited(_reloadReminders());
+  }
+
+  Future<void> _reloadReminders() async {
+    final list = await widget.controller.engine.listReminders();
+    if (!mounted) return;
+    final map = <String, InventoryReminder>{};
+    for (final reminder in list) {
+      final nodeId = reminder.nodeId;
+      if (nodeId != null) map[nodeId] = reminder;
+    }
+    setState(() => _remindersByNodeId = map);
   }
 
   void _onInteractionChanged() {
@@ -592,6 +564,7 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
         switch (error.code) {
           InventoryErrorCode.nodeHasChildren =>
             AppStrings.cannotWithdrawWithChildren,
+          InventoryErrorCode.nodeHasActions => AppStrings.nodeHasActionsError,
           InventoryErrorCode.requiresItem => AppStrings.withdrawNotAllowed,
           InventoryErrorCode.nodeNotFound ||
           InventoryErrorCode.nodeInactive =>
@@ -644,6 +617,7 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
         switch (error.code) {
           InventoryErrorCode.nodeHasChildren =>
             AppStrings.cannotDeleteWithChildren,
+          InventoryErrorCode.nodeHasActions => AppStrings.nodeHasActionsError,
           InventoryErrorCode.permanentRootProtected =>
             AppStrings.permanentRootProtected,
           InventoryErrorCode.nodeNotFound ||
@@ -1040,6 +1014,14 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
     if (_moving || _dragging != null || !_valuationEditable(node)) return;
     _ix.resetTapSequence();
     final valuation = node.valuation;
+    if (valuation is SentimentalValuation) {
+      _ix.openValuation(
+        nodeId: node.id,
+        cents: valuation.rating,
+        sentimental: true,
+      );
+      return;
+    }
     _ix.openValuation(
       nodeId: node.id,
       cents: valuation is FinancialValuation ? valuation.unitCents : 0,
@@ -1050,7 +1032,15 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
     final id = _valuationNodeId;
     if (id == null || _valuationSaving) return;
     final current = widget.controller.findCachedNode(id)?.valuation;
-    if (current is FinancialValuation && current.unitCents == _valuationCents) {
+    final sentimental = _valuationIsSentimental;
+    if (sentimental) {
+      final rating = _valuationCents.clamp(1, 5);
+      if (current is SentimentalValuation && current.rating == rating) {
+        _closeValuation();
+        return;
+      }
+    } else if (current is FinancialValuation &&
+        current.unitCents == _valuationCents) {
       _closeValuation();
       return;
     }
@@ -1059,7 +1049,9 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
     try {
       await widget.controller.updateItemValuation(
         id,
-        FinancialValuation(_valuationCents),
+        sentimental
+            ? SentimentalValuation(_valuationCents.clamp(1, 5))
+            : FinancialValuation(_valuationCents),
       );
       saved = true;
     } on InventoryException catch (error) {
@@ -1662,10 +1654,34 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
                                         _abandonFromSwipe(entry.node),
                                       )
                                   : null,
+                          onSwipeReminder: swipeable &&
+                                  _reminderEligible(entry.node)
+                              ? () {
+                                  _closeSwipe();
+                                  _ix.openReminderEditor(entry.node.id);
+                                  setState(() {});
+                                }
+                              : null,
+                          reminderEditing: _ix.reminderTargetId ==
+                                  entry.node.id &&
+                              !_ix.reminderTargetIsAction,
+                          onReminderClose: () {
+                            _ix.closeReminderEditor();
+                            setState(() {});
+                          },
+                          onReminderChanged: () =>
+                              unawaited(_reloadReminders()),
+                          // V4-05-C6: never surface node reminders in Stock/À acheter
+                          // (legacy rows may remain in SQLite, unschedulable).
+                          nodeReminder: _reminderEligible(entry.node)
+                              ? _remindersByNodeId[entry.node.id]
+                              : null,
+                          reminderEffective: false,
+                          onReminderTrailingTap: null,
                           valuationEditing: _valuationNodeId == entry.node.id,
                           valuationCents: _valuationCents,
+                          valuationIsSentimental: _valuationIsSentimental,
                           valuationSaving: _valuationSaving,
-                          // Financial price only; hearts stay display-only.
                           onValuationTap: _valuationEditable(entry.node)
                               ? () => _openValuation(entry.node)
                               : null,
@@ -1780,7 +1796,7 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
                               ),
                               // Initial center once. Later child-height changes
                               // keep that top so a short tree does not jump.
-                              child: _RestingTreeAlign(
+                              child: TreeRestingAlign(
                                 allowRecenter: !_holdTreeAnchor,
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
@@ -1824,89 +1840,6 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
         );
       },
     );
-  }
-}
-
-/// Centers a short tree on the first layout and when the resting slot
-/// changes (rotation). A later change of the child's height keeps the same
-/// top, so opening a field, info, or branch does not pull the anchor up.
-/// Recentering on a slot change is skipped while an interaction or the
-/// keyboard holds the anchor.
-class _RestingTreeAlign extends SingleChildRenderObjectWidget {
-  const _RestingTreeAlign({
-    required this.allowRecenter,
-    required super.child,
-  });
-
-  final bool allowRecenter;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) {
-    return _RenderRestingTreeAlign(allowRecenter: allowRecenter);
-  }
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    _RenderRestingTreeAlign renderObject,
-  ) {
-    renderObject.allowRecenter = allowRecenter;
-  }
-}
-
-class _RenderRestingTreeAlign extends RenderShiftedBox {
-  _RenderRestingTreeAlign({required this._allowRecenter}) : super(null);
-
-  bool _allowRecenter;
-  double? _childTop;
-  double? _slotHeight;
-
-  set allowRecenter(bool value) {
-    if (_allowRecenter == value) return;
-    _allowRecenter = value;
-    markNeedsLayout();
-  }
-
-  Size _slotSize(BoxConstraints constraints, Size childSize) {
-    final width = constraints.maxWidth.isFinite
-        ? constraints.maxWidth
-        : childSize.width;
-    final height = math.max(constraints.minHeight, childSize.height);
-    return constraints.constrain(Size(width, height));
-  }
-
-  @override
-  Size computeDryLayout(BoxConstraints constraints) {
-    final child = this.child;
-    if (child == null) return constraints.smallest;
-    final childSize = child.getDryLayout(constraints.loosen());
-    return _slotSize(constraints, childSize);
-  }
-
-  @override
-  void performLayout() {
-    final child = this.child;
-    if (child == null) {
-      size = constraints.smallest;
-      _childTop = null;
-      return;
-    }
-    child.layout(constraints.loosen(), parentUsesSize: true);
-    // At least the resting slot, never an infinite width in a ScrollView.
-    size = _slotSize(constraints, child.size);
-    final centered = math.max(0.0, (size.height - child.size.height) / 2);
-    final slot = constraints.minHeight;
-    final slotChanged =
-        _slotHeight != null && (slot - _slotHeight!).abs() > 1;
-    if (_childTop == null || (slotChanged && _allowRecenter)) {
-      _childTop = centered;
-    }
-    _slotHeight = slot;
-    final maxTop = math.max(0.0, size.height - child.size.height);
-    final top = _childTop!.clamp(0.0, maxTop);
-    _childTop = top;
-    final dx = (size.width - child.size.width) / 2;
-    (child.parentData! as BoxParentData).offset = Offset(dx, top);
   }
 }
 
@@ -1991,8 +1924,16 @@ class _TreeItem extends StatefulWidget {
     this.onSwipeDelete,
     this.onSwipeAcquire,
     this.onSwipeAbandon,
+    this.onSwipeReminder,
+    this.reminderEditing = false,
+    this.onReminderClose,
+    this.onReminderChanged,
+    this.nodeReminder,
+    this.reminderEffective = false,
+    this.onReminderTrailingTap,
     this.valuationEditing = false,
     this.valuationCents = 0,
+    this.valuationIsSentimental = false,
     this.valuationSaving = false,
     this.onValuationTap,
     this.onValuationChanged,
@@ -2033,8 +1974,16 @@ class _TreeItem extends StatefulWidget {
   final VoidCallback? onSwipeDelete;
   final VoidCallback? onSwipeAcquire;
   final VoidCallback? onSwipeAbandon;
+  final VoidCallback? onSwipeReminder;
+  final bool reminderEditing;
+  final VoidCallback? onReminderClose;
+  final VoidCallback? onReminderChanged;
+  final InventoryReminder? nodeReminder;
+  final bool reminderEffective;
+  final VoidCallback? onReminderTrailingTap;
   final bool valuationEditing;
   final int valuationCents;
+  final bool valuationIsSentimental;
   final bool valuationSaving;
   final VoidCallback? onValuationTap;
   final ValueChanged<int>? onValuationChanged;
@@ -2063,6 +2012,19 @@ class _TreeItemState extends State<_TreeItem> {
   DateTime? _pressStartedAt;
   int? _pressPointer;
   Offset? _pressOrigin;
+  var _mediumHoldFired = false;
+  Timer? _mediumTimer;
+
+  void _clearMediumTimer() {
+    _mediumTimer?.cancel();
+    _mediumTimer = null;
+  }
+
+  @override
+  void dispose() {
+    _clearMediumTimer();
+    super.dispose();
+  }
 
   double _verticalRatio(Offset global) {
     final box = _rowKey.currentContext?.findRenderObject() as RenderBox?;
@@ -2099,7 +2061,13 @@ class _TreeItemState extends State<_TreeItem> {
     final onSwipeDelete = widget.onSwipeDelete;
     final onSwipeAcquire = widget.onSwipeAcquire;
     final onSwipeAbandon = widget.onSwipeAbandon;
+    final onSwipeReminder = widget.onSwipeReminder;
+    final reminderEditing = widget.reminderEditing;
+    final nodeReminder = widget.nodeReminder;
+    final reminderEffective = widget.reminderEffective;
+    final onReminderTrailingTap = widget.onReminderTrailingTap;
     final valuationEditing = widget.valuationEditing;
+    final valuationIsSentimental = widget.valuationIsSentimental;
     final onValuationTap = widget.onValuationTap;
     final onCycleStockLevel = widget.onCycleStockLevel;
     final onEdit = widget.onEdit;
@@ -2169,6 +2137,20 @@ class _TreeItemState extends State<_TreeItem> {
                   _pressPointer = event.pointer;
                   _pressOrigin = event.position;
                   _pressStartedAt = DateTime.now();
+                  _mediumHoldFired = false;
+                  _clearMediumTimer();
+                  // Open info at medium threshold during hold (C7) — before OEM
+                  // long-press accessibility bubbles compete with consultation.
+                  _mediumTimer = Timer(_gestureMediumPress, () {
+                    if (!mounted ||
+                        _pressPointer == null ||
+                        _pressStartedAt == null ||
+                        _mediumHoldFired) {
+                      return;
+                    }
+                    _mediumHoldFired = true;
+                    onRowPress(_gestureMediumPress);
+                  });
                 }
               : null,
           onPointerMove: enabled && dragging == null
@@ -2180,6 +2162,7 @@ class _TreeItemState extends State<_TreeItem> {
                   // real finger taps before any other gesture could claim them.
                   if ((event.position - _pressOrigin!).distance > _dragTouchSlop) {
                     _pressStartedAt = null;
+                    _clearMediumTimer();
                   }
                 }
               : null,
@@ -2187,10 +2170,13 @@ class _TreeItemState extends State<_TreeItem> {
               ? (event) {
                   if (event.pointer != _pressPointer) return;
                   final started = _pressStartedAt;
+                  final mediumHoldFired = _mediumHoldFired;
+                  _clearMediumTimer();
                   _pressPointer = null;
                   _pressOrigin = null;
                   _pressStartedAt = null;
-                  if (started == null) return;
+                  _mediumHoldFired = false;
+                  if (mediumHoldFired || started == null) return;
                   final held = DateTime.now().difference(started);
                   // Long-press belongs to LongPressDraggable — not info/triple.
                   if (held >= _gestureLongPress) return;
@@ -2199,9 +2185,11 @@ class _TreeItemState extends State<_TreeItem> {
               : null,
           onPointerCancel: (event) {
             if (event.pointer != _pressPointer) return;
+            _clearMediumTimer();
             _pressPointer = null;
             _pressOrigin = null;
             _pressStartedAt = null;
+            _mediumHoldFired = false;
           },
           child: Padding(
             // Horizontal only: vertical pad lives on the text so the hierarchy
@@ -2211,30 +2199,15 @@ class _TreeItemState extends State<_TreeItem> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(
-                    width: _hierarchyWidthForDepth(depth),
-                    // Height is bounded by IntrinsicHeight + stretch (safe expand).
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        IgnorePointer(
-                          child: CustomPaint(
-                            painter: _HierarchyGuidePainter(
-                              guide: guide,
-                              connectorEndX: _branchConnectorEndX(depth),
-                              iconRadius: InventoryNodeLeading.size / 2,
-                            ),
-                          ),
-                        ),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Padding(
-                            padding: EdgeInsets.only(left: indent),
-                            child: InventoryNodeLeading(node: node),
-                          ),
-                        ),
-                      ],
+                  // Shared gutter (same widget as Actions) — IntrinsicHeight +
+                  // stretch keep stems continuous across row height.
+                  TreeHierarchyGutter(
+                    depth: depth,
+                    guide: guide,
+                    attachmentColor: treeGuideAccentForTitle(
+                      inventoryTitleColorForNode(node),
                     ),
+                    icon: InventoryNodeLeading(node: node),
                   ),
                   Expanded(
                     child: Padding(
@@ -2251,7 +2224,7 @@ class _TreeItemState extends State<_TreeItem> {
                                   style: TextStyle(
                                     fontWeight: FontWeight.w600,
                                     fontSize: 15,
-                                    color: inventoryTitleColor(node.type),
+                                    color: inventoryTitleColorForNode(node),
                                   ),
                                 ),
                                 if (showQuantityOnLine)
@@ -2260,7 +2233,7 @@ class _TreeItemState extends State<_TreeItem> {
                                     style: TextStyle(
                                       fontWeight: FontWeight.w600,
                                       fontSize: 15,
-                                      color: inventoryTitleColor(node.type),
+                                      color: inventoryTitleColorForNode(node),
                                     ),
                                   ),
                                 if (childCount != null && node.type.canContain)
@@ -2357,7 +2330,7 @@ class _TreeItemState extends State<_TreeItem> {
                 widget.allowDrag &&
                 !PermanentRoots.isPermanentId(node.id);
             // Elevated touchSlop only around drag: ScrollView must not win the
-            // arena before long-press. Kept off _TreeSwipeRow (ARCH-04-C3).
+            // arena before long-press. Kept off TreeSwipeRow (ARCH-04-C3).
             final gestureSettings = MediaQuery.gestureSettingsOf(context);
             final draggable = MediaQuery(
               data: MediaQuery.of(context).copyWith(
@@ -2430,81 +2403,128 @@ class _TreeItemState extends State<_TreeItem> {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(child: draggable),
+                    if (nodeReminder != null && !valuationEditing)
+                      SizedBox(
+                        width: TreeHierarchy.reminderColumnWidth,
+                        child: ReminderFrequencyTrailing(
+                          intervalDays: nodeReminder.intervalDays,
+                          effective: reminderEffective,
+                          onPressed: enabled && dragging == null
+                              ? onReminderTrailingTap
+                              : null,
+                        ),
+                      ),
                     SizedBox(
                       width: priceColumnWidth,
                       child: valuationEditing
                           ? Center(
                               child: SizedBox(
                                 height: _QuickAddRow._rouletteHeight,
-                                child: InventoryCompactRoulette(
-                                  itemCount: financialMaxStepIndex + 1,
-                                  selectedIndex:
-                                      (widget.valuationCents ~/
-                                              financialStepCents)
-                                          .clamp(0, financialMaxStepIndex),
-                                  enabled: !widget.valuationSaving,
-                                  showChrome: false,
-                                  viewportHeight: _QuickAddRow._rouletteHeight,
-                                  itemExtent: _QuickAddRow._rouletteItemExtent,
-                                  semanticsLabel: AppStrings.financialMode,
-                                  semanticsValue: AppStrings.listPrice(
-                                    widget.valuationCents,
-                                  ),
-                                  labelForIndex: (index) => AppStrings.listPrice(
-                                    index * financialStepCents,
-                                  ),
-                                  onSelectedIndexChanged: (index) => widget
-                                      .onValuationChanged
-                                      ?.call(index * financialStepCents),
-                                ),
+                                child: valuationIsSentimental
+                                    ? InventoryCompactRoulette(
+                                        itemCount: 5,
+                                        selectedIndex:
+                                            (widget.valuationCents - 1)
+                                                .clamp(0, 4),
+                                        enabled: !widget.valuationSaving,
+                                        showChrome: false,
+                                        viewportHeight:
+                                            _QuickAddRow._rouletteHeight,
+                                        itemExtent:
+                                            _QuickAddRow._rouletteItemExtent,
+                                        semanticsLabel:
+                                            AppStrings.sentimentalMode,
+                                        semanticsValue:
+                                            AppStrings.sentimentalRating(
+                                          widget.valuationCents.clamp(1, 5),
+                                        ),
+                                        labelForIndex: (index) =>
+                                            AppStrings.sentimentalRating(
+                                          index + 1,
+                                        ),
+                                        onSelectedIndexChanged: (index) =>
+                                            widget.onValuationChanged
+                                                ?.call(index + 1),
+                                      )
+                                    : InventoryCompactRoulette(
+                                        itemCount: financialMaxStepIndex + 1,
+                                        selectedIndex:
+                                            (widget.valuationCents ~/
+                                                    financialStepCents)
+                                                .clamp(0, financialMaxStepIndex),
+                                        enabled: !widget.valuationSaving,
+                                        showChrome: false,
+                                        viewportHeight:
+                                            _QuickAddRow._rouletteHeight,
+                                        itemExtent:
+                                            _QuickAddRow._rouletteItemExtent,
+                                        semanticsLabel: AppStrings.financialMode,
+                                        semanticsValue: AppStrings.listPrice(
+                                          widget.valuationCents,
+                                        ),
+                                        labelForIndex: (index) =>
+                                            AppStrings.listPrice(
+                                          index * financialStepCents,
+                                        ),
+                                        onSelectedIndexChanged: (index) => widget
+                                            .onValuationChanged
+                                            ?.call(index * financialStepCents),
+                                      ),
                               ),
                             )
-                          : GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: onValuationTap != null &&
-                                      enabled &&
-                                      dragging == null &&
-                                      !showLevel &&
-                                      sentimentalRating == null
-                                  ? onValuationTap
-                                  : null,
-                              child: Center(
-                                child: showLevel
-                                    ? _TrailingCircleButton(
-                                        onPressed: enabled && dragging == null
-                                            ? onCycleStockLevel
-                                            : null,
-                                        child: Text(
-                                          level.label,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 12,
-                                            color:
-                                                InventoryColors.petroleumDark,
-                                          ),
+                          : Center(
+                              child: showLevel
+                                  ? TreeTrailingButton(
+                                      onPressed: enabled && dragging == null
+                                          ? onCycleStockLevel
+                                          : null,
+                                      child: Text(
+                                        level.label,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 12,
+                                          color: InventoryColors.petroleumDark,
                                         ),
-                                      )
-                                    : sentimentalRating != null
-                                    ? SentimentalHeartIndicator(
-                                        rating: sentimentalRating,
-                                        size: _heartGlyphSize,
-                                      )
-                                    : price.isNotEmpty
-                                        ? Text(
-                                            price,
-                                            textAlign: TextAlign.center,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w600,
-                                              color:
-                                                  InventoryColors.petroleumDark,
-                                            ),
-                                          )
-                                        // shrink: expand() breaks the scroll
-                                        // Column (unbounded max height).
-                                        : const SizedBox.shrink(),
-                              ),
+                                      ),
+                                    )
+                                  : sentimentalRating != null
+                                  ? TreeTrailingButton(
+                                      semanticsLabel:
+                                          AppStrings.sentimentalRating(
+                                        sentimentalRating,
+                                      ),
+                                      onPressed: onValuationTap != null &&
+                                              enabled &&
+                                              dragging == null
+                                          ? onValuationTap
+                                          : null,
+                                      child: ExcludeSemantics(
+                                        child: SentimentalHeartIndicator(
+                                          rating: sentimentalRating,
+                                          size: _heartGlyphSize,
+                                        ),
+                                      ),
+                                    )
+                                  : price.isNotEmpty
+                                  ? GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: onValuationTap != null &&
+                                              enabled &&
+                                              dragging == null
+                                          ? onValuationTap
+                                          : null,
+                                      child: Text(
+                                        price,
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          color: InventoryColors.petroleumDark,
+                                        ),
+                                      ),
+                                    )
+                                  : const SizedBox.shrink(),
                             ),
                     ),
                     SizedBox(
@@ -2536,7 +2556,7 @@ class _TreeItemState extends State<_TreeItem> {
                             )
                           : showAdd
                           ? Center(
-                              child: _TrailingCircleButton(
+                              child: TreeTrailingButton(
                                 // No Tooltip: long-press bubbles competed with
                                 // medium-press info (V3-STAB-01-C3 / ARCH-04-C1).
                                 // Semantics keep the accessible name without a
@@ -2547,7 +2567,7 @@ class _TreeItemState extends State<_TreeItem> {
                                         dragging == null
                                     ? () => onAddChild(node)
                                     : null,
-                                child: const _TreeStrokePlusIcon(),
+                                child: const TreeStrokePlusIcon(),
                               ),
                             )
                           : null,
@@ -2561,27 +2581,33 @@ class _TreeItemState extends State<_TreeItem> {
                     onSwipeDelete == null) {
                   return row;
                 }
-                // LTR panel: Renommer, [Retirer], Supprimer.
-                final leading = <_SwipeAction>[
-                  _SwipeAction(
+                // LTR panel: Renommer, [Retirer], Supprimer, [Rappel].
+                final leading = <TreeSwipeAction>[
+                  TreeSwipeAction(
                     semanticsLabel: AppStrings.rename,
                     icon: Icons.edit_outlined,
                     onPressed: onSwipeRename,
                   ),
                   if (onSwipeWithdraw != null)
-                    _SwipeAction(
+                    TreeSwipeAction(
                       semanticsLabel: AppStrings.withdrawFromInventory,
                       icon: Icons.logout,
                       onPressed: onSwipeWithdraw,
                     ),
-                  _SwipeAction(
+                  TreeSwipeAction(
                     semanticsLabel: AppStrings.deleteNode,
                     icon: Icons.delete_outline,
                     onPressed: onSwipeDelete,
                   ),
+                  if (onSwipeReminder != null)
+                    TreeSwipeAction(
+                      semanticsLabel: AppStrings.reminderAction,
+                      icon: Icons.notifications_outlined,
+                      onPressed: onSwipeReminder,
+                    ),
                 ];
                 // RTL panel: objectives (goods items) or Acheter / Abandonner.
-                final trailing = <_SwipeAction>[
+                final trailing = <TreeSwipeAction>[
                   if (onSwipeObjective != null) ...[
                     for (final (objective, label, icon) in [
                       (
@@ -2605,7 +2631,7 @@ class _TreeItemState extends State<_TreeItem> {
                         Icons.block_outlined,
                       ),
                     ])
-                      _SwipeAction(
+                      TreeSwipeAction(
                         semanticsLabel: label,
                         icon: icon,
                         selected: node.objective == objective,
@@ -2613,19 +2639,19 @@ class _TreeItemState extends State<_TreeItem> {
                       ),
                   ],
                   if (onSwipeAcquire != null)
-                    _SwipeAction(
+                    TreeSwipeAction(
                       semanticsLabel: AppStrings.purchaseAction,
                       icon: Icons.shopping_cart_outlined,
                       onPressed: onSwipeAcquire,
                     ),
                   if (onSwipeAbandon != null)
-                    _SwipeAction(
+                    TreeSwipeAction(
                       semanticsLabel: AppStrings.abandonNeed,
                       icon: Icons.remove_shopping_cart_outlined,
                       onPressed: onSwipeAbandon,
                     ),
                 ];
-                return _TreeSwipeRow(
+                return TreeSwipeRow(
                   offset: swipeOffset,
                   enabled: enabled && dragging == null,
                   leading: leading,
@@ -2641,7 +2667,7 @@ class _TreeItemState extends State<_TreeItem> {
             );
           },
         ),
-        if (infoOpen)
+        if (infoOpen || reminderEditing)
           Padding(
             // Same horizontal inset as the main row; leading = one hierarchy step.
             padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -2653,44 +2679,60 @@ class _TreeItemState extends State<_TreeItem> {
                     width: _secondaryLeadingWidth(depth),
                     child: IgnorePointer(
                       child: CustomPaint(
-                        painter: _HierarchyGuidePainter(
+                        painter: TreeHierarchyGuidePainter(
                           guide: guide.asPassThrough,
                           connectorEndX: _branchConnectorEndX(depth),
                           iconRadius: InventoryNodeLeading.size / 2,
+                          attachmentColor: treeGuideAccentForTitle(
+                            inventoryTitleColorForNode(node),
+                          ),
                         ),
                       ),
                     ),
                   ),
                   Expanded(
-                    child: InventoryInlineSheet(
-                      node: node,
-                      pathLabel: pathLabel,
-                      onEdit: onEdit,
-                      showEditButton: false,
-                      loadHasDocuments: node.space == InventorySpace.goods &&
-                              node.type.isItem
-                          ? () => controller.nodeHasDocuments(node.id)
-                          : null,
-                    ),
-                  ),
-                  SizedBox(width: priceColumnWidth),
-                  SizedBox(
-                    width: actionColumnWidth,
-                    height: 34,
-                    child: onEdit == null
-                        ? null
-                        : Center(
-                            child: _TrailingCircleButton(
-                              semanticsLabel: AppStrings.edit,
-                              onPressed: onEdit,
-                              child: const Icon(
-                                Icons.edit_outlined,
-                                size: 18,
-                                color: InventoryColors.petroleum,
-                              ),
-                            ),
+                    child: reminderEditing
+                        ? ReminderConfigPanel(
+                            engine: controller.engine,
+                            nodeId: node.id,
+                            onClose: widget.onReminderClose ?? () {},
+                            onChanged: widget.onReminderChanged ?? () {},
+                          )
+                        : InventoryInlineSheet(
+                            node: node,
+                            pathLabel: pathLabel,
+                            onEdit: onEdit,
+                            showEditButton: false,
+                            engine: controller.engine,
+                            loadHasDocuments:
+                                node.space == InventorySpace.goods &&
+                                        node.type.isItem
+                                    ? () => controller.nodeHasDocuments(node.id)
+                                    : null,
                           ),
                   ),
+                  // Reminder editor owns its trailing confirmations (same
+                  // TreeTrailingButton chrome as valuation); keep price/edit
+                  // columns only for consultation.
+                  if (!reminderEditing) SizedBox(width: priceColumnWidth),
+                  if (!reminderEditing)
+                    SizedBox(
+                      width: actionColumnWidth,
+                      height: 34,
+                      child: onEdit == null
+                          ? null
+                          : Center(
+                              child: TreeTrailingButton(
+                                semanticsLabel: AppStrings.edit,
+                                onPressed: onEdit,
+                                child: const Icon(
+                                  Icons.edit_outlined,
+                                  size: 18,
+                                  color: InventoryColors.petroleum,
+                                ),
+                              ),
+                            ),
+                    ),
                 ],
               ),
             ),
@@ -2730,98 +2772,6 @@ class _InsertIndicatorLine extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Trailing tree control (`+`, Stock level, edit) — no circle chrome.
-///
-/// No [Tooltip]: long-press bubbles are abandoned for tree controls
-/// (V3-ARCH-04-C1). Accessible names use [Semantics] only.
-class _TrailingCircleButton extends StatelessWidget {
-  const _TrailingCircleButton({
-    required this.child,
-    this.onPressed,
-    this.semanticsLabel,
-  });
-
-  final Widget child;
-  final VoidCallback? onPressed;
-  final String? semanticsLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget button = Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(8),
-        child: SizedBox(
-          width: _actionColumnWidth,
-          height: 40,
-          child: Center(child: child),
-        ),
-      ),
-    );
-    final label = semanticsLabel;
-    if (label != null) {
-      button = Semantics(
-        label: label,
-        button: true,
-        enabled: onPressed != null,
-        child: button,
-      );
-    }
-    return button;
-  }
-}
-
-/// Plus mark drawn with stroke weight comparable to financial amounts / heart.
-class _TreeStrokePlusIcon extends StatelessWidget {
-  const _TreeStrokePlusIcon();
-
-  static const _size = 18.0;
-  static const _stroke = 2.2;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: _size,
-      height: _size,
-      child: CustomPaint(
-        painter: _TreeStrokePlusPainter(
-          color: InventoryColors.mintDeep,
-          strokeWidth: _stroke,
-        ),
-      ),
-    );
-  }
-}
-
-class _TreeStrokePlusPainter extends CustomPainter {
-  const _TreeStrokePlusPainter({
-    required this.color,
-    required this.strokeWidth,
-  });
-
-  final Color color;
-  final double strokeWidth;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
-    final cx = size.width / 2;
-    final cy = size.height / 2;
-    final arm = size.shortestSide * 0.38;
-    canvas.drawLine(Offset(cx - arm, cy), Offset(cx + arm, cy), paint);
-    canvas.drawLine(Offset(cx, cy - arm), Offset(cx, cy + arm), paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _TreeStrokePlusPainter oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.strokeWidth != strokeWidth;
 }
 
 class _CenteredMessage extends StatelessWidget {
@@ -2871,127 +2821,6 @@ class _CenteredMessage extends StatelessWidget {
   }
 }
 
-/// One swipe panel button (accessible label, icon only — no Tooltip).
-class _SwipeAction {
-  const _SwipeAction({
-    required this.semanticsLabel,
-    required this.icon,
-    required this.onPressed,
-    this.selected = false,
-  });
-
-  final String semanticsLabel;
-  final IconData icon;
-  final VoidCallback onPressed;
-  final bool selected;
-}
-
-/// Horizontal swipe on a tree row: overlays actions; row geometry stays fixed.
-/// Panel width = action count × [_swipeActionSlot]. Swiping never executes.
-class _TreeSwipeRow extends StatelessWidget {
-  const _TreeSwipeRow({
-    required this.offset,
-    required this.enabled,
-    required this.leading,
-    required this.trailing,
-    this.onPointerDown,
-    this.onPointerUp,
-    required this.onSwipeStart,
-    required this.onSwipeUpdate,
-    required this.onSwipeEnd,
-    required this.child,
-  });
-
-  final double offset;
-  final bool enabled;
-  /// Revealed by a left-to-right swipe (offset > 0).
-  final List<_SwipeAction> leading;
-  /// Revealed by a right-to-left swipe (offset < 0).
-  final List<_SwipeAction> trailing;
-  final VoidCallback? onPointerDown;
-  final VoidCallback? onPointerUp;
-  final VoidCallback onSwipeStart;
-  final ValueChanged<double> onSwipeUpdate;
-  final VoidCallback onSwipeEnd;
-  final Widget child;
-
-  Widget _panel({
-    required List<_SwipeAction> actions,
-    required double visible,
-    required bool atLeft,
-  }) {
-    final extent = actions.length * _swipeActionSlot;
-    return Positioned(
-      left: atLeft ? 0 : null,
-      right: atLeft ? null : 0,
-      top: 0,
-      bottom: 0,
-      width: visible,
-      child: ClipRect(
-        child: OverflowBox(
-          alignment: atLeft ? Alignment.centerLeft : Alignment.centerRight,
-          minWidth: extent,
-          maxWidth: extent,
-          child: SizedBox(
-            width: extent,
-            child: ColoredBox(
-              color: InventoryColors.chipFill,
-              child: Row(
-                children: [
-                  for (final action in actions)
-                    _SwipeActionButton(
-                      semanticsLabel: action.semanticsLabel,
-                      icon: action.icon,
-                      selected: action.selected,
-                      onPressed: enabled ? action.onPressed : null,
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final leadingExtent = leading.length * _swipeActionSlot;
-    final trailingExtent = trailing.length * _swipeActionSlot;
-    final leadingWidth = offset > 0 ? offset.clamp(0.0, leadingExtent) : 0.0;
-    final trailingWidth =
-        offset < 0 ? (-offset).clamp(0.0, trailingExtent) : 0.0;
-    return Listener(
-      onPointerDown: enabled ? (_) => onPointerDown?.call() : null,
-      onPointerUp: (_) => onPointerUp?.call(),
-      onPointerCancel: (_) => onPointerUp?.call(),
-      child: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onHorizontalDragStart: enabled ? (_) => onSwipeStart() : null,
-        onHorizontalDragUpdate: enabled
-            ? (details) => onSwipeUpdate(details.delta.dx)
-            : null,
-        onHorizontalDragEnd: enabled ? (_) => onSwipeEnd() : null,
-        onHorizontalDragCancel: enabled ? onSwipeEnd : null,
-        child: Stack(
-          clipBehavior: Clip.hardEdge,
-          children: [
-            // Main row stays put (hierarchy, icon, title, columns).
-            ColoredBox(
-              color: InventoryColors.surface,
-              child: child,
-            ),
-            if (leadingWidth > 0)
-              _panel(actions: leading, visible: leadingWidth, atLeft: true),
-            if (trailingWidth > 0)
-              _panel(actions: trailing, visible: trailingWidth, atLeft: false),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// Compact check / cancel control for the inline valuation edit (action column).
 class _ValuationEditButton extends StatelessWidget {
   const _ValuationEditButton({
@@ -3019,45 +2848,6 @@ class _ValuationEditButton extends StatelessWidget {
         child: SizedBox(
           height: 40,
           child: Center(child: Icon(icon, size: 18, color: color)),
-        ),
-      ),
-    );
-  }
-}
-
-class _SwipeActionButton extends StatelessWidget {
-  const _SwipeActionButton({
-    required this.semanticsLabel,
-    required this.icon,
-    required this.onPressed,
-    this.selected = false,
-  });
-
-  final String semanticsLabel;
-  final IconData icon;
-  final VoidCallback? onPressed;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: _swipeActionSlot,
-      child: Semantics(
-        label: semanticsLabel,
-        button: true,
-        enabled: onPressed != null,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(8),
-          child: Center(
-            child: Icon(
-              icon,
-              size: 20,
-              color: selected
-                  ? InventoryColors.mintDeep
-                  : InventoryColors.petroleum,
-            ),
-          ),
         ),
       ),
     );
@@ -3108,7 +2898,6 @@ class _QuickAddRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final indent = _indentForDepth(depth);
     final priceScaled = priceColumnWidth;
     return Padding(
       // Match ordinary rows so branch axes stay continuous.
@@ -3117,41 +2906,25 @@ class _QuickAddRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
-              width: _hierarchyWidthForDepth(depth),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  IgnorePointer(
-                    child: CustomPaint(
-                      painter: _HierarchyGuidePainter(
-                        guide: guide,
-                        connectorEndX: _branchConnectorEndX(depth),
-                        iconRadius: InventoryNodeLeading.size / 2,
-                      ),
+            TreeHierarchyGutter(
+              depth: depth,
+              guide: guide,
+              attachmentColor: treeGuideAccentForTitle(
+                inventoryTitleColor(type, space: space),
+              ),
+              icon: ListenableBuilder(
+                listenable: controller,
+                builder: (context, _) {
+                  return Icon(
+                    inventoryIconForName(
+                      name: controller.text,
+                      type: type,
+                      manualKey: manualIconKey,
                     ),
-                  ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Padding(
-                      padding: EdgeInsets.only(left: indent),
-                      child: ListenableBuilder(
-                        listenable: controller,
-                        builder: (context, _) {
-                          return Icon(
-                            inventoryIconForName(
-                              name: controller.text,
-                              type: type,
-                              manualKey: manualIconKey,
-                            ),
-                            size: InventoryNodeLeading.size,
-                            color: InventoryColors.petroleum,
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                ],
+                    size: InventoryNodeLeading.size,
+                    color: inventoryTitleColor(type, space: space),
+                  );
+                },
               ),
             ),
             Expanded(
@@ -3180,12 +2953,12 @@ class _QuickAddRow extends StatelessWidget {
                     enabled: !saving,
                     textInputAction: TextInputAction.done,
                     maxLength: InventoryName.maxLength,
-                    cursorColor: inventoryTitleColor(type),
+                    cursorColor: inventoryTitleColor(type, space: space),
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 15,
                       height: 1.2,
-                      color: inventoryTitleColor(type),
+                      color: inventoryTitleColor(type, space: space),
                     ),
                     decoration: InputDecoration(
                       isDense: true,
@@ -3195,7 +2968,8 @@ class _QuickAddRow extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                         fontSize: 15,
                         height: 1.2,
-                        color: inventoryTitleColor(type).withValues(alpha: 0.35),
+                        color: inventoryTitleColor(type, space: space)
+                            .withValues(alpha: 0.35),
                       ),
                       counterText: '',
                       border: InputBorder.none,
@@ -3245,7 +3019,7 @@ class _QuickAddRow extends StatelessWidget {
             SizedBox(
               width: _actionColumnWidth,
               child: Center(
-                child: _TrailingCircleButton(
+                child: TreeTrailingButton(
                   semanticsLabel: AppStrings.finishEntry,
                   onPressed: saving ? null : onClose,
                   child: const Icon(
@@ -3263,97 +3037,3 @@ class _QuickAddRow extends StatelessWidget {
   }
 }
 
-class _HierarchyGuidePainter extends CustomPainter {
-  const _HierarchyGuidePainter({
-    required this.guide,
-    required this.connectorEndX,
-    required this.iconRadius,
-  });
-
-  final _HierarchyGuideData guide;
-  final double connectorEndX;
-  final double iconRadius;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.height <= 0) return;
-    final centerY = size.height / 2;
-    final paint = Paint()
-      ..color = _hierarchyStrokeColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = _hierarchyStrokeWidth
-      ..strokeCap = StrokeCap.square
-      ..isAntiAlias = true;
-
-    if (guide.passThrough) {
-      // Keep ancestor / descent stems unbroken across secondary info strips.
-      for (var level = 0; level < guide.depth; level++) {
-        if (guide.continuesBelow[level]) {
-          final x = _iconCenterX(level);
-          canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-        }
-      }
-      if (guide.drawDescentStem) {
-        final x = _iconCenterX(guide.depth);
-        canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-      }
-      return;
-    }
-
-    for (var level = 0; level < guide.depth; level++) {
-      // Align vertical stems on the parent icon axis at that depth.
-      final x = _iconCenterX(level);
-      final continues = guide.continuesBelow[level];
-      if (level < guide.depth - 1) {
-        if (continues) {
-          canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-        }
-        continue;
-      }
-      // Elbow parent → this icon: vertical from row top to icon axis, then
-      // horizontal to the child icon edge. Continue down only for later siblings.
-      canvas.drawLine(Offset(x, 0), Offset(x, centerY), paint);
-      if (continues) {
-        canvas.drawLine(Offset(x, centerY), Offset(x, size.height), paint);
-      }
-      if (connectorEndX > x) {
-        canvas.drawLine(
-          Offset(x, centerY),
-          Offset(connectorEndX, centerY),
-          paint,
-        );
-      }
-    }
-
-    // Descent from this row's own icon bottom to the next visible child.
-    if (guide.drawDescentStem) {
-      final x = _iconCenterX(guide.depth);
-      final startY = (centerY + iconRadius).clamp(0.0, size.height);
-      if (startY < size.height) {
-        canvas.drawLine(Offset(x, startY), Offset(x, size.height), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _HierarchyGuidePainter oldDelegate) {
-    return oldDelegate.guide.depth != guide.depth ||
-        oldDelegate.guide.drawDescentStem != guide.drawDescentStem ||
-        oldDelegate.guide.passThrough != guide.passThrough ||
-        oldDelegate.connectorEndX != connectorEndX ||
-        oldDelegate.iconRadius != iconRadius ||
-        !_sameBoolList(
-          oldDelegate.guide.continuesBelow,
-          guide.continuesBelow,
-        );
-  }
-}
-
-bool _sameBoolList(List<bool> a, List<bool> b) {
-  if (identical(a, b)) return true;
-  if (a.length != b.length) return false;
-  for (var index = 0; index < a.length; index++) {
-    if (a[index] != b[index]) return false;
-  }
-  return true;
-}

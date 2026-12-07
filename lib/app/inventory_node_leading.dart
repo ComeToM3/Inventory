@@ -13,7 +13,8 @@ class InventoryNodeLeading extends StatelessWidget {
 
   final InventoryNode node;
 
-  static const size = 22.0;
+  /// Slightly compact so parent→child indent can stay tight (C7 geometry).
+  static const size = 18.0;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +24,8 @@ class InventoryNodeLeading extends StatelessWidget {
       child: Icon(
         inventoryIconForNode(node),
         size: size,
-        color: InventoryColors.petroleum,
+        // Same chromatic family as the title (C7 — not uniform petroleum).
+        color: inventoryTitleColorForNode(node),
       ),
     );
   }
