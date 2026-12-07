@@ -6,6 +6,8 @@ import android.net.Uri
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import io.github.cometom3.inventory.reminders.ReminderAlarmController
+import io.github.cometom3.inventory.reminders.ReminderMethodChannel
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
@@ -14,12 +16,39 @@ import java.io.IOException
 
 class MainActivity : FlutterActivity() {
     private val channelName = "io.github.cometom3.inventory/documents"
+    private val reminderEventsChannelName =
+        "io.github.cometom3.inventory/reminder_events"
     private val createDocumentRequest = 39121
     private val openDocumentRequest = 39122
     private var pendingPickerResult: MethodChannel.Result? = null
+    private var reminderEvents: MethodChannel? = null
+    private var pendingReminderId: String? = null
+    private var flutterReady = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        ReminderMethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            activityProvider = { this },
+        ).register()
+        reminderEvents =
+            MethodChannel(
+                flutterEngine.dartExecutor.binaryMessenger,
+                reminderEventsChannelName,
+            ).also { channel ->
+                channel.setMethodCallHandler { call, result ->
+                    when (call.method) {
+                        "consumePending" -> {
+                            val id = pendingReminderId
+                            pendingReminderId = null
+                            result.success(id)
+                        }
+                        else -> result.notImplemented()
+                    }
+                }
+            }
+        flutterReady = true
+        captureReminderFromIntent(intent)?.let { emitReminderNavigation(it) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -228,6 +257,27 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        captureReminderFromIntent(intent)?.let { emitReminderNavigation(it) }
+    }
+
+    private fun captureReminderFromIntent(intent: Intent?): String? {
+        val id = intent?.getStringExtra("reminder_id")?.takeIf { it.isNotBlank() } ?: return null
+        if (id == ReminderAlarmController.DEMO_REMINDER_ID) return null
+        pendingReminderId = id
+        return id
+    }
+
+    private fun emitReminderNavigation(reminderId: String) {
+        if (!flutterReady) return
+        reminderEvents?.invokeMethod(
+            "openedFromNotification",
+            mapOf("reminderId" to reminderId),
+        )
     }
 
     @Deprecated("Deprecated in Java")
