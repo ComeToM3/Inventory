@@ -40,7 +40,7 @@ void main() {
       final version = await database
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.read<int>('user_version'), 18);
+      expect(version.read<int>('user_version'), 21);
 
       final columns =
           await database.customSelect('PRAGMA table_info(nodes)').get();
@@ -64,6 +64,7 @@ void main() {
       expect(tableNames.contains('node_categories'), isFalse);
       expect(tableNames.contains('node_documents'), isTrue);
       expect(tableNames.contains('stock_movements'), isTrue);
+      expect(tableNames.contains('actions'), isTrue);
 
       expect(
         (await database.customSelect('PRAGMA integrity_check').getSingle())
@@ -191,7 +192,7 @@ CREATE TABLE nodes (
       expect(
         (await database.customSelect('PRAGMA user_version').getSingle())
             .read<int>('user_version'),
-        18,
+        21,
       );
       expect(await database.select(database.nodes).get(), isEmpty);
       expect(await database.select(database.inventories).get(), hasLength(1));

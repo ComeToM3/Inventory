@@ -25,6 +25,15 @@ enum InventoryErrorCode {
   permanentRootProtected,
   /// Goods only: Inventaire may hold locations/containers, not simple items.
   permanentRootRejectsSimpleItem,
+  /// Goods subtree still has V4 actions; withdraw/delete blocked.
+  nodeHasActions,
+  /// Action target is missing or not an admissible active goods node.
+  invalidActionTarget,
+  actionNotFound,
+  reminderNotFound,
+  reminderAlreadyExists,
+  invalidReminderInterval,
+  invalidReminderTarget,
   invalidStoredData,
   constraintViolation,
   storageFailure,

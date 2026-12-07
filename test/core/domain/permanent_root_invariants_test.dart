@@ -105,7 +105,7 @@ void main() {
     );
   });
 
-  test('schéma 18 : base propre sans tables catégories / show_advanced', () async {
+    test('schéma courant : base propre sans tables catégories / show_advanced', () async {
     final tables = await database
         .customSelect(
           "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name",
@@ -116,7 +116,7 @@ void main() {
     expect(names.contains('node_documents'), isTrue);
     expect(names.contains('categories'), isFalse);
     expect(names.contains('node_categories'), isFalse);
-    expect(database.schemaVersion, 18);
+    expect(database.schemaVersion, 21);
 
     final cols = await database
         .customSelect('PRAGMA table_info(app_preferences)')

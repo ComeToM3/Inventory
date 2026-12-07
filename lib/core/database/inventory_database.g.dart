@@ -1038,7 +1038,7 @@ class Node extends DataClass implements Insertable<Node> {
   final String name;
   final String nodeType;
 
-  /// Goods: piece count. Stock products: level storage 0/1/2/4 (M2.1-C).
+  /// Goods: piece count. Stock products: level storage 0/1/2/3/4 (V4-04-C2).
   final int? quantity;
   final String? condition;
   final String? valueMode;
@@ -1912,6 +1912,1161 @@ class NodesCompanion extends UpdateCompanion<Node> {
           ..write('status: $status, ')
           ..write('withdrawalReason: $withdrawalReason, ')
           ..write('withdrawnAt: $withdrawnAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $InventoryActionsTable extends InventoryActions
+    with TableInfo<$InventoryActionsTable, InventoryActionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $InventoryActionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _inventoryIdMeta = const VerificationMeta(
+    'inventoryId',
+  );
+  @override
+  late final GeneratedColumn<String> inventoryId = GeneratedColumn<String>(
+    'inventory_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES inventories (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _targetNodeIdMeta = const VerificationMeta(
+    'targetNodeId',
+  );
+  @override
+  late final GeneratedColumn<String> targetNodeId = GeneratedColumn<String>(
+    'target_node_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _originMeta = const VerificationMeta('origin');
+  @override
+  late final GeneratedColumn<String> origin = GeneratedColumn<String>(
+    'origin',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<String> updatedAt = GeneratedColumn<String>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    inventoryId,
+    targetNodeId,
+    title,
+    origin,
+    notes,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'actions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<InventoryActionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('inventory_id')) {
+      context.handle(
+        _inventoryIdMeta,
+        inventoryId.isAcceptableOrUnknown(
+          data['inventory_id']!,
+          _inventoryIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_inventoryIdMeta);
+    }
+    if (data.containsKey('target_node_id')) {
+      context.handle(
+        _targetNodeIdMeta,
+        targetNodeId.isAcceptableOrUnknown(
+          data['target_node_id']!,
+          _targetNodeIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_targetNodeIdMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('origin')) {
+      context.handle(
+        _originMeta,
+        origin.isAcceptableOrUnknown(data['origin']!, _originMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_originMeta);
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  InventoryActionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return InventoryActionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      inventoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}inventory_id'],
+      )!,
+      targetNodeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_node_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      origin: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origin'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $InventoryActionsTable createAlias(String alias) {
+    return $InventoryActionsTable(attachedDatabase, alias);
+  }
+}
+
+class InventoryActionRow extends DataClass
+    implements Insertable<InventoryActionRow> {
+  final String id;
+  final String inventoryId;
+  final String targetNodeId;
+  final String title;
+
+  /// manual | objective_sell | objective_donate | objective_repair
+  final String origin;
+
+  /// Optional free-text précisions (V4-05-C4).
+  final String? notes;
+  final String createdAt;
+  final String updatedAt;
+  const InventoryActionRow({
+    required this.id,
+    required this.inventoryId,
+    required this.targetNodeId,
+    required this.title,
+    required this.origin,
+    this.notes,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['inventory_id'] = Variable<String>(inventoryId);
+    map['target_node_id'] = Variable<String>(targetNodeId);
+    map['title'] = Variable<String>(title);
+    map['origin'] = Variable<String>(origin);
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    return map;
+  }
+
+  InventoryActionsCompanion toCompanion(bool nullToAbsent) {
+    return InventoryActionsCompanion(
+      id: Value(id),
+      inventoryId: Value(inventoryId),
+      targetNodeId: Value(targetNodeId),
+      title: Value(title),
+      origin: Value(origin),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory InventoryActionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return InventoryActionRow(
+      id: serializer.fromJson<String>(json['id']),
+      inventoryId: serializer.fromJson<String>(json['inventoryId']),
+      targetNodeId: serializer.fromJson<String>(json['targetNodeId']),
+      title: serializer.fromJson<String>(json['title']),
+      origin: serializer.fromJson<String>(json['origin']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'inventoryId': serializer.toJson<String>(inventoryId),
+      'targetNodeId': serializer.toJson<String>(targetNodeId),
+      'title': serializer.toJson<String>(title),
+      'origin': serializer.toJson<String>(origin),
+      'notes': serializer.toJson<String?>(notes),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+    };
+  }
+
+  InventoryActionRow copyWith({
+    String? id,
+    String? inventoryId,
+    String? targetNodeId,
+    String? title,
+    String? origin,
+    Value<String?> notes = const Value.absent(),
+    String? createdAt,
+    String? updatedAt,
+  }) => InventoryActionRow(
+    id: id ?? this.id,
+    inventoryId: inventoryId ?? this.inventoryId,
+    targetNodeId: targetNodeId ?? this.targetNodeId,
+    title: title ?? this.title,
+    origin: origin ?? this.origin,
+    notes: notes.present ? notes.value : this.notes,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  InventoryActionRow copyWithCompanion(InventoryActionsCompanion data) {
+    return InventoryActionRow(
+      id: data.id.present ? data.id.value : this.id,
+      inventoryId: data.inventoryId.present
+          ? data.inventoryId.value
+          : this.inventoryId,
+      targetNodeId: data.targetNodeId.present
+          ? data.targetNodeId.value
+          : this.targetNodeId,
+      title: data.title.present ? data.title.value : this.title,
+      origin: data.origin.present ? data.origin.value : this.origin,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InventoryActionRow(')
+          ..write('id: $id, ')
+          ..write('inventoryId: $inventoryId, ')
+          ..write('targetNodeId: $targetNodeId, ')
+          ..write('title: $title, ')
+          ..write('origin: $origin, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    inventoryId,
+    targetNodeId,
+    title,
+    origin,
+    notes,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is InventoryActionRow &&
+          other.id == this.id &&
+          other.inventoryId == this.inventoryId &&
+          other.targetNodeId == this.targetNodeId &&
+          other.title == this.title &&
+          other.origin == this.origin &&
+          other.notes == this.notes &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class InventoryActionsCompanion extends UpdateCompanion<InventoryActionRow> {
+  final Value<String> id;
+  final Value<String> inventoryId;
+  final Value<String> targetNodeId;
+  final Value<String> title;
+  final Value<String> origin;
+  final Value<String?> notes;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  final Value<int> rowid;
+  const InventoryActionsCompanion({
+    this.id = const Value.absent(),
+    this.inventoryId = const Value.absent(),
+    this.targetNodeId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.origin = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  InventoryActionsCompanion.insert({
+    required String id,
+    required String inventoryId,
+    required String targetNodeId,
+    required String title,
+    required String origin,
+    this.notes = const Value.absent(),
+    required String createdAt,
+    required String updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       inventoryId = Value(inventoryId),
+       targetNodeId = Value(targetNodeId),
+       title = Value(title),
+       origin = Value(origin),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<InventoryActionRow> custom({
+    Expression<String>? id,
+    Expression<String>? inventoryId,
+    Expression<String>? targetNodeId,
+    Expression<String>? title,
+    Expression<String>? origin,
+    Expression<String>? notes,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (inventoryId != null) 'inventory_id': inventoryId,
+      if (targetNodeId != null) 'target_node_id': targetNodeId,
+      if (title != null) 'title': title,
+      if (origin != null) 'origin': origin,
+      if (notes != null) 'notes': notes,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  InventoryActionsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? inventoryId,
+    Value<String>? targetNodeId,
+    Value<String>? title,
+    Value<String>? origin,
+    Value<String?>? notes,
+    Value<String>? createdAt,
+    Value<String>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return InventoryActionsCompanion(
+      id: id ?? this.id,
+      inventoryId: inventoryId ?? this.inventoryId,
+      targetNodeId: targetNodeId ?? this.targetNodeId,
+      title: title ?? this.title,
+      origin: origin ?? this.origin,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (inventoryId.present) {
+      map['inventory_id'] = Variable<String>(inventoryId.value);
+    }
+    if (targetNodeId.present) {
+      map['target_node_id'] = Variable<String>(targetNodeId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (origin.present) {
+      map['origin'] = Variable<String>(origin.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InventoryActionsCompanion(')
+          ..write('id: $id, ')
+          ..write('inventoryId: $inventoryId, ')
+          ..write('targetNodeId: $targetNodeId, ')
+          ..write('title: $title, ')
+          ..write('origin: $origin, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RemindersTable extends Reminders
+    with TableInfo<$RemindersTable, ReminderRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RemindersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _inventoryIdMeta = const VerificationMeta(
+    'inventoryId',
+  );
+  @override
+  late final GeneratedColumn<String> inventoryId = GeneratedColumn<String>(
+    'inventory_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES inventories (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _nodeIdMeta = const VerificationMeta('nodeId');
+  @override
+  late final GeneratedColumn<String> nodeId = GeneratedColumn<String>(
+    'node_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _actionIdMeta = const VerificationMeta(
+    'actionId',
+  );
+  @override
+  late final GeneratedColumn<String> actionId = GeneratedColumn<String>(
+    'action_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _intervalDaysMeta = const VerificationMeta(
+    'intervalDays',
+  );
+  @override
+  late final GeneratedColumn<int> intervalDays = GeneratedColumn<int>(
+    'interval_days',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _enabledMeta = const VerificationMeta(
+    'enabled',
+  );
+  @override
+  late final GeneratedColumn<bool> enabled = GeneratedColumn<bool>(
+    'enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("enabled" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _anchorAtMeta = const VerificationMeta(
+    'anchorAt',
+  );
+  @override
+  late final GeneratedColumn<String> anchorAt = GeneratedColumn<String>(
+    'anchor_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _snoozeUntilMeta = const VerificationMeta(
+    'snoozeUntil',
+  );
+  @override
+  late final GeneratedColumn<String> snoozeUntil = GeneratedColumn<String>(
+    'snooze_until',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<String> updatedAt = GeneratedColumn<String>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    inventoryId,
+    nodeId,
+    actionId,
+    intervalDays,
+    enabled,
+    anchorAt,
+    snoozeUntil,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'reminders';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReminderRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('inventory_id')) {
+      context.handle(
+        _inventoryIdMeta,
+        inventoryId.isAcceptableOrUnknown(
+          data['inventory_id']!,
+          _inventoryIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_inventoryIdMeta);
+    }
+    if (data.containsKey('node_id')) {
+      context.handle(
+        _nodeIdMeta,
+        nodeId.isAcceptableOrUnknown(data['node_id']!, _nodeIdMeta),
+      );
+    }
+    if (data.containsKey('action_id')) {
+      context.handle(
+        _actionIdMeta,
+        actionId.isAcceptableOrUnknown(data['action_id']!, _actionIdMeta),
+      );
+    }
+    if (data.containsKey('interval_days')) {
+      context.handle(
+        _intervalDaysMeta,
+        intervalDays.isAcceptableOrUnknown(
+          data['interval_days']!,
+          _intervalDaysMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_intervalDaysMeta);
+    }
+    if (data.containsKey('enabled')) {
+      context.handle(
+        _enabledMeta,
+        enabled.isAcceptableOrUnknown(data['enabled']!, _enabledMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_enabledMeta);
+    }
+    if (data.containsKey('anchor_at')) {
+      context.handle(
+        _anchorAtMeta,
+        anchorAt.isAcceptableOrUnknown(data['anchor_at']!, _anchorAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_anchorAtMeta);
+    }
+    if (data.containsKey('snooze_until')) {
+      context.handle(
+        _snoozeUntilMeta,
+        snoozeUntil.isAcceptableOrUnknown(
+          data['snooze_until']!,
+          _snoozeUntilMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ReminderRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReminderRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      inventoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}inventory_id'],
+      )!,
+      nodeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}node_id'],
+      ),
+      actionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}action_id'],
+      ),
+      intervalDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}interval_days'],
+      )!,
+      enabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}enabled'],
+      )!,
+      anchorAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}anchor_at'],
+      )!,
+      snoozeUntil: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}snooze_until'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $RemindersTable createAlias(String alias) {
+    return $RemindersTable(attachedDatabase, alias);
+  }
+}
+
+class ReminderRow extends DataClass implements Insertable<ReminderRow> {
+  final String id;
+  final String inventoryId;
+  final String? nodeId;
+  final String? actionId;
+  final int intervalDays;
+  final bool enabled;
+  final String anchorAt;
+  final String? snoozeUntil;
+  final String createdAt;
+  final String updatedAt;
+  const ReminderRow({
+    required this.id,
+    required this.inventoryId,
+    this.nodeId,
+    this.actionId,
+    required this.intervalDays,
+    required this.enabled,
+    required this.anchorAt,
+    this.snoozeUntil,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['inventory_id'] = Variable<String>(inventoryId);
+    if (!nullToAbsent || nodeId != null) {
+      map['node_id'] = Variable<String>(nodeId);
+    }
+    if (!nullToAbsent || actionId != null) {
+      map['action_id'] = Variable<String>(actionId);
+    }
+    map['interval_days'] = Variable<int>(intervalDays);
+    map['enabled'] = Variable<bool>(enabled);
+    map['anchor_at'] = Variable<String>(anchorAt);
+    if (!nullToAbsent || snoozeUntil != null) {
+      map['snooze_until'] = Variable<String>(snoozeUntil);
+    }
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    return map;
+  }
+
+  RemindersCompanion toCompanion(bool nullToAbsent) {
+    return RemindersCompanion(
+      id: Value(id),
+      inventoryId: Value(inventoryId),
+      nodeId: nodeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nodeId),
+      actionId: actionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(actionId),
+      intervalDays: Value(intervalDays),
+      enabled: Value(enabled),
+      anchorAt: Value(anchorAt),
+      snoozeUntil: snoozeUntil == null && nullToAbsent
+          ? const Value.absent()
+          : Value(snoozeUntil),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory ReminderRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReminderRow(
+      id: serializer.fromJson<String>(json['id']),
+      inventoryId: serializer.fromJson<String>(json['inventoryId']),
+      nodeId: serializer.fromJson<String?>(json['nodeId']),
+      actionId: serializer.fromJson<String?>(json['actionId']),
+      intervalDays: serializer.fromJson<int>(json['intervalDays']),
+      enabled: serializer.fromJson<bool>(json['enabled']),
+      anchorAt: serializer.fromJson<String>(json['anchorAt']),
+      snoozeUntil: serializer.fromJson<String?>(json['snoozeUntil']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'inventoryId': serializer.toJson<String>(inventoryId),
+      'nodeId': serializer.toJson<String?>(nodeId),
+      'actionId': serializer.toJson<String?>(actionId),
+      'intervalDays': serializer.toJson<int>(intervalDays),
+      'enabled': serializer.toJson<bool>(enabled),
+      'anchorAt': serializer.toJson<String>(anchorAt),
+      'snoozeUntil': serializer.toJson<String?>(snoozeUntil),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+    };
+  }
+
+  ReminderRow copyWith({
+    String? id,
+    String? inventoryId,
+    Value<String?> nodeId = const Value.absent(),
+    Value<String?> actionId = const Value.absent(),
+    int? intervalDays,
+    bool? enabled,
+    String? anchorAt,
+    Value<String?> snoozeUntil = const Value.absent(),
+    String? createdAt,
+    String? updatedAt,
+  }) => ReminderRow(
+    id: id ?? this.id,
+    inventoryId: inventoryId ?? this.inventoryId,
+    nodeId: nodeId.present ? nodeId.value : this.nodeId,
+    actionId: actionId.present ? actionId.value : this.actionId,
+    intervalDays: intervalDays ?? this.intervalDays,
+    enabled: enabled ?? this.enabled,
+    anchorAt: anchorAt ?? this.anchorAt,
+    snoozeUntil: snoozeUntil.present ? snoozeUntil.value : this.snoozeUntil,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  ReminderRow copyWithCompanion(RemindersCompanion data) {
+    return ReminderRow(
+      id: data.id.present ? data.id.value : this.id,
+      inventoryId: data.inventoryId.present
+          ? data.inventoryId.value
+          : this.inventoryId,
+      nodeId: data.nodeId.present ? data.nodeId.value : this.nodeId,
+      actionId: data.actionId.present ? data.actionId.value : this.actionId,
+      intervalDays: data.intervalDays.present
+          ? data.intervalDays.value
+          : this.intervalDays,
+      enabled: data.enabled.present ? data.enabled.value : this.enabled,
+      anchorAt: data.anchorAt.present ? data.anchorAt.value : this.anchorAt,
+      snoozeUntil: data.snoozeUntil.present
+          ? data.snoozeUntil.value
+          : this.snoozeUntil,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReminderRow(')
+          ..write('id: $id, ')
+          ..write('inventoryId: $inventoryId, ')
+          ..write('nodeId: $nodeId, ')
+          ..write('actionId: $actionId, ')
+          ..write('intervalDays: $intervalDays, ')
+          ..write('enabled: $enabled, ')
+          ..write('anchorAt: $anchorAt, ')
+          ..write('snoozeUntil: $snoozeUntil, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    inventoryId,
+    nodeId,
+    actionId,
+    intervalDays,
+    enabled,
+    anchorAt,
+    snoozeUntil,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReminderRow &&
+          other.id == this.id &&
+          other.inventoryId == this.inventoryId &&
+          other.nodeId == this.nodeId &&
+          other.actionId == this.actionId &&
+          other.intervalDays == this.intervalDays &&
+          other.enabled == this.enabled &&
+          other.anchorAt == this.anchorAt &&
+          other.snoozeUntil == this.snoozeUntil &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class RemindersCompanion extends UpdateCompanion<ReminderRow> {
+  final Value<String> id;
+  final Value<String> inventoryId;
+  final Value<String?> nodeId;
+  final Value<String?> actionId;
+  final Value<int> intervalDays;
+  final Value<bool> enabled;
+  final Value<String> anchorAt;
+  final Value<String?> snoozeUntil;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  final Value<int> rowid;
+  const RemindersCompanion({
+    this.id = const Value.absent(),
+    this.inventoryId = const Value.absent(),
+    this.nodeId = const Value.absent(),
+    this.actionId = const Value.absent(),
+    this.intervalDays = const Value.absent(),
+    this.enabled = const Value.absent(),
+    this.anchorAt = const Value.absent(),
+    this.snoozeUntil = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RemindersCompanion.insert({
+    required String id,
+    required String inventoryId,
+    this.nodeId = const Value.absent(),
+    this.actionId = const Value.absent(),
+    required int intervalDays,
+    required bool enabled,
+    required String anchorAt,
+    this.snoozeUntil = const Value.absent(),
+    required String createdAt,
+    required String updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       inventoryId = Value(inventoryId),
+       intervalDays = Value(intervalDays),
+       enabled = Value(enabled),
+       anchorAt = Value(anchorAt),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<ReminderRow> custom({
+    Expression<String>? id,
+    Expression<String>? inventoryId,
+    Expression<String>? nodeId,
+    Expression<String>? actionId,
+    Expression<int>? intervalDays,
+    Expression<bool>? enabled,
+    Expression<String>? anchorAt,
+    Expression<String>? snoozeUntil,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (inventoryId != null) 'inventory_id': inventoryId,
+      if (nodeId != null) 'node_id': nodeId,
+      if (actionId != null) 'action_id': actionId,
+      if (intervalDays != null) 'interval_days': intervalDays,
+      if (enabled != null) 'enabled': enabled,
+      if (anchorAt != null) 'anchor_at': anchorAt,
+      if (snoozeUntil != null) 'snooze_until': snoozeUntil,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RemindersCompanion copyWith({
+    Value<String>? id,
+    Value<String>? inventoryId,
+    Value<String?>? nodeId,
+    Value<String?>? actionId,
+    Value<int>? intervalDays,
+    Value<bool>? enabled,
+    Value<String>? anchorAt,
+    Value<String?>? snoozeUntil,
+    Value<String>? createdAt,
+    Value<String>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return RemindersCompanion(
+      id: id ?? this.id,
+      inventoryId: inventoryId ?? this.inventoryId,
+      nodeId: nodeId ?? this.nodeId,
+      actionId: actionId ?? this.actionId,
+      intervalDays: intervalDays ?? this.intervalDays,
+      enabled: enabled ?? this.enabled,
+      anchorAt: anchorAt ?? this.anchorAt,
+      snoozeUntil: snoozeUntil ?? this.snoozeUntil,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (inventoryId.present) {
+      map['inventory_id'] = Variable<String>(inventoryId.value);
+    }
+    if (nodeId.present) {
+      map['node_id'] = Variable<String>(nodeId.value);
+    }
+    if (actionId.present) {
+      map['action_id'] = Variable<String>(actionId.value);
+    }
+    if (intervalDays.present) {
+      map['interval_days'] = Variable<int>(intervalDays.value);
+    }
+    if (enabled.present) {
+      map['enabled'] = Variable<bool>(enabled.value);
+    }
+    if (anchorAt.present) {
+      map['anchor_at'] = Variable<String>(anchorAt.value);
+    }
+    if (snoozeUntil.present) {
+      map['snooze_until'] = Variable<String>(snoozeUntil.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RemindersCompanion(')
+          ..write('id: $id, ')
+          ..write('inventoryId: $inventoryId, ')
+          ..write('nodeId: $nodeId, ')
+          ..write('actionId: $actionId, ')
+          ..write('intervalDays: $intervalDays, ')
+          ..write('enabled: $enabled, ')
+          ..write('anchorAt: $anchorAt, ')
+          ..write('snoozeUntil: $snoozeUntil, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -4433,6 +5588,10 @@ abstract class _$InventoryDatabase extends GeneratedDatabase {
   $InventoryDatabaseManager get managers => $InventoryDatabaseManager(this);
   late final $InventoriesTable inventories = $InventoriesTable(this);
   late final $NodesTable nodes = $NodesTable(this);
+  late final $InventoryActionsTable inventoryActions = $InventoryActionsTable(
+    this,
+  );
+  late final $RemindersTable reminders = $RemindersTable(this);
   late final $LocalVerificationEntriesTable localVerificationEntries =
       $LocalVerificationEntriesTable(this);
   late final $RestorationJournalEntriesTable restorationJournalEntries =
@@ -4448,6 +5607,26 @@ abstract class _$InventoryDatabase extends GeneratedDatabase {
   late final Index nodesActiveNameIdx = Index(
     'nodes_active_name_idx',
     'CREATE INDEX nodes_active_name_idx ON nodes (inventory_id, status, name)',
+  );
+  late final Index actionsTargetIdx = Index(
+    'actions_target_idx',
+    'CREATE INDEX actions_target_idx ON actions (inventory_id, target_node_id)',
+  );
+  late final Index actionsOriginIdx = Index(
+    'actions_origin_idx',
+    'CREATE INDEX actions_origin_idx ON actions (inventory_id, target_node_id, origin)',
+  );
+  late final Index remindersEnabledIdx = Index(
+    'reminders_enabled_idx',
+    'CREATE INDEX reminders_enabled_idx ON reminders (inventory_id, enabled)',
+  );
+  late final Index remindersNodeIdx = Index(
+    'reminders_node_idx',
+    'CREATE INDEX reminders_node_idx ON reminders (inventory_id, node_id)',
+  );
+  late final Index remindersActionIdx = Index(
+    'reminders_action_idx',
+    'CREATE INDEX reminders_action_idx ON reminders (inventory_id, action_id)',
   );
   late final Index stockMovementsNodeIdx = Index(
     'stock_movements_node_idx',
@@ -4468,6 +5647,8 @@ abstract class _$InventoryDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     inventories,
     nodes,
+    inventoryActions,
+    reminders,
     localVerificationEntries,
     restorationJournalEntries,
     stockMovements,
@@ -4476,6 +5657,11 @@ abstract class _$InventoryDatabase extends GeneratedDatabase {
     nodeDocuments,
     nodesParentIdx,
     nodesActiveNameIdx,
+    actionsTargetIdx,
+    actionsOriginIdx,
+    remindersEnabledIdx,
+    remindersNodeIdx,
+    remindersActionIdx,
     stockMovementsNodeIdx,
     purchaseEventsNeedIdx,
     nodeDocumentsNodeIdx,
@@ -4517,6 +5703,45 @@ final class $$InventoriesTableReferences
     ).filter((f) => f.inventoryId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_nodesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$InventoryActionsTable, List<InventoryActionRow>>
+  _inventoryActionsRefsTable(_$InventoryDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.inventoryActions,
+        aliasName: 'inventories__id__actions__inventory_id',
+      );
+
+  $$InventoryActionsTableProcessedTableManager get inventoryActionsRefs {
+    final manager = $$InventoryActionsTableTableManager(
+      $_db,
+      $_db.inventoryActions,
+    ).filter((f) => f.inventoryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _inventoryActionsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$RemindersTable, List<ReminderRow>>
+  _remindersRefsTable(_$InventoryDatabase db) => MultiTypedResultKey.fromTable(
+    db.reminders,
+    aliasName: 'inventories__id__reminders__inventory_id',
+  );
+
+  $$RemindersTableProcessedTableManager get remindersRefs {
+    final manager = $$RemindersTableTableManager(
+      $_db,
+      $_db.reminders,
+    ).filter((f) => f.inventoryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_remindersRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -4625,6 +5850,56 @@ class $$InventoriesTableFilterComposer
           }) => $$NodesTableFilterComposer(
             $db: $db,
             $table: $db.nodes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> inventoryActionsRefs(
+    Expression<bool> Function($$InventoryActionsTableFilterComposer f) f,
+  ) {
+    final $$InventoryActionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.inventoryActions,
+      getReferencedColumn: (t) => t.inventoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoryActionsTableFilterComposer(
+            $db: $db,
+            $table: $db.inventoryActions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> remindersRefs(
+    Expression<bool> Function($$RemindersTableFilterComposer f) f,
+  ) {
+    final $$RemindersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.reminders,
+      getReferencedColumn: (t) => t.inventoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RemindersTableFilterComposer(
+            $db: $db,
+            $table: $db.reminders,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -4788,6 +6063,56 @@ class $$InventoriesTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> inventoryActionsRefs<T extends Object>(
+    Expression<T> Function($$InventoryActionsTableAnnotationComposer a) f,
+  ) {
+    final $$InventoryActionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.inventoryActions,
+      getReferencedColumn: (t) => t.inventoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoryActionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.inventoryActions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> remindersRefs<T extends Object>(
+    Expression<T> Function($$RemindersTableAnnotationComposer a) f,
+  ) {
+    final $$RemindersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.reminders,
+      getReferencedColumn: (t) => t.inventoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RemindersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.reminders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> stockMovementsRefs<T extends Object>(
     Expression<T> Function($$StockMovementsTableAnnotationComposer a) f,
   ) {
@@ -4879,6 +6204,8 @@ class $$InventoriesTableTableManager
           Inventory,
           PrefetchHooks Function({
             bool nodesRefs,
+            bool inventoryActionsRefs,
+            bool remindersRefs,
             bool stockMovementsRefs,
             bool purchaseEventsRefs,
             bool nodeDocumentsRefs,
@@ -4936,6 +6263,8 @@ class $$InventoriesTableTableManager
           prefetchHooksCallback:
               ({
                 nodesRefs = false,
+                inventoryActionsRefs = false,
+                remindersRefs = false,
                 stockMovementsRefs = false,
                 purchaseEventsRefs = false,
                 nodeDocumentsRefs = false,
@@ -4944,6 +6273,8 @@ class $$InventoriesTableTableManager
                   db: db,
                   explicitlyWatchedTables: [
                     if (nodesRefs) db.nodes,
+                    if (inventoryActionsRefs) db.inventoryActions,
+                    if (remindersRefs) db.reminders,
                     if (stockMovementsRefs) db.stockMovements,
                     if (purchaseEventsRefs) db.purchaseEvents,
                     if (nodeDocumentsRefs) db.nodeDocuments,
@@ -4967,6 +6298,46 @@ class $$InventoriesTableTableManager
                                 table,
                                 p0,
                               ).nodesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'inventory_id',
+                          typedResults: items,
+                        ),
+                      if (inventoryActionsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Inventory,
+                          $InventoriesTable,
+                          InventoryActionRow,
+                          $InventoryActionsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$InventoriesTableReferences
+                              ._inventoryActionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$InventoriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).inventoryActionsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'inventory_id',
+                          typedResults: items,
+                        ),
+                      if (remindersRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Inventory,
+                          $InventoriesTable,
+                          ReminderRow,
+                          $RemindersTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$InventoriesTableReferences
+                              ._remindersRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$InventoriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).remindersRefs,
                           currentColumn: 'id',
                           referencedColumn: 'inventory_id',
                           typedResults: items,
@@ -5053,6 +6424,8 @@ typedef $$InventoriesTableProcessedTableManager =
       Inventory,
       PrefetchHooks Function({
         bool nodesRefs,
+        bool inventoryActionsRefs,
+        bool remindersRefs,
         bool stockMovementsRefs,
         bool purchaseEventsRefs,
         bool nodeDocumentsRefs,
@@ -5836,6 +7209,813 @@ typedef $$NodesTableProcessedTableManager =
       $$NodesTableUpdateCompanionBuilder,
       (Node, $$NodesTableReferences),
       Node,
+      PrefetchHooks Function({bool inventoryId})
+    >;
+typedef $$InventoryActionsTableCreateCompanionBuilder =
+    InventoryActionsCompanion Function({
+      required String id,
+      required String inventoryId,
+      required String targetNodeId,
+      required String title,
+      required String origin,
+      Value<String?> notes,
+      required String createdAt,
+      required String updatedAt,
+      Value<int> rowid,
+    });
+typedef $$InventoryActionsTableUpdateCompanionBuilder =
+    InventoryActionsCompanion Function({
+      Value<String> id,
+      Value<String> inventoryId,
+      Value<String> targetNodeId,
+      Value<String> title,
+      Value<String> origin,
+      Value<String?> notes,
+      Value<String> createdAt,
+      Value<String> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$InventoryActionsTableReferences
+    extends
+        BaseReferences<
+          _$InventoryDatabase,
+          $InventoryActionsTable,
+          InventoryActionRow
+        > {
+  $$InventoryActionsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $InventoriesTable _inventoryIdTable(_$InventoryDatabase db) =>
+      db.inventories.createAlias('actions__inventory_id__inventories__id');
+
+  $$InventoriesTableProcessedTableManager get inventoryId {
+    final $_column = $_itemColumn<String>('inventory_id')!;
+
+    final manager = $$InventoriesTableTableManager(
+      $_db,
+      $_db.inventories,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_inventoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$InventoryActionsTableFilterComposer
+    extends Composer<_$InventoryDatabase, $InventoryActionsTable> {
+  $$InventoryActionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get targetNodeId => $composableBuilder(
+    column: $table.targetNodeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$InventoriesTableFilterComposer get inventoryId {
+    final $$InventoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.inventoryId,
+      referencedTable: $db.inventories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.inventories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$InventoryActionsTableOrderingComposer
+    extends Composer<_$InventoryDatabase, $InventoryActionsTable> {
+  $$InventoryActionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get targetNodeId => $composableBuilder(
+    column: $table.targetNodeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$InventoriesTableOrderingComposer get inventoryId {
+    final $$InventoriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.inventoryId,
+      referencedTable: $db.inventories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.inventories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$InventoryActionsTableAnnotationComposer
+    extends Composer<_$InventoryDatabase, $InventoryActionsTable> {
+  $$InventoryActionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get targetNodeId => $composableBuilder(
+    column: $table.targetNodeId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get origin =>
+      $composableBuilder(column: $table.origin, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$InventoriesTableAnnotationComposer get inventoryId {
+    final $$InventoriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.inventoryId,
+      referencedTable: $db.inventories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.inventories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$InventoryActionsTableTableManager
+    extends
+        RootTableManager<
+          _$InventoryDatabase,
+          $InventoryActionsTable,
+          InventoryActionRow,
+          $$InventoryActionsTableFilterComposer,
+          $$InventoryActionsTableOrderingComposer,
+          $$InventoryActionsTableAnnotationComposer,
+          $$InventoryActionsTableCreateCompanionBuilder,
+          $$InventoryActionsTableUpdateCompanionBuilder,
+          (InventoryActionRow, $$InventoryActionsTableReferences),
+          InventoryActionRow,
+          PrefetchHooks Function({bool inventoryId})
+        > {
+  $$InventoryActionsTableTableManager(
+    _$InventoryDatabase db,
+    $InventoryActionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$InventoryActionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$InventoryActionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$InventoryActionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> inventoryId = const Value.absent(),
+                Value<String> targetNodeId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> origin = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<String> createdAt = const Value.absent(),
+                Value<String> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => InventoryActionsCompanion(
+                id: id,
+                inventoryId: inventoryId,
+                targetNodeId: targetNodeId,
+                title: title,
+                origin: origin,
+                notes: notes,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String inventoryId,
+                required String targetNodeId,
+                required String title,
+                required String origin,
+                Value<String?> notes = const Value.absent(),
+                required String createdAt,
+                required String updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => InventoryActionsCompanion.insert(
+                id: id,
+                inventoryId: inventoryId,
+                targetNodeId: targetNodeId,
+                title: title,
+                origin: origin,
+                notes: notes,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$InventoryActionsTable, InventoryActionRow>(
+                    table,
+                  ),
+                  $$InventoryActionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({inventoryId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (inventoryId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.inventoryId,
+                                referencedTable:
+                                    $$InventoryActionsTableReferences
+                                        ._inventoryIdTable(db),
+                                referencedColumn:
+                                    $$InventoryActionsTableReferences
+                                        ._inventoryIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$InventoryActionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$InventoryDatabase,
+      $InventoryActionsTable,
+      InventoryActionRow,
+      $$InventoryActionsTableFilterComposer,
+      $$InventoryActionsTableOrderingComposer,
+      $$InventoryActionsTableAnnotationComposer,
+      $$InventoryActionsTableCreateCompanionBuilder,
+      $$InventoryActionsTableUpdateCompanionBuilder,
+      (InventoryActionRow, $$InventoryActionsTableReferences),
+      InventoryActionRow,
+      PrefetchHooks Function({bool inventoryId})
+    >;
+typedef $$RemindersTableCreateCompanionBuilder =
+    RemindersCompanion Function({
+      required String id,
+      required String inventoryId,
+      Value<String?> nodeId,
+      Value<String?> actionId,
+      required int intervalDays,
+      required bool enabled,
+      required String anchorAt,
+      Value<String?> snoozeUntil,
+      required String createdAt,
+      required String updatedAt,
+      Value<int> rowid,
+    });
+typedef $$RemindersTableUpdateCompanionBuilder =
+    RemindersCompanion Function({
+      Value<String> id,
+      Value<String> inventoryId,
+      Value<String?> nodeId,
+      Value<String?> actionId,
+      Value<int> intervalDays,
+      Value<bool> enabled,
+      Value<String> anchorAt,
+      Value<String?> snoozeUntil,
+      Value<String> createdAt,
+      Value<String> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$RemindersTableReferences
+    extends BaseReferences<_$InventoryDatabase, $RemindersTable, ReminderRow> {
+  $$RemindersTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $InventoriesTable _inventoryIdTable(_$InventoryDatabase db) =>
+      db.inventories.createAlias('reminders__inventory_id__inventories__id');
+
+  $$InventoriesTableProcessedTableManager get inventoryId {
+    final $_column = $_itemColumn<String>('inventory_id')!;
+
+    final manager = $$InventoriesTableTableManager(
+      $_db,
+      $_db.inventories,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_inventoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$RemindersTableFilterComposer
+    extends Composer<_$InventoryDatabase, $RemindersTable> {
+  $$RemindersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nodeId => $composableBuilder(
+    column: $table.nodeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get actionId => $composableBuilder(
+    column: $table.actionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get intervalDays => $composableBuilder(
+    column: $table.intervalDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get anchorAt => $composableBuilder(
+    column: $table.anchorAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get snoozeUntil => $composableBuilder(
+    column: $table.snoozeUntil,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$InventoriesTableFilterComposer get inventoryId {
+    final $$InventoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.inventoryId,
+      referencedTable: $db.inventories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.inventories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RemindersTableOrderingComposer
+    extends Composer<_$InventoryDatabase, $RemindersTable> {
+  $$RemindersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nodeId => $composableBuilder(
+    column: $table.nodeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get actionId => $composableBuilder(
+    column: $table.actionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get intervalDays => $composableBuilder(
+    column: $table.intervalDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get anchorAt => $composableBuilder(
+    column: $table.anchorAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get snoozeUntil => $composableBuilder(
+    column: $table.snoozeUntil,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$InventoriesTableOrderingComposer get inventoryId {
+    final $$InventoriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.inventoryId,
+      referencedTable: $db.inventories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.inventories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RemindersTableAnnotationComposer
+    extends Composer<_$InventoryDatabase, $RemindersTable> {
+  $$RemindersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get nodeId =>
+      $composableBuilder(column: $table.nodeId, builder: (column) => column);
+
+  GeneratedColumn<String> get actionId =>
+      $composableBuilder(column: $table.actionId, builder: (column) => column);
+
+  GeneratedColumn<int> get intervalDays => $composableBuilder(
+    column: $table.intervalDays,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get enabled =>
+      $composableBuilder(column: $table.enabled, builder: (column) => column);
+
+  GeneratedColumn<String> get anchorAt =>
+      $composableBuilder(column: $table.anchorAt, builder: (column) => column);
+
+  GeneratedColumn<String> get snoozeUntil => $composableBuilder(
+    column: $table.snoozeUntil,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$InventoriesTableAnnotationComposer get inventoryId {
+    final $$InventoriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.inventoryId,
+      referencedTable: $db.inventories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.inventories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RemindersTableTableManager
+    extends
+        RootTableManager<
+          _$InventoryDatabase,
+          $RemindersTable,
+          ReminderRow,
+          $$RemindersTableFilterComposer,
+          $$RemindersTableOrderingComposer,
+          $$RemindersTableAnnotationComposer,
+          $$RemindersTableCreateCompanionBuilder,
+          $$RemindersTableUpdateCompanionBuilder,
+          (ReminderRow, $$RemindersTableReferences),
+          ReminderRow,
+          PrefetchHooks Function({bool inventoryId})
+        > {
+  $$RemindersTableTableManager(_$InventoryDatabase db, $RemindersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RemindersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RemindersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RemindersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> inventoryId = const Value.absent(),
+                Value<String?> nodeId = const Value.absent(),
+                Value<String?> actionId = const Value.absent(),
+                Value<int> intervalDays = const Value.absent(),
+                Value<bool> enabled = const Value.absent(),
+                Value<String> anchorAt = const Value.absent(),
+                Value<String?> snoozeUntil = const Value.absent(),
+                Value<String> createdAt = const Value.absent(),
+                Value<String> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RemindersCompanion(
+                id: id,
+                inventoryId: inventoryId,
+                nodeId: nodeId,
+                actionId: actionId,
+                intervalDays: intervalDays,
+                enabled: enabled,
+                anchorAt: anchorAt,
+                snoozeUntil: snoozeUntil,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String inventoryId,
+                Value<String?> nodeId = const Value.absent(),
+                Value<String?> actionId = const Value.absent(),
+                required int intervalDays,
+                required bool enabled,
+                required String anchorAt,
+                Value<String?> snoozeUntil = const Value.absent(),
+                required String createdAt,
+                required String updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => RemindersCompanion.insert(
+                id: id,
+                inventoryId: inventoryId,
+                nodeId: nodeId,
+                actionId: actionId,
+                intervalDays: intervalDays,
+                enabled: enabled,
+                anchorAt: anchorAt,
+                snoozeUntil: snoozeUntil,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RemindersTable, ReminderRow>(table),
+                  $$RemindersTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({inventoryId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (inventoryId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.inventoryId,
+                                referencedTable: $$RemindersTableReferences
+                                    ._inventoryIdTable(db),
+                                referencedColumn: $$RemindersTableReferences
+                                    ._inventoryIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$RemindersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$InventoryDatabase,
+      $RemindersTable,
+      ReminderRow,
+      $$RemindersTableFilterComposer,
+      $$RemindersTableOrderingComposer,
+      $$RemindersTableAnnotationComposer,
+      $$RemindersTableCreateCompanionBuilder,
+      $$RemindersTableUpdateCompanionBuilder,
+      (ReminderRow, $$RemindersTableReferences),
+      ReminderRow,
       PrefetchHooks Function({bool inventoryId})
     >;
 typedef $$LocalVerificationEntriesTableCreateCompanionBuilder =
@@ -7619,6 +9799,10 @@ class $InventoryDatabaseManager {
       $$InventoriesTableTableManager(_db, _db.inventories);
   $$NodesTableTableManager get nodes =>
       $$NodesTableTableManager(_db, _db.nodes);
+  $$InventoryActionsTableTableManager get inventoryActions =>
+      $$InventoryActionsTableTableManager(_db, _db.inventoryActions);
+  $$RemindersTableTableManager get reminders =>
+      $$RemindersTableTableManager(_db, _db.reminders);
   $$LocalVerificationEntriesTableTableManager get localVerificationEntries =>
       $$LocalVerificationEntriesTableTableManager(
         _db,

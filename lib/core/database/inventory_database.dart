@@ -42,7 +42,7 @@ class Nodes extends Table {
 
   TextColumn get nodeType => text()();
 
-  /// Goods: piece count. Stock products: level storage 0/1/2/4 (M2.1-C).
+  /// Goods: piece count. Stock products: level storage 0/1/2/3/4 (V4-04-C2).
   IntColumn get quantity =>
       integer().nullable().withDefault(const Constant(1))();
 
@@ -219,7 +219,7 @@ class Nodes extends Table {
         space = 'stock'
         AND node_type = 'item'
         AND typeof(quantity) = 'integer'
-        AND quantity IN (0, 1, 2, 4)
+        AND quantity IN (0, 1, 2, 3, 4)
         AND stock_unit IS NOT NULL
         AND length(stock_unit) > 0
         AND value_mode IS NULL
@@ -372,6 +372,89 @@ class StockMovements extends Table {
   ];
 }
 
+/// Intentions linked to goods nodes (V4 Actions). Projection only — not a space.
+@DataClassName('InventoryActionRow')
+@TableIndex(name: 'actions_target_idx', columns: {#inventoryId, #targetNodeId})
+@TableIndex(
+  name: 'actions_origin_idx',
+  columns: {#inventoryId, #targetNodeId, #origin},
+)
+class InventoryActions extends Table {
+  @override
+  String get tableName => 'actions';
+
+  TextColumn get id => text()();
+
+  TextColumn get inventoryId =>
+      text().references(Inventories, #id, onDelete: KeyAction.restrict)();
+
+  TextColumn get targetNodeId => text()();
+
+  TextColumn get title => text()();
+
+  /// manual | objective_sell | objective_donate | objective_repair
+  TextColumn get origin => text()();
+
+  /// Optional free-text précisions (V4-05-C4).
+  TextColumn get notes => text().nullable()();
+
+  TextColumn get createdAt => text()();
+
+  TextColumn get updatedAt => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (inventory_id, target_node_id) '
+        'REFERENCES nodes (inventory_id, id) ON DELETE RESTRICT',
+    'CHECK (length(title) > 0)',
+    "CHECK (origin IN ('manual', 'objective_sell', 'objective_donate', "
+        "'objective_repair'))",
+  ];
+}
+
+/// Periodic memory configs (V4-04). Target is node XOR action.
+@DataClassName('ReminderRow')
+@TableIndex(name: 'reminders_enabled_idx', columns: {#inventoryId, #enabled})
+@TableIndex(name: 'reminders_node_idx', columns: {#inventoryId, #nodeId})
+@TableIndex(name: 'reminders_action_idx', columns: {#inventoryId, #actionId})
+class Reminders extends Table {
+  TextColumn get id => text()();
+
+  TextColumn get inventoryId =>
+      text().references(Inventories, #id, onDelete: KeyAction.restrict)();
+
+  TextColumn get nodeId => text().nullable()();
+
+  TextColumn get actionId => text().nullable()();
+
+  IntColumn get intervalDays => integer()();
+
+  BoolColumn get enabled => boolean()();
+
+  TextColumn get anchorAt => text()();
+
+  TextColumn get snoozeUntil => text().nullable()();
+
+  TextColumn get createdAt => text()();
+
+  TextColumn get updatedAt => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (inventory_id, node_id) '
+        'REFERENCES nodes (inventory_id, id) ON DELETE CASCADE',
+    'FOREIGN KEY (action_id) REFERENCES actions (id) ON DELETE CASCADE',
+    'CHECK ((node_id IS NULL) != (action_id IS NULL))',
+    'CHECK (typeof(interval_days) = \'integer\' AND interval_days >= 1)',
+  ];
+}
+
 class LocalVerificationEntries extends Table {
   IntColumn get id => integer()();
 
@@ -454,6 +537,8 @@ class RestorationJournalEntries extends Table {
   tables: [
     Inventories,
     Nodes,
+    InventoryActions,
+    Reminders,
     LocalVerificationEntries,
     RestorationJournalEntries,
     StockMovements,
@@ -479,19 +564,29 @@ class InventoryDatabase extends _$InventoryDatabase {
   static const _verificationId = 1;
 
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 22;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
+      await _createReminderUniquenessIndexes();
       await _insertDefaultInventory();
     },
     onUpgrade: (m, from, to) async {
-      // V3-ARCH-04-C2: intermediate development upgrades are abandoned.
-      // Official continuity is backup restore into the current schema.
-      if (from < to) {
+      // V3-ARCH-04-C2: intermediate development upgrades below 20 are abandoned.
+      // Official continuity for those is backup restore into the current schema.
+      if (from < 20) {
         await _recreateCurrentSchema(m);
+        return;
+      }
+      // V4-04-C2: Stock levels admit storage value 3 (3/4); preserve rows.
+      if (from < 21) {
+        await m.alterTable(TableMigration(nodes));
+      }
+      // V4-05-C4: optional action notes / précisions.
+      if (from < 22) {
+        await m.addColumn(inventoryActions, inventoryActions.notes);
       }
     },
     beforeOpen: (_) async {
@@ -503,6 +598,8 @@ class InventoryDatabase extends _$InventoryDatabase {
   Future<void> _recreateCurrentSchema(Migrator m) async {
     await customStatement('PRAGMA foreign_keys = OFF');
     for (final name in const [
+      'reminders',
+      'actions',
       'node_documents',
       'stock_movements',
       'purchase_events',
@@ -517,8 +614,20 @@ class InventoryDatabase extends _$InventoryDatabase {
       await customStatement('DROP TABLE IF EXISTS $name');
     }
     await m.createAll();
+    await _createReminderUniquenessIndexes();
     await _insertDefaultInventory();
     await customStatement('PRAGMA foreign_keys = ON');
+  }
+
+  Future<void> _createReminderUniquenessIndexes() async {
+    await customStatement(
+      'CREATE UNIQUE INDEX IF NOT EXISTS reminders_node_uidx '
+      'ON reminders (inventory_id, node_id) WHERE node_id IS NOT NULL',
+    );
+    await customStatement(
+      'CREATE UNIQUE INDEX IF NOT EXISTS reminders_action_uidx '
+      'ON reminders (inventory_id, action_id) WHERE action_id IS NOT NULL',
+    );
   }
 
   Future<void> _insertDefaultInventory() {

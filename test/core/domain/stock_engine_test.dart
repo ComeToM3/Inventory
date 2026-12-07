@@ -39,6 +39,8 @@ void main() {
     expect(coffee.stockReference, 10);
 
     var current = await engine.cycleStockLevel(coffee.id);
+    expect(current.stockLevel, StockLevel.threeQuarters);
+    current = await engine.cycleStockLevel(coffee.id);
     expect(current.stockLevel, StockLevel.half);
     current = await engine.cycleStockLevel(coffee.id);
     expect(current.stockLevel, StockLevel.quarter);
@@ -54,11 +56,11 @@ void main() {
       parentId: kitchen.id,
     );
     await engine.cycleStockLevel(oil.id);
-    expect((await engine.getNode(oil.id)).stockLevel, StockLevel.half);
+    expect((await engine.getNode(oil.id)).stockLevel, StockLevel.threeQuarters);
     expect((await engine.getNode(coffee.id)).stockLevel, StockLevel.full);
 
     final movements = await engine.getStockMovements(coffee.id);
-    expect(movements.length, 5); // initial + 4 cycles
+    expect(movements.length, 6); // initial + 5 cycles
     expect(movements.last.type, StockMovementType.initial);
     expect(movements.first.levelAfter, StockLevel.full);
     expect(movements.first.levelBefore, StockLevel.empty);
