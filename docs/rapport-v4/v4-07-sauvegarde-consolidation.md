@@ -44,7 +44,16 @@ Aucun changement ergonomique hors restauration/notifications.
 
 ## 4. Commits publiés
 
-*(renseignés après push)*
+| SHA | Message |
+|---|---|
+| `35c0a02` | feat(v4): add Actions, reminders and stock domain persistence |
+| `61b4001` | feat(v4): schedule Android reminders with reconcile-after-restore path |
+| `069d6f1` | feat(v4): deliver Actions space and shared tree interaction grammar |
+| `8855065` | feat(v4): consolidate backup and restore for full V4 acquis |
+| `dc521ca` | docs(v4): record V4 mandates, contracts and V5 blueprint |
+| `4eb4dd0` | chore(v4): add reproducible demo seeds for temporal experimentation |
+
+Branche : `main` · distant : `origin/main`
 
 ---
 
