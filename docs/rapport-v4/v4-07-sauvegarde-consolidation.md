@@ -1,8 +1,8 @@
 # V4-07 — Consolidation sauvegarde / restauration V4
 
 **Date :** 6 décembre 2026  
-**Livré / installé :** `2.0.0+6126` · Motorola arm64 **8126**  
-**App précédente :** C7 `8125` — **données d’expérimentation C8 préservées** (`install -r`)  
+**Livré :** `2.0.0+6126` · APK arm64 prêt (`versionCode` ABI **8126**)  
+**Install Motorola :** en attente — appareil USB `moto g24 power` présent en état *Unknown*, interface ADB absente (aucune donnée touchée)  
 **Sauvegarde :** format **2** / données **7** · SQLite Drift **22**
 
 ---
@@ -27,9 +27,9 @@ Aucun changement ergonomique hors restauration/notifications.
 | Preuve | Résultat |
 |---|---|
 | `flutter test test/core/backup/…` (export + V4 round-trip + actions) | OK |
-| Install Motorola `adb install -r` arm64 | Success · `versionCode=8126` · `firstInstallTime` conservé |
-| Données C8 sur appareil | Non remplacées par ce mandat |
-| Dépôt | Commits poussés — voir §4 |
+| Install Motorola `adb install -r` arm64 | **Bloqué** — `adb devices` vide ; USB Motorola Status=Unknown |
+| Données C8 sur appareil | Intactes (aucune opération device exécutée) |
+| Dépôt | `main` = `origin/main` @ `787b6ed` (+ amendement rapport ci-dessous) |
 
 ---
 
@@ -39,6 +39,7 @@ Aucun changement ergonomique hors restauration/notifications.
 - Médias absents du seed C8 : couverts par tests médias existants, pas rejoués sur Motorola dans ce mandat.
 - Parcours UI SAF bout-en-bout : dépend permissions appareil ; mécanisme inchangé.
 - Réception utilisateur formelle de V4-07 : en attente.
+- Install Motorola : reconnecter USB (transfert de fichiers + débogage USB autorisé), puis `adb install -r build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk`.
 
 ---
 
@@ -52,11 +53,14 @@ Aucun changement ergonomique hors restauration/notifications.
 | `8855065` | feat(v4): consolidate backup and restore for full V4 acquis |
 | `dc521ca` | docs(v4): record V4 mandates, contracts and V5 blueprint |
 | `4eb4dd0` | chore(v4): add reproducible demo seeds for temporal experimentation |
+| `787b6ed` | docs(v4): record published commit SHAs for V4-07 backup report |
 
-Branche : `main` · distant : `origin/main`
+Branche : `main` · distant : `origin/main` (concordance vérifiée)
 
 ---
 
 ## 5. Verdict
 
-### **SAUVEGARDE V4 CONSOLIDÉE — ACQUIS PRÉSERVÉS — DÉPÔT SYNCHRONISÉ — BLUEPRINT V5 INTÉGRÉ**
+### **SAUVEGARDE V4 CONSOLIDÉE — ACQUIS PRÉSERVÉS (DEVICE NON TOUCHÉ) — DÉPÔT SYNCHRONISÉ — BLUEPRINT V5 INTÉGRÉ**
+
+**Réserve :** install Motorola `+6126` non effectuée — ADB indisponible.
