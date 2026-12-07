@@ -45,6 +45,8 @@ class BackupSnapshotReader {
       purchaseEvents: packed.snapshot.purchaseEvents,
       appPreferences: packed.snapshot.appPreferences,
       nodeDocuments: packed.snapshot.nodeDocuments,
+      actions: packed.snapshot.actions,
+      reminders: packed.snapshot.reminders,
       mediaFiles: [for (final item in media) item.entry],
     );
     return (snapshot: snapshot, media: media);
@@ -87,6 +89,16 @@ class BackupSnapshotReader {
                   (row) => OrderingTerm.asc(row.id),
                 ]))
                 .get();
+        final actions =
+            await (_db.select(_db.inventoryActions)..orderBy([
+                  (row) => OrderingTerm.asc(row.id),
+                ]))
+                .get();
+        final reminders =
+            await (_db.select(_db.reminders)..orderBy([
+                  (row) => OrderingTerm.asc(row.id),
+                ]))
+                .get();
 
         if (nodes.length > backupMaxNodes) {
           throw const BackupException(BackupErrorCode.limitExceeded);
@@ -99,6 +111,8 @@ class BackupSnapshotReader {
           purchaseEvents: purchaseEvents,
           preferences: preferences,
           documents: documents,
+          actions: actions,
+          reminders: reminders,
         );
       });
 
@@ -200,6 +214,34 @@ class BackupSnapshotReader {
               'byte_size': row.byteSize,
               'sort_index': row.sortIndex,
               'created_at': row.createdAt,
+            },
+        ],
+        actions: [
+          for (final row in rows.actions)
+            {
+              'id': row.id,
+              'inventory_id': row.inventoryId,
+              'target_node_id': row.targetNodeId,
+              'title': row.title,
+              'origin': row.origin,
+              'notes': row.notes,
+              'created_at': row.createdAt,
+              'updated_at': row.updatedAt,
+            },
+        ],
+        reminders: [
+          for (final row in rows.reminders)
+            {
+              'id': row.id,
+              'inventory_id': row.inventoryId,
+              'node_id': row.nodeId,
+              'action_id': row.actionId,
+              'interval_days': row.intervalDays,
+              'enabled': row.enabled,
+              'anchor_at': row.anchorAt,
+              'snooze_until': row.snoozeUntil,
+              'created_at': row.createdAt,
+              'updated_at': row.updatedAt,
             },
         ],
         mediaFiles: const [],

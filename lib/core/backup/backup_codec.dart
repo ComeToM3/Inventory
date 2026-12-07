@@ -50,6 +50,8 @@ abstract final class BackupCodec {
       purchaseEvents: snapshot.purchaseEvents,
       appPreferences: snapshot.appPreferences,
       nodeDocuments: snapshot.nodeDocuments,
+      actions: snapshot.actions,
+      reminders: snapshot.reminders,
       mediaFiles: [for (final item in mediaEntries) item.entry],
     );
     final jsonUtf8 = _utf8.encode(jsonEncode(_payloadObject(effective)));
@@ -106,6 +108,8 @@ abstract final class BackupCodec {
       purchaseEvents: snapshot.purchaseEvents,
       appPreferences: snapshot.appPreferences,
       nodeDocuments: snapshot.nodeDocuments,
+      actions: snapshot.actions,
+      reminders: snapshot.reminders,
       mediaFiles: [for (final item in media) item.entry],
     );
     final jsonUtf8 = _utf8.encode(jsonEncode(_payloadObject(effective)));
@@ -252,6 +256,8 @@ abstract final class BackupCodec {
       'purchase_events': snapshot.purchaseEvents,
       'app_preferences': snapshot.appPreferences,
       'node_documents': snapshot.nodeDocuments,
+      'actions': snapshot.actions,
+      'reminders': snapshot.reminders,
       'media_files': [
         for (final entry in snapshot.mediaFiles) entry.toJson(),
       ],
@@ -468,7 +474,15 @@ abstract final class BackupCodec {
       'node_documents',
       'media_files',
     };
-    final expected = dataSchemaVersion >= 3 ? expectedV2 : expectedCore;
+    final expectedV5 = {...expectedV2, 'actions'};
+    final expectedV6 = {...expectedV5, 'reminders'};
+    final expected = dataSchemaVersion >= 6
+        ? expectedV6
+        : dataSchemaVersion >= 5
+        ? expectedV5
+        : dataSchemaVersion >= 3
+        ? expectedV2
+        : expectedCore;
     if (dataSchemaVersion >= 3) {
       if (!expected.every(payload.containsKey)) {
         throw const BackupException(BackupErrorCode.malformedPayload);
@@ -610,6 +624,45 @@ abstract final class BackupCodec {
         'sort_index',
         'created_at',
       });
+      if (dataSchemaVersion >= 5) {
+        final actions = payload['actions'];
+        if (actions is! List) {
+          throw const BackupException(BackupErrorCode.malformedPayload);
+        }
+        for (final row in actions) {
+          if (row is! Map) {
+            throw const BackupException(BackupErrorCode.malformedPayload);
+          }
+          _requireKeys(
+            row.cast<String, Object?>(),
+            const {
+              'id',
+              'inventory_id',
+              'target_node_id',
+              'title',
+              'origin',
+              'created_at',
+              'updated_at',
+            },
+            // Schema 7 exports `notes` (nullable). Older schemas omit it.
+            optional: const {'notes'},
+          );
+        }
+      }
+      if (dataSchemaVersion >= 6) {
+        _requireListOfMaps(payload['reminders'], const {
+          'id',
+          'inventory_id',
+          'node_id',
+          'action_id',
+          'interval_days',
+          'enabled',
+          'anchor_at',
+          'snooze_until',
+          'created_at',
+          'updated_at',
+        });
+      }
       final media = payload['media_files'];
       if (media is! List) {
         throw const BackupException(BackupErrorCode.malformedPayload);

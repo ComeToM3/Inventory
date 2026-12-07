@@ -72,6 +72,18 @@ abstract final class BackupPayload {
     final purchaseEvents = _optionalMapList(payload['purchase_events']);
     final appPreferences = _optionalMapList(payload['app_preferences']);
     final nodeDocuments = _optionalMapList(payload['node_documents']);
+    final actions = dataSchemaVersion >= 5
+        ? _optionalMapList(payload['actions'])
+        : const <Map<String, Object?>>[];
+    if (dataSchemaVersion >= 5 && payload['actions'] is! List) {
+      throw const BackupException(BackupErrorCode.malformedPayload);
+    }
+    final reminders = dataSchemaVersion >= 6
+        ? _optionalMapList(payload['reminders'])
+        : const <Map<String, Object?>>[];
+    if (dataSchemaVersion >= 6 && payload['reminders'] is! List) {
+      throw const BackupException(BackupErrorCode.malformedPayload);
+    }
     final mediaFiles = <BackupMediaManifestEntry>[];
     final mediaRaw = payload['media_files'];
     if (mediaRaw is List) {
@@ -100,6 +112,8 @@ abstract final class BackupPayload {
       purchaseEvents: purchaseEvents,
       appPreferences: appPreferences,
       nodeDocuments: nodeDocuments,
+      actions: actions,
+      reminders: reminders,
       mediaFiles: mediaFiles,
     );
     validateBusinessRules(snapshot, requireMedia: true);
@@ -237,6 +251,88 @@ abstract final class BackupPayload {
         throw const BackupException(BackupErrorCode.invalidBusinessData);
       }
       documentPaths.add(relPath);
+    }
+
+    const actionOrigins = {
+      'manual',
+      'objective_sell',
+      'objective_donate',
+      'objective_repair',
+    };
+    final actionIds = <String>{};
+    for (final row in snapshot.actions) {
+      _requireUuid(row['id']);
+      if (!actionIds.add(row['id']! as String)) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      if (row['inventory_id'] != inventoryId) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      final targetId = row['target_node_id'];
+      if (targetId is! String || !nodeIds.contains(targetId)) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      final target = nodesById[targetId]!;
+      if (target['space'] != 'goods' ||
+          !_activeLike.contains(target['status'])) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      _requireNonEmptyString(row['title']);
+      final origin = row['origin'];
+      if (origin is! String || !actionOrigins.contains(origin)) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      final notes = row['notes'];
+      if (notes != null && notes is! String) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      _requireNonEmptyString(row['created_at']);
+      _requireNonEmptyString(row['updated_at']);
+    }
+
+    final seenNodeReminder = <String>{};
+    final seenActionReminder = <String>{};
+    for (final row in snapshot.reminders) {
+      _requireUuid(row['id']);
+      if (row['inventory_id'] != inventoryId) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      final nodeId = row['node_id'];
+      final actionId = row['action_id'];
+      final hasNode = nodeId is String && nodeId.isNotEmpty;
+      final hasAction = actionId is String && actionId.isNotEmpty;
+      if (hasNode == hasAction) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      if (hasNode) {
+        final id = nodeId as String;
+        if (!nodeIds.contains(id) || !seenNodeReminder.add(id)) {
+          throw const BackupException(BackupErrorCode.invalidBusinessData);
+        }
+      } else {
+        final id = actionId as String;
+        if (!actionIds.contains(id) || !seenActionReminder.add(id)) {
+          throw const BackupException(BackupErrorCode.invalidBusinessData);
+        }
+      }
+      final interval = row['interval_days'];
+      if (interval is! int || interval < 1) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      final enabled = row['enabled'];
+      if (enabled is! bool && enabled != 0 && enabled != 1) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      _requireNonEmptyString(row['anchor_at']);
+      final snooze = row['snooze_until'];
+      if (snooze != null && snooze is! String) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      if (snooze is String && snooze.trim().isEmpty) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      _requireNonEmptyString(row['created_at']);
+      _requireNonEmptyString(row['updated_at']);
     }
 
     final mediaPaths = <String>{};

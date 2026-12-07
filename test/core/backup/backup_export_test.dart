@@ -106,8 +106,12 @@ void main() {
         'purchase_events',
         'app_preferences',
         'node_documents',
+        'actions',
+        'reminders',
         'media_files',
       });
+      expect(payload['actions'], isEmpty);
+      expect(payload['reminders'], isEmpty);
       final nodes = (payload['nodes'] as List).cast<Map<String, dynamic>>();
       expect(
         nodes.map((node) => node['name']),

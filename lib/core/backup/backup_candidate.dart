@@ -34,6 +34,8 @@ class BackupCandidate {
           reloaded.purchaseEvents.length != snapshot.purchaseEvents.length ||
           reloaded.appPreferences.length != expectedPrefs.length ||
           reloaded.nodeDocuments.length != snapshot.nodeDocuments.length ||
+          reloaded.actions.length != snapshot.actions.length ||
+          reloaded.reminders.length != snapshot.reminders.length ||
           reloaded.inventory['id'] != snapshot.inventory['id']) {
         throw const BackupException(BackupErrorCode.invalidBusinessData);
       }

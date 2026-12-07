@@ -7,6 +7,8 @@ import 'backup_media.dart';
 /// Shared insert/delete helpers for candidate validation and active replacement.
 abstract final class BackupDataWriter {
   static Future<void> clearBusinessData(InventoryDatabase database) async {
+    await database.delete(database.reminders).go();
+    await database.delete(database.inventoryActions).go();
     await database.delete(database.nodeDocuments).go();
     await database.delete(database.stockMovements).go();
     await database.delete(database.purchaseEvents).go();
@@ -151,6 +153,50 @@ abstract final class BackupDataWriter {
               byteSize: row['byte_size']! as int,
               sortIndex: Value((row['sort_index'] as int?) ?? 0),
               createdAt: row['created_at']! as String,
+            ),
+          );
+    }
+
+    for (final row in snapshot.actions) {
+      final notesRaw = row['notes'];
+      final notes = notesRaw is String && notesRaw.trim().isNotEmpty
+          ? notesRaw
+          : null;
+      await database
+          .into(database.inventoryActions)
+          .insert(
+            InventoryActionsCompanion.insert(
+              id: row['id']! as String,
+              inventoryId: row['inventory_id']! as String,
+              targetNodeId: row['target_node_id']! as String,
+              title: row['title']! as String,
+              origin: row['origin']! as String,
+              notes: Value(notes),
+              createdAt: row['created_at']! as String,
+              updatedAt: row['updated_at']! as String,
+            ),
+          );
+    }
+
+    for (final row in snapshot.reminders) {
+      final enabledRaw = row['enabled'];
+      final enabled = enabledRaw is bool
+          ? enabledRaw
+          : enabledRaw == 1 || enabledRaw == '1' || enabledRaw == true;
+      await database
+          .into(database.reminders)
+          .insert(
+            RemindersCompanion.insert(
+              id: row['id']! as String,
+              inventoryId: row['inventory_id']! as String,
+              nodeId: Value(row['node_id'] as String?),
+              actionId: Value(row['action_id'] as String?),
+              intervalDays: row['interval_days']! as int,
+              enabled: enabled,
+              anchorAt: row['anchor_at']! as String,
+              snoozeUntil: Value(row['snooze_until'] as String?),
+              createdAt: row['created_at']! as String,
+              updatedAt: row['updated_at']! as String,
             ),
           );
     }

@@ -294,7 +294,9 @@ class BackupRestorer {
         current.stockMovements.length != snapshot.stockMovements.length ||
         current.purchaseEvents.length != snapshot.purchaseEvents.length ||
         current.appPreferences.length != expectedPrefs.length ||
-        current.nodeDocuments.length != snapshot.nodeDocuments.length) {
+        current.nodeDocuments.length != snapshot.nodeDocuments.length ||
+        current.actions.length != snapshot.actions.length ||
+        current.reminders.length != snapshot.reminders.length) {
       throw const BackupException(BackupErrorCode.restoreFailed);
     }
   }

@@ -17,8 +17,11 @@ const backupMinFormatVersion = 1;
 /// Schema 1 = V1 (no `space`); schema 2 = nodes include `space`;
 /// schema 3 = V2 fields + stock/purchase/prefs/documents + media manifest.
 /// Schema 4 = the same JSON shape as schema 3. Raised so a V2 reader rejects
-/// the file in the header, before restore. Imports still accept 1 through 4.
-const backupDataSchemaVersion = 4;
+/// the file in the header, before restore.
+/// Schema 5 = schema 4 + `actions` (V4 intentions).
+/// Schema 6 = schema 5 + `reminders` (V4 transversal memory).
+/// Schema 7 = schema 6 + optional `notes` on actions (V4-05-C4). Imports accept 1–7.
+const backupDataSchemaVersion = 7;
 const backupMinDataSchemaVersion = 1;
 const backupFileExtension = 'invbackup';
 const backupMimeType = 'application/octet-stream';
@@ -196,6 +199,8 @@ class BackupSnapshot {
     this.purchaseEvents = const [],
     this.appPreferences = const [],
     this.nodeDocuments = const [],
+    this.actions = const [],
+    this.reminders = const [],
     this.mediaFiles = const [],
   });
 
@@ -207,6 +212,8 @@ class BackupSnapshot {
   final List<Map<String, Object?>> purchaseEvents;
   final List<Map<String, Object?>> appPreferences;
   final List<Map<String, Object?>> nodeDocuments;
+  final List<Map<String, Object?>> actions;
+  final List<Map<String, Object?>> reminders;
   final List<BackupMediaManifestEntry> mediaFiles;
 }
 
