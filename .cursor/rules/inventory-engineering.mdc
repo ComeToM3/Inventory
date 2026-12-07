@@ -52,6 +52,16 @@ La simplicité consiste à éliminer la complexité inutile, non à supprimer de
 - Lors d'un remplacement, supprimer les anciennes implémentations et références devenues inutiles. Ne conserver une coexistence temporaire que si elle est justifiée et maîtrisée.
 - Privilégier un code lisible et explicite ; commenter les raisons, contraintes ou décisions non évidentes plutôt que paraphraser le code.
 
+### 4.1 Arborescence — socle commun (permanent)
+
+L'arborescence est une infrastructure commune à Inventory ; Biens, Stock, À acheter et Actions en sont des spécialisations. Détail : `docs/inventory-documents-directeurs/Inventory-UX-Principles.md` §2 bis.
+
+- Mutualiser les mécanismes d'interaction et de représentation hiérarchique (gestes, session, géométrie, création rapide inline, sous-lignes, balayages, clavier, confirmations).
+- Réserver à chaque espace : données, visibilité, contenu des contrôles, opérations et conséquences métier.
+- Une différence de contenu (ex. champ vs roulette au triple clic) ne justifie pas un second moteur gestuel, une seconde session ou une seconde politique géométrique.
+- Ne pas confondre ressemblance visuelle et mutualisation réelle. Une source de données distincte peut justifier un contrôleur métier distinct, pas automatiquement un moteur arborescent parallèle.
+- Ne pas imposer un monolithe unique ; exiger la mutualisation effective des responsabilités communes. Toute divergence doit être métier et justifiée.
+
 ## 5. Qualité du code et organisation des sources
 
 - Produire un code idiomatique, lisible, cohérent et maintenable, indépendamment de la réussite apparente de l’interface. Respecter les conventions du langage et du projet.
@@ -184,6 +194,16 @@ Avant d'intervenir, déterminer :
 6. Quels risques, dépendances et éléments obsolètes faut-il maîtriser ?
 7. Comment vérifier le résultat dans le contexte pertinent ?
 8. Les preuves et limites permettent-elles de considérer l'objectif satisfait ?
+
+### Continuité fonctionnelle et réutilisation effective
+
+- Avant d'implémenter une fonctionnalité, rechercher dans l'ensemble de l'application les composants, comportements, états d'interaction et mécanismes métier répondant déjà à un besoin identique ou analogue. Ne pas limiter cette recherche à l'espace ou au module concerné par le mandat.
+- Considérer les fonctionnalités existantes comme un patrimoine fonctionnel et technique à prolonger, et non simplement comme des références visuelles à reproduire.
+- Privilégier, dans cet ordre, la réutilisation directe, l'extension, puis l'extraction et la mutualisation d'un mécanisme existant. Une nouvelle implémentation indépendante doit répondre à une insuffisance concrète et justifiée.
+- Reproduire l'apparence ou le comportement d'un composant existant sans réutiliser son implémentation ne constitue pas une réutilisation effective.
+- Toute nouvelle capacité métier doit s'intégrer prioritairement à la grammaire d'interaction existante. Ne pas introduire de nouveaux gestes, dialogues, écrans ou états lorsqu'un mécanisme existant peut accueillir cette capacité.
+- Avant livraison, vérifier la continuité fonctionnelle et ergonomique avec les parcours analogues déjà disponibles dans l'application. Identifier brièvement les composants réutilisés, adaptés ou créés et justifier les nouvelles implémentations indépendantes.
+
 
 **Comprendre avant d'agir. Réutiliser avant de créer. Préserver la valeur plutôt que l'implémentation. Simplifier sans appauvrir. Évoluer sans extrapoler. Vérifier sans prétendre à l'exhaustivité. S'arrêter lorsque l'objectif est satisfait.**
 

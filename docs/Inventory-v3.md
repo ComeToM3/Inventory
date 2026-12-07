@@ -37,7 +37,7 @@ Inventory aide à savoir ce que l’on possède, où cela se trouve, et à gére
 | Espace | Responsabilité |
 |---|---|
 | **Biens** | Possessions, emplacements, contenants, valorisation, objectifs, retrait / historique |
-| **Stock** | Produits consommables, niveaux (1 / ½ / ¼ / 0), identité produit |
+| **Stock** | Produits consommables, niveaux (1 / 3/4 / 2/4 / 1/4 / 0), identité produit |
 | **À acheter** | Besoins, acquisition vers Biens ou Stock, abandon, historique d’événements |
 
 Les différences métier entre espaces sont intentionnelles.
@@ -326,7 +326,7 @@ Inchangées, et non à « préparer » pour un usage ultérieur exclu :
 - Quantité entière des biens, défaut 1.
 - Valorisation **exclusive** : montant financier **ou** cœurs (1 à 5), jamais les deux. Le montant est une estimation manuelle de revente actuelle, saisie par l’utilisateur. Ce n’est pas le prix d’achat, le coût de remplacement, une valeur comptable ni un prix de marché. Le prix payé existe déjà comme champ facultatif (`purchasePriceCents`), distinct de la valorisation. Il reste facultatif. Pas de date d’estimation, d’historique de réévaluation, de dépréciation, ni de recherche de prix.
 - Objectif ≠ retrait. Le retrait conserve son motif et son historique.
-- Stock : niveaux 1 / ½ / ¼ / 0, quantité de référence facultative.
+- Stock : niveaux 1 / 3/4 / 2/4 / 1/4 / 0 (stockage 4 / 3 / 2 / 1 / 0), quantité de référence facultative.
 - À acheter : quantité souhaitée, prix cible, acquisitions et abandons.
 - Une photo principale ; documents à part, non recompressés.
 - Icône manuelle prioritaire sur l’icône automatique. Pas d’icône IA.

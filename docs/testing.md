@@ -1,8 +1,10 @@
 # Socle permanent de tests — Inventory
 
 **Référence :** V3-ARCH-05 · aligné V3-FINAL-02  
-**Version applicative de réception :** `2.0.0+4098` / Motorola **6098** / schéma SQLite **18**  
-**Référence produit :** `docs/Inventory-v3.md` (sections A–I)  
+**Version applicative de réception V3 :** `2.0.0+4098` / Motorola **6098** / schéma SQLite **18**  
+**Enrichissement V4-03 :** `2.0.0+4099` / Motorola **6099** / schéma SQLite **19** / sauvegarde données **5** (`actions`)  
+**Après V4-07 :** `2.0.0+6126` / Motorola arm64 **8126** / schéma SQLite **22** / sauvegarde format **2** / données **7** (`actions`+`notes`, `reminders`) — imports **1–7**  
+**Référence produit :** `docs/Inventory-v3.md` (sections A–I) ; Actions/rappels : `docs/v4-contrats-actions-rappels.md`  
 **Commande de référence :** `flutter test --concurrency=1`
 
 Ce document définit l’organisation et les règles du filet de non-régression. Il ne remplace ni les documents directeurs ni la référence V3, ni les rapports de mandat. Les futurs mandats enrichissent ce socle lorsqu’un **contrat fonctionnel est approuvé**.
@@ -32,7 +34,7 @@ Les tests ne doivent **pas** dépendre de l’inventaire personnel de l’appare
 | Niveau | Quand l’utiliser | Limite |
 |---|---|---|
 | Unitaire | Règles déterministes, transitions, politiques | Ne prouve pas le doigt |
-| Persistance | FK, atomicité, réouverture, schéma 18 | Bases isolées (mémoire / temp) |
+| Persistance | FK, atomicité, réouverture, schéma 22 | Bases isolées (mémoire / temp) |
 | Widget | Raccordement présentation ↔ coordinateur / contrôleur | Fragile si lié à la structure exacte des widgets |
 | Intégration | Parcours multi-couches (backup + médias) | Pas un substitut de réception |
 | Réception physique | Gestes, clavier Android, défilement, SAF, caméra | Obligatoire pour la qualité tactile |
@@ -46,9 +48,9 @@ Ne pas reproduire chaque garantie à tous les niveaux.
 - Identité stable (renommage, déplacement) et `icon_key` manuelle.
 - Hiérarchie : racines permanentes, `parentRequired`, cycles, frontières d’espaces.
 - Valorisation exclusive, agrégations, cycle de vie retrait / suppression.
-- Stock (4 niveaux) et À acheter (création, acquisition, abandon, atomicité).
-- Schéma 18 : pas de tables catégories / colonne `show_advanced`.
-- Sauvegarde / restauration : ids, relations, médias, refus corrompu, recovery.
+- Stock (5 niveaux : 1 / 3/4 / 2/4 / 1/4 / 0) et À acheter (création, acquisition, abandon, atomicité).
+- Schéma courant : pas de tables catégories / colonne `show_advanced`.
+- Sauvegarde / restauration : ids, relations, médias, actions (+ notes), rappels (états temporels), refus corrompu, recovery ; post-restore `cancelAll`+`reconcileAll`.
 - Coordinateur : exclusivité sous-ligne, priorité, protection brouillon **création**, sessions.
 - Gestes : matrice d’éligibilité, isolation touchSlop drag / balayage.
 - Géométrie : hold d’ancrage pendant interaction / viewport réduit (relations, pas pixels).

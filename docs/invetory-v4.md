@@ -3,9 +3,30 @@
 **Statut :** Référence fonctionnelle et plan de réalisation **V4-00-C1** — en attente de réception utilisateur.  
 **Autorité :** ce document remplace les orientations incompatibles du plan V4-00. Le rapport `docs/rapport-v4/v4-00-plan-directeur-realisation.md` reste un historique ; il n’est plus la référence courante.  
 **Correctif :** `docs/rapport-v4/v4-00-c1-recentrage-fonctionnel-plan-directeur.md`  
-**Contrats / modèle :** `docs/v4-contrats-actions-rappels.md` (V4-02 — arbitrages objectifs approuvés ; non implémentée)  
+**Contrats / modèle :** `docs/v4-contrats-actions-rappels.md` (V4-02 — arbitrages objectifs et rappels §4 approuvés ; Actions V4-03+C1–C5 ; rappels V4-04)  
 **Prérequis :** `docs/Inventory-v3.md` (V3-FINAL-02).  
 **Référence applicative de départ :** `2.0.0+4098` · Motorola **6098** · schéma SQLite **18** · sauvegarde format **2** / données **4**.  
+**Référence après V4-03 :** `2.0.0+4099` · Motorola **6099** · schéma SQLite **19** · sauvegarde format **2** / données **5** — rapport `docs/rapport-v4/v4-03-realisation-espace-actions.md`.  
+**Correctif V4-03-C1 :** `2.0.0+4100` · Motorola **6100** — `docs/rapport-v4/v4-03-c1-continuite-ergonomique-actions.md`.  
+**Correctif V4-03-C2 :** `2.0.0+4101` · Motorola **6101** — `docs/rapport-v4/v4-03-c2-visibilite-projection-actions.md`.  
+**Consolidation V4-03-C3 :** `2.0.0+4102` · Motorola **6102** — `docs/rapport-v4/v4-03-c3-consolidation-socle-arborescent.md`.  
+**Correctif V4-03-C4 :** `2.0.0+4103` · Motorola **6103** — `docs/rapport-v4/v4-03-c4-continuite-fonctionnelle-arborescence.md`.  
+**Correctif V4-03-C5 :** `2.0.0+4104` · Motorola **6104** — `docs/rapport-v4/v4-03-c5-selection-hierarchique-actions.md`.  
+**V4-04 :** rappels transversaux — `2.0.0+4105` · SQLite **20** · sauvegarde format **2** / données **6** — rapport `docs/rapport-v4/v4-04-realisation-rappels-transversaux.md`.  
+**Correctif V4-04-C1 :** `2.0.0+4107` · Motorola **6107** — livraison debug + consolidation planification — `docs/rapport-v4/v4-04-c1-livraison-planification-rappels.md`.  
+**Ajustement Stock (fichier C2 graduation) :** cinq niveaux — `2.0.0+4108` · SQLite **21** — `docs/rapport-v4/v4-04-c2-graduation-stock-cinq-niveaux.md`.  
+**Consolidation récurrence V4-04-C2 :** `2.0.0+4109` · Motorola **6109** — `docs/rapport-v4/v4-04-c2-recurrence-autonome-rappels.md`.  
+**V4-05 cloche :** `2.0.0+6110` · Motorola arm64 **8110** — `docs/rapport-v4/v4-05-cloche-navigation-experimentation.md`.  
+**Correctif V4-05-C1 :** `2.0.0+6111` · Motorola arm64 **8111** — `docs/rapport-v4/v4-05-c1-integration-arborescente-rappels.md`.  
+**Correctif V4-05-C2 :** `2.0.0+6112` · Motorola arm64 **8112** — préservation acquis + inventaire démo + recentrage rappels Biens — `docs/rapport-v4/v4-05-c2-preservation-acquis-experimentation.md`.  
+**Arbitrages V4-05-C3 :** `docs/rapport-v4/v4-05-c3-arbitrages-fonctionnels-ergonomiques.md`.  
+**Réalisation V4-05-C4 :** `2.0.0+6113` · Motorola arm64 **8113** · SQLite **22** · sauvegarde données **7** — `docs/rapport-v4/v4-05-c4-enrichissement-informationnel-arborescences.md`.  
+**Correctif V4-05-C5 :** `2.0.0+6115` · Motorola arm64 **8115** — interaction directe fréquence rappels (cycle 1→3→7→14→30) — `docs/rapport-v4/v4-05-c5-harmonisation-interaction-directe-rappels.md`.  
+**Correctif V4-05-C6 :** `2.0.0+6117` · Motorola arm64 **8117** — rappels recentrés sur Actions uniquement — `docs/rapport-v4/v4-05-c6-recentrage-rappels-actions.md`.  
+**Correctif V4-05-C7 :** `2.0.0+6125` · Motorola arm64 **8125** — palette approuvée + géométrie d’embranchement (indent/tracé conjoints) — `docs/rapport-v4/v4-05-c7-retablissement-acquis-arborescences.md`.  
+**Préparation V4-05-C8 :** seed expérimentation 7 j (données only, app C7 inchangée) — `docs/rapport-v4/v4-05-c8-consolidation-seed-experimentation.md` ; cohérence comportementale — `docs/rapport-v4/v4-05-c8-coherence-comportementale-seed.md`.  
+**V4-07 sauvegarde :** `2.0.0+6126` · Motorola arm64 **8126** · format 2 / données **7** — `docs/rapport-v4/v4-07-sauvegarde-consolidation.md`.  
+**Vision V5 (non implémentée) :** `docs/Inventory-V5-Blueprint.md`.  
 **Frontière :** Partie I = décisions fonctionnelles. Partie II = stratégie de réalisation. Aucune implémentation n’est autorisée tant qu’un mandat de réalisation n’est pas ouvert.
 
 ---
@@ -72,7 +93,7 @@ Cette décision ne supprime pas les informations historiques déjà pertinentes 
 
 ## 4. Continuité de l’arborescence
 
-L’arborescence reste le centre d’organisation et d’interaction. Actions prolonge la grammaire V3 lorsque le sens métier le permet :
+L’arborescence est le **socle commun** (voir principes UX §2 bis et référentiel d’ingénierie §4.1) : Biens, Stock, À acheter et Actions en sont des spécialisations. Actions prolonge la grammaire V3 lorsque le sens métier le permet :
 
 structure hiérarchique, emplacements, contenants, éléments terminaux, dépliage, ligne et sous-ligne, création rapide, triple clic, balayages, appuis de consultation, modification, roulettes, fiches, navigation contextuelle.
 
@@ -114,21 +135,21 @@ La terminologie et le modèle technique se fixent au mandat de conception. Cette
 
 Les branches déjà présentes sont réutilisées. Les branches manquantes sont représentées automatiquement. L’utilisateur ne reconstruit pas la hiérarchie à la main.
 
-Actions n’est pas une copie intégrale de Biens : seulement les éléments utiles aux intentions, liés à l’**identité permanente** des originaux. Pas de copies indépendantes.
+Actions n’est pas une copie intégrale de Biens. Projection (V4-03-C2) :
 
-Renommage et déplacement : les associations doivent rester cohérentes. Le contrat précis se formalise avec le modèle.
-
-Branches devenues inutiles après retrait de la dernière action : **décision ouverte**. Pas de nettoyage automatique non justifié.
+- emplacements visibles même sans action ;
+- biens / contenants visibles seulement s’ils ont une action (et ancêtres de chemin) ;
+- biens sans action absents de la projection mais disponibles dans la roulette.
 
 ### 5.3 Création
 
-**Depuis Actions.** Création rapide dans l’arbre (triple clic, roulettes lorsque pertinent). Si le contexte matériel est déjà connu, ne pas le redemander. Sinon, sélectionner un emplacement, un bien ou un bien contenant de Biens.
+**Depuis Actions.** Triple clic sur un **emplacement** → création rapide (roulette hiérarchique des biens / contenants, y compris descendants imbriqués ; confirmation immédiate ; une seule action ; titre initial = nom du bien ; pas de champ texte ni clavier). Un contenant est à la fois cible possible et porte d’accès à ses descendants. Le bouton `+` ouvre la **fiche de création complète** avec la même logique de sélection.
 
-**Depuis Biens.** Créer une action déjà liée à l’élément courant ; représenter le chemin dans Actions.
+**Enrichissement.** Après création : appui moyen, sous-ligne, crayon, fiche — pour préciser l’action. N’entrave pas la création rapide.
 
-**Contexte manquant.** Création rapide de l’élément dans Biens, puis association à son identité réelle. Pas d’action orpheline.
+**Depuis Biens.** Action liée à l’élément courant ; titre initial = nom ; bascule Actions.
 
-Les parcours détaillés lorsque le contexte manque restent à préciser (décision ouverte de conception ergonomique, dans le cadre de ces règles).
+**Contexte manquant.** Créer d’abord dans Biens.
 
 ### 5.4 Objectifs
 
@@ -177,9 +198,9 @@ La même protection s’applique à la suppression définitive et aux contenants
 
 Une action peut exister sans rappel.
 
-Un rappel peut viser directement un élément de Biens, un produit Stock ou un besoin À acheter, sans créer d’action.
+Un rappel vise exclusivement une **action** (V4-05-C6). Les intentions liées aux possessions, au Stock ou à À acheter s’expriment via des actions lorsqu’un rappel est souhaité — **pas de rappel direct sur un nœud** Biens, Stock ou À acheter.
 
-Le rappel est **transversal** : Biens, Stock, À acheter, Actions.
+Consultation via la **cloche** depuis les quatre espaces. Les lignes historiques `node_id` (Stock / À acheter / Biens), si présentes, restent en SQLite : non configurables, non planifiées, sans conversion automatique en Actions ni suppression silencieuse.
 
 Une responsabilité commune gère récurrence, activation, désactivation, report et notification. Pas quatre mécanismes indépendants. Le découpage technique se fixe dans les mandats de réalisation, sans tout concentrer par défaut dans `InventoryEngine`.
 
@@ -187,7 +208,7 @@ Une responsabilité commune gère récurrence, activation, désactivation, repor
 
 Association rapide depuis l’arborescence, notamment par balayage contextuel lorsque c’est pertinent. Pas de formulaire lourd ni de navigation disproportionnée. La fréquence est modifiable. L’activation est facultative : ni la création d’un élément ni celle d’une action n’imposent un rappel. Pas de calendrier ni d’échéance.
 
-Fréquence par défaut, unités et détails ergonomiques : **ouverts**.
+**Interaction fréquence (V4-05-C5 / C6) :** tap sur le trailing `N`🔔 **dans Actions** = cycle rapide **1 → 3 → 7 → 14 → 30 → 1**. Personnalisation précise : fiche de l’action. Balayage rappel (Actions) : panneau de configuration (Actif, report, retrait).
 
 ### 7.1 Récurrence
 
@@ -202,13 +223,13 @@ Fréquence par défaut, unités et détails ergonomiques : **ouverts**.
 - Une nouvelle notification du même rappel remplace la précédente.
 - Retirer l’élément concerné ou le rappel empêche les notifications devenues sans objet.
 
-Ce n’est pas une gestion d’échéances. Report ponctuel et recalcul interne : à formaliser dans les contrats (principe déjà fixé, modalités ouvertes).
+Ce n’est pas une gestion d’échéances. Report ponctuel et recalcul interne : formalisés dans `docs/v4-contrats-actions-rappels.md` §4.6 (durée libre, défaut 1 jour ; sans modifier la fréquence ni l’ancrage).
 
 ## 8. Stock
 
-Le Stock V3 est conservé : identité du produit, niveaux, acquisition, historique existant.
+Le Stock V3 est conservé : identité du produit, acquisition, historique existant. Graduation courante (V4-04-C2) : **1 / 3/4 / 2/4 / 1/4 / 0** (valeurs 1 / 0,75 / 0,50 / 0,25 / 0 ; stockage quarts 4 / 3 / 2 / 1 / 0).
 
-V4 y ajoute le rappel transversal. **Un seul rappel par produit** dans ce périmètre.
+V4 y ajoute le rappel transversal sur le produit. **Un seul rappel par produit** dans ce périmètre.
 
 Hors V4 : lots, sous-stocks par acquisition, dates d’achat ou de préparation, quantités par lot, dates limites à renseigner, traçabilité alimentaire, classification obligatoire nouvelle.
 
@@ -241,13 +262,32 @@ Le principe se rapproche de la reconnaissance contextuelle des icônes ; l’imp
 
 ## 10. Cloche et notifications
 
-La cloche est accessible depuis les quatre espaces. Sélection d’un rappel : navigation contextuelle vers l’arbre — espace approprié, branches dépliées, élément localisé, sous-ligne consultable — plutôt que l’ouverture systématique de la fiche.
+La cloche est accessible depuis les quatre espaces. Elle constitue un **point d’accès transversal aux intentions et informations actuellement pertinentes**, non une liste de tâches à acquitter. Pas d’historique, de compteur d’occurrences manquées, de classement complexe ni de mécanisme de productivité.
 
-Limiter la cloche aux rappels actuellement pertinents, sans historique ni calendrier des rappels futurs : **proposition à confirmer**. Pas de classement complexe.
+### Contenu
 
-Idéalement, une notification locale Android informe l’utilisateur sans ouvrir l’application, sur le modèle d’un message entrant. La notification système et la cloche s’appuient sur les mêmes informations métier. La mémoire des intentions ne dépend pas de la livraison effective d’une notification Android.
+Uniquement les rappels actuellement pertinents :
 
-Contraintes : permissions, arrière-plan, limites de l’OS. Pas de serveur, de compte ni de service distant. Pas de promesse d’heure exacte. Faisabilité : mandat ultérieur.
+- volontairement actifs ;
+- effectivement admissibles selon leur état métier ;
+- dont la **première échéance** est atteinte ;
+- non temporairement masqués par un report ponctuel.
+
+Exclure : rappels futurs non encore échus, suspendus, désactivés, ou dont la cible n’existe plus. Un même rappel n’apparaît qu’**une seule fois**, indépendamment du nombre d’occurrences écoulées.
+
+**Distinction temporelle (approuvée V4-05) :** la pertinence cloche s’appuie sur la première échéance (`firstDue`), pas sur `nextDue`. `nextDue` représente la prochaine occurrence à planifier côté OS et peut déjà être une maturité future après replanification native ; cette replanification ne doit **pas** faire disparaître un rappel actuellement pertinent de la cloche. Réutiliser le contrat temporel commun (`ReminderPolicy`) sans seconde politique de récurrence.
+
+Le rappel reste pertinent jusqu’à modification effective de son admissibilité, report, réinitialisation d’intervalle, désactivation ou suppression.
+
+### Consultation
+
+Consultation depuis la cloche ou une notification Android : **aucun effet métier** — pas d’acquittement implicite, pas d’état lu/non lu, pas de report automatique, pas de désactivation, pas de modification d’ancrage ni de fréquence. La récurrence Android continue indépendamment de la consultation.
+
+Sélection d’un rappel : navigation contextuelle vers l’arbre — espace approprié, branches dépliées, élément localisé, sous-ligne consultable — plutôt que l’ouverture systématique de la fiche.
+
+La notification système et la cloche s’appuient sur les mêmes critères de pertinence métier. La mémoire des intentions ne dépend pas de la livraison effective d’une notification Android.
+
+Contraintes : permissions, arrière-plan, limites de l’OS. Pas de serveur, de compte ni de service distant. Pas de promesse d’heure exacte.
 
 ## 11. Persistance (conséquences)
 
@@ -267,16 +307,12 @@ Pendant le développement, reconstruction propre autorisée. Pas de chantier de 
 
 Non arbitrées :
 
-- contenu exact de la cloche ;
 - branches Actions devenues inutiles ;
 - modalités précises de création rapide si le contexte matériel manque ;
-- fréquence par défaut et configuration ergonomique des durées ;
-- multiplicité des rappels hors Stock (le Stock reste à un rappel par produit) ;
-- modalités détaillées du report ponctuel ;
 - faisabilité et stratégie de suggestion contextuelle ;
-- contraintes techniques des notifications Android (hors stratégie déjà tranchée en V4-01 / V4-02).
+- observation appareil des limites OEM (Doze, arrêt forcé) au-delà de la stratégie V4-01 / V4-02.
 
-Fermées (ne pas rouvrir) : pas de dates métier V4, pas de lots, pas de Stock spécialisé, pas d’action orpheline, pas d’états Accompli/Abandonné obligatoires, réactivation manuelle des rappels d’action, suspension/reprise Stock selon le niveau, protection contre le retrait tant que des actions existent, retrait de l’action d’origine lorsque l’objectif change ou revient à Aucun, conservation de l’objectif sans recréation auto après retrait manuel d’une action d’origine objectif.
+Fermées (ne pas rouvrir) : pas de dates métier V4, pas de lots, pas de Stock spécialisé, pas d’action orpheline, pas d’états Accompli/Abandonné obligatoires, réactivation manuelle des rappels d’action, suspension/reprise Stock selon le niveau, protection contre le retrait tant que des actions existent, retrait de l’action d’origine lorsque l’objectif change ou revient à Aucun, conservation de l’objectif sans recréation auto après retrait manuel d’une action d’origine objectif, **un rappel par action** (**pas de rappel direct nœud** Biens/Stock/À acheter, V4-05-C6), fréquence initiale **7 jours** et durée libre jours/semaines, matin **08:00** locale, report ponctuel durée libre défaut **1 jour**, suppression du rappel à l’acquisition/abandon À acheter, configuration via mécanismes arborescents existants sans page/dialogue/grammaire nouveaux, **contenu cloche = rappels actuellement pertinents** (première échéance atteinte ; pas `nextDue` OS), consultation sans effet métier, pas d’historique ni de productivité dans la cloche.
 
 Les choix techniques ordinaires (fichiers, API Dart, détails Drift dans le cadre de ces contrats) se tranchent dans les mandats, sans arbitrage utilisateur.
 
@@ -326,7 +362,7 @@ Ancien V4-03 (dates, lots, conservation) : **abandonné**. Anciens V4-04 à V4-0
 - **Livrable :** `docs/v4-contrats-actions-rappels.md` + rapport `docs/rapport-v4/v4-02-contrats-modele-actions-rappels.md`.
 - **Acceptation :** action toujours liée ; rappel distinct ; un rappel Stock ; suspension ≠ désactivation volontaire ; pas de dates métier exposées.
 - **Vérification :** relecture ; tests seulement lorsqu’un mandat d’implémentation les autorise.
-- **État :** conception produite ; arbitrages objectifs §5.4 / contrats §3.4 approuvés (GOV-GIT-01). Pas d’implémentation.
+- **État :** conception produite ; arbitrages objectifs §5.4 / contrats §3.4 approuvés (GOV-GIT-01). Implémentation Actions : V4-03.
 
 ## V4-03 — Espace Actions utilisable
 
@@ -338,6 +374,7 @@ Ancien V4-03 (dates, lots, conservation) : **abandonné**. Anciens V4-04 à V4-0
 - **Livrable :** espace Actions utilisable sur appareil.
 - **Acceptation :** parcours de la section validation correspondants ; pas d’action orpheline ; pas de copie indépendante du bien.
 - **Vérification :** règles métier + réception Motorola des parcours de création.
+- **État :** réalisé — `docs/rapport-v4/v4-03-realisation-espace-actions.md`.
 
 ## V4-04 — Rappels transversaux
 
@@ -345,10 +382,11 @@ Ancien V4-03 (dates, lots, conservation) : **abandonné**. Anciens V4-04 à V4-0
 - **Périmètre :** création rapide d’un rappel ; fréquence modifiable ; activation facultative ; report ponctuel ; remplacement de la notification précédente ; désactivation et réactivation manuelle côté action ; suspension et reprise Stock au passage par zéro ; planification locale selon V4-01. Pas de calendrier.
 - **Dépendances :** V4-02 ; V4-01 ; V4-03 pour les rappels d’actions (les rappels Biens, Stock et À acheter peuvent démarrer dès V4-02 si le modèle le permet).
 - **Réutilisation :** balayages, sous-ligne, niveaux Stock, acquisition existante.
-- **Décisions préalables :** fréquence par défaut et unités si l’UI les expose ; modalités de report.
+- **Décisions préalables :** tranchées (contrats §4 / §10) — fréquence, report, matin, cardinalité, acquisition/abandon, UI arborescente.
 - **Livrable :** rappels utilisables, y compris notification Android dans la limite démontrée.
 - **Acceptation :** premier rappel après un intervalle complet ; reprise Stock sur nouvel intervalle ; désactivation volontaire non annulée par un réapprovisionnement ; mémoire intacte si la notification OS ne part pas.
 - **Vérification :** tests de règles de récurrence et de niveau ; observation Android réelle pour la livraison.
+- **État :** réalisé sous réserves — `docs/rapport-v4/v4-04-realisation-rappels-transversaux.md` ; C1 livraison — `v4-04-c1-livraison-planification-rappels.md` ; C2 récurrence autonome — `v4-04-c2-recurrence-autonome-rappels.md`.
 
 ## V4-05 — Cloche et navigation
 
@@ -356,8 +394,8 @@ Ancien V4-03 (dates, lots, conservation) : **abandonné**. Anciens V4-04 à V4-0
 - **Périmètre :** cloche dans les quatre espaces ; ouverture de l’espace, dépliage, localisation, sous-ligne.
 - **Dépendances :** V4-04.
 - **Réutilisation :** navigation et consultation V3.
-- **Décisions préalables :** contenu exact de la cloche (proposition : rappels actuellement pertinents seulement).
-- **Livrable :** accès transversal.
+- **Décisions préalables :** **approuvées** — contenu = rappels actuellement pertinents (première échéance, pas `nextDue`) ; consultation sans effet métier ; pas d’historique ni productivité.
+- **Livrable :** accès transversal ; navigation cloche et notification Android.
 - **Acceptation :** le rappel sélectionné mène à l’élément dans l’arbre ; pas de cinquième onglet.
 - **Vérification :** parcours utilisateur sur appareil.
 
@@ -381,6 +419,7 @@ Ancien V4-03 (dates, lots, conservation) : **abandonné**. Anciens V4-04 à V4-0
 - **Livrable :** parcours reçus, références documentaires des contrats livrés actualisées.
 - **Acceptation :** liste de validation de la Partie II observée sur le périmètre réellement livré.
 - **Vérification :** tests de persistance et backup lorsque les contrats sont stables ; réception Motorola. Portée relative.
+- **État :** consolidation technique livrée — `docs/rapport-v4/v4-07-sauvegarde-consolidation.md` (`2.0.0+6126`). Réception utilisateur en attente.
 
 ### Chemin critique
 
