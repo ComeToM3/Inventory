@@ -343,13 +343,14 @@ trailer<< /Root 1 0 R >>
             objective="none",
             show_advanced=0,
         )
+    # Five Stock levels: 1, 3/4, 2/4, 1/4, 0 (storage 4, 3, 2, 1, 0).
     for i, (key, parent, name, qty) in enumerate(
         [
             ("s-riz", uid("s-cuisine"), "Riz basmati", 4),
-            ("s-huile", uid("s-cuisine"), "Huile olive", 2),
-            ("s-savon", uid("s-salle"), "Savon liquide", 1),
+            ("s-huile", uid("s-cuisine"), "Huile olive", 3),
+            ("s-savon", uid("s-salle"), "Savon liquide", 2),
+            ("s-dent", uid("s-salle"), "Dentifrice", 1),
             ("s-pq", uid("s-salle"), "Papier toilette", 0),
-            ("s-dent", uid("s-salle"), "Dentifrice", 4),
         ]
     ):
         ins_node(
@@ -371,18 +372,27 @@ trailer<< /Root 1 0 R >>
             objective="none",
             show_advanced=0,
         )
-        con.execute(
-            """INSERT INTO stock_movements(
-                id, inventory_id, node_id, movement_type, delta_quarters, balance_after_quarters, unit, created_at
-            ) VALUES (?,?,?,?,?,?,?,?)""",
-            (uid(f"sm-{key}"), INV, uid(key), "initial", qty, qty, "niveau", NOW),
-        )
-    con.execute(
-        """INSERT INTO stock_movements(
-            id, inventory_id, node_id, movement_type, delta_quarters, balance_after_quarters, unit, created_at
-        ) VALUES (?,?,?,?,?,?,?,?)""",
-        (uid("sm-huile2"), INV, uid("s-huile"), "consume", -2, 2, "niveau", NOW),
-    )
+        # Huile: création au plein puis consommation vers 3/4.
+        if key == "s-huile":
+            con.execute(
+                """INSERT INTO stock_movements(
+                    id, inventory_id, node_id, movement_type, delta_quarters, balance_after_quarters, unit, created_at
+                ) VALUES (?,?,?,?,?,?,?,?)""",
+                (uid(f"sm-{key}"), INV, uid(key), "initial", 4, 4, "niveau", NOW),
+            )
+            con.execute(
+                """INSERT INTO stock_movements(
+                    id, inventory_id, node_id, movement_type, delta_quarters, balance_after_quarters, unit, created_at
+                ) VALUES (?,?,?,?,?,?,?,?)""",
+                (uid("sm-huile2"), INV, uid(key), "consume", -1, 3, "niveau", NOW),
+            )
+        else:
+            con.execute(
+                """INSERT INTO stock_movements(
+                    id, inventory_id, node_id, movement_type, delta_quarters, balance_after_quarters, unit, created_at
+                ) VALUES (?,?,?,?,?,?,?,?)""",
+                (uid(f"sm-{key}"), INV, uid(key), "initial", qty, qty, "niveau", NOW),
+            )
 
     # To-buy
     ins_node(
