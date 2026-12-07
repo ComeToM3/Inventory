@@ -29,7 +29,7 @@ Aucun changement ergonomique hors restauration/notifications.
 | `flutter test test/core/backup/…` (export + V4 round-trip + actions) | OK |
 | Install Motorola `adb install -r` arm64 | **Bloqué** — `adb devices` vide ; USB Motorola Status=Unknown |
 | Données C8 sur appareil | Intactes (aucune opération device exécutée) |
-| Dépôt | `main` = `origin/main` @ `787b6ed` (+ amendement rapport ci-dessous) |
+| Dépôt | `main` = `origin/main` @ `6047e95` |
 
 ---
 
@@ -54,8 +54,9 @@ Aucun changement ergonomique hors restauration/notifications.
 | `dc521ca` | docs(v4): record V4 mandates, contracts and V5 blueprint |
 | `4eb4dd0` | chore(v4): add reproducible demo seeds for temporal experimentation |
 | `787b6ed` | docs(v4): record published commit SHAs for V4-07 backup report |
+| `6047e95` | docs(v4): note Motorola ADB blocker for V4-07 install |
 
-Branche : `main` · distant : `origin/main` (concordance vérifiée)
+Branche : `main` · distant : `origin/main` @ `6047e95` (concordance vérifiée)
 
 ---
 
