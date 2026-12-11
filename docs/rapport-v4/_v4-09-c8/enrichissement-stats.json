@@ -1,0 +1,31 @@
+{
+  "before_entries": 3420,
+  "after_entries": 4318,
+  "delta": 898,
+  "catalog_keys": 1212,
+  "keys_with_lexicon": 1212,
+  "keys_zero": 0,
+  "keys_thin_leq2": 542,
+  "releve_lines": 900,
+  "sondage_ok": true,
+  "by_domain": {
+    "bureau": 43,
+    "concepts_lucide": 211,
+    "cuisine": 116,
+    "divers": 80,
+    "electronique": 128,
+    "entretien": 27,
+    "mobilier": 57,
+    "outdoor": 46,
+    "outillage": 56,
+    "sante": 39,
+    "transport": 37,
+    "vetements": 60
+  },
+  "by_nature": {
+    "compound": 666,
+    "synonym_or_familiar": 206,
+    "regional_qc": 17,
+    "commercial": 11
+  }
+}

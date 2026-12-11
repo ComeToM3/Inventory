@@ -49,7 +49,6 @@ abstract final class AppStrings {
   static const actionUnavailable = 'Cette action n’est plus disponible.';
   static const nodeHasActionsError =
       'Retirez d’abord les actions associées à cet élément (ou à son contenu).';
-  static const createActionFromGoods = 'Ajouter une action';
   static const reminderAction = 'Rappel';
   static const reminderActivate = 'Activer le rappel';
   static const reminderConfigure = 'Configurer un rappel';

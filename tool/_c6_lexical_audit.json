@@ -1,0 +1,117 @@
+{
+  "catalog_keys": 1212,
+  "override_keys": 1045,
+  "dictionary_rows": 1267,
+  "associations_examined": 3743,
+  "associations_corrected": 2,
+  "associations_added": 6,
+  "associations_preserved_approx": 3735,
+  "keys_with_lexicon": 1212,
+  "orphan_keys_filled": 0,
+  "collisions_remaining": 245,
+  "collision_sample": {
+    "aquarium": [
+      "aquarium",
+      "pets"
+    ],
+    "arrosoir": [
+      "agriculture",
+      "watering_can"
+    ],
+    "attic": [
+      "attic",
+      "attic_space"
+    ],
+    "autobus": [
+      "directions_bus",
+      "lu_bus"
+    ],
+    "avoine": [
+      "breakfast",
+      "oatmeal"
+    ],
+    "bac de recyclage": [
+      "compost",
+      "recycle_bin"
+    ],
+    "bacon": [
+      "bacon",
+      "meat"
+    ],
+    "bagage": [
+      "lu_luggage",
+      "luggage"
+    ],
+    "bague": [
+      "diamond",
+      "jewelry_ring"
+    ],
+    "balance salle de bain": [
+      "monitor_weight",
+      "scale_bathroom"
+    ],
+    "balcon": [
+      "balcony",
+      "deck"
+    ],
+    "ballon de volleyball": [
+      "sports_volleyball",
+      "volleyball_ball"
+    ],
+    "banane": [
+      "fruit",
+      "lu_banana"
+    ],
+    "bandage": [
+      "first_aid",
+      "lu_bandage",
+      "medical"
+    ],
+    "barcode": [
+      "lu_barcode",
+      "qr_code"
+    ],
+    "barre de son": [
+      "soundbar",
+      "speaker"
+    ],
+    "basket": [
+      "shopping_basket",
+      "sports_basketball"
+    ],
+    "batterie": [
+      "battery",
+      "guitar",
+      "instrument_drums"
+    ],
+    "berceau": [
+      "crib",
+      "crib_bed"
+    ],
+    "biberon": [
+      "baby_bottle",
+      "child_care"
+    ],
+    "bibliotheque": [
+      "bookshelf",
+      "library_books"
+    ],
+    "bibliothèque": [
+      "bookshelf",
+      "library_books"
+    ],
+    "bicycle": [
+      "bicycle",
+      "pedal_bike"
+    ],
+    "bicyclette": [
+      "bicycle",
+      "pedal_bike"
+    ],
+    "bleach": [
+      "bleach",
+      "cleaning"
+    ]
+  },
+  "prefer_targets_missing": []
+}

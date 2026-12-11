@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/domain/inventory_models.dart';
 import '../core/media/goods_photo_store.dart';
 import 'app_theme.dart';
+import 'inventory_glyph.dart';
 import 'inventory_ui.dart';
 
 /// Tree leading slot: type / chosen icon only (photos live on the info line).
@@ -21,8 +22,8 @@ class InventoryNodeLeading extends StatelessWidget {
     // Decorative: type is visible via glyph. Avoid semanticLabel merge into the
     // row content-desc (long-press OEM popups / ARCH-04-C3).
     return ExcludeSemantics(
-      child: Icon(
-        inventoryIconForNode(node),
+      child: InventoryGlyph.forNode(
+        node,
         size: size,
         // Same chromatic family as the title (C7 — not uniform petroleum).
         color: inventoryTitleColorForNode(node),

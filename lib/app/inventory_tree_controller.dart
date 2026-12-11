@@ -67,9 +67,28 @@ class InventoryTreeController extends ChangeNotifier {
   /// Direct children already loaded for [nodeId], if any.
   int? loadedChildCount(String nodeId) => _children[nodeId]?.length;
 
+  /// Direct material child count when the sibling list is cached (V4-12).
+  ///
+  /// Independent of expansion: collapsed containers keep their count once
+  /// children have been loaded into [_children].
+  int? directChildCount(String nodeId) => _children[nodeId]?.length;
+
   /// Cached subtree financial total, if already loaded.
   SubtreeFinancialTotal? subtreeFinancialTotal(String nodeId) =>
       _subtreeTotals[nodeId];
+
+  /// Loads direct children for [nodeIds] without expanding (for title counts).
+  ///
+  /// Does not notify on start — [_finishChildren] notifies when counts land.
+  void ensureDirectChildCounts(Iterable<String> nodeIds) {
+    if (_disposed) return;
+    for (final id in nodeIds) {
+      if (_children.containsKey(id) || _childRequests.containsKey(id)) {
+        continue;
+      }
+      _startChildren(id);
+    }
+  }
 
   /// Ensures financial totals for containing nodes (independent of expansion).
   void ensureSubtreeTotals(Iterable<String> nodeIds) {
@@ -501,7 +520,9 @@ class InventoryTreeController extends ChangeNotifier {
       );
 
   /// Flat list of containment candidates with path labels for in-form selectors.
-  Future<List<({InventoryNode node, String pathLabel, int depth})>>
+  Future<
+    List<({InventoryNode node, String pathLabel, int depth, int childCount})>
+  >
   listContainmentCandidates({
     String? excludingSubtreeRootId,
     NodeType? forChildType,
@@ -524,7 +545,8 @@ class InventoryTreeController extends ChangeNotifier {
           }
         }
 
-        final results = <({InventoryNode node, String pathLabel, int depth})>[];
+        final results =
+            <({InventoryNode node, String pathLabel, int depth, int childCount})>[];
         Future<void> walk(InventoryNode node, List<String> pathNames) async {
           if (excluded.contains(node.id)) return;
           if (node.type.canContain) {
@@ -532,14 +554,15 @@ class InventoryTreeController extends ChangeNotifier {
             final skipSelf = space == InventorySpace.goods &&
                 forChildType == NodeType.item &&
                 PermanentRoots.isPermanentId(node.id);
+            final children = await _engine.getChildren(node.id);
             if (!skipSelf) {
               results.add((
                 node: node,
                 pathLabel: [...pathNames, display].join(' → '),
                 depth: pathNames.length,
+                childCount: children.length,
               ));
             }
-            final children = await _engine.getChildren(node.id);
             for (final child in children) {
               await walk(child, [...pathNames, display]);
             }

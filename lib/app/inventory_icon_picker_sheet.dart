@@ -5,7 +5,7 @@ import '../core/icons/inventory_icon_catalog.dart';
 import '../core/icons/inventory_icon_resolver.dart';
 import 'app_strings.dart';
 import 'app_theme.dart';
-import 'inventory_ui.dart';
+import 'inventory_glyph.dart';
 
 /// Compact bottom sheet to pick or clear a manual icon (no dedicated screen).
 Future<String?> showInventoryIconPickerSheet({
@@ -58,10 +58,6 @@ class _IconPickerBodyState extends State<_IconPickerBody> {
       name: widget.name,
       type: widget.type,
     );
-    final autoIcon = inventoryIconForName(
-      name: widget.name,
-      type: widget.type,
-    );
     final q = InventoryIconResolver.normalize(_query.text);
     final keys = InventoryIconCatalog.selectableKeys.where((key) {
       if (q.isEmpty) return true;
@@ -95,7 +91,11 @@ class _IconPickerBodyState extends State<_IconPickerBody> {
               ),
             ),
             ListTile(
-              leading: Icon(autoIcon, color: InventoryColors.petroleum),
+              leading: InventoryGlyph.forName(
+                name: widget.name,
+                type: widget.type,
+                color: InventoryColors.petroleum,
+              ),
               title: Text(
                 autoKey == null
                     ? AppStrings.iconAutomaticGeneric
@@ -119,7 +119,6 @@ class _IconPickerBodyState extends State<_IconPickerBody> {
                 itemCount: keys.length,
                 itemBuilder: (context, index) {
                   final key = keys[index];
-                  final icon = InventoryIconCatalog.byKey(key)!;
                   final selected = widget.currentManualKey == key;
                   return InkWell(
                     onTap: () => Navigator.pop(context, key),
@@ -136,7 +135,13 @@ class _IconPickerBodyState extends State<_IconPickerBody> {
                               : InventoryColors.mintSoft,
                         ),
                       ),
-                      child: Icon(icon, color: InventoryColors.petroleum),
+                      child: Center(
+                        child: InventoryGlyph.forKey(
+                          key,
+                          fallbackType: widget.type,
+                          color: InventoryColors.petroleum,
+                        ),
+                      ),
                     ),
                   );
                 },

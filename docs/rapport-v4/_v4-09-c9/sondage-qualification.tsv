@@ -1,0 +1,18 @@
+titre	type	normalized	icon_key	attendu_doc
+Perceuse sans fil DeWalt	NodeType.item	perceuse sans fil dewalt	drill	drill
+Cafetière	NodeType.item	cafetiere	coffee_maker	coffee_maker
+Chargeur USB-C	NodeType.item	chargeur usb c	charger	charger
+Sac de randonnée 45 L	NodeType.item	sac de randonnee 45 l	hiking_pack	hiking_pack
+Tapis de yoga	NodeType.item	tapis de yoga	yoga_mat	yoga_mat
+Laveuse	NodeType.item	laveuse	wash	wash
+Frigidaire	NodeType.item	frigidaire	fridge	fridge
+Tuque	NodeType.item	tuque	beanie	beanie
+Ketchup	NodeType.item	ketchup	ketchup	ketchup
+Coupe-ongles	NodeType.item	coupe ongles	nail_clipper	nail_clipper
+cafetiere	NodeType.item	cafetiere	coffee_maker	coffee_maker
+sac a dos de randonnee	NodeType.itemContainer	sac a dos de randonnee	hiking_pack	hiking_pack
+Perceuse Makita	NodeType.item	perceuse makita	drill	drill
+Aspirateur Dyson	NodeType.item	aspirateur dyson	vacuum	vacuum
+Chargeur MagSafe	NodeType.item	chargeur magsafe	charger	charger
+Soupe en conserve	NodeType.item	soupe en conserve	dinner	not_soup_kitchen
+Alto	NodeType.item	alto	directions_car	not_violin

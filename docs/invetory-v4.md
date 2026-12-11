@@ -26,6 +26,19 @@
 **Correctif V4-05-C7 :** `2.0.0+6125` · Motorola arm64 **8125** — palette approuvée + géométrie d’embranchement (indent/tracé conjoints) — `docs/rapport-v4/v4-05-c7-retablissement-acquis-arborescences.md`.  
 **Préparation V4-05-C8 :** seed expérimentation 7 j (données only, app C7 inchangée) — `docs/rapport-v4/v4-05-c8-consolidation-seed-experimentation.md` ; cohérence comportementale — `docs/rapport-v4/v4-05-c8-coherence-comportementale-seed.md`.  
 **V4-07 sauvegarde :** `2.0.0+6126` · Motorola arm64 **8126** · format 2 / données **7** — `docs/rapport-v4/v4-07-sauvegarde-consolidation.md`.  
+**V4-07-C1 valorisation directe :** `2.0.0+6128` · Motorola arm64 **8128** — `docs/rapport-v4/v4-07-c1-valorisation-directe-biens.md`.  
+**V4-08 hiérarchie visuelle emplacements :** `2.0.0+6129` · Motorola arm64 **8129** — `docs/rapport-v4/v4-08-hierarchie-visuelle-emplacements.md`.  
+**V4-08-C1 densité par espace :** `2.0.0+6130` · Motorola arm64 **8130** — `docs/rapport-v4/v4-08-c1-densite-arborescences.md`.  
+**V4-08-C2 trois présentations :** `2.0.0+6131` · Motorola arm64 **8131** — `docs/rapport-v4/v4-08-c2-trois-presentation-arborescences.md`.  
+**V4-10 traits de liaison :** `2.0.0+6132` · Motorola arm64 **8132** — `docs/rapport-v4/v4-10-raffinement-traits-liaison-arborescence.md`.  
+**Correctif V4-10-C1 :** `2.0.0+6133` · Motorola arm64 **8133** — `docs/rapport-v4/v4-10-c1-harmonisation-raffinement-traits-liaison.md`.  
+**V4-11 Actions arborescence :** `2.0.0+6135` · Motorola arm64 **8135** — `docs/rapport-v4/v4-11-consolidation-harmonisation-espace-actions.md`.  
+**Correctif V4-11-C1 :** `2.0.0+6136` · Motorola arm64 **8136** — `docs/rapport-v4/v4-11-c1-compactage-local-deploiement-progressif-actions.md`.  
+**Correctif V4-11-C2 :** `2.0.0+6137` · Motorola arm64 **8137** — `docs/rapport-v4/v4-11-c2-conservation-ancrage-visuel-arborescence.md`.  
+**Correctif V4-12 :** `2.0.0+6138` · Motorola arm64 **8138** — `docs/rapport-v4/v4-12-compteurs-arborescents-harmonisation-sous-lignes.md`.  
+**Correctif V4-13 :** `2.0.0+6139` · Motorola arm64 **8139** — `docs/rapport-v4/v4-13-consolidation-objectifs-actions-fiches-biens.md`.  
+**V4-12 rappels (info / visibilité / pastille) :** `2.0.0+6141` · Motorola arm64 **8141** — `docs/rapport-v4/v4-12-consolidation-informationnelle-visuelle-fonctionnelle-rappels.md`.  
+**Correctif V4-14 :** `2.0.0+6142` · Motorola arm64 **8142** — `docs/rapport-v4/v4-14-harmonisation-roulettes-position-arborescentes.md`.  
 **Vision V5 (non implémentée) :** `docs/Inventory-V5-Blueprint.md`.  
 **Frontière :** Partie I = décisions fonctionnelles. Partie II = stratégie de réalisation. Aucune implémentation n’est autorisée tant qu’un mandat de réalisation n’est pas ouvert.
 
@@ -312,7 +325,7 @@ Non arbitrées :
 - faisabilité et stratégie de suggestion contextuelle ;
 - observation appareil des limites OEM (Doze, arrêt forcé) au-delà de la stratégie V4-01 / V4-02.
 
-Fermées (ne pas rouvrir) : pas de dates métier V4, pas de lots, pas de Stock spécialisé, pas d’action orpheline, pas d’états Accompli/Abandonné obligatoires, réactivation manuelle des rappels d’action, suspension/reprise Stock selon le niveau, protection contre le retrait tant que des actions existent, retrait de l’action d’origine lorsque l’objectif change ou revient à Aucun, conservation de l’objectif sans recréation auto après retrait manuel d’une action d’origine objectif, **un rappel par action** (**pas de rappel direct nœud** Biens/Stock/À acheter, V4-05-C6), fréquence initiale **7 jours** et durée libre jours/semaines, matin **08:00** locale, report ponctuel durée libre défaut **1 jour**, suppression du rappel à l’acquisition/abandon À acheter, configuration via mécanismes arborescents existants sans page/dialogue/grammaire nouveaux, **contenu cloche = rappels actuellement pertinents** (première échéance atteinte ; pas `nextDue` OS), consultation sans effet métier, pas d’historique ni de productivité dans la cloche.
+Fermées (ne pas rouvrir) : pas de dates métier V4, pas de lots, pas de Stock spécialisé, pas d’action orpheline, pas d’états Accompli/Abandonné obligatoires, réactivation manuelle des rappels d’action, protection contre le retrait tant que des actions existent, retrait de l’action d’origine lorsque l’objectif change ou revient à Aucun, conservation de l’objectif sans recréation auto après retrait manuel d’une action d’origine objectif, **un rappel par action** (**pas de rappel direct nœud** Biens/Stock/À acheter, V4-05-C6 — les mentions historiques de « suspension Stock » dans le plan Partie II ci-dessous sont remplacées par C6), fréquence initiale **7 jours** et durée libre jours/semaines, matin **08:00** locale, report ponctuel durée libre défaut **1 jour**, suppression du rappel à l’acquisition/abandon À acheter, configuration via mécanismes arborescents existants sans page/dialogue/grammaire nouveaux, **contenu cloche = rappels actuellement pertinents** (première échéance atteinte ; pas `nextDue` OS), consultation sans effet métier, pas d’historique ni de productivité dans la cloche.
 
 Les choix techniques ordinaires (fichiers, API Dart, détails Drift dans le cadre de ces contrats) se tranchent dans les mandats, sans arbitrage utilisateur.
 

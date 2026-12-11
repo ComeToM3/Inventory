@@ -19,6 +19,7 @@ class InventoryCompactRoulette extends StatefulWidget {
     required this.selectedIndex,
     required this.labelForIndex,
     required this.onSelectedIndexChanged,
+    this.itemBuilder,
     this.enabled = true,
     this.semanticsLabel,
     this.semanticsValue,
@@ -31,6 +32,10 @@ class InventoryCompactRoulette extends StatefulWidget {
   final int selectedIndex;
   final String Function(int index) labelForIndex;
   final ValueChanged<int> onSelectedIndexChanged;
+
+  /// Optional custom row (V4-14 position tree). When null, paints [labelForIndex].
+  final Widget Function(BuildContext context, int index, bool selected)?
+      itemBuilder;
   final bool enabled;
   final String? semanticsLabel;
   final String? semanticsValue;
@@ -146,6 +151,14 @@ class _InventoryCompactRouletteState extends State<InventoryCompactRoulette> {
                         }
                         final selected =
                             index == _clampedIndex(widget.selectedIndex);
+                        final custom = widget.itemBuilder;
+                        if (custom != null) {
+                          return SizedBox(
+                            height: widget.itemExtent,
+                            width: double.infinity,
+                            child: custom(context, index, selected),
+                          );
+                        }
                         final bare = !chrome;
                         return Align(
                           alignment: Alignment.center,

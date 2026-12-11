@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../domain/inventory_engine.dart';
+import '../domain/inventory_name.dart';
 import '../domain/reminder_models.dart';
 import '../domain/reminder_policy.dart';
 
@@ -17,6 +18,7 @@ import '../domain/reminder_policy.dart';
 ///
 /// `flutter_local_notifications` is retained only for transitional cleanup of
 /// pre-C2 plugin schedules and optional permission UX parity.
+/// Removal condition: once no active install carries pre-V4-04-C2 plugin alarms.
 class ReminderScheduler {
   ReminderScheduler({
     FlutterLocalNotificationsPlugin? plugin,
@@ -31,7 +33,8 @@ class ReminderScheduler {
   }
 
   static const _channelName = 'io.github.cometom3.inventory/reminders';
-  static const channelId = 'inventory_reminders';
+  /// V4-12: HIGH-importance channel (legacy `inventory_reminders` retired natively).
+  static const channelId = 'inventory_reminders_v2';
 
   static const _eventsChannelName =
       'io.github.cometom3.inventory/reminder_events';
@@ -220,6 +223,17 @@ class ReminderScheduler {
   ) async {
     if (!Platform.isAndroid && !kDebugMode) return;
 
+    final engine = _engine;
+    final presentation = engine == null
+        ? null
+        : await engine.reminderNotificationPresentation(reminder.id);
+    final title = presentation == null
+        ? 'Inventory'
+        : InventoryName.display(presentation.title);
+    final body = presentation == null
+        ? 'Un rappel demande votre attention.'
+        : InventoryName.display(presentation.body);
+
     final firstDue = ReminderPolicy.firstDueAfterActivation(
       anchorAt: reminder.anchorAt,
       intervalDays: reminder.intervalDays,
@@ -232,8 +246,8 @@ class ReminderScheduler {
     await _channel.invokeMethod<void>('upsert', {
       'reminderId': reminder.id,
       'notificationId': notifId,
-      'title': 'Inventory',
-      'body': 'Un rappel demande votre attention.',
+      'title': title,
+      'body': body,
       'payload': payload,
       'channelId': channelId,
       'firstDueEpochMillis': firstDue.millisecondsSinceEpoch,

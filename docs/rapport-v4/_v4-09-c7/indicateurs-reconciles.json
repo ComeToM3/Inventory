@@ -1,0 +1,14 @@
+{
+  "catalog_keys": 1212,
+  "override_keys_in_catalog": 1041,
+  "override_map_entries": 1041,
+  "override_orphans": [],
+  "material_only_keys": 171,
+  "unique_svg_content_hashes": 627,
+  "shared_svg_file_groups": 158,
+  "keys_in_shared_groups": 572,
+  "distinct_hash_plus_material": 798,
+  "dict_entries": 3420,
+  "raw_collisions_classified": 211,
+  "identity_check": "1041+171=1212 (catalog 1212)"
+}

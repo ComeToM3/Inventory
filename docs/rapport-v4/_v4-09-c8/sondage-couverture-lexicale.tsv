@@ -1,0 +1,25 @@
+titre	type	normalized	icon_key	attendu_doc
+Perceuse sans fil DeWalt	NodeType.item	perceuse sans fil dewalt	drill	drill
+Cafetière	NodeType.item	cafetiere	coffee_maker	coffee_maker
+Chargeur USB-C	NodeType.item	chargeur usb c	charger	charger
+Sac de randonnée 45 L	NodeType.item	sac de randonnee 45 l	hiking_pack	hiking_pack
+Tapis de yoga	NodeType.item	tapis de yoga	yoga_mat	yoga_mat
+Laveuse	NodeType.item	laveuse	wash	wash
+Frigidaire	NodeType.item	frigidaire	fridge	fridge
+Thermopompe	NodeType.item	thermopompe	ac_unit	ac_unit
+Cell	NodeType.item	cell	smartphone	smartphone
+Tuque	NodeType.item	tuque	beanie	beanie
+Corde d'extension	NodeType.item	corde extension	extension_cord	extension_cord
+Liqueur douce	NodeType.item	liqueur douce	soda_can	soda_can
+Panier à linge	NodeType.itemContainer	panier a linge	hamper	hamper
+Coupe-ongles	NodeType.item	coupe ongles	nail_clipper	nail_clipper
+Trottinette	NodeType.item	trottinette	scooter	scooter
+Câble HDMI	NodeType.item	cable hdmi	cable	hdmi_cable
+Radio-réveil	NodeType.item	radio reveil	radio_clock	radio_clock
+Balado	NodeType.item	balado	lu_podcast	lu_podcast
+Chariot élévateur	NodeType.item	chariot elevateur	lu_forklift	lu_forklift
+Toque de chef	NodeType.item	toque de chef	lu_chef_hat	lu_chef_hat
+Antenne parabolique	NodeType.item	antenne parabolique	lu_satellite_dish	lu_satellite_dish
+Chaise berceuse	NodeType.item	chaise berceuse	lu_rocking_chair	lu_rocking_chair
+Prothèse auditive	NodeType.item	prothese auditive	hearing_aid	hearing_aid
+Ketchup	NodeType.item	ketchup	ketchup	ketchup

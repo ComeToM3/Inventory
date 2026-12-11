@@ -1,0 +1,9 @@
+v4-09-c1 — comptage représentations
+catalogue_keys=351
+material_icondata_distinct_in_map=310
+overrides_total=92
+overrides_phosphor=69
+overrides_original=23
+override_assets_distinct=92
+remaining_material_icondata_distinct=259
+distinct_graphics_after_hybrid=351

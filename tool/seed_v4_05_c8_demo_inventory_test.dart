@@ -269,42 +269,73 @@ Future<_SeedSummary> _buildDemo(
   await engine.setStockLevel(dentifrice.id, StockLevel.quarter);
   await engine.setStockLevel(farine.id, StockLevel.empty);
 
-  // ——— À acheter : besoins liés (cordes, farine vide, bureau, linge) ———
+  // ——— À acheter : mêmes possibilités d’organisation matérielle que Biens ———
+  // (emplacements / contenants miroir — pas de nouvelle relation métier).
   final appartementBuy = await engine.createNode(
     name: 'Appartement',
     type: NodeType.location,
     space: InventorySpace.toBuy,
     parentId: toBuyRoot.id,
   );
+  final chambreBuy = await engine.createNode(
+    name: 'Chambre',
+    type: NodeType.location,
+    space: InventorySpace.toBuy,
+    parentId: appartementBuy.id,
+  );
+  final supportBuy = await engine.createNode(
+    name: 'Support de guitare',
+    type: NodeType.itemContainer,
+    space: InventorySpace.toBuy,
+    parentId: chambreBuy.id,
+  );
   await engine.createNode(
     name: 'Cordes de guitare',
     type: NodeType.item,
     space: InventorySpace.toBuy,
-    parentId: appartementBuy.id,
+    parentId: supportBuy.id,
     quantity: 1,
     targetPriceCents: 1500,
+  );
+  final cuisineBuy = await engine.createNode(
+    name: 'Cuisine',
+    type: NodeType.location,
+    space: InventorySpace.toBuy,
+    parentId: appartementBuy.id,
   );
   await engine.createNode(
     name: 'Farine',
     type: NodeType.item,
     space: InventorySpace.toBuy,
-    parentId: appartementBuy.id,
+    parentId: cuisineBuy.id,
     quantity: 1,
     targetPriceCents: 400,
+  );
+  final bureauBuy = await engine.createNode(
+    name: 'Bureau',
+    type: NodeType.location,
+    space: InventorySpace.toBuy,
+    parentId: appartementBuy.id,
   );
   await engine.createNode(
     name: 'Lampe de bureau',
     type: NodeType.item,
     space: InventorySpace.toBuy,
-    parentId: appartementBuy.id,
+    parentId: bureauBuy.id,
     quantity: 1,
     targetPriceCents: 3500,
+  );
+  final salleDeBainBuy = await engine.createNode(
+    name: 'Salle de bain',
+    type: NodeType.location,
+    space: InventorySpace.toBuy,
+    parentId: appartementBuy.id,
   );
   await engine.createNode(
     name: 'Serviettes',
     type: NodeType.item,
     space: InventorySpace.toBuy,
-    parentId: appartementBuy.id,
+    parentId: salleDeBainBuy.id,
     quantity: 2,
     targetPriceCents: 750,
   );

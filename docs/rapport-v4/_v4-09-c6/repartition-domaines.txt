@@ -1,0 +1,18 @@
+Nouveaux / étendus (lu_/ta_ + repères c4-c6)
+bureau_docs: 62
+cuisine: 23
+divers: 123
+electronique: 47
+mobilier: 12
+outillage: 8
+sante_bebe: 2
+sport_outdoor: 24
+transport: 15
+vetements: 4
+total_listés: 320
+catalog: 1212
+overrides: 1045
+unique_svg: 620
+material_only: 171
+distinct: 791
+dict_entries: 3419

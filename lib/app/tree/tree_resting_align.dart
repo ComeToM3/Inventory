@@ -3,12 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// Centers a short tree on the first layout and when the resting slot changes
-/// (rotation). Later child-height changes keep the same top so opening a
-/// field, info, or branch does not pull the anchor up.
+/// Vertically centers a short tree on first layout and when the resting slot
+/// changes (rotation), if [allowRecenter] is true.
 ///
-/// Recentering on a slot change is skipped while an interaction or the
-/// keyboard holds the anchor ([allowRecenter] false).
+/// Child-height changes (expand / collapse / compact) keep the previous top so
+/// content grows around the consultation point; [TreeRowYAnchor] corrects
+/// scroll when needed (V4-11-C2). Interaction / IME hold the top when
+/// [allowRecenter] is false (V3-06-J).
 class TreeRestingAlign extends SingleChildRenderObjectWidget {
   const TreeRestingAlign({
     super.key,
@@ -79,6 +80,8 @@ class RenderTreeRestingAlign extends RenderShiftedBox {
     final slot = constraints.minHeight;
     final slotChanged =
         _slotHeight != null && (slot - _slotHeight!).abs() > 1;
+    // Initial center + slot change only — never re-center on content growth
+    // (would move the manipulated row after expand/collapse).
     if (_childTop == null || (slotChanged && _allowRecenter)) {
       _childTop = centered;
     }

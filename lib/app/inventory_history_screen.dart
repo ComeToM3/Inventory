@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/domain/inventory_models.dart';
 import 'app_strings.dart';
 import 'app_theme.dart';
+import 'inventory_glyph.dart';
 import 'inventory_history_controller.dart';
 import 'inventory_tree_controller.dart';
 import 'inventory_ui.dart';
@@ -135,8 +136,8 @@ class _InventoryHistoryScreenState extends State<InventoryHistoryScreen> {
               }
               final item = items[error == null ? index : index - 1];
               return ListTile(
-                leading: Icon(
-                  inventoryIconForNode(item),
+                leading: InventoryGlyph.forNode(
+                  item,
                   color: InventoryColors.petroleum,
                 ),
                 title: Text(

@@ -68,11 +68,18 @@ class ActionsTreeController extends ChangeNotifier {
   InventoryEngine get engine => _engine;
 
   final _expanded = <String>{};
+
+  /// Nodes whose action leaves are shown. Distinct from [_expanded] so default
+  /// location browsing can stay open without unfolding intentions (V4-11).
+  final _actionsRevealed = <String>{};
   final _children = <String, List<InventoryNode>>{};
   final _childRequests = <String, Future<void>>{};
   var _loading = false;
   var _error = false;
   var _disposed = false;
+
+  /// After the first successful load, reloads preserve expansion / reveal (V4-11).
+  var _defaultsApplied = false;
   List<InventoryNode>? _roots;
   final _actionsByTarget = <String, List<InventoryAction>>{};
   final _nodesById = <String, InventoryNode>{};
@@ -86,7 +93,28 @@ class ActionsTreeController extends ChangeNotifier {
 
   bool isExpanded(String nodeId) => _expanded.contains(nodeId);
 
+  bool actionsRevealed(String nodeId) => _actionsRevealed.contains(nodeId);
+
   bool isLoadingChildren(String nodeId) => _childRequests.containsKey(nodeId);
+
+  /// Direct material children (Biens), independent of Actions projection (V4-12).
+  int? directMaterialChildCount(String nodeId) => _children[nodeId]?.length;
+
+  /// Ensures material children are cached for title counters without expanding.
+  Future<void> ensureDirectMaterialChildCounts(
+    Iterable<String> nodeIds,
+  ) async {
+    if (_disposed) return;
+    final missing = [
+      for (final id in nodeIds)
+        if (!_children.containsKey(id)) id,
+    ];
+    if (missing.isEmpty) return;
+    for (final id in missing) {
+      await _loadChildren(id);
+    }
+    if (!_disposed) notifyListeners();
+  }
 
   /// Branch can reveal projected goods children and/or action leaves.
   bool hasExpandableContent(String nodeId) {
@@ -191,6 +219,7 @@ class ActionsTreeController extends ChangeNotifier {
       for (final child in kids) {
         walk(child, depth + 1);
       }
+      if (!_actionsRevealed.contains(node.id)) return;
       for (final action in leaves) {
         rows.add(
           ActionsLeafRow(action: action, target: node, depth: depth + 1),
@@ -219,6 +248,12 @@ class ActionsTreeController extends ChangeNotifier {
     _error = false;
     notifyListeners();
     try {
+      final preserveExpansion = _defaultsApplied;
+      final savedExpanded =
+          preserveExpansion ? Set<String>.from(_expanded) : null;
+      final savedRevealed =
+          preserveExpansion ? Set<String>.from(_actionsRevealed) : null;
+
       await _engine.ensurePermanentRoot(space: InventorySpace.goods);
       final roots =
           await _engine.getRootLocations(space: InventorySpace.goods);
@@ -231,14 +266,40 @@ class ActionsTreeController extends ChangeNotifier {
       _children.clear();
 
       for (final root in roots) {
-        _expanded.add(root.id);
         await _loadChildren(root.id);
       }
 
-      // Expand location layers so empty locations are reachable for creation.
-      await _expandLocationLayers(roots);
-
-      await _refreshActionsAndProjection();
+      if (!preserveExpansion) {
+        // Default consultation: locations open for material browsing; action
+        // leaves stay hidden until the user reveals them on a host.
+        _expanded.clear();
+        _actionsRevealed.clear();
+        for (final root in roots) {
+          _expanded.add(root.id);
+        }
+        await _expandLocationLayers(roots);
+        await _refreshActionsAndProjection();
+        _defaultsApplied = true;
+      } else {
+        _expanded
+          ..clear()
+          ..addAll(savedExpanded!);
+        _actionsRevealed
+          ..clear()
+          ..addAll(savedRevealed!);
+        await _refreshActionsAndProjection();
+        for (final id in List<String>.from(_expanded)) {
+          if (!_nodesById.containsKey(id) && !_projectedIds.contains(id)) {
+            _expanded.remove(id);
+            _actionsRevealed.remove(id);
+            continue;
+          }
+          await _loadChildren(id);
+        }
+        _actionsRevealed.removeWhere(
+          (id) => !_expanded.contains(id) && !_projectedIds.contains(id),
+        );
+      }
 
       if (_disposed) return;
       _loading = false;
@@ -266,11 +327,22 @@ class ActionsTreeController extends ChangeNotifier {
 
   Future<void> toggleExpanded(String nodeId) async {
     if (_expanded.contains(nodeId)) {
+      // Already open for browsing: first tap reveals folded actions if any.
+      if (!_actionsRevealed.contains(nodeId) &&
+          (_actionsByTarget[nodeId] ?? const []).isNotEmpty) {
+        _actionsRevealed.add(nodeId);
+        notifyListeners();
+        return;
+      }
       _expanded.remove(nodeId);
+      _actionsRevealed.remove(nodeId);
       notifyListeners();
       return;
     }
     _expanded.add(nodeId);
+    if ((_actionsByTarget[nodeId] ?? const []).isNotEmpty) {
+      _actionsRevealed.add(nodeId);
+    }
     notifyListeners();
     await _loadChildren(nodeId);
     _recomputeProjectedIds();
@@ -281,6 +353,8 @@ class ActionsTreeController extends ChangeNotifier {
     if (!_expanded.contains(nodeId)) {
       _expanded.add(nodeId);
     }
+    // Intentional open (création, navigation) : révéler les actions du nœud.
+    _actionsRevealed.add(nodeId);
     await _loadChildren(nodeId);
     _recomputeProjectedIds();
     if (!_disposed) notifyListeners();
@@ -310,6 +384,9 @@ class ActionsTreeController extends ChangeNotifier {
     await future;
   }
 
+  /// Refreshes actions / projection caches without opening material ancestors
+  /// (V4-11-C1). Consultation opens nodes level-by-level; creation still uses
+  /// [ensureExpanded].
   Future<void> _refreshActionsAndProjection() async {
     final actions = await _engine.listActions();
     final reminders = await _engine.listReminders();
@@ -334,7 +411,6 @@ class ActionsTreeController extends ChangeNotifier {
       final path = await _engine.getPath(targetId);
       for (final node in path) {
         _nodesById[node.id] = node;
-        _expanded.add(node.id);
         if (node.parentId != null) {
           await _loadChildren(node.parentId!);
         }
@@ -435,12 +511,15 @@ class ActionsTreeController extends ChangeNotifier {
 
   void resetAfterRestore() {
     _expanded.clear();
+    _actionsRevealed.clear();
     _children.clear();
     _childRequests.clear();
     _actionsByTarget.clear();
     _nodesById.clear();
     _projectedIds.clear();
+    _remindersByActionId.clear();
     _roots = null;
+    _defaultsApplied = false;
     reload();
   }
 

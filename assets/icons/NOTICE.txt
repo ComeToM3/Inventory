@@ -1,0 +1,32 @@
+Inventory icon assets
+=====================
+
+assets/icons/original/*.svg
+  Original outline pictograms authored for Inventory.
+  License: same as the Inventory project source.
+
+assets/icons/phosphor/*.svg
+  Phosphor Icons (MIT), vendored locally (no network at runtime).
+  License: MIT — see assets/icons/phosphor/LICENSE
+  Source: https://github.com/phosphor-icons/core
+  Commercial use, modification and redistribution: permitted with license notice.
+
+assets/icons/lucide/*.svg
+  Lucide Icons (ISC; some glyphs also under MIT via Feather heritage).
+  License: ISC — see assets/icons/lucide/LICENSE
+  Source: https://github.com/lucide-icons/lucide (lucide-static npm distribution)
+  Commercial use, modification and redistribution: permitted with copyright notice.
+
+assets/icons/tabler/*.svg
+  Tabler Icons outline (MIT), vendored locally.
+  License: MIT — see assets/icons/tabler/LICENSE
+  Source: https://github.com/tabler/tabler-icons
+  Commercial use, modification and redistribution: permitted with license notice.
+
+Material Icons
+  Provided by the Flutter SDK (uses-material-design).
+  Apache License 2.0 (Google Material Design Icons).
+
+Excluded from Inventory (not vendored)
+  Iconoir: explored; path/version instability during sourcing — not integrated.
+  Material Symbols as separate SVG pack: redundant with Flutter Material font already embedded.

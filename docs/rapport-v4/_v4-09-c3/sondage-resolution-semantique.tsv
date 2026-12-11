@@ -1,0 +1,25 @@
+titre	type	normalized	icon_key	attendu_doc
+Guitare acoustique Yamaha	NodeType.item	guitare acoustique yamaha	guitar	guitar
+Café instantané noisette	NodeType.item	cafe instantane noisette	local_cafe	local_cafe
+Perceuse sans fil DeWalt	NodeType.item	perceuse sans fil dewalt	drill	construction
+Sac de randonnée 45 L	NodeType.item	sac de randonnee 45 l	hiking_pack	hiking_pack
+Câble de recharge USB-C	NodeType.item	cable de recharge usb c	cable	cable
+Livre de gestion	NodeType.item	livre de gestion	menu_book	menu_book
+Ordinateur	NodeType.item	ordinateur	computer	computer
+Boîte à outils	NodeType.itemContainer	boite a outils	toolbox	toolbox
+sac a dos Osprey	NodeType.itemContainer	sac a dos osprey	backpack	backpack
+Sac de couchage	NodeType.item	sac de couchage	sleeping_bag	sleeping_bag
+Telephone ou ordinateur	NodeType.item	telephone ou ordinateur		(abstention)
+ordi	NodeType.item	ordi	computer	computer
+percuse sans fil	NodeType.item	percuse sans fil	drill	drill
+Stock choco liquide	NodeType.item	stock choco liquide	chocolate	chocolate
+Cafe insta noisette attendre promotion	NodeType.item	cafe insta noisette attendre promotion	local_cafe	local_cafe
+Huile d'olive	NodeType.item	huile olive	oil	oil
+The box	NodeType.itemContainer	the box	box	not tea
+Chargeur USB-C	NodeType.item	chargeur usb c	charger	charger
+Cafetière	NodeType.item	cafetiere	coffee_maker	coffee_maker
+Café	NodeType.item	cafe	local_cafe	local_cafe
+Perceuse sans fil DeWalt	NodeType.item	perceuse sans fil dewalt	drill	drill
+Bouilloire	NodeType.item	bouilloire	kettle	kettle
+Grille-pain	NodeType.item	grille pain	toaster	toaster
+Multiprise	NodeType.item	multiprise	power_strip	power_strip

@@ -45,7 +45,6 @@ void main() {
     });
 
     test('titre stocké distinct de la présentation n’altère pas la résolution', () {
-      // normalize lowercases; typed casing does not change the key.
       expect(
         InventoryIconResolver.resolveKey(
           name: 'lampe',
@@ -55,6 +54,138 @@ void main() {
           name: 'Lampe',
           type: NodeType.item,
         ),
+      );
+    });
+
+    test('concepts §7 : objet désigné et composés', () {
+      expect(
+        InventoryIconResolver.resolveKey(
+          name: 'Guitare acoustique Yamaha',
+          type: NodeType.item,
+        ),
+        'guitar',
+      );
+      expect(
+        InventoryIconResolver.resolveKey(
+          name: 'Café instantané noisette',
+          type: NodeType.item,
+        ),
+        'local_cafe',
+      );
+      expect(
+        InventoryIconResolver.resolveKey(
+          name: 'Perceuse sans fil DeWalt',
+          type: NodeType.item,
+        ),
+        'drill',
+      );
+      // Objet = sac ; randonnée = usage/complément — pas l’activité hiking.
+      expect(
+        InventoryIconResolver.resolveKey(
+          name: 'Sac de randonnée 45 L',
+          type: NodeType.item,
+        ),
+        'hiking_pack',
+      );
+      expect(
+        InventoryIconResolver.resolveKey(
+          name: 'Câble de recharge USB-C',
+          type: NodeType.item,
+        ),
+        'cable',
+      );
+      expect(
+        InventoryIconResolver.resolveKey(
+          name: 'Livre de gestion',
+          type: NodeType.item,
+        ),
+        'menu_book',
+      );
+      expect(
+        InventoryIconResolver.resolveKey(
+          name: 'Ordinateur',
+          type: NodeType.item,
+        ),
+        'computer',
+      );
+      expect(
+        InventoryIconResolver.resolveKey(
+          name: 'Boîte à outils',
+          type: NodeType.itemContainer,
+        ),
+        'toolbox',
+      );
+      expect(
+        InventoryIconResolver.resolveKey(
+          name: 'sac a dos Osprey',
+          type: NodeType.itemContainer,
+        ),
+        'backpack',
+      );
+      expect(
+        InventoryIconResolver.resolveKey(
+          name: 'Sac de couchage',
+          type: NodeType.item,
+        ),
+        'sleeping_bag',
+      );
+      expect(
+        InventoryIconResolver.resolveKey(
+          name: 'Chargeur USB-C',
+          type: NodeType.item,
+        ),
+        'charger',
+      );
+      expect(
+        InventoryIconResolver.resolveKey(
+          name: 'Cafetière',
+          type: NodeType.item,
+        ),
+        'coffee_maker',
+      );
+    });
+
+    test('linguistique : abréviation et faute', () {
+      expect(
+        InventoryIconResolver.resolveKey(
+          name: 'ordi',
+          type: NodeType.item,
+        ),
+        'computer',
+      );
+      expect(
+        InventoryIconResolver.resolveKey(
+          name: 'percuse sans fil DeWalt',
+          type: NodeType.item,
+        ),
+        'drill',
+      );
+      expect(
+        InventoryIconResolver.resolveKey(
+          name: 'telehone',
+          type: NodeType.item,
+        ),
+        anyOf('smartphone', 'phone'),
+      );
+    });
+
+    test('ambiguïté par coordination : abstention', () {
+      expect(
+        InventoryIconResolver.resolveKey(
+          name: 'Telephone ou ordinateur',
+          type: NodeType.item,
+        ),
+        isNull,
+      );
+    });
+
+    test('stopword EN the ne sélectionne pas tea', () {
+      expect(
+        InventoryIconResolver.resolveKey(
+          name: 'The box',
+          type: NodeType.itemContainer,
+        ),
+        isNot('tea'),
       );
     });
   });

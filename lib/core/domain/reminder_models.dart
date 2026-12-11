@@ -51,6 +51,19 @@ class InventoryReminder {
   String get targetId => nodeId ?? actionId!;
 }
 
+/// Title / body for an Android reminder notification (V4-12).
+///
+/// Same labels as the bell entry: action title + associated goods name.
+class ReminderNotificationPresentation {
+  const ReminderNotificationPresentation({
+    required this.title,
+    required this.body,
+  });
+
+  final String title;
+  final String body;
+}
+
 /// One currently relevant reminder for the transversal bell (V4-05).
 ///
 /// Presentation only — opening this entry must not mutate reminder state.

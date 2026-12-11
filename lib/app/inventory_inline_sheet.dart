@@ -4,24 +4,30 @@ import '../core/domain/inventory_engine.dart';
 import '../core/domain/inventory_models.dart';
 import 'app_strings.dart';
 import 'app_theme.dart';
-import 'inventory_node_leading.dart';
 
 /// Compact consultation sub-line: photo · documents · objective (UX-ARB-02).
+///
+/// Emplacement is not repeated here — the tree already expresses it (V4-12).
+/// Child counts live on the main title. Empty body is allowed when nothing
+/// complementary is available.
 ///
 /// Edit is usually placed by the parent in the trailing action column.
 class InventoryInlineSheet extends StatefulWidget {
   const InventoryInlineSheet({
     super.key,
     required this.node,
-    required this.pathLabel,
+    this.pathLabel = '',
     this.onEdit,
     this.editLabel,
     this.showEditButton = true,
     this.loadHasDocuments,
     this.engine,
+    this.subtreeTotalLabel,
   });
 
   final InventoryNode node;
+
+  /// Unused for display (kept optional for call-site compatibility).
   final String pathLabel;
   final VoidCallback? onEdit;
   final String? editLabel;
@@ -34,6 +40,9 @@ class InventoryInlineSheet extends StatefulWidget {
 
   /// When set, shows a read-only reminder status chip if a reminder exists.
   final InventoryEngine? engine;
+
+  /// Container consultation: subtree financial total (complementary, not path).
+  final String? subtreeTotalLabel;
 
   static bool hasMainPhoto(InventoryNode node) =>
       node.space == InventorySpace.goods &&
@@ -112,28 +121,9 @@ class _InventoryInlineSheetState extends State<InventoryInlineSheet> {
     final hasPhoto = InventoryInlineSheet.hasMainPhoto(widget.node);
     final objective = InventoryInlineSheet.objectiveLabel(widget.node);
     final showDocs = _docsLoaded && _hasDocuments;
-    final path = widget.pathLabel.trim();
+    final totalLabel = widget.subtreeTotalLabel?.trim() ?? '';
 
     final indicators = <Widget>[
-      // Path is the stable consultation anchor (V3 sous-ligne) — always visible
-      // so an empty photo/docs/objective set does not look like a failed open.
-      if (path.isNotEmpty)
-        Text(
-          path,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: InventoryColors.mutedText,
-            fontSize: 13,
-          ),
-        ),
-      if (hasPhoto) InventoryGoodsPhotoThumb(node: widget.node, size: 18),
-      if (showDocs)
-        const Icon(
-          Icons.attach_file,
-          size: 18,
-          color: InventoryColors.petroleum,
-        ),
       if (objective != null)
         Text(
           objective,
@@ -141,6 +131,30 @@ class _InventoryInlineSheetState extends State<InventoryInlineSheet> {
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             color: InventoryColors.mutedText,
+            fontSize: 13,
+          ),
+        ),
+      if (hasPhoto)
+        const Icon(
+          Icons.image_outlined,
+          size: 18,
+          color: InventoryColors.petroleum,
+        ),
+      if (showDocs)
+        const Icon(
+          Icons.attach_file,
+          size: 18,
+          color: InventoryColors.petroleum,
+        ),
+      if (totalLabel.isNotEmpty)
+        Text(
+          totalLabel,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: totalLabel == AppStrings.subtreeFinancialOverflowShort
+                ? Colors.redAccent
+                : InventoryColors.mutedText,
             fontSize: 13,
           ),
         ),

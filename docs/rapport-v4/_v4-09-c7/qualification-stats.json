@@ -1,0 +1,231 @@
+{
+  "before": {
+    "catalog_keys": 1212,
+    "override_map_entries": 1045,
+    "override_keys_in_catalog": 1041,
+    "override_orphans": [
+      "car",
+      "directions_bike",
+      "gift",
+      "sofa"
+    ],
+    "material_only_keys": 171,
+    "material_distinct_icondata": 171,
+    "unique_svg_content_hashes": 620,
+    "shared_svg_file_groups": 136,
+    "keys_in_shared_groups": 557,
+    "distinct_representations": 791,
+    "check_sum": 1212
+  },
+  "after": {
+    "catalog_keys": 1212,
+    "override_map_entries": 1041,
+    "override_keys_in_catalog": 1041,
+    "override_orphans": [],
+    "material_only_keys": 171,
+    "material_distinct_icondata": 171,
+    "unique_svg_content_hashes": 626,
+    "shared_svg_file_groups": 157,
+    "keys_in_shared_groups": 572,
+    "distinct_representations": 797,
+    "check_sum": 1212
+  },
+  "lex_terms_stripped": 32,
+  "lex_prefer_rows_added": 40,
+  "graphic": {
+    "orphans_removed": [
+      "car",
+      "directions_bike",
+      "gift",
+      "sofa"
+    ],
+    "changed_count": 157,
+    "failed": [
+      [
+        "tennis_racket",
+        "racquet"
+      ],
+      [
+        "badminton_racket",
+        "racquet"
+      ],
+      [
+        "pie_dish",
+        "pie-chart"
+      ],
+      [
+        "rollerblades",
+        "skateboard"
+      ]
+    ],
+    "changed_sample": [
+      [
+        "volleyball_ball",
+        "volleyball"
+      ],
+      [
+        "soccer_ball",
+        "circle-dot"
+      ],
+      [
+        "football_ball",
+        "circle-dot"
+      ],
+      [
+        "basketball",
+        "circle-dot"
+      ],
+      [
+        "frisbee",
+        "disc-3"
+      ],
+      [
+        "jump_rope",
+        "lasso"
+      ],
+      [
+        "punching_bag",
+        "dumbbell"
+      ],
+      [
+        "can_opener",
+        "cylinder"
+      ],
+      [
+        "hole_punch",
+        "scissors"
+      ],
+      [
+        "orbital_sander",
+        "disc-3"
+      ],
+      [
+        "plunger",
+        "droplet"
+      ],
+      [
+        "wheel_edger",
+        "circle-dashed"
+      ],
+      [
+        "bubbles",
+        "sparkles"
+      ],
+      [
+        "cotton_pads",
+        "circle"
+      ],
+      [
+        "rubber_band",
+        "infinity"
+      ],
+      [
+        "tortilla",
+        "circle"
+      ],
+      [
+        "belt",
+        "minus"
+      ],
+      [
+        "chalk_line",
+        "ruler"
+      ],
+      [
+        "chisel",
+        "hammer"
+      ],
+      [
+        "comb",
+        "brush"
+      ],
+      [
+        "cotton_swabs",
+        "minus"
+      ],
+      [
+        "crowbar",
+        "wrench"
+      ],
+      [
+        "curtain_rod",
+        "minus"
+      ],
+      [
+        "file_tool",
+        "file"
+      ],
+      [
+        "hair_straightener",
+        "slash"
+      ],
+      [
+        "hockey_stick",
+        "slash"
+      ],
+      [
+        "hoe",
+        "shovel"
+      ],
+      [
+        "pull_up_bar",
+        "minus"
+      ],
+      [
+        "rasp",
+        "ruler"
+      ],
+      [
+        "rolling_pin",
+        "cylinder"
+      ],
+      [
+        "ski_poles",
+        "slash"
+      ],
+      [
+        "tie",
+        "minus"
+      ],
+      [
+        "baking_sheet",
+        "square"
+      ],
+      [
+        "cutting_board_wood",
+        "square"
+      ],
+      [
+        "dustpan",
+        "trash"
+      ],
+      [
+        "duvet_cover",
+        "bed-double"
+      ],
+      [
+        "microfiber_cloth",
+        "square"
+      ],
+      [
+        "paint_tray",
+        "paint-bucket"
+      ],
+      [
+        "plane_tool",
+        "square"
+      ],
+      [
+        "raised_bed",
+        "sprout"
+      ]
+    ]
+  },
+  "collisions_classified": 211,
+  "collision_classes": {
+    "review_natural_or_conflict": 169,
+    "historic_vs_lucide_duplicate": 40,
+    "natural_ambiguity_or_hypernym": 2
+  },
+  "dict_entries": 3419
+}

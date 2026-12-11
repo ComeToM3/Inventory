@@ -1,0 +1,27 @@
+action	icon_key_before	icon_key_after	term	justification
+corrected	lu_pickaxe	hand_saw	hache à bois	hache ≠ pioche ; glyphe axe via override hand_saw
+corrected	lu_pickaxe	hand_saw	cognée	idem
+corrected	lu_pickaxe	hand_saw	hachette	idem
+corrected	lu_pickaxe	hand_saw	hache	désignation naturelle ajoutée sur même clé
+corrected	circular_saw	hand_saw	scie égoïne	égoïne = scie à main ≠ circulaire
+corrected	circular_saw	hand_saw	scie egohine	variante orthographique
+removed	tv		télécommande universelle	aucune clé remote pertinente ; association TV trompeuse
+removed	tv		télécommande tv	idem
+corrected	ceiling_fan	air	ventilateur sur pied	pied/table ≠ plafond
+corrected	ceiling_fan	air	ventilateur de table	idem
+corrected	nail_clipper	scissors	ciseaux à ongles	ciseaux ≠ coupe-ongles
+corrected	lu_tree_pine	badge	épinglette	épinglette ≠ épinette (conifère)
+corrected	lu_tree_pine	badge	epinglette	variante ASCII
+restored		menu_book	roman	désignation naturelle de livre
+restored		menu_book	essai	idem
+restored		book	ouvrage	unité / objet livre
+restored		book	tome	idem
+restored		book	volume	idem
+restored		speaker	homepod	famille enceinte intelligente (boost anti-secondary)
+restored		speaker	echo dot	famille enceinte intelligente
+preserved	lu_pickaxe	lu_pickaxe	pioche	non-régression
+preserved	circular_saw	circular_saw	scie circulaire	non-régression
+preserved	ceiling_fan	ceiling_fan	ventilateur de plafond	non-régression
+preserved	nail_clipper	nail_clipper	coupe-ongles	non-régression
+preserved	lu_tree_pine	lu_tree_pine	épinette	non-régression conifère
+not_retained			télécommande*	pas de représentation remote au catalogue

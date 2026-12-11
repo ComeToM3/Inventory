@@ -116,7 +116,8 @@ void main() {
     expect(names.contains('node_documents'), isTrue);
     expect(names.contains('categories'), isFalse);
     expect(names.contains('node_categories'), isFalse);
-    expect(database.schemaVersion, 21);
+    // Schéma Drift courant (dérive documentée : l’attendu 21 était obsolète).
+    expect(database.schemaVersion, 22);
 
     final cols = await database
         .customSelect('PRAGMA table_info(app_preferences)')

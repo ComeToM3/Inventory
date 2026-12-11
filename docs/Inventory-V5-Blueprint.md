@@ -1,16 +1,16 @@
 # Inventory V5 — Blueprint
 
-**Orientation : acquisition assistée des biens, acquisition documentaire et exploitation informationnelle**  
-**Date : 6 décembre 2026**  
-**Statut : vision fonctionnelle validée — conception détaillée à venir**
+**Orientation : acquisition documentaire numérique, interprétation informationnelle et exploitation dans Analyse**  
+**Date : 6 décembre 2026** · **Révision ciblée : 7 décembre 2026 (V5-02)**  
+**Statut : vision fonctionnelle validée — sélection technologique documentaire proposée (V5-02) — conception détaillée à venir**
 
 ## 1. Résumé directeur
 
 Inventory V5 prolonge la mémoire externe active de la vie matérielle en permettant d'acquérir, de conserver et d'exploiter les informations contenues dans les documents associés aux éléments de l'inventaire.
 
-V5 facilite également la constitution de l'inventaire par la reconnaissance visuelle des biens physiques. À partir d'une photographie prise ou sélectionnée par l'utilisateur, Inventory propose le nom générique du bien et préremplit la fiche de création existante. Cette capacité vise à réduire l'effort de formalisation sans modifier la structure informationnelle des biens.
+Le **périmètre technologique actif** de V5 est recentré sur les **documents numériques contenant du texte directement exploitable** (notamment PDF texte), leur interprétation structurée et leur exploitation. La reconnaissance visuelle des biens, l'extraction depuis les images et l'OCR sont des capacités **reportées** : orientations possibles non abandonnées, mais hors sélection technologique active de V5 (voir `docs/rapport-v5/v5-02-selection-technologique.md`).
 
-L'utilisateur peut joindre plusieurs documents à un bien, notamment des factures, reçus, photographies, captures d'écran ou fichiers numériques. Lorsque leur contenu peut être interprété, Inventory propose des informations structurées que l'utilisateur vérifie, corrige et confirme. Le bien concerné apparaît alors dans Analyse, une projection arborescente respectant son emplacement et sa hiérarchie d'origine.
+L'utilisateur peut joindre plusieurs documents à un bien, notamment des factures, reçus et fichiers numériques. Lorsque leur contenu textuel peut être interprété, Inventory propose des informations structurées que l'utilisateur vérifie, corrige et confirme. Le bien concerné apparaît alors dans Analyse, une projection arborescente respectant son emplacement et sa hiérarchie d'origine. La conservation d'un justificatif reste utile même sans interprétation.
 
 La richesse documentaire et analytique ne doit alourdir ni les arborescences existantes ni les fiches principales. V5 augmente les possibilités d'utilisation sans augmenter les obligations d'utilisation.
 
@@ -42,7 +42,7 @@ La richesse des données ne doit pas se traduire par une complexité accrue de l
 
 Le coût cognitif nécessaire pour confier une information à Inventory doit être inférieur au coût nécessaire pour continuer à la gérer mentalement. L'extraction documentaire doit réduire la saisie, sans imposer une vérification disproportionnée ni empêcher la simple conservation d'un fichier.
 
-La reconnaissance visuelle prolonge ce principe en réduisant les opérations nécessaires pour transformer la perception d'un bien physique en information numérique. La technologie doit s'adapter aux informations et aux parcours existants, et non imposer de nouvelles exigences de saisie.
+La reconnaissance visuelle, lorsqu'elle sera reprise, prolongerait ce principe pour la création de biens. Elle est **reportée** hors du périmètre technologique actif de V5. La technologie retenue pour les documents doit s'adapter aux informations et aux parcours existants, et non imposer de nouvelles exigences de saisie.
 
 ### 3.5 Continuité du produit
 
@@ -78,25 +78,31 @@ Analyse n'est ni une condition d'utilisation des autres espaces ni un inventaire
 
 Le point d'entrée retenu est le mécanisme Documents déjà présent dans Inventory. Il doit pouvoir accueillir plusieurs fichiers associés à un élément et une diversité de formats. La liste technique des formats, les limites de taille et les modalités d'importation seront définies après examen du produit réel.
 
-| Source | Traitement envisageable |
-|---|---|
-| Reçu papier photographié | Reconnaissance optique de caractères (OCR) |
-| Image ou capture d'écran | OCR |
-| PDF avec texte natif | Extraction directe du texte |
-| PDF numérisé | OCR des pages pertinentes |
-| Document bureautique ou fichier structuré | Lecture adaptée au format |
-| Facture ou confirmation numérique | Importation du document disponible |
-| Autre fichier | Conservation même si l'interprétation est indisponible |
+| Source | Traitement — périmètre actif V5 | Statut |
+|---|---|---|
+| PDF avec texte natif | Extraction directe du texte (PdfBox-Android, sélection V5-02) | **Actif** |
+| Facture ou confirmation numérique (fichier texte/PDF texte) | Importation + extraction/interprétation lorsque possible | **Actif** |
+| Document bureautique ou fichier structuré | Lecture adaptée au format | À concevoir selon besoin |
+| Autre fichier | Conservation même si l'interprétation est indisponible | **Actif** (conservation) |
+| Reçu papier photographié | OCR | **Reporté** |
+| Image ou capture d'écran | OCR | **Reporté** |
+| PDF numérisé (image) | OCR des pages pertinentes | **Reporté** |
 
 Accepter un document et comprendre son contenu sont deux capacités distinctes. L'impossibilité d'extraire des données ne doit pas rendre inutile la conservation du justificatif.
 
 Le partage Android vers Inventory, l'importation de plusieurs fichiers en une opération et la photographie directe sont des pistes ergonomiques à étudier, non des parcours supplémentaires déjà arrêtés. Aucune connexion bancaire, messagerie ou plateforme marchande n'est exigée.
 
-### 5.2 Reconnaissance et interprétation
+### 5.2 Extraction et interprétation
 
-La reconnaissance du texte fournit une matière première. L'interprétation identifie les informations pertinentes : commerçant, date, références, produits, quantités, prix, rabais, taxes et totaux lorsqu'ils sont disponibles.
+L'extraction du texte fournit une matière première. L'interprétation, distincte de l'extraction, identifie les informations pertinentes : commerçant, date, références, produits, quantités, prix, rabais, taxes et totaux lorsqu'ils sont disponibles. Cette ambition d'interprétation approfondie est **conservée** ; le périmètre fonctionnel livré sera fixé en conception.
 
-L'OCR sur image fixe est une piste réaliste pour mobile, distincte du traitement continu d'une vidéo. Tesseract, ML Kit ou PaddleOCR sont des candidats à évaluer, sans choix de bibliothèque arrêté. L'extraction directe doit être considérée lorsque le texte est déjà accessible. Le traitement local est cohérent avec l'orientation actuelle d'Inventory ; sa faisabilité, les licences, les performances et les dépendances restent à vérifier.
+**Sélection technologique active (V5-02, sous validation propriétaire) :**
+
+- Extraction PDF texte : `com.tom-roush:pdfbox-android` **2.0.27.0** (local, Apache-2.0).
+- Interprétation : **moteur propre à Inventory** (orientation) ; l'implémentation expérimentale n'est pas figée.
+- Traitement local, sans dépendance obligatoire à un service distant.
+
+L'OCR sur image fixe demeure une piste réaliste pour une reprise ultérieure. Les chaînes expérimentées (notamment Tesseract4Android) et les exclusions antérieures (ML Kit, LiteRT 2.x + Play delivery, etc.) sont documentées dans les rapports V5-00-C1/C2 et V5-01 ; elles ne font pas partie de la sélection active.
 
 ### 5.3 Confirmation humaine
 
@@ -119,6 +125,9 @@ La confirmation porte sur les informations pertinentes et leur association au bi
 Aucune création manuelle d'un second bien, aucun déplacement et aucune double saisie ne sont nécessaires. Un bien sans données documentaires confirmées reste pleinement utilisable dans Biens. Le comportement exact des documents non interprétés dans Analyse reste à définir.
 
 ### 6.2 Création assistée des biens par reconnaissance visuelle
+
+**Statut V5-02 : orientation fonctionnelle préservée — capacité technologique reportée hors périmètre actif.**  
+Les sous-sections ci-dessous décrivent l'intention conservée pour une reprise ultérieure ; elles n'autorisent pas l'intégration vision dans V5 tant que le report n'est pas levé.
 
 #### Finalité
 
@@ -278,19 +287,22 @@ Le contexte de cuisine collective constitue un autre terrain d'observation possi
 | Préservation des fiches et arborescences existantes | Validé |
 | Consultation, agrégation, filtrage et extraction | Orientation validée ; modalités ouvertes |
 | Mesures affichées, contrôles et navigation | À concevoir |
-| Bibliothèques OCR et interprétation | À étudier |
+| Extraction PDF texte (PdfBox-Android 2.0.27.0) | Sélection proposée V5-02 — sous validation propriétaire |
+| Interprétation documentaire propre Inventory | Orientation retenue V5-02 — implémentation non figée |
+| OCR et extraction depuis images | Reporté (V5-02) ; connaissances expérimentales préservées |
+| Bibliothèques OCR (reprise ultérieure) | Reporté ; candidats déjà qualifiés/expérimentés hors actif |
 | Modèle transactionnel et associations multiples | À concevoir |
 | Éligibilité des produits Stock et autres types | À arbitrer ; parcours Biens explicitement retenu |
 | Importation d'inventaires Excel existants | Piste non validée comme exigence V5 |
 | Rapprochement bancaire et intégrations externes | Pistes ultérieures non engagées |
 | Comptabilité complète, édition entreprise distincte | Hors orientation retenue |
-| Création assistée par photographie | Orientation validée |
-| Intégration au bouton d'ajout existant | Validé |
-| Reconnaissance générique du nom du bien | Validé |
+| Création assistée par photographie | Orientation validée — **technologie reportée** (V5-02) |
+| Intégration au bouton d'ajout existant | Validé (lorsque la capacité sera reprise) |
+| Reconnaissance générique du nom du bien | Validé dans le principe — **reporté** pour V5 actif |
 | Préservation de la structure actuelle de la fiche | Validé |
-| Conservation de la photographie associée | Validé |
-| Reconnaissance locale et hors ligne sur Android | Orientation retenue ; faisabilité à démontrer |
-| Modèles de reconnaissance visuelle | À étudier |
+| Conservation de la photographie associée | Validé (mécanismes images existants) |
+| Reconnaissance locale et hors ligne sur Android | Orientation conservée ; reprise ultérieure |
+| Modèles de reconnaissance visuelle | Expérimentés (V5-01) ; **non retenus** pour V5 actif |
 | Identification précise des marques et modèles | Hors périmètre retenu |
 | Banque externe d'images et infrastructure serveur | Non exigées |
 
@@ -298,23 +310,13 @@ Le contexte de cuisine collective constitue un autre terrain d'observation possi
 
 La conception détaillée commencera à partir de l'état réel d'Inventory après consolidation de V4. Elle devra examiner les mécanismes documentaires, les modèles de données, les projections arborescentes, la sauvegarde et les conventions ergonomiques en vigueur. Le présent document ne présume pas leur implémentation exacte.
 
-Les travaux préparatoires devront résoudre les questions d'intégrité documentaire, évaluer l'extraction sur des documents représentatifs et définir le parcours de confirmation avant de figer l'interface Analyse. Les choix techniques seront proportionnés aux besoins validés. Aucune séquence de mandats de développement n'est autorisée par ce Blueprint seul.
+Les travaux préparatoires documentaires (V5-00 à V5-02) ont établi une **sélection technologique proposée** pour la chaîne PDF texte + interprétation propre. La conception (V5-03, si autorisée) devra résoudre l'intégrité documentaire (dont multi-biens), définir le parcours de confirmation et préciser Analyse **sans** réouvrir inutilement la qualification PdfBox, et **sans** réintroduire vision/OCR sans nouvelle décision.
 
-Une étude de faisabilité de la reconnaissance visuelle devra être réalisée sur un appareil Android représentatif avant de sélectionner une solution technique.
+Les choix d'implémentation resteront proportionnés aux besoins validés. Aucune séquence de mandats de développement n'est autorisée par ce Blueprint seul ni par V5-02 seul.
 
-Cette étude devra notamment examiner :
+La reconnaissance visuelle a fait l'objet d'expérimentations (V5-01). Son utilité réelle pour Inventory n'a pas justifié une rétention technologique immédiate ; toute reprise exigera une nouvelle démonstration d'utilité et une décision explicite.
 
-- La diversité des biens génériques reconnaissables.
-- La pertinence des noms proposés dans les langues prises en charge.
-- Le temps de traitement d'une photographie.
-- La consommation de mémoire et l'augmentation de la taille de l'application.
-- Le fonctionnement intégral hors ligne.
-- Les licences et conditions de distribution commerciale.
-- Le gain réel d'effort par rapport à la création manuelle, corrections comprises.
-
-La reconnaissance visuelle et la reconnaissance documentaire devront être évaluées selon leurs finalités respectives. Leur faisabilité ne doit pas être présumée à partir de la seule disponibilité de bibliothèques techniques.
-
-La sélection d'une solution ne devra intervenir qu'après démonstration de son utilité réelle pour Inventory.
+La sélection documentaire active (PdfBox + orientation moteur propre) reste **soumise à validation propriétaire** (rapport V5-02). Elle ne constitue pas une autorisation d'intégration produit.
 
 ## 13. Critères de réussite prospectifs
 
@@ -326,14 +328,9 @@ La sélection d'une solution ne devra intervenir qu'après démonstration de son
 - Les agrégations et extractions respectent le sens des données et évitent les doubles comptes.
 - Les documents et associations restent cohérents au cours des opérations prises en charge et des sauvegardes/restaurations.
 - Le parcours réel réduit l'effort de saisie et préserve la simplicité quotidienne.
-- L'utilisateur peut créer un bien à partir d'une photographie prise ou sélectionnée depuis le bouton d'ajout existant.
-- La reconnaissance propose un nom générique pertinent dans la fiche de création actuelle.
-- L'emplacement et la photographie sont conservés sans saisie redondante.
-- L'utilisateur conserve la maîtrise des informations avant confirmation.
-- Une reconnaissance insuffisante n'empêche pas la création manuelle.
-- La reconnaissance visuelle fonctionne localement et hors ligne sur Android.
-- Le parcours assisté réduit effectivement l'effort nécessaire à la création d'un bien, corrections comprises.
-- Les nouvelles capacités favorisent une utilisation réflexe d'Inventory sans augmenter inutilement le temps passé devant l'écran.
+- L'utilisateur conserve la maîtrise des informations documentaires avant confirmation.
+- Les nouvelles capacités documentaires favorisent une utilisation réflexe d'Inventory sans augmenter inutilement le temps passé devant l'écran.
+- *(Reportés — critères prospectifs si reprise de la vision)* création assistée par photo ; nom générique pertinent ; fonctionnement local hors ligne ; gain d'effort net vs création manuelle.
 
 Ces critères sont des objectifs de réception future, non des résultats déjà démontrés. La validation devra privilégier les parcours observables dans l'application réelle.
 

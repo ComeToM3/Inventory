@@ -24,13 +24,17 @@ class ReminderAlarmController(private val context: Context) {
     fun ensureChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = appContext.getSystemService(NotificationManager::class.java) ?: return
-        val existing = manager.getNotificationChannel(CHANNEL_ID)
-        if (existing != null) return
+        // V4-12: heads-up requires HIGH. Existing installs already have the legacy
+        // DEFAULT channel frozen — create a new id and drop the obsolete one.
+        if (manager.getNotificationChannel(LEGACY_CHANNEL_ID) != null) {
+            manager.deleteNotificationChannel(LEGACY_CHANNEL_ID)
+        }
+        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
                 CHANNEL_NAME,
-                NotificationManager.IMPORTANCE_DEFAULT,
+                NotificationManager.IMPORTANCE_HIGH,
             ).apply {
                 description = CHANNEL_DESCRIPTION
             },
@@ -193,13 +197,16 @@ class ReminderAlarmController(private val context: Context) {
                 null
             }
 
+        val channelId =
+            if (entry.channelId == LEGACY_CHANNEL_ID) CHANNEL_ID else entry.channelId
         val notification =
-            NotificationCompat.Builder(appContext, entry.channelId)
+            NotificationCompat.Builder(appContext, channelId)
                 .setSmallIcon(appContext.applicationInfo.icon)
                 .setContentTitle(entry.title)
                 .setContentText(entry.body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(entry.body))
-                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setAutoCancel(true)
                 .setContentIntent(contentIntent)
                 .setOnlyAlertOnce(true)
@@ -209,7 +216,12 @@ class ReminderAlarmController(private val context: Context) {
     }
 
     companion object {
-        const val CHANNEL_ID = "inventory_reminders"
+        /** V4-12 heads-up capable channel (IMPORTANCE_HIGH). */
+        const val CHANNEL_ID = "inventory_reminders_v2"
+
+        /** Pre-V4-12 channel (IMPORTANCE_DEFAULT); deleted on ensureChannel. */
+        const val LEGACY_CHANNEL_ID = "inventory_reminders"
+
         const val CHANNEL_NAME = "Rappels"
         const val CHANNEL_DESCRIPTION =
             "Rappels périodiques Inventory (livraison approximative)."

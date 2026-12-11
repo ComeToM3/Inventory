@@ -1,0 +1,210 @@
+term	raw_keys	dict_winner	class	notes
+bol	dining|ta_bowl	dining	resolved_by_boost	dict single winner via boost-max
+boulon	hardware|lu_bolt	hardware	historic_vs_expansion	dict single winner via boost-max
+bracelet	diamond|jewelry_bracelet	diamond	resolved_by_boost	dict single winner via boost-max
+bœuf	beef_meat|meat	meat	natural_hypernym	hyperonyme viande
+cable hdmi	cable|hdmi_cable	cable	resolved_by_boost	dict single winner via boost-max
+cahier	draw|notebook_paper	draw	resolved_by_boost	dict single winner via boost-max
+caisse	box|savings	box	resolved_by_boost	dict single winner via boost-max
+calculator	calculator|lu_calculator	calculator	historic_vs_expansion	dict single winner via boost-max
+calculatrice	calculator|lu_calculator	calculator	historic_vs_expansion	dict single winner via boost-max
+carburant	local_gas|lu_fuel	local_gas	historic_vs_expansion	dict single winner via boost-max
+casier	grid_storage|locker	locker	resolved_by_boost	dict single winner via boost-max
+casque	headphones|helmet	headphones	resolved_by_boost	dict single winner via boost-max
+casque micro	headset|lu_headset	headset	historic_vs_expansion	dict single winner via boost-max
+ceinture	belt|dry_cleaning	dry_cleaning	resolved_by_boost	dict single winner via boost-max
+cereales	breakfast|cereal	breakfast	resolved_by_boost	dict single winner via boost-max
+chantier	construction|lu_construction	construction	historic_vs_expansion	dict single winner via boost-max
+chauffage	lu_heater|thermostat	thermostat	historic_vs_expansion	dict single winner via boost-max
+chemise	apparel|folder	apparel	resolved_by_boost	dict single winner via boost-max
+ciseaux	content_cut|scissors	scissors	resolved_by_boost	dict single winner via boost-max
+cle usb	flash_drive|usb	usb	resolved_by_boost	dict single winner via boost-max
+clé usb	flash_drive|usb	usb	resolved_by_boost	dict single winner via boost-max
+code barres	lu_barcode|qr_code	lu_barcode	historic_vs_expansion	dict single winner via boost-max
+collier	diamond|jewelry_necklace	diamond	resolved_by_boost	dict single winner via boost-max
+combles	attic|attic_space	attic	near_synonym_keys	clés quasi synonymes
+composteur	compost|compost_bin	compost	resolved_by_boost	dict single winner via boost-max
+construction	construction|lu_construction	construction	historic_vs_expansion	dict single winner via boost-max
+coupe bordure	grass|string_trimmer	grass	resolved_by_boost	dict single winner via boost-max
+coupe ongles	content_cut|nail_clipper	content_cut	resolved_by_boost	dict single winner via boost-max
+coupe-bordure	grass|string_trimmer	grass	resolved_by_boost	dict single winner via boost-max
+coupe-ongles	content_cut|nail_clipper	content_cut	resolved_by_boost	dict single winner via boost-max
+cravate	dry_cleaning|tie	dry_cleaning	resolved_by_boost	dict single winner via boost-max
+crayon	edit|pen	edit	resolved_by_boost	dict single winner via boost-max
+creme	dairy|spa	dairy	resolved_by_boost	dict single winner via boost-max
+creme glacee	ice_cream_tub|icecream	icecream	resolved_by_boost	dict single winner via boost-max
+crevette	seafood|shrimp	seafood	resolved_by_boost	dict single winner via boost-max
+crevettes	seafood|shrimp	seafood	resolved_by_boost	dict single winner via boost-max
+crib	crib|crib_bed	crib	resolved_by_boost	dict single winner via boost-max
+croissant	bakery|lu_croissant	bakery	historic_vs_expansion	dict single winner via boost-max
+croquettes	pet_food|pets	pets	resolved_by_boost	dict single winner via boost-max
+crème	dairy|spa	dairy	resolved_by_boost	dict single winner via boost-max
+crème glacée	ice_cream_tub|icecream	icecream	resolved_by_boost	dict single winner via boost-max
+câble hdmi	cable|hdmi_cable	cable	resolved_by_boost	dict single winner via boost-max
+céréales	breakfast|cereal	breakfast	resolved_by_boost	dict single winner via boost-max
+desinfectant	cleaning|disinfectant	cleaning	resolved_by_boost	dict single winner via boost-max
+detergent	cleaning|laundry_detergent	cleaning	resolved_by_boost	dict single winner via boost-max
+dock	device_hub|lu_dock	device_hub	historic_vs_expansion	dict single winner via boost-max
+dresser	dresser_chest|inventory_2	inventory_2	resolved_by_boost	dict single winner via boost-max
+drums	guitar|instrument_drums	guitar	resolved_by_boost	dict single winner via boost-max
+dustpan	broom|dustpan	broom	resolved_by_boost	dict single winner via boost-max
+déodorant	deodorant_stick|soap	soap	resolved_by_boost	dict single winner via boost-max
+désinfectant	cleaning|disinfectant	cleaning	resolved_by_boost	dict single winner via boost-max
+détergent	cleaning|laundry_detergent	cleaning	resolved_by_boost	dict single winner via boost-max
+eau gazeuse	local_drink|sparkling_water	local_drink	resolved_by_boost	dict single winner via boost-max
+ebike	electric_bike|pedal_bike	pedal_bike	resolved_by_boost	dict single winner via boost-max
+eglise	church|lu_church	lu_church	historic_vs_expansion	dict single winner via boost-max
+engrais	agriculture|fertilizer	agriculture	resolved_by_boost	dict single winner via boost-max
+enveloppe	envelope|mail	mail	resolved_by_boost	dict single winner via boost-max
+ethernet	lu_ethernet_port|wifi	wifi	historic_vs_expansion	dict single winner via boost-max
+factory	factory|lu_factory	factory	historic_vs_expansion	dict single winner via boost-max
+faitout	dining|lu_cooking_pot	dining	historic_vs_expansion	dict single winner via boost-max
+farine	bakery|flour	bakery	resolved_by_boost	dict single winner via boost-max
+fichier audio	audiotrack|lu_file_audio	audiotrack	historic_vs_expansion	dict single winner via boost-max
+fire extinguisher	fire_extinguisher|lu_fire_extinguisher	fire_extinguisher	historic_vs_expansion	dict single winner via boost-max
+foret	drill|forest	drill	resolved_by_boost	dict single winner via boost-max
+gamepad	gamepad|lu_gamepad	gamepad	historic_vs_expansion	dict single winner via boost-max
+granola	granola|snack	snack	resolved_by_boost	dict single winner via boost-max
+grenier	attic|attic_space	attic	near_synonym_keys	clés quasi synonymes
+gruau	breakfast|cereal	breakfast	resolved_by_boost	dict single winner via boost-max
+halteres	dumbbells|fitness	fitness	resolved_by_boost	dict single winner via boost-max
+haltères	dumbbells|fitness	fitness	resolved_by_boost	dict single winner via boost-max
+hamper	hamper|laundry_basket	laundry_basket	resolved_by_boost	dict single winner via boost-max
+headset	headset|lu_headset	headset	historic_vs_expansion	dict single winner via boost-max
+hearing aid	hearing|hearing_aid	hearing	resolved_by_boost	dict single winner via boost-max
+heater	lu_heater|thermostat	thermostat	historic_vs_expansion	dict single winner via boost-max
+home office	maps_home_work|office_room	maps_home_work	resolved_by_boost	dict single winner via boost-max
+hoodie	apparel|hoodie_sweat	apparel	resolved_by_boost	dict single winner via boost-max
+hose	garden_hose|water_hose	water_hose	resolved_by_boost	dict single winner via boost-max
+hub usb	device_hub|usb_hub	device_hub	resolved_by_boost	dict single winner via boost-max
+jeans	apparel|jeans_pants	apparel	resolved_by_boost	dict single winner via boost-max
+jeu de societe	board_game|extension	extension	resolved_by_boost	dict single winner via boost-max
+jeu de société	board_game|extension	extension	resolved_by_boost	dict single winner via boost-max
+joystick	gamepad|lu_joystick	gamepad	historic_vs_expansion	dict single winner via boost-max
+jupe	apparel|skirt	apparel	resolved_by_boost	dict single winner via boost-max
+jus	juice_bottle|local_drink	local_drink	resolved_by_boost	dict single winner via boost-max
+kayak	directions_boat|kayaking	kayaking	resolved_by_boost	dict single winner via boost-max
+ketchup	ketchup|sauce	sauce	resolved_by_boost	dict single winner via boost-max
+keychain	key|key_ring	key	resolved_by_boost	dict single winner via boost-max
+laisse	leash|pets	pets	resolved_by_boost	dict single winner via boost-max
+lego	lego_set|toys	toys	resolved_by_boost	dict single winner via boost-max
+lentilles	beans_dry|contact_lenses|visibility	visibility	resolved_by_boost	dict single winner via boost-max
+lit bebe	crib|crib_bed	crib	resolved_by_boost	dict single winner via boost-max
+lit bébé	crib|crib_bed	crib	resolved_by_boost	dict single winner via boost-max
+litiere	litter_box|pets	pets	resolved_by_boost	dict single winner via boost-max
+litière	litter_box|pets	pets	resolved_by_boost	dict single winner via boost-max
+locker	grid_storage|locker	locker	resolved_by_boost	dict single winner via boost-max
+luggage	lu_luggage|luggage	luggage	historic_vs_expansion	dict single winner via boost-max
+lunettes de natation	pool|swim_goggles	pool	resolved_by_boost	dict single winner via boost-max
+machine espresso	coffee_maker|espresso_machine	coffee_maker	resolved_by_boost	dict single winner via boost-max
+mandoline	guitar|mandoline	guitar	resolved_by_boost	dict single winner via boost-max
+manette	gamepad|lu_gamepad	gamepad	historic_vs_expansion	dict single winner via boost-max
+maquillage	makeup_kit|spa	spa	resolved_by_boost	dict single winner via boost-max
+marqueur	edit|pen	edit	resolved_by_boost	dict single winner via boost-max
+matelas	bed|mattress	bed	resolved_by_boost	dict single winner via boost-max
+mayonnaise	mayonnaise|sauce	sauce	resolved_by_boost	dict single winner via boost-max
+medaille	lu_award|medal	lu_award	historic_vs_expansion	dict single winner via boost-max
+memoire	article|memory	memory	resolved_by_boost	dict single winner via boost-max
+metre	straighten|tape_measure	tape_measure	resolved_by_boost	dict single winner via boost-max
+micro chant	lu_mic_vocal|microphone	microphone	historic_vs_expansion	dict single winner via boost-max
+miroir	image|mirror	mirror	resolved_by_boost	dict single winner via boost-max
+monnaie	attach_money|lu_coins	attach_money	historic_vs_expansion	dict single winner via boost-max
+mop	broom|mop	broom	resolved_by_boost	dict single winner via boost-max
+moutarde	mustard|sauce	sauce	resolved_by_boost	dict single winner via boost-max
+mètre	straighten|tape_measure	tape_measure	resolved_by_boost	dict single winner via boost-max
+mémoire	article|memory	memory	resolved_by_boost	dict single winner via boost-max
+nas	hard_drive|nas_drive	hard_drive	resolved_by_boost	dict single winner via boost-max
+niveau	level_tool|straighten	level_tool	resolved_by_boost	dict single winner via boost-max
+notebook	draw|laptop|notebook_paper	laptop	resolved_by_boost	dict single winner via boost-max
+nursery	bedroom_baby|nursery	bedroom_baby	resolved_by_boost	dict single winner via boost-max
+paint roller	lu_paint_roller|paint_roller	paint_roller	historic_vs_expansion	dict single winner via boost-max
+panier a linge	hamper|laundry_basket	laundry_basket	resolved_by_boost	dict single winner via boost-max
+panier à linge	hamper|laundry_basket	laundry_basket	resolved_by_boost	dict single winner via boost-max
+pansement	first_aid|lu_bandage|medical	medical	historic_vs_expansion	dict single winner via boost-max
+parfum	perfume|spa	spa	resolved_by_boost	dict single winner via boost-max
+partition	library_music|sheet_music	library_music	resolved_by_boost	dict single winner via boost-max
+pelle a poussiere	broom|dustpan	broom	resolved_by_boost	dict single winner via boost-max
+pelle à poussière	broom|dustpan	broom	resolved_by_boost	dict single winner via boost-max
+peluche	stuffed_animal|toys	toys	resolved_by_boost	dict single winner via boost-max
+pen	edit|pen	edit	resolved_by_boost	dict single winner via boost-max
+pencil	edit|lu_pencil	edit	historic_vs_expansion	dict single winner via boost-max
+pharmacie	local_pharmacy|medication	medication	resolved_by_boost	dict single winner via boost-max
+pince	build|pliers	build	resolved_by_boost	dict single winner via boost-max
+pinceau	paint|paint_brush	paint	resolved_by_boost	dict single winner via boost-max
+planche de surf	surfboard|surfing	surfing	resolved_by_boost	dict single winner via boost-max
+plaque de cuisson	baking_sheet|oven	oven	resolved_by_boost	dict single winner via boost-max
+porc	meat|pork_meat	meat	resolved_by_boost	dict single winner via boost-max
+porte-clés	key|key_ring	key	resolved_by_boost	dict single winner via boost-max
+post it	sticky_note|sticky_notes	sticky_note	resolved_by_boost	dict single winner via boost-max
+post-it	sticky_note|sticky_notes	sticky_note	resolved_by_boost	dict single winner via boost-max
+poster	palette|poster_art	palette	resolved_by_boost	dict single winner via boost-max
+poubelle	bin|lu_trash	bin	historic_vs_expansion	dict single winner via boost-max
+poulet	chicken_meat|meat	meat	resolved_by_boost	dict single winner via boost-max
+poupee	doll|toys	toys	resolved_by_boost	dict single winner via boost-max
+poupée	doll|toys	toys	resolved_by_boost	dict single winner via boost-max
+prise murale	bolt|ta_outlet	ta_outlet	resolved_by_boost	dict single winner via boost-max
+prothese auditive	hearing|hearing_aid	hearing	resolved_by_boost	dict single winner via boost-max
+prothèse auditive	hearing|hearing_aid	hearing	resolved_by_boost	dict single winner via boost-max
+puzzle	extension|puzzle_game	extension	resolved_by_boost	dict single winner via boost-max
+radiateur	lu_heater|thermostat	thermostat	historic_vs_expansion	dict single winner via boost-max
+radio reveil	alarm_clock|radio_clock	alarm_clock	resolved_by_boost	dict single winner via boost-max
+radio-réveil	alarm_clock|radio_clock	alarm_clock	resolved_by_boost	dict single winner via boost-max
+raisin	fruit|lu_grape	fruit	historic_vs_expansion	dict single winner via boost-max
+rateau	agriculture|rake	agriculture	resolved_by_boost	dict single winner via boost-max
+robe	apparel|dress	apparel	resolved_by_boost	dict single winner via boost-max
+ruban a mesurer	straighten|tape_measure	tape_measure	resolved_by_boost	dict single winner via boost-max
+ruban à mesurer	straighten|tape_measure	tape_measure	resolved_by_boost	dict single winner via boost-max
+râteau	agriculture|rake	agriculture	resolved_by_boost	dict single winner via boost-max
+sac cabas	shopping_bag|tote_bag	shopping_bag	resolved_by_boost	dict single winner via boost-max
+sandals	sandals_shoes|shoes	shoes	resolved_by_boost	dict single winner via boost-max
+sauce tomate	pasta_sauce|sauce	sauce	resolved_by_boost	dict single winner via boost-max
+saucisse	meat|sausage	meat	resolved_by_boost	dict single winner via boost-max
+saumon	fish_fillet|seafood	seafood	resolved_by_boost	dict single winner via boost-max
+scissors	content_cut|scissors	scissors	resolved_by_boost	dict single winner via boost-max
+scooter	scooter|two_wheeler	two_wheeler	resolved_by_boost	dict single winner via boost-max
+shampooing	shampoo_bottle|soap	soap	resolved_by_boost	dict single winner via boost-max
+smartwatch	smartwatch|watch	watch	resolved_by_boost	dict single winner via boost-max
+soccer ball	soccer_ball|sports_soccer	sports_soccer	resolved_by_boost	dict single winner via boost-max
+soda	local_drink|soda_can	local_drink	resolved_by_boost	dict single winner via boost-max
+sonnette	lu_bell|lu_bell_ring	lu_bell	resolved_by_boost	dict single winner via boost-max
+soundbar	soundbar|speaker	speaker	resolved_by_boost	dict single winner via boost-max
+steak	beef_meat|meat	meat	natural_hypernym	hyperonyme viande
+store	blinds|storefront	storefront	resolved_by_boost	dict single winner via boost-max
+stores	blinds|lu_blinds	blinds	historic_vs_expansion	dict single winner via boost-max
+stylo	edit|pen	edit	resolved_by_boost	dict single winner via boost-max
+surligneur	edit|highlighter	edit	resolved_by_boost	dict single winner via boost-max
+sweater	apparel|sweater_wool	apparel	resolved_by_boost	dict single winner via boost-max
+table a langer	baby_changing|changing_table	baby_changing	resolved_by_boost	dict single winner via boost-max
+table à langer	baby_changing|changing_table	baby_changing	resolved_by_boost	dict single winner via boost-max
+tapis de course	fitness|treadmill	fitness	resolved_by_boost	dict single winner via boost-max
+thermometre	medical|thermometer_oral	medical	resolved_by_boost	dict single winner via boost-max
+thermomètre	medical|thermometer_oral	medical	resolved_by_boost	dict single winner via boost-max
+ticket	receipt|ticket_stub	receipt	resolved_by_boost	dict single winner via boost-max
+tondeuse	grass|lawn_mower	grass	resolved_by_boost	dict single winner via boost-max
+tote	shopping_bag|tote_bag	shopping_bag	resolved_by_boost	dict single winner via boost-max
+tour	desktop|domain	desktop	resolved_by_boost	dict single winner via boost-max
+trash	bin|lu_trash	bin	historic_vs_expansion	dict single winner via boost-max
+trophee	lu_award|trophy	lu_award	historic_vs_expansion	dict single winner via boost-max
+trottinette	electric_scooter|scooter	electric_scooter	resolved_by_boost	dict single winner via boost-max
+trousse de premiers soins	first_aid|medical	medical	resolved_by_boost	dict single winner via boost-max
+ukulele	guitar|instrument_ukulele	guitar	resolved_by_boost	dict single winner via boost-max
+ukulélé	guitar|instrument_ukulele	guitar	resolved_by_boost	dict single winner via boost-max
+usine	factory|lu_factory	factory	historic_vs_expansion	dict single winner via boost-max
+valise	lu_luggage|luggage	luggage	historic_vs_expansion	dict single winner via boost-max
+veilleuse	lamp|nightlight	lamp	resolved_by_boost	dict single winner via boost-max
+velo	bicycle|pedal_bike	pedal_bike	near_synonym_keys	clés quasi synonymes
+velo electrique	electric_bike|pedal_bike	pedal_bike	resolved_by_boost	dict single winner via boost-max
+velo stationnaire	exercise_bike|fitness	fitness	resolved_by_boost	dict single winner via boost-max
+vestibule	hallway|mudroom	hallway	resolved_by_boost	dict single winner via boost-max
+vinaigre	oil|vinegar	oil	resolved_by_boost	dict single winner via boost-max
+vinyl	album|vinyl_record	album	resolved_by_boost	dict single winner via boost-max
+violin	guitar|instrument_violin	guitar	resolved_by_boost	dict single winner via boost-max
+violon	guitar|instrument_violin	guitar	resolved_by_boost	dict single winner via boost-max
+vitamines	medication|vitamin	medication	resolved_by_boost	dict single winner via boost-max
+voile	lu_sailboat|sailing	sailing	historic_vs_expansion	dict single winner via boost-max
+volley	lu_volleyball|sports_volleyball	sports_volleyball	historic_vs_expansion	dict single winner via boost-max
+volleyball	lu_volleyball|sports_volleyball	sports_volleyball	historic_vs_expansion	dict single winner via boost-max
+vélo	bicycle|pedal_bike	pedal_bike	near_synonym_keys	clés quasi synonymes
+vélo stationnaire	exercise_bike|fitness	fitness	resolved_by_boost	dict single winner via boost-max
+vélo électrique	electric_bike|pedal_bike	pedal_bike	resolved_by_boost	dict single winner via boost-max
+webcam	videocam|webcam	videocam	resolved_by_boost	dict single winner via boost-max

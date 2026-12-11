@@ -1,0 +1,16 @@
+titre	type	normalized	icon_key	attendu_doc
+Hache à bois	NodeType.item	hache a bois	hand_saw	hand_saw
+Cognée	NodeType.item	cognee	hand_saw	hand_saw
+Scie égoïne	NodeType.item	scie egoine	hand_saw	hand_saw
+Ventilateur sur pied	NodeType.item	ventilateur sur pied	air	air
+Ventilateur de plafond	NodeType.item	ventilateur de plafond	ceiling_fan	ceiling_fan
+Ciseaux à ongles	NodeType.item	ciseaux a ongles	scissors	scissors
+Coupe-ongles	NodeType.item	coupe ongles	nail_clipper	nail_clipper
+Épinglette	NodeType.item	epinglette	badge	badge
+Épinette	NodeType.item	epinette	lu_tree_pine	lu_tree_pine
+Roman	NodeType.item	roman	menu_book	menu_book
+Ouvrage	NodeType.item	ouvrage	book	book
+HomePod	NodeType.item	homepod	speaker	speaker
+Echo Dot	NodeType.item	echo dot	speaker	speaker
+Pioche	NodeType.item	pioche	lu_pickaxe	lu_pickaxe
+Scie circulaire	NodeType.item	scie circulaire	circular_saw	circular_saw

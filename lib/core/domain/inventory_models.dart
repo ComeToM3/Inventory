@@ -114,6 +114,12 @@ final class SentimentalValuation extends NodeValuation {
 
   final int rating;
 
+  /// Next rating in the direct-edit cycle (1→2→…→5→1), same idea as Stock levels.
+  SentimentalValuation get cycled {
+    final next = rating >= maxRating ? minRating : rating + 1;
+    return SentimentalValuation(next);
+  }
+
   @override
   bool operator ==(Object other) =>
       other is SentimentalValuation && other.rating == rating;

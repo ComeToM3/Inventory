@@ -47,6 +47,20 @@ abstract final class TreeHierarchy {
   /// Zone C — `+` / edit / confirm (40 dp touch).
   static const actionColumnWidth = 40.0;
 
+  /// Default item / action leaf title padding (Biens possessions, etc.).
+  static const contentVerticalPadding = 6.0;
+
+  /// Received title size for all tree labels (do not shrink for density).
+  static const titleFontSize = 15.0;
+
+  /// Location / structural rows: compactness via vertical padding only.
+  /// Expanded parents yield more room to children.
+  static double locationVerticalPadding({required bool expanded}) =>
+      expanded ? 0.0 : 2.0;
+
+  /// Actions / À acheter condensed context strip.
+  static const contextVerticalPadding = 2.0;
+
   static double indentForDepth(int depth) =>
       (depth * indentPerLevel).clamp(0.0, maxVisualIndent);
 
@@ -81,19 +95,60 @@ abstract final class TreeHierarchy {
     );
   }
 
+  /// Builds guide data from the depths that follow this row in the flattened
+  /// visible tree.
+  ///
+  /// V4-10: do not treat a deeper neighbour as proof that every ancestor rail
+  /// continues (that painted parallel verticals through finished branches).
+  ///
+  /// V4-10-C1: a later sibling beyond an **open** subtree must not keep a
+  /// vertical rail alive through that subtree. Indent + elbow on the later
+  /// sibling identify its level (e.g. Garage after expanded Appartement).
+  /// Continuity (T) remains only between **adjacent** same-depth siblings.
   static TreeHierarchyGuideData guideForDepth(
     int depth,
-    int? nextDepth, {
-    bool drawDescentStem = false,
+    List<int> followingDepths, {
+    bool? drawDescentStem,
   }) {
+    final nextDepth =
+        followingDepths.isEmpty ? null : followingDepths.first;
     return TreeHierarchyGuideData(
       depth: depth,
-      continuesBelow: [
-        for (var level = 0; level < depth; level++)
-          nextDepth != null && nextDepth > level,
-      ],
-      drawDescentStem: drawDescentStem,
+      continuesBelow: continuesBelowFor(depth, followingDepths),
+      drawDescentStem: drawDescentStem ??
+          (nextDepth != null && nextDepth > depth),
     );
+  }
+
+  /// For each ancestor level `L` in `0..depth-1`, whether the guide axis at
+  /// `L` should continue below this row’s elbow.
+  ///
+  /// True only when this row **is** a node at depth `L+1` and the immediate
+  /// next visible row is the next sibling at the same depth. A sibling that
+  /// appears only after descendants (open subtree) does not prolong the rail.
+  static List<bool> continuesBelowFor(
+    int depth,
+    List<int> followingDepths,
+  ) {
+    final nextDepth =
+        followingDepths.isEmpty ? null : followingDepths.first;
+    return [
+      for (var level = 0; level < depth; level++)
+        adjacentSiblingContinues(
+          level: level,
+          depth: depth,
+          nextDepth: nextDepth,
+        ),
+    ];
+  }
+
+  static bool adjacentSiblingContinues({
+    required int level,
+    required int depth,
+    required int? nextDepth,
+  }) {
+    final siblingDepth = level + 1;
+    return depth == siblingDepth && nextDepth == siblingDepth;
   }
 }
 

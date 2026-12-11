@@ -54,7 +54,14 @@ data class ReminderScheduleEntry(
                 title = json.optString("title", "Inventory"),
                 body = json.optString("body", "Un rappel demande votre attention."),
                 payload = json.optString("payload", ""),
-                channelId = json.optString("channelId", ReminderAlarmController.CHANNEL_ID),
+                channelId =
+                    json.optString("channelId", ReminderAlarmController.CHANNEL_ID).let { id ->
+                        if (id == ReminderAlarmController.LEGACY_CHANNEL_ID) {
+                            ReminderAlarmController.CHANNEL_ID
+                        } else {
+                            id
+                        }
+                    },
                 firstDueEpochMillis = json.getLong("firstDueEpochMillis"),
                 intervalDays = json.optInt("intervalDays", 1),
                 morningHour = json.optInt("morningHour", ReminderPolicyClock.DEFAULT_MORNING_HOUR),

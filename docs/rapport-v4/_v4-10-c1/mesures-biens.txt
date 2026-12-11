@@ -1,0 +1,11 @@
+Biens V4-10-C1 — comparaison traits (gutter)
+Axes historiques : ~26 (Inventaire), ~54 (Appartement), ~82 (Chambre)
+
+Support y=557 : avant [25,53,…] → après sans 25/53
+Livres   y=697 : avant [25,53,…] → après sans 25/53
+Cafetière y=837: avant [25,53,…] → après sans 25/53
+Table Basee y=977: avant [25,…] → après sans 25
+Garage y=1047 : coude local seulement (pas de rail traversant depuis Appartement)
+
+Stock max_gray_axes : 2 → 1
+Actions max_gray_axes : 5 → 1

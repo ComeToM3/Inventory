@@ -116,6 +116,85 @@ void main() {
     expect((await engine.getNode(guitar.id)).name, 'Guitare');
   });
 
+  test('V4-11 / C1: actions repliées ; déploiement progressif ; préservation', () async {
+    final home = await engine.createUnderRoot(
+      name: 'Appartement',
+      type: NodeType.location,
+    );
+    final room = await engine.createUnderRoot(
+      name: 'Chambre',
+      type: NodeType.location,
+      parentId: home.id,
+    );
+    final support = await engine.createUnderRoot(
+      name: 'Support',
+      type: NodeType.itemContainer,
+      parentId: room.id,
+    );
+    final guitar = await engine.createUnderRoot(
+      name: 'Guitare',
+      type: NodeType.item,
+      parentId: support.id,
+    );
+    await engine.createAction(targetNodeId: guitar.id, title: 'Accorder');
+    await engine.createAction(targetNodeId: room.id, title: 'Ranger');
+
+    await controller.reload();
+    expect(
+      controller.visibleRows.whereType<ActionsLeafRow>(),
+      isEmpty,
+      reason: 'intentions repliées à l’affichage initial',
+    );
+    expect(controller.isExpanded(support.id), isFalse);
+    expect(
+      controller.visibleRows
+          .whereType<ActionsBranchRow>()
+          .any((row) => row.node.id == support.id),
+      isTrue,
+      reason: 'contenant direct visible sous emplacement ouvert',
+    );
+    expect(
+      controller.visibleRows
+          .whereType<ActionsBranchRow>()
+          .any((row) => row.node.id == guitar.id),
+      isFalse,
+      reason: 'pas de déploiement automatique jusqu’au bien porteur',
+    );
+
+    await controller.toggleExpanded(support.id);
+    expect(
+      controller.visibleRows
+          .whereType<ActionsBranchRow>()
+          .any((row) => row.node.id == guitar.id),
+      isTrue,
+    );
+    expect(controller.visibleRows.whereType<ActionsLeafRow>(), isEmpty);
+
+    await controller.toggleExpanded(guitar.id);
+    expect(
+      controller.visibleRows
+          .whereType<ActionsLeafRow>()
+          .map((row) => row.action.title),
+      ['Accorder'],
+    );
+
+    await controller.toggleExpanded(room.id); // révèle actions d’emplacement
+    expect(
+      controller.visibleRows
+          .whereType<ActionsLeafRow>()
+          .map((row) => row.action.title)
+          .toSet(),
+      {'Accorder', 'Ranger'},
+    );
+
+    await controller.reload();
+    expect(controller.isExpanded(support.id), isTrue);
+    expect(controller.isExpanded(guitar.id), isTrue);
+    expect(controller.actionsRevealed(guitar.id), isTrue);
+    expect(controller.actionsRevealed(room.id), isTrue);
+    expect(controller.visibleRows.whereType<ActionsLeafRow>(), hasLength(2));
+  });
+
   test('sélection hiérarchique : contenant = cible et porte d’accès', () async {
     final room = await engine.createUnderRoot(
       name: 'Chambre',

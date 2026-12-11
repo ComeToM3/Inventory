@@ -89,6 +89,47 @@ void main() {
     });
   });
 
+  group('TreeHierarchy — continuesBelow (V4-10 / C1)', () {
+    test('frères adjacents même profondeur : T sur l’avant-dernier', () {
+      // Root → A → B, C sous A : sur B (depth 3) next=C (3).
+      expect(
+        TreeHierarchy.continuesBelowFor(3, const [3]),
+        [false, false, true],
+      );
+    });
+
+    test('V4-10-C1: frère au-delà d’une sous-arborescence : pas de rail traversant', () {
+      // Root → Appartement → …feuilles…, puis Garage (depth 1).
+      // Sur une feuille (depth 3), suivants menant à Garage : aucun T ancêtre.
+      expect(
+        TreeHierarchy.continuesBelowFor(3, const [2, 1]),
+        [false, false, false],
+      );
+      expect(
+        TreeHierarchy.continuesBelowFor(3, const [1]),
+        [false, false, false],
+      );
+    });
+
+    test('parent ouvert : L + descente, pas de T racine vers le frère lointain', () {
+      // Appartement (depth 1) suivi de Chambre (depth 2) ; Garage existe plus bas.
+      final guide = TreeHierarchy.guideForDepth(1, const [2, 2, 1]);
+      expect(guide.continuesBelow, [false]);
+      expect(guide.drawDescentStem, isTrue);
+    });
+
+    test('frères collés (repliés) : T puis L', () {
+      expect(
+        TreeHierarchy.guideForDepth(1, const [1]).continuesBelow,
+        [true],
+      );
+      expect(
+        TreeHierarchy.guideForDepth(1, const []).continuesBelow,
+        [false],
+      );
+    });
+  });
+
   group('TreeGeometryPolicy', () {
     test('hold uniquement pendant interaction ou viewport réduit', () {
       expect(

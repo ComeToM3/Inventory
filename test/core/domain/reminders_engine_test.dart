@@ -270,4 +270,78 @@ void main() {
     expect(again.intervalDays, 3);
     expect(await engine.listReminders(), hasLength(1));
   });
+
+  test('présentation notification = titre action + bien', () async {
+    final item = await engine.createUnderRoot(
+      name: 'Guitare',
+      type: NodeType.item,
+      parentId: home.id,
+    );
+    final action = await engine.createAction(
+      targetNodeId: item.id,
+      title: 'Nettoyer',
+    );
+    final reminder = await engine.configureActionReminder(action.id);
+    final presentation =
+        await engine.reminderNotificationPresentation(reminder.id);
+    expect(presentation?.title, 'Nettoyer');
+    expect(presentation?.body, 'Guitare');
+  });
+
+  test('rename action / bien réconcilie le rappel actif', () async {
+    final item = await engine.createUnderRoot(
+      name: 'Vélo',
+      type: NodeType.item,
+      parentId: home.id,
+    );
+    final action = await engine.createAction(
+      targetNodeId: item.id,
+      title: 'Réviser',
+    );
+    final reminder = await engine.configureActionReminder(action.id);
+    schedules.clear();
+
+    await engine.updateAction(action.id, title: 'Réviser les freins');
+    expect(
+      schedules.any((s) => s.reconcileIds.contains(reminder.id)),
+      isTrue,
+    );
+    expect(
+      (await engine.reminderNotificationPresentation(reminder.id))?.title,
+      'Réviser les freins',
+    );
+
+    schedules.clear();
+    await engine.renameNode(item.id, 'Vélo cargo');
+    expect(
+      schedules.any((s) => s.reconcileIds.contains(reminder.id)),
+      isTrue,
+    );
+    expect(
+      (await engine.reminderNotificationPresentation(reminder.id))?.body,
+      'Vélo cargo',
+    );
+    // Métier timing untouched.
+    final after = await engine.getReminder(reminder.id);
+    expect(after?.anchorAt, reminder.anchorAt);
+    expect(after?.intervalDays, reminder.intervalDays);
+  });
+
+  test('cloche sticky : pastille pertinente après firstDue', () async {
+    final item = await engine.createUnderRoot(
+      name: 'Livre',
+      type: NodeType.item,
+      parentId: home.id,
+    );
+    final action = await engine.createAction(
+      targetNodeId: item.id,
+      title: 'Lire',
+    );
+    // clock = 2026-03-05 12:00 → firstDue for 7j = 2026-03-13 08:00 — not relevant yet.
+    await engine.configureActionReminder(action.id);
+    expect(await engine.listBellReminders(), isEmpty);
+    final next = await engine.nextBellRelevanceTransitionAt();
+    expect(next, isNotNull);
+    expect(next!.isAfter(DateTime(2026, 3, 5, 12)), isTrue);
+  });
 }

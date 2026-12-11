@@ -1,0 +1,901 @@
+icon_key	term	domain	nature
+backpack	sac a dos scolaire	bureau	compound
+backpack	sac d ecole	bureau	compound
+backpack	sac à dos scolaire	bureau	compound
+calculator	calculatrice financiere	bureau	compound
+calculator	calculatrice financière	bureau	compound
+calculator	calculatrice scientifique	bureau	compound
+draw	bloc notes adhesif	bureau	compound
+draw	bloc-notes adhésif	bureau	compound
+draw	pense bête	bureau	compound
+draw	pense-bête	bureau	compound
+folder	chemise cartonnée	bureau	compound
+folder	dossier suspendu	bureau	compound
+folder	pochette cartonnée	bureau	compound
+lu_calculator	calculette	bureau	synonym_or_familiar
+lu_calculator	machine a calculer	bureau	compound
+lu_calculator	machine à calculer	bureau	compound
+lu_pencil	crayon HB	bureau	compound
+lu_pencil	crayon a papier	bureau	compound
+lu_pencil	crayon de bois	bureau	compound
+lu_pencil	crayon graphite	bureau	compound
+lu_pencil	crayon mine	bureau	compound
+lu_pencil	crayon à papier	bureau	compound
+lu_pencil	portemine	bureau	synonym_or_familiar
+menu_book	essai	bureau	synonym_or_familiar
+menu_book	livre de recettes	bureau	compound
+menu_book	manuel scolaire	bureau	compound
+notebook_paper	cahier ligne	bureau	compound
+notebook_paper	cahier ligné	bureau	compound
+notebook_paper	cahier quadrille	bureau	compound
+notebook_paper	cahier quadrillé	bureau	compound
+notebook_paper	carnet de notes	bureau	compound
+paper_clips	attache parisienne	bureau	compound
+paper_clips	trombone a papier	bureau	compound
+paper_clips	trombone à papier	bureau	compound
+pen	bic	bureau	synonym_or_familiar
+pen	stylo bille	bureau	compound
+pen	stylo gel	bureau	compound
+pen	stylo plume	bureau	compound
+pen	stylo-bille	bureau	compound
+stapler	agrafeuse de bureau	bureau	compound
+stapler	agrafeuse electrique	bureau	compound
+stapler	agrafeuse électrique	bureau	compound
+work	porte-documents cuir	bureau	compound
+lu_album	album de photos	concepts_lucide	compound
+lu_album	album photo	concepts_lucide	compound
+lu_ambulance	vehicule d urgence	concepts_lucide	compound
+lu_amphora	jarre	concepts_lucide	synonym_or_familiar
+lu_anchor	ancre	concepts_lucide	synonym_or_familiar
+lu_anchor	ancre marine	concepts_lucide	compound
+lu_antenna	antenne TV	concepts_lucide	compound
+lu_aperture	ouverture photo	concepts_lucide	compound
+lu_atom	modele atomique	concepts_lucide	compound
+lu_atom	modèle atomique	concepts_lucide	compound
+lu_award	distinction	concepts_lucide	synonym_or_familiar
+lu_award	lauriers	concepts_lucide	synonym_or_familiar
+lu_award	prix	concepts_lucide	synonym_or_familiar
+lu_banana	banane plantain	concepts_lucide	compound
+lu_banana	regime de bananes	concepts_lucide	compound
+lu_banana	régime de bananes	concepts_lucide	compound
+lu_barcode	code a barres	concepts_lucide	compound
+lu_barcode	code à barres	concepts_lucide	compound
+lu_beaker	bécher	concepts_lucide	synonym_or_familiar
+lu_beaker	verre doseur labo	concepts_lucide	compound
+lu_bell	clochette	concepts_lucide	synonym_or_familiar
+lu_bell_electric	carillon	concepts_lucide	synonym_or_familiar
+lu_bell_electric	sonnette électrique	concepts_lucide	compound
+lu_bell_ring	cloche qui sonne	concepts_lucide	compound
+lu_bell_ring	sonnerie	concepts_lucide	synonym_or_familiar
+lu_biohazard	danger biologique	concepts_lucide	compound
+lu_blocks	cubes de construction	concepts_lucide	compound
+lu_bolt	vis boulon	concepts_lucide	compound
+lu_bomb	explosif	concepts_lucide	synonym_or_familiar
+lu_bone	os a macher	concepts_lucide	compound
+lu_bone	os à mâcher	concepts_lucide	compound
+lu_boom_box	ghetto blaster	concepts_lucide	compound
+lu_boom_box	radiocassette	concepts_lucide	synonym_or_familiar
+lu_bot	automate	concepts_lucide	synonym_or_familiar
+lu_boxes	boites empilees	concepts_lucide	compound
+lu_boxes	boîtes empilées	concepts_lucide	compound
+lu_boxes	cartons	concepts_lucide	synonym_or_familiar
+lu_brain	encephale	concepts_lucide	synonym_or_familiar
+lu_brain	encéphale	concepts_lucide	synonym_or_familiar
+lu_brick_wall	maconnerie	concepts_lucide	synonym_or_familiar
+lu_brick_wall	maçonnerie	concepts_lucide	synonym_or_familiar
+lu_brick_wall	mur de briques	concepts_lucide	compound
+lu_bug	bestiole	concepts_lucide	synonym_or_familiar
+lu_bug	cafard	concepts_lucide	synonym_or_familiar
+lu_cake_slice	part de gateau	concepts_lucide	compound
+lu_cake_slice	part de gâteau	concepts_lucide	compound
+lu_cake_slice	tranche de gateau	concepts_lucide	compound
+lu_calendar	agenda mural	concepts_lucide	compound
+lu_candy	friandise	concepts_lucide	synonym_or_familiar
+lu_candy	sucrerie	concepts_lucide	synonym_or_familiar
+lu_candy_cane	cane de Noel	concepts_lucide	compound
+lu_candy_cane	cane de Noël	concepts_lucide	compound
+lu_candy_cane	sucre d orge	concepts_lucide	compound
+lu_castle	château	concepts_lucide	synonym_or_familiar
+lu_castle	forteresse	concepts_lucide	synonym_or_familiar
+lu_cherry	cerises	concepts_lucide	synonym_or_familiar
+lu_church	chapelle	concepts_lucide	synonym_or_familiar
+lu_cigarette	clope	concepts_lucide	synonym_or_familiar
+lu_cigarette	tabac	concepts_lucide	synonym_or_familiar
+lu_circuit_board	carte electronique	concepts_lucide	compound
+lu_circuit_board	carte électronique	concepts_lucide	compound
+lu_circuit_board	circuit imprimé	concepts_lucide	compound
+lu_citrus	citron	concepts_lucide	synonym_or_familiar
+lu_clapperboard	clap	concepts_lucide	synonym_or_familiar
+lu_clapperboard	clap de cinema	concepts_lucide	compound
+lu_clapperboard	clap de cinéma	concepts_lucide	compound
+lu_coins	pieces de monnaie	concepts_lucide	compound
+lu_coins	pièces	concepts_lucide	synonym_or_familiar
+lu_coins	pièces de monnaie	concepts_lucide	compound
+lu_concierge_bell	cloche d hotel	concepts_lucide	compound
+lu_concierge_bell	cloche de reception	concepts_lucide	compound
+lu_concierge_bell	cloche de réception	concepts_lucide	compound
+lu_cone	cone de signalisation	concepts_lucide	compound
+lu_cone	cône de signalisation	concepts_lucide	compound
+lu_cone	plot	concepts_lucide	synonym_or_familiar
+lu_construction	travaux construction	concepts_lucide	compound
+lu_construction	zone de travaux	concepts_lucide	compound
+lu_croissant	croissant au beurre	concepts_lucide	compound
+lu_croissant	viennoiserie croissant	concepts_lucide	compound
+lu_crown	diademe	concepts_lucide	synonym_or_familiar
+lu_crown	diadème	concepts_lucide	synonym_or_familiar
+lu_dam	digue	concepts_lucide	synonym_or_familiar
+lu_database	base de données	concepts_lucide	compound
+lu_dessert	sucreries	concepts_lucide	synonym_or_familiar
+lu_diamond	pierre precieuse	concepts_lucide	compound
+lu_diamond	pierre précieuse	concepts_lucide	compound
+lu_dice_1	de	concepts_lucide	synonym_or_familiar
+lu_dice_1	de a jouer	concepts_lucide	compound
+lu_dice_1	dé	concepts_lucide	synonym_or_familiar
+lu_dice_1	dé à jouer	concepts_lucide	compound
+lu_donut	beigne	concepts_lucide	regional_qc
+lu_drafting_compass	compas	concepts_lucide	synonym_or_familiar
+lu_drafting_compass	compas de dessin	concepts_lucide	compound
+lu_drama	masques de theatre	concepts_lucide	compound
+lu_drama	masques de théâtre	concepts_lucide	compound
+lu_earth	planete terre	concepts_lucide	compound
+lu_earth	planète terre	concepts_lucide	compound
+lu_egg_fried	oeuf au plat	concepts_lucide	compound
+lu_egg_fried	oeuf sur le plat	concepts_lucide	compound
+lu_egg_fried	œuf au plat	concepts_lucide	compound
+lu_eraser	gomme a effacer	concepts_lucide	compound
+lu_eraser	gomme à effacer	concepts_lucide	compound
+lu_factory	atelier industriel	concepts_lucide	compound
+lu_factory	fabrique	concepts_lucide	synonym_or_familiar
+lu_factory	manufacture	concepts_lucide	synonym_or_familiar
+lu_feather	plume d oiseau	concepts_lucide	compound
+lu_ferris_wheel	roue de parc	concepts_lucide	compound
+lu_fire_extinguisher	extincteur incendie	concepts_lucide	compound
+lu_fire_extinguisher	extincteur portatif	concepts_lucide	compound
+lu_forklift	chariot élévateur	concepts_lucide	compound
+lu_forklift	lift	concepts_lucide	synonym_or_familiar
+lu_fuel	pompe a essence	concepts_lucide	compound
+lu_fuel	pompe à essence	concepts_lucide	compound
+lu_gavel	maillet de president	concepts_lucide	compound
+lu_gavel	maillet de président	concepts_lucide	compound
+lu_gavel	marteau de juge	concepts_lucide	compound
+lu_grape	grappe de raisin	concepts_lucide	compound
+lu_heart	cœur	concepts_lucide	synonym_or_familiar
+lu_heater	chaufferette	concepts_lucide	synonym_or_familiar
+lu_heater	convecteur	concepts_lucide	synonym_or_familiar
+lu_heater	plinthe chauffante	concepts_lucide	compound
+lu_heater	radiateur electrique	concepts_lucide	compound
+lu_heater	radiateur électrique	concepts_lucide	compound
+lu_ice_cream_bowl	coupe de glace	concepts_lucide	compound
+lu_inbox	boite de reception	concepts_lucide	compound
+lu_inbox	boîte de réception	concepts_lucide	compound
+lu_inbox	courrier entrant	concepts_lucide	compound
+lu_joystick	manche	concepts_lucide	synonym_or_familiar
+lu_leafy_green	laitue	concepts_lucide	synonym_or_familiar
+lu_leafy_green	legumes verts	concepts_lucide	compound
+lu_leafy_green	légumes verts	concepts_lucide	compound
+lu_luggage	bagages	concepts_lucide	synonym_or_familiar
+lu_luggage	sac de voyage	concepts_lucide	compound
+lu_luggage	valise de voyage	concepts_lucide	compound
+lu_luggage	valise voyage	concepts_lucide	compound
+lu_magnet	aimant frigo	concepts_lucide	compound
+lu_mailbox	boite a lettres	concepts_lucide	compound
+lu_mailbox	boite aux lettres	concepts_lucide	compound
+lu_mailbox	boîte aux lettres	concepts_lucide	compound
+lu_mailbox	boîte à lettres	concepts_lucide	compound
+lu_mic_vocal	micro de chant	concepts_lucide	compound
+lu_mic_vocal	microphone scene	concepts_lucide	compound
+lu_mic_vocal	microphone scène	concepts_lucide	compound
+lu_microchip	circuit integre	concepts_lucide	compound
+lu_microchip	circuit intégré	concepts_lucide	compound
+lu_microchip	puce electronique	concepts_lucide	compound
+lu_microchip	puce électronique	concepts_lucide	compound
+lu_microscope	microscope optique	concepts_lucide	compound
+lu_mountain	massif	concepts_lucide	synonym_or_familiar
+lu_mountain	sommet	concepts_lucide	synonym_or_familiar
+lu_mountain_snow	montagne enneigee	concepts_lucide	compound
+lu_mountain_snow	montagne enneigée	concepts_lucide	compound
+lu_parking_meter	horodateur	concepts_lucide	synonym_or_familiar
+lu_parking_meter	parcomètre	concepts_lucide	synonym_or_familiar
+lu_pill_bottle	flacon de medicaments	concepts_lucide	compound
+lu_pill_bottle	flacon de médicaments	concepts_lucide	compound
+lu_pill_bottle	pot de pilules	concepts_lucide	compound
+lu_pipette	compte gouttes	concepts_lucide	compound
+lu_pipette	compte-gouttes	concepts_lucide	compound
+lu_plane_landing	atterrissage	concepts_lucide	synonym_or_familiar
+lu_plane_landing	avion a l atterrissage	concepts_lucide	compound
+lu_plane_takeoff	avion au decollage	concepts_lucide	compound
+lu_plane_takeoff	decollage	concepts_lucide	synonym_or_familiar
+lu_plane_takeoff	décollage	concepts_lucide	synonym_or_familiar
+lu_pocket_knife	canif	concepts_lucide	synonym_or_familiar
+lu_pocket_knife	couteau suisse	concepts_lucide	compound
+lu_podcast	balado	concepts_lucide	regional_qc
+lu_popcorn	mais souffle	concepts_lucide	compound
+lu_popcorn	maïs soufflé	concepts_lucide	compound
+lu_projector	videoprojecteur	concepts_lucide	synonym_or_familiar
+lu_projector	vidéoprojecteur	concepts_lucide	synonym_or_familiar
+lu_radar	ecran radar	concepts_lucide	compound
+lu_radar	écran radar	concepts_lucide	compound
+lu_rocket	fusée	concepts_lucide	synonym_or_familiar
+lu_rocket	lanceur	concepts_lucide	synonym_or_familiar
+lu_roller_coaster	rollercoaster	concepts_lucide	synonym_or_familiar
+lu_satellite	satelite	concepts_lucide	synonym_or_familiar
+lu_satellite_dish	dish	concepts_lucide	synonym_or_familiar
+lu_satellite_dish	parabole	concepts_lucide	synonym_or_familiar
+lu_scan_barcode	lecteur de code barres	concepts_lucide	compound
+lu_scan_barcode	scanneur code a barres	concepts_lucide	compound
+lu_scan_barcode	scanneur code à barres	concepts_lucide	compound
+lu_shell	coquille	concepts_lucide	synonym_or_familiar
+lu_ship_wheel	barre de bateau	concepts_lucide	compound
+lu_ship_wheel	gouvernail	concepts_lucide	synonym_or_familiar
+lu_ship_wheel	roue de navire	concepts_lucide	compound
+lu_shrub	buisson	concepts_lucide	synonym_or_familiar
+lu_signpost	panneau directionnel	concepts_lucide	compound
+lu_signpost_big	panneau routier	concepts_lucide	compound
+lu_siren	gyrophare	concepts_lucide	synonym_or_familiar
+lu_siren	sirène	concepts_lucide	synonym_or_familiar
+lu_spray_can	bombe aérosol	concepts_lucide	compound
+lu_spray_can	bombe de peinture	concepts_lucide	compound
+lu_tent_tree	hamac tente	concepts_lucide	compound
+lu_tent_tree	tente suspendue	concepts_lucide	compound
+lu_tractor	tracteur agricole	concepts_lucide	compound
+lu_train_track	rails	concepts_lucide	synonym_or_familiar
+lu_train_track	voie ferree	concepts_lucide	compound
+lu_train_track	voie ferrée	concepts_lucide	compound
+lu_tree_deciduous	feuillu	concepts_lucide	synonym_or_familiar
+lu_tree_palm	palmier d interieur	concepts_lucide	compound
+lu_tree_pine	conifere	concepts_lucide	synonym_or_familiar
+lu_tree_pine	conifère	concepts_lucide	synonym_or_familiar
+lu_tree_pine	epinglette	concepts_lucide	synonym_or_familiar
+lu_tree_pine	épinette	concepts_lucide	synonym_or_familiar
+lu_volleyball	ballon de volley	concepts_lucide	compound
+lu_volleyball	volley-ball	concepts_lucide	compound
+lu_waves_ladder	echelle de piscine	concepts_lucide	compound
+lu_waves_ladder	echelle de quai	concepts_lucide	compound
+lu_waves_ladder	échelle de piscine	concepts_lucide	compound
+lu_waves_ladder	échelle de quai	concepts_lucide	compound
+air	climatisation	cuisine	synonym_or_familiar
+air	thermo pompe	cuisine	regional_qc
+beef_meat	boeuf hache	cuisine	compound
+beef_meat	bœuf haché	cuisine	compound
+beef_meat	entrecote	cuisine	synonym_or_familiar
+beef_meat	entrecôte	cuisine	synonym_or_familiar
+beef_meat	rosbif	cuisine	synonym_or_familiar
+blender	blender smoothie	cuisine	compound
+blender	mixer plongeur	cuisine	compound
+blender	pied mixeur	cuisine	compound
+bread_loaf	ciabatta	cuisine	synonym_or_familiar
+bread_loaf	miche	cuisine	synonym_or_familiar
+bread_loaf	pain de mie	cuisine	compound
+chair	chaise de cuisine	cuisine	compound
+chair	chaise empilable	cuisine	compound
+chair_alt	chaise ergonomique	cuisine	compound
+chair_alt	fauteuil de bureau	cuisine	compound
+chair_alt	siege gaming	cuisine	compound
+chair_alt	siège gaming	cuisine	compound
+cheese_block	brie	cuisine	synonym_or_familiar
+cheese_block	fromage rape	cuisine	compound
+cheese_block	fromage râpé	cuisine	compound
+chicken_meat	blanc de poulet	cuisine	compound
+chicken_meat	hauts de cuisse	cuisine	compound
+chicken_meat	pilons	cuisine	synonym_or_familiar
+chicken_meat	poulet entier	cuisine	compound
+chocolate	chocolat au lait	cuisine	compound
+chocolate	chocolat noir	cuisine	compound
+coffee_maker	cafetiere filtre	cuisine	compound
+coffee_maker	cafetiere italienne	cuisine	compound
+coffee_maker	cafetière filtre	cuisine	compound
+coffee_maker	cafetière italienne	cuisine	compound
+coffee_maker	machine a espresso	cuisine	compound
+coffee_maker	machine à espresso	cuisine	compound
+coffee_maker	moka	cuisine	synonym_or_familiar
+coffee_maker	presse francaise	cuisine	compound
+coffee_maker	presse française	cuisine	compound
+dishwasher	lave vaisselle encastrable	cuisine	compound
+dishwasher	lave-vaisselle pose libre	cuisine	compound
+freezer	congelateur armoire	cuisine	compound
+freezer	congelateur coffre	cuisine	compound
+freezer	congélateur armoire	cuisine	compound
+freezer	congélateur coffre	cuisine	compound
+fridge	congelo combine	cuisine	compound
+fridge	congèle combiné	cuisine	compound
+fridge	frigidaire	cuisine	regional_qc
+fridge	frigo americain	cuisine	compound
+fridge	refrigerateur americain	cuisine	compound
+fridge	réfrigérateur américain	cuisine	compound
+honey	miel cremeux	cuisine	compound
+honey	miel crémeux	cuisine	compound
+honey	miel liquide	cuisine	compound
+honey	rayon de miel	cuisine	compound
+iron	centrale vapeur	cuisine	compound
+iron	fer a vapeur	cuisine	compound
+iron	fer à vapeur	cuisine	compound
+jam	confiture de fraises	cuisine	compound
+ketchup	catsup	cuisine	synonym_or_familiar
+ketchup	ketchup	cuisine	synonym_or_familiar
+ketchup	sauce tomate ketchup	cuisine	compound
+kettle	bouilloire sans fil	cuisine	compound
+local_drink	biere en canette	cuisine	compound
+local_drink	biere pression	cuisine	compound
+local_drink	bière en canette	cuisine	compound
+local_drink	bière pression	cuisine	compound
+local_drink	microbrasserie	cuisine	synonym_or_familiar
+lu_air_vent	bouche d aeration	cuisine	compound
+lu_air_vent	grille d aeration	cuisine	compound
+lu_rocking_chair	berceuse	cuisine	synonym_or_familiar
+lu_rocking_chair	chaise berceuse	cuisine	compound
+meat	viande hachee	cuisine	compound
+meat	viande hachée	cuisine	compound
+microwave	four a micro ondes	cuisine	compound
+microwave	four à micro-ondes	cuisine	compound
+microwave	mini four micro ondes	cuisine	compound
+oil	huile d olive extra vierge	cuisine	compound
+oil	huile de tournesol	cuisine	compound
+oven	cuisiniere electrique	cuisine	compound
+oven	cuisinière électrique	cuisine	compound
+oven	four chaleur tournante	cuisine	compound
+oven	four encastrable	cuisine	compound
+oven	four pyrolyse	cuisine	compound
+pantry	reserre	cuisine	synonym_or_familiar
+pantry	réserve alimentaire	cuisine	compound
+pasta	pates alimentaires	cuisine	compound
+pasta	pâtes alimentaires	cuisine	compound
+sauce	sauce BBQ	cuisine	compound
+seafood	morue	cuisine	synonym_or_familiar
+soda_can	boisson gazeuse canette	cuisine	compound
+soda_can	cola	cuisine	synonym_or_familiar
+soda_can	liqueur douce	cuisine	regional_qc
+soda_can	soft drink	cuisine	compound
+spice	herbes de provence	cuisine	compound
+spice	melange d epices	cuisine	compound
+toilet_brush	balayette WC	cuisine	compound
+vacuum	aspirateur balai	cuisine	compound
+vacuum	aspirateur robot	cuisine	compound
+vacuum	aspirateur traineau	cuisine	compound
+vacuum	aspirateur traîneau	cuisine	compound
+vacuum	dyson	cuisine	commercial
+vacuum	hoover	cuisine	synonym_or_familiar
+vacuum	roomba	cuisine	commercial
+wash	combiné laveuse	cuisine	regional_qc
+wash	laveuse	cuisine	regional_qc
+wash	laveuse secheuse	cuisine	regional_qc
+wash	laveuse-sécheuse	cuisine	regional_qc
+wash	secheuse	cuisine	regional_qc
+wash	sécheuse	cuisine	regional_qc
+wheelchair	chaise roulante	cuisine	compound
+wheelchair	fauteuil roulant electrique	cuisine	compound
+wheelchair	fauteuil roulant manuel	cuisine	compound
+wheelchair	fauteuil roulant électrique	cuisine	compound
+wine	vin blanc	cuisine	compound
+wine	vin rose	cuisine	compound
+wine	vin rosé	cuisine	compound
+wine	vin rouge	cuisine	compound
+attic_space	espace sous combles	divers	compound
+attic_space	piece sous toit	divers	compound
+attic_space	pièce sous toit	divers	compound
+bathroom	cabinet d aisance	divers	compound
+bicycle	BIXI	divers	synonym_or_familiar
+bicycle	velo de montagne	divers	compound
+bicycle	velo de route	divers	compound
+bicycle	vélo de montagne	divers	compound
+bicycle	vélo de route	divers	compound
+ceiling_fan	ventilateur de table	divers	compound
+ceiling_fan	ventilateur sur pied	divers	compound
+celebration	paquet cadeau	divers	compound
+celebration	present	divers	synonym_or_familiar
+celebration	présent	divers	synonym_or_familiar
+checkroom	accroche manteau	divers	compound
+checkroom	patère murale	divers	compound
+checkroom	portemanteau mural	divers	compound
+cutting_board	planche a decouper bois	divers	compound
+cutting_board	planche plastique	divers	compound
+cutting_board	planche à découper bois	divers	compound
+fire_extinguisher	extincteur CO2	divers	compound
+fire_extinguisher	extincteur a eau	divers	compound
+fire_extinguisher	extincteur a poudre	divers	compound
+fire_extinguisher	extincteur à eau	divers	compound
+fire_extinguisher	extincteur à poudre	divers	compound
+first_aid	kit de premiers soins	divers	compound
+first_aid	pansements	divers	synonym_or_familiar
+instrument_drums	batterie instrument	divers	compound
+instrument_drums	batterie musique	divers	compound
+instrument_drums	caisse claire	divers	compound
+instrument_drums	tom drum	divers	compound
+instrument_ukulele	ukulelé	divers	synonym_or_familiar
+instrument_violin	alto	divers	synonym_or_familiar
+key	cle de maison	divers	compound
+key	clé de maison	divers	compound
+local_cafe	cafe soluble	divers	compound
+local_cafe	café soluble	divers	compound
+local_florist	composition florale	divers	compound
+pets	canari	divers	synonym_or_familiar
+pets	chaton	divers	synonym_or_familiar
+pets	chiot	divers	synonym_or_familiar
+pets	minou	divers	synonym_or_familiar
+pets	perroquet	divers	synonym_or_familiar
+potted_plant	plante d interieur	divers	compound
+potted_plant	plante verte	divers	compound
+potted_plant	pot de fleurs	divers	compound
+power_strip	barre d alimentation parafoudre	divers	compound
+power_strip	parabarde	divers	synonym_or_familiar
+power_strip	power bar	divers	compound
+rice_bowl	riz arborio	divers	compound
+rice_bowl	riz complet	divers	compound
+scissors	ciseaux de bureau	divers	compound
+shelves	bibliotheque ouverte	divers	compound
+shelves	bibliothèque ouverte	divers	compound
+shelves	etagere industrielle	divers	compound
+shelves	etagere murale	divers	compound
+shelves	étagère industrielle	divers	compound
+shelves	étagère murale	divers	compound
+shopping_bag	sac d epicerie	divers	regional_qc
+shopping_bag	sac plastique	divers	compound
+shopping_bag	sac reutilisable	divers	compound
+shopping_bag	sac réutilisable	divers	compound
+shopping_basket	panier de magasinage	divers	compound
+ski_poles	batons de marche nordique	divers	compound
+soup_kitchen	bouillon	divers	synonym_or_familiar
+soup_kitchen	potage	divers	synonym_or_familiar
+soup_kitchen	soupe en conserve	divers	compound
+soup_kitchen	soupe minute	divers	compound
+sparkling_water	eau petillante	divers	compound
+sparkling_water	eau pétillante	divers	compound
+table_restaurant	table a cafe	divers	compound
+table_restaurant	table de cuisine	divers	compound
+table_restaurant	table à café	divers	compound
+toaster	grille pain 4 tranches	divers	compound
+toaster	toaster oven	divers	compound
+tote_bag	cabas	divers	synonym_or_familiar
+tote_bag	tote bag	divers	compound
+umbrella	parapluie canne	divers	compound
+umbrella	parapluie pliant	divers	compound
+water	eau de source	divers	compound
+battery	accu	electronique	synonym_or_familiar
+battery	batterie rechargeable	electronique	compound
+battery	piles AA	electronique	compound
+battery	piles AAA	electronique	compound
+bluetooth_speaker	enceinte sans fil	electronique	compound
+bluetooth_speaker	haut parleur bluetooth	electronique	compound
+bluetooth_speaker	haut-parleur bluetooth	electronique	compound
+camera	appareil photo numerique	electronique	compound
+camera	appareil photo numérique	electronique	compound
+camera	bridge	electronique	synonym_or_familiar
+camera	compact	electronique	synonym_or_familiar
+charger	bloc chargeur	electronique	compound
+charger	chargeur induction	electronique	compound
+charger	chargeur magsafe	electronique	commercial
+charger	chargeur mural usb	electronique	compound
+charger	chargeur sans fil	electronique	compound
+computer	micro ordinateur	electronique	compound
+computer	micro-ordinateur	electronique	compound
+computer	ordi	electronique	synonym_or_familiar
+gamepad	controleur	electronique	synonym_or_familiar
+gamepad	contrôleur	electronique	synonym_or_familiar
+gamepad	manette playstation	electronique	compound
+gamepad	manette switch	electronique	compound
+gamepad	manette xbox	electronique	commercial
+hdmi_cable	cable hdmi	electronique	compound
+hdmi_cable	cordon hdmi	electronique	compound
+hdmi_cable	câble hdmi	electronique	compound
+hdmi_cable	fil hdmi	electronique	compound
+headphones	airpods max	electronique	compound
+headphones	casque bluetooth	electronique	compound
+headphones	ecouteurs supra auriculaires	electronique	compound
+headphones	écouteurs supra-auriculaires	electronique	compound
+headset	casque gamer	electronique	compound
+headset	casque teletravail	electronique	compound
+headset	casque télétravail	electronique	compound
+keyboard	clavier ergonomique	electronique	compound
+keyboard	clavier mecanique	electronique	compound
+keyboard	clavier mécanique	electronique	compound
+keyboard	clavier sans fil	electronique	compound
+laptop	ordi portable	electronique	compound
+laptop	portable windows	electronique	compound
+laptop	surface pro	electronique	compound
+laptop	ultrabook	electronique	synonym_or_familiar
+lu_battery_full	batterie pleine	electronique	compound
+lu_battery_full	pile pleine	electronique	compound
+lu_battery_low	batterie faible	electronique	compound
+lu_battery_low	pile faible	electronique	compound
+lu_battery_medium	batterie a moitie	electronique	compound
+lu_battery_medium	batterie à moitié	electronique	compound
+lu_battery_warning	alerte batterie	electronique	compound
+lu_battery_warning	batterie critique	electronique	compound
+lu_cable_car	telepherique	electronique	synonym_or_familiar
+lu_cable_car	téléphérique	electronique	synonym_or_familiar
+lu_cctv	videosurveillance	electronique	synonym_or_familiar
+lu_cctv	vidéosurveillance	electronique	synonym_or_familiar
+lu_ethernet_port	RJ45	electronique	synonym_or_familiar
+lu_ethernet_port	prise reseau	electronique	compound
+lu_ethernet_port	prise réseau	electronique	compound
+lu_gamepad	controleur de jeu	electronique	compound
+lu_gamepad	controleur jeu	electronique	compound
+lu_gamepad	contrôleur de jeu	electronique	compound
+lu_gamepad	contrôleur jeu	electronique	compound
+lu_gamepad	manette de jeu	electronique	compound
+lu_gamepad	pad	electronique	synonym_or_familiar
+lu_gamepad	pad de jeu	electronique	compound
+lu_headset	casque avec micro	electronique	compound
+lu_headset	casque telephonique	electronique	compound
+lu_headset	casque téléphonique	electronique	compound
+lu_headset	micro-casque	electronique	compound
+lu_headset	oreillettes micro	electronique	compound
+lu_laptop_minimal	ordinateur portable fin	electronique	compound
+lu_megaphone	mégaphone	electronique	synonym_or_familiar
+lu_megaphone	porte voix	electronique	compound
+lu_megaphone	porte-voix	electronique	compound
+lu_phone	combiné	electronique	synonym_or_familiar
+lu_radio_receiver	récepteur radio	electronique	compound
+lu_radio_receiver	tuner	electronique	synonym_or_familiar
+lu_radio_tower	antenne relais	electronique	compound
+lu_radio_tower	emetteur	electronique	synonym_or_familiar
+lu_radio_tower	tour radio	electronique	compound
+lu_radio_tower	émetteur	electronique	synonym_or_familiar
+monitor	ecran 4k	electronique	compound
+monitor	ecran d ordinateur	electronique	compound
+monitor	moniteur 27 pouces	electronique	compound
+monitor	écran 4k	electronique	compound
+mouse	souris ergonomique	electronique	compound
+mouse	trackball	electronique	synonym_or_familiar
+print	imprimante jet d encre	electronique	compound
+print	imprimante laser	electronique	compound
+print	multifonction	electronique	synonym_or_familiar
+print	photocopieuse	electronique	synonym_or_familiar
+radio_clock	radio reveil	electronique	compound
+radio_clock	radio réveil	electronique	compound
+radio_clock	radio-réveil	electronique	compound
+radio_clock	reveil radio	electronique	compound
+radio_clock	réveil radio	electronique	compound
+router	borne wi-fi	electronique	compound
+router	borne wifi	electronique	compound
+router	modem routeur	electronique	compound
+router	modem-routeur	electronique	compound
+smartphone	cell	electronique	regional_qc
+smartphone	galaxy	electronique	commercial
+smartphone	pixel	electronique	synonym_or_familiar
+smartphone	telephone intelligent	electronique	compound
+smartphone	téléphone intelligent	electronique	compound
+speaker	echo dot	electronique	compound
+speaker	enceinte intelligente	electronique	compound
+speaker	enceinte portable	electronique	compound
+speaker	homepod	electronique	synonym_or_familiar
+tablet	tablette graphique android	electronique	compound
+tablet	tablette tactile	electronique	compound
+tv	ecran plat	electronique	compound
+tv	oled	electronique	synonym_or_familiar
+tv	qled	electronique	synonym_or_familiar
+tv	tele intelligente	electronique	compound
+tv	telecommande tv	electronique	compound
+tv	telecommande universelle	electronique	compound
+tv	télé intelligente	electronique	compound
+tv	télécommande tv	electronique	compound
+tv	télécommande universelle	electronique	compound
+tv	écran plat	electronique	compound
+usb	cle usb 64 go	electronique	compound
+usb	clé usb 64 go	electronique	compound
+usb	memoire usb	electronique	compound
+usb	mémoire usb	electronique	compound
+usb	stick usb	electronique	compound
+videocam	camera de surveillance	electronique	compound
+videocam	caméra de surveillance	electronique	compound
+bleach	chlorine	entretien	synonym_or_familiar
+bleach	eau de javellisant	entretien	compound
+broom	balai a plancher	entretien	compound
+broom	balai brosse	entretien	compound
+broom	balai à plancher	entretien	compound
+broom	balai-brosse	entretien	compound
+cleaning	produits d entretien	entretien	compound
+cleaning	produits menagers	entretien	compound
+cleaning	produits ménagers	entretien	compound
+dustpan	pelle a poussiere	entretien	compound
+dustpan	pelle à poussière	entretien	compound
+dustpan	ramasse poussiere	entretien	compound
+dustpan	ramasse-poussière	entretien	compound
+fabric_softener	adoucissant	entretien	synonym_or_familiar
+fabric_softener	feuille assouplissante	entretien	compound
+hand_soap	savon mousse	entretien	compound
+recycle_bin	bac bleu	entretien	compound
+recycle_bin	bac brun	entretien	compound
+recycle_bin	bac vert	entretien	compound
+shampoo_bottle	shampooing sec	entretien	compound
+soap	savon de marseille	entretien	compound
+soap	savon en barre	entretien	compound
+soap	savon liquide	entretien	compound
+sponge	eponge a vaisselle	entretien	compound
+sponge	éponge à vaisselle	entretien	compound
+trash_can_kitchen	conteneur a dechets	entretien	compound
+trash_can_kitchen	conteneur à déchets	entretien	compound
+bathtub	baignoire ilot	mobilier	compound
+bathtub	baignoire îlot	mobilier	compound
+bathtub	bain a remous	mobilier	compound
+bathtub	bain à remous	mobilier	compound
+bed	cadre de lit	mobilier	compound
+bed	lit plateforme	mobilier	compound
+blinds	store a enroulement	mobilier	compound
+blinds	store bandelettes	mobilier	compound
+blinds	store cellulaire	mobilier	regional_qc
+blinds	store à enroulement	mobilier	compound
+crib_bed	lit a barreaux	mobilier	compound
+crib_bed	lit bebe combine	mobilier	compound
+crib_bed	lit bébé combiné	mobilier	compound
+crib_bed	lit à barreaux	mobilier	compound
+curtain	rideau doublure	mobilier	compound
+curtain	rideaux occultants	mobilier	compound
+curtain	tringle a rideau	mobilier	compound
+curtain	tringle à rideau	mobilier	compound
+desk	bureau assis debout	mobilier	compound
+desk	bureau assis-debout	mobilier	compound
+desk	bureau d ordinateur	mobilier	compound
+desk	table de travail	mobilier	compound
+desktop	ordinateur fixe	mobilier	compound
+desktop	pc gamer	mobilier	compound
+desktop	tour informatique	mobilier	compound
+drawer	chiffonnier	mobilier	synonym_or_familiar
+hamper	bac a linge	mobilier	compound
+hamper	bac à linge	mobilier	compound
+hamper	corbeille a linge	mobilier	compound
+hamper	panier a linge	mobilier	compound
+hamper	panier à linge	mobilier	compound
+inventory_2	armoire de chambre	mobilier	compound
+inventory_2	buffet de cuisine	mobilier	compound
+inventory_2	commode 6 tiroirs	mobilier	compound
+lamp	lampe de chevet	mobilier	compound
+lamp	lampe sur pied	mobilier	compound
+laundry_basket	bac a linge sale	mobilier	compound
+laundry_basket	panier a linge sale	mobilier	compound
+laundry_basket	panier à linge sale	mobilier	compound
+laundry_detergent	lessive en poudre	mobilier	compound
+laundry_detergent	lessive liquide	mobilier	compound
+laundry_detergent	pods lessive	mobilier	compound
+lu_blinds	store venitien	mobilier	compound
+lu_blinds	store vénitien	mobilier	compound
+lu_lamp_ceiling	luminaire de plafond	mobilier	compound
+lu_lamp_wall_up	applique vers le haut	mobilier	compound
+safe	coffre a combinaisons	mobilier	compound
+safe	coffre à combinaison	mobilier	compound
+safe	coffre-fort numerique	mobilier	compound
+safe	coffre-fort numérique	mobilier	compound
+shower	douche a l italienne	mobilier	compound
+shower	pomme de douche	mobilier	compound
+weekend	causeuse 2 places	mobilier	compound
+weekend	futon	mobilier	synonym_or_familiar
+weekend	sofa lit	mobilier	compound
+weekend	sofa sectionnel	mobilier	compound
+weekend	sofa-lit	mobilier	compound
+badminton_racket	raquette badminton	outdoor	compound
+bike_lock	antivol	outdoor	synonym_or_familiar
+bike_lock	cadenas	outdoor	synonym_or_familiar
+bike_lock	cadenas de velo	outdoor	compound
+bike_lock	cadenas de vélo	outdoor	compound
+binoculars	jumelles d observation	outdoor	compound
+binoculars	longue vue	outdoor	compound
+binoculars	longue-vue	outdoor	compound
+camping	abri de camping	outdoor	compound
+camping	equipement camping	outdoor	compound
+camping	materiel de camping	outdoor	compound
+camping	matériel de camping	outdoor	compound
+camping	tente 2 personnes	outdoor	compound
+camping	tente 4 personnes	outdoor	compound
+camping	tente tunnel	outdoor	compound
+camping	équipement camping	outdoor	compound
+dumbbells	poids libres	outdoor	compound
+electric_scooter	scooter electrique	outdoor	compound
+electric_scooter	scooter électrique	outdoor	compound
+electric_scooter	trottinette electrique	outdoor	compound
+electric_scooter	trottinette électrique	outdoor	compound
+pedal_bike	velo hybride	outdoor	compound
+pedal_bike	vélo hybride	outdoor	compound
+scooter	patinette	outdoor	synonym_or_familiar
+scooter	trottinette	outdoor	synonym_or_familiar
+skateboarding	planche a roulettes	outdoor	compound
+skateboarding	planche à roulettes	outdoor	compound
+skateboarding	skate	outdoor	synonym_or_familiar
+skateboarding	skateboard	outdoor	synonym_or_familiar
+sleeping_bag	duvet duvet	outdoor	compound
+sleeping_bag	duvet synthetique	outdoor	compound
+sleeping_bag	duvet synthétique	outdoor	compound
+sleeping_bag	sac de couchage 3 saisons	outdoor	compound
+soccer_ball	ballon de foot	outdoor	compound
+sports_basketball	ballon de basket	outdoor	compound
+sports_basketball	basket-ball	outdoor	compound
+surfboard	planche surf	outdoor	compound
+surfboard	surfboard	outdoor	synonym_or_familiar
+swim_goggles	lunettes de piscine	outdoor	compound
+swim_goggles	masque de natation	outdoor	compound
+swim_goggles	swim goggles	outdoor	compound
+tennis_racket	raquette tennis	outdoor	compound
+yoga_mat	matelas de yoga	outdoor	compound
+yoga_mat	tapis de pilates	outdoor	compound
+yoga_mat	tapis de sol	outdoor	compound
+yoga_mat	tapis fitness	outdoor	compound
+build	echelle pliante	outillage	compound
+build	escabeau	outillage	synonym_or_familiar
+build	maillet	outillage	synonym_or_familiar
+build	marteau arrache-clou	outillage	compound
+build	marteau de charpentier	outillage	compound
+build	masse	outillage	synonym_or_familiar
+build	outillage	outillage	synonym_or_familiar
+build	tournevis cruciforme	outillage	compound
+build	tournevis phillips	outillage	compound
+build	tournevis plat	outillage	compound
+build	échelle pliante	outillage	compound
+circular_saw	scie egohine	outillage	compound
+circular_saw	scie égoïne	outillage	compound
+drill	dewalt	outillage	commercial
+drill	drill driver	outillage	compound
+drill	makita	outillage	commercial
+drill	milwaukee	outillage	commercial
+drill	perceuse a percussion	outillage	compound
+drill	perceuse à percussion	outillage	compound
+extension_cord	corde d extension	outillage	regional_qc
+extension_cord	rallonge exterieure	outillage	compound
+extension_cord	rallonge extérieure	outillage	compound
+flashlight	maglite	outillage	synonym_or_familiar
+handyman	cles mixtes	outillage	compound
+handyman	clés mixtes	outillage	compound
+handyman	echelle telescopique	outillage	compound
+handyman	jeu de cles	outillage	compound
+handyman	jeu de clés	outillage	compound
+handyman	échelle télescopique	outillage	compound
+level_tool	niveau laser	outillage	compound
+lu_cassette_tape	K7	outillage	synonym_or_familiar
+lu_cassette_tape	cassette	outillage	synonym_or_familiar
+lu_paint_roller	rouleau a peindre	outillage	compound
+lu_paint_roller	rouleau à peindre	outillage	compound
+lu_paintbrush_vertical	pinceau plat	outillage	compound
+lu_pickaxe	cognee	outillage	synonym_or_familiar
+lu_pickaxe	cognée	outillage	synonym_or_familiar
+lu_pickaxe	hache a bois	outillage	compound
+lu_pickaxe	hache à bois	outillage	compound
+lu_pickaxe	hachette	outillage	synonym_or_familiar
+lu_pickaxe	pic	outillage	synonym_or_familiar
+paint	peinture latex	outillage	compound
+paint	pot de peinture	outillage	compound
+paint	seau a peinture	outillage	compound
+paint	seau à peinture	outillage	compound
+paint_roller	manchon a peinture	outillage	compound
+paint_roller	manchon à peinture	outillage	compound
+pliers	pince a bec	outillage	compound
+pliers	pince coupante	outillage	compound
+pliers	pince universelle	outillage	compound
+pliers	pince à bec	outillage	compound
+shovel	pelle carree	outillage	compound
+shovel	pelle carrée	outillage	compound
+toolbox	caisse a outils	outillage	compound
+toolbox	caisse à outils	outillage	compound
+toolbox	mallette a outils	outillage	compound
+baby_bottle	biberon anticolique	sante	compound
+baby_bottle	biberon en verre	sante	compound
+baby_bottle	biberon plastique	sante	compound
+crib	couchette bebe	sante	compound
+crib	lit de bebe	sante	compound
+crib	lit de bébé	sante	compound
+disinfectant	desinfectant surfaces	sante	compound
+disinfectant	désinfectant surfaces	sante	compound
+disinfectant	lysol	sante	synonym_or_familiar
+hearing_aid	aide auditive	sante	compound
+hearing_aid	appareil auditif	sante	compound
+hearing_aid	prothese auditive	sante	compound
+hearing_aid	prothèse auditive	sante	compound
+lu_bandage	band aid	sante	compound
+lu_bandage	bandaid	sante	synonym_or_familiar
+lu_bandage	sparadrap	sante	synonym_or_familiar
+lu_stethoscope	stethoscope medical	sante	compound
+lu_stethoscope	stéthoscope	sante	synonym_or_familiar
+lu_stethoscope	stéthoscope médical	sante	compound
+medical	materiel medical	sante	compound
+medical	matériel médical	sante	compound
+medical	trousse medicale	sante	compound
+medical	trousse médicale	sante	compound
+medication	gelules	sante	synonym_or_familiar
+medication	gélules	sante	synonym_or_familiar
+medication	pilule	sante	synonym_or_familiar
+medication	pilules	sante	synonym_or_familiar
+nail_clipper	ciseaux a ongles	sante	compound
+nail_clipper	ciseaux à ongles	sante	compound
+nail_clipper	coupe ongles	sante	compound
+nail_clipper	coupe-ongles	sante	compound
+thermometer_oral	thermometre auriculaire	sante	compound
+thermometer_oral	thermometre buccal	sante	compound
+thermometer_oral	thermometre frontal	sante	compound
+thermometer_oral	thermometre oral	sante	compound
+thermometer_oral	thermomètre auriculaire	sante	compound
+thermometer_oral	thermomètre buccal	sante	compound
+thermometer_oral	thermomètre frontal	sante	compound
+thermometer_oral	thermomètre oral	sante	compound
+child_care	articles pour bebe	transport	compound
+child_care	articles pour bébé	transport	compound
+child_care	puericulture	transport	synonym_or_familiar
+child_care	puériculture	transport	synonym_or_familiar
+directions_boat	embarcation	transport	synonym_or_familiar
+directions_boat	ponton	transport	synonym_or_familiar
+directions_bus	autobus urbain	transport	compound
+directions_bus	autocar	transport	synonym_or_familiar
+directions_bus	bus scolaire	transport	compound
+directions_car	VUS	transport	synonym_or_familiar
+directions_car	berline	transport	synonym_or_familiar
+flight	aeronef	transport	synonym_or_familiar
+flight	aéronef	transport	synonym_or_familiar
+gift_card	cheque cadeau	transport	compound
+gift_card	chèque cadeau	transport	compound
+local_shipping	camion plateau	transport	compound
+local_shipping	fourgonnette	transport	synonym_or_familiar
+local_shipping	pickup	transport	synonym_or_familiar
+lu_briefcase_business	mallette d affaires	transport	compound
+lu_bus	autobus scolaire	transport	compound
+lu_bus_front	bus de face	transport	compound
+lu_bus_front	face avant d autobus	transport	compound
+lu_car_front	auto de face	transport	compound
+lu_car_front	calandre	transport	synonym_or_familiar
+lu_car_taxi_front	cab	transport	synonym_or_familiar
+lu_caravan	caravane	transport	synonym_or_familiar
+lu_caravan	roulotte	transport	synonym_or_familiar
+lu_sailboat	bateau a voile	transport	compound
+lu_sailboat	bateau à voile	transport	compound
+lu_sailboat	deriveur	transport	synonym_or_familiar
+sd_card	carte memoire photo	transport	compound
+sd_card	carte micro sd	transport	compound
+sd_card	carte microSD	transport	compound
+sd_card	carte mémoire photo	transport	compound
+stroller	poussette canne	transport	compound
+two_wheeler	scooter motorise	transport	compound
+two_wheeler	scooter motorisé	transport	compound
+apparel	chandail	vetements	regional_qc
+apparel	chemisette	vetements	synonym_or_familiar
+apparel	chemisier	vetements	synonym_or_familiar
+apparel	fringues	vetements	synonym_or_familiar
+apparel	hardes	vetements	regional_qc
+apparel	polo	vetements	synonym_or_familiar
+belt	ceinturon	vetements	synonym_or_familiar
+belt	sangle	vetements	synonym_or_familiar
+boots_winter	botte fourree	vetements	compound
+boots_winter	botte fourrée	vetements	compound
+boots_winter	sorel	vetements	commercial
+cap_hat	fedora	vetements	synonym_or_familiar
+hiking_boots	bottes de trek	vetements	compound
+hiking_boots	chaussures de marche	vetements	compound
+hiking_boots	souliers de randonnee	vetements	compound
+hiking_boots	souliers de randonnée	vetements	compound
+hiking_pack	daypack	vetements	synonym_or_familiar
+hiking_pack	sac Deuter	vetements	compound
+hiking_pack	sac Osprey	vetements	commercial
+hiking_pack	sac a dos technique	vetements	compound
+hiking_pack	sac à dos technique	vetements	compound
+jewelry_bracelet	bracelet bijou	vetements	compound
+jewelry_bracelet	bracelet jonc	vetements	compound
+jewelry_bracelet	gourmette	vetements	synonym_or_familiar
+jewelry_earrings	creoles	vetements	synonym_or_familiar
+jewelry_earrings	créoles	vetements	synonym_or_familiar
+jewelry_earrings	pendants d oreilles	vetements	compound
+jewelry_necklace	chaine	vetements	synonym_or_familiar
+jewelry_necklace	chaîne	vetements	synonym_or_familiar
+jewelry_necklace	pendentif	vetements	synonym_or_familiar
+jewelry_necklace	sautoir	vetements	synonym_or_familiar
+jewelry_ring	alliance	vetements	synonym_or_familiar
+jewelry_ring	bague de fiancailles	vetements	compound
+jewelry_ring	bague de fiançailles	vetements	compound
+jewelry_ring	chevaliere	vetements	synonym_or_familiar
+jewelry_ring	chevalière	vetements	synonym_or_familiar
+lu_chef_hat	chapeau de cuisinier	vetements	compound
+lu_chef_hat	toque de chef	vetements	compound
+lu_swatch_book	catalogue de couleurs	vetements	compound
+lu_swatch_book	nuancier	vetements	synonym_or_familiar
+lu_wallet_minimal	portefeuille mince	vetements	compound
+lu_wallet_minimal	slim wallet	vetements	compound
+running_shoes	espadrilles de course	vetements	compound
+scarf	cache cou	vetements	compound
+scarf	cache-cou	vetements	compound
+scarf	echarpe	vetements	synonym_or_familiar
+scarf	écharpe	vetements	synonym_or_familiar
+shoes	chaussures de ville	vetements	compound
+shoes	espadrilles	vetements	synonym_or_familiar
+sun_hat	capeline	vetements	synonym_or_familiar
+sun_hat	chapeau de paille	vetements	compound
+wallet	porte cartes	vetements	compound
+wallet	porte-cartes	vetements	compound
+watch	fitbit	vetements	commercial
+watch	montre bracelet	vetements	compound
+watch	montre-bracelet	vetements	compound
+winter_coat	anorak	vetements	synonym_or_familiar
+winter_coat	pardessus	vetements	synonym_or_familiar
+work_gloves	gants de jardinage	vetements	compound
+work_gloves	gants de manutention	vetements	compound

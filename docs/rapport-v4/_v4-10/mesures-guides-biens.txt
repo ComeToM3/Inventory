@@ -1,0 +1,13 @@
+Biens après (+6132) — axes gris #8A9695 aux Y des libellés
+  Chambre                y= 487 axes=[26]
+  Support De Guitare     y= 557 axes=[26, 54]
+  Livres                 y= 697 axes=[26, 54]
+  Cuisine                y= 767 axes=[26]
+  Cafetière              y= 837 axes=[26, 54]
+  Balcon                 y= 907 axes=[26]
+  Table Basee            y= 977 axes=[26]
+  Garage                 y=1047 axes=[]
+
+Attendu après correction:
+  Table Basee (dernier sous Balcon, Appartement a encore Garage): seul axe Inventaire [26]
+  Garage (dernier sous Inventaire): aucun rail ancêtre []

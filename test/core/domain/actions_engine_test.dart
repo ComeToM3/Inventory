@@ -126,6 +126,8 @@ void main() {
     expect(manual.origin, ActionOrigin.manual);
     expect(manual.id, isNot(repairId));
 
+    // Enrich the objective action, then change objective — same id / notes.
+    await engine.updateAction(repairId, notes: 'Attendre le printemps');
     await engine.updateAndOptionallyMove(
       item.id,
       name: item.name,
@@ -149,6 +151,9 @@ void main() {
 
     final sell =
         actions.firstWhere((a) => a.origin == ActionOrigin.objectiveSell);
+    expect(sell.id, repairId);
+    expect(sell.title, 'Vendre');
+    expect(sell.notes, 'Attendre le printemps');
     await engine.deleteAction(sell.id);
 
     final afterManualDelete = await engine.getNode(item.id);

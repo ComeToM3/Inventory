@@ -15,6 +15,7 @@ import '../../core/domain/reminder_models.dart';
 import '../app_strings.dart';
 import '../app_theme.dart';
 import '../inventory_compact_roulette.dart';
+import '../inventory_inline_sheet.dart';
 import '../inventory_messages.dart';
 import '../inventory_node_leading.dart';
 import '../inventory_ui.dart';
@@ -52,9 +53,17 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
   final _ix = TreeInteractionCoordinator();
   final _listKey = GlobalKey();
   final _rowKeys = <String, GlobalKey>{};
+  late final _rowAnchor = TreeRowYAnchor(
+    scrollController: _scrollController,
+    listKey: _listKey,
+    rowKeys: _rowKeys,
+  );
 
   List<ActionsTargetOption> _rouletteTargets = const [];
   var _rouletteIndex = 0;
+
+  /// Path segment temporarily shown as a normal branch (V4-08-C2).
+  String? _pathRevealId;
 
   Timer? _pendingNavTimer;
   Timer? _pressArmTimer;
@@ -111,6 +120,7 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
     _pendingNavTimer = null;
     _pressArmTimer?.cancel();
     _ix.setPressArmed(false);
+    _pathRevealId = null;
     final closeQuick = _ix.clearTransientUi();
     if (closeQuick) {
       _rouletteTargets = const [];
@@ -118,6 +128,27 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
       _renameController.clear();
     }
     if (mounted) setState(() {});
+  }
+
+  void _revealPathNode(InventoryNode node) {
+    unawaited(
+      _rowAnchor.runKeeping(node.id, () async {
+        if (!mounted) return;
+        setState(() => _pathRevealId = node.id);
+      }),
+    );
+  }
+
+  void _clearPathRevealUnless(String? keepId) {
+    if (_pathRevealId == null) return;
+    if (keepId != null && _pathRevealId == keepId) return;
+    final anchor = _pathRevealId!;
+    unawaited(
+      _rowAnchor.runKeeping(anchor, () async {
+        if (!mounted) return;
+        setState(() => _pathRevealId = null);
+      }),
+    );
   }
 
   void _armPressForDrag() {
@@ -140,12 +171,29 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
     _ix.clearPendingNav();
   }
 
+  void _onBranchMediumHold(InventoryNode node) {
+    if (_ix.quickCreateOpen && !_ix.draftNonEmpty) {
+      setState(_closeQuick);
+    }
+    if (_ix.swipeNodeId != null) _ix.closeSwipe();
+    unawaited(
+      _rowAnchor.runKeeping(node.id, () async {
+        _ix.toggleInfo(node.id);
+      }),
+    );
+  }
+
   Future<void> _onBranchPress(InventoryNode node, Duration held) async {
     if (held >= TreeGesturePolicy.longPress) return;
     if (held >= TreeGesturePolicy.mediumPress) {
-      // Branches: no secondary sheet in Actions (material info lives in Biens).
+      // Medium already handled by onMediumHold when wired; keep for safety.
       if (_ix.quickCreateOpen && !_ix.draftNonEmpty) {
         setState(_closeQuick);
+      }
+      if (!_ix.infoOpenFor(node.id)) {
+        await _rowAnchor.runKeeping(node.id, () async {
+          _ix.toggleInfo(node.id);
+        });
       }
       return;
     }
@@ -154,20 +202,30 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
 
   void _onActionMediumHold(InventoryAction action) {
     // Open sub-line at threshold (during hold) — before OEM a11y bubbles (C7).
+    _clearPathRevealUnless(null);
     if (_ix.swipeNodeId != null) _ix.closeSwipe();
     if (_ix.quickCreateOpen) _closeQuick();
-    _ix.toggleInfo(action.id);
+    unawaited(
+      _rowAnchor.runKeeping(action.id, () async {
+        _ix.toggleInfo(action.id);
+      }),
+    );
   }
 
   Future<void> _onActionPress(InventoryAction action, Duration held) async {
     if (held >= TreeGesturePolicy.longPress) return;
+    _clearPathRevealUnless(null);
     if (_ix.swipeNodeId != null) {
       _ix.closeSwipe();
     }
     if (held >= TreeGesturePolicy.mediumPress) {
       // Medium already handled by onMediumHold when wired; keep for safety.
       if (_ix.quickCreateOpen) _closeQuick();
-      if (!_ix.infoOpenFor(action.id)) _ix.toggleInfo(action.id);
+      if (!_ix.infoOpenFor(action.id)) {
+        await _rowAnchor.runKeeping(action.id, () async {
+          _ix.toggleInfo(action.id);
+        });
+      }
       return;
     }
     if (_ix.quickCreateOpen) {
@@ -200,7 +258,13 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
   }
 
   Future<void> _onShortTap(InventoryNode node) async {
+    _clearPathRevealUnless(node.id);
     final now = DateTime.now();
+    final inTriple = _ix.inTripleSequence(node.id, now);
+    _ix.clearInfoUnlessInTripleSequence(
+      tappedNodeId: node.id,
+      inTripleSequence: inTriple,
+    );
     if (!_ix.sameTapTarget(node.id, now)) {
       _cancelPendingNav();
       _ix.beginTapSequence(node.id, now);
@@ -214,7 +278,12 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
           if (_ix.pendingNavNodeId != node.id) return;
           if (_ix.tapNodeId != node.id || _ix.tapCount != 1) return;
           _ix.resetTapSequence();
-          unawaited(widget.controller.toggleExpanded(node.id));
+          unawaited(
+            _rowAnchor.runKeeping(
+              node.id,
+              () => widget.controller.toggleExpanded(node.id),
+            ),
+          );
         });
       }
       return;
@@ -505,18 +574,16 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
       );
     }
 
-    final slots = <_ActionsSlot>[];
-    for (final row in rows) {
-      switch (row) {
-        case ActionsBranchRow(:final node, :final depth):
-          slots.add(_BranchSlot(node: node, depth: depth));
-          if (_ix.quickCreateOpen && _ix.quickParentId == node.id) {
-            slots.add(_RouletteSlot(depth: depth + 1, parentId: node.id));
-          }
-        case ActionsLeafRow(:final action, :final depth):
-          slots.add(_LeafSlot(action: action, depth: depth));
-      }
-    }
+    final slots = _condenseActionsSlots(rows);
+    final countIds = <String>{
+      for (final slot in slots)
+        if (slot is _BranchSlot && slot.node.type.canContain) slot.node.id,
+      for (final slot in slots)
+        if (slot is _PathSlot)
+          for (final n in slot.nodes)
+            if (n.type.canContain) n.id,
+    };
+    unawaited(controller.ensureDirectMaterialChildCounts(countIds));
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -548,30 +615,71 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
         }
 
         final children = <Widget>[];
+        final slotDepths = [for (final slot in slots) slot.depth];
         for (var index = 0; index < slots.length; index++) {
           final slot = slots[index];
-          final nextDepth =
-              index + 1 < slots.length ? slots[index + 1].depth : null;
+          final followingDepths = slotDepths.sublist(index + 1);
           final guide = TreeHierarchy.guideForDepth(
             slot.depth,
-            nextDepth,
-            drawDescentStem: nextDepth != null && nextDepth > slot.depth,
+            followingDepths,
           );
 
           switch (slot) {
+            case _PathSlot(:final nodes, :final depth):
+              children.add(
+                KeyedSubtree(
+                  key: _rowKeyFor(
+                    'path-${nodes.map((n) => n.id).join('.')}',
+                  ),
+                  child: _ActionsPathRow(
+                    nodes: nodes,
+                    depth: depth,
+                    guide: guide,
+                    childCountFor: controller.directMaterialChildCount,
+                    onSegmentTap: _revealPathNode,
+                    onAdd: widget.onOpenFullCreate == null
+                        ? null
+                        : () => widget.onOpenFullCreate!(nodes.last),
+                  ),
+                ),
+              );
             case _BranchSlot(:final node, :final depth):
+              final branchInfoOpen = _ix.infoOpenFor(node.id);
               children.add(
                 KeyedSubtree(
                   key: _rowKeyFor('branch-${node.id}'),
-                  child: _ActionsBranchRow(
-                    node: node,
-                    depth: depth,
-                    guide: guide,
-                    loading: controller.isLoadingChildren(node.id),
-                    onPress: (held) => unawaited(_onBranchPress(node, held)),
-                    onAdd: widget.onOpenFullCreate == null
-                        ? null
-                        : () => widget.onOpenFullCreate!(node),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _ActionsBranchRow(
+                        node: node,
+                        depth: depth,
+                        guide: guide,
+                        loading: controller.isLoadingChildren(node.id),
+                        compact: node.type == NodeType.location ||
+                            controller.isPermanentRoot(node.id) ||
+                            (node.type == NodeType.itemContainer &&
+                                controller.actionsFor(node.id).isEmpty),
+                        expanded: controller.isExpanded(node.id),
+                        childCount: node.type.canContain
+                            ? controller.directMaterialChildCount(node.id)
+                            : null,
+                        onPress: (held) =>
+                            unawaited(_onBranchPress(node, held)),
+                        onMediumHold: () => _onBranchMediumHold(node),
+                        onAdd: widget.onOpenFullCreate == null
+                            ? null
+                            : () => widget.onOpenFullCreate!(node),
+                      ),
+                      if (branchInfoOpen)
+                        _ActionsBranchInfoStrip(
+                          depth: depth,
+                          guide: guide,
+                          node: node,
+                          engine: controller.engine,
+                        ),
+                    ],
                   ),
                 ),
               );
@@ -729,6 +837,12 @@ final class _BranchSlot extends _ActionsSlot {
   final InventoryNode node;
 }
 
+/// Condensed expanded structural ancestors as one path line (V4-08).
+final class _PathSlot extends _ActionsSlot {
+  const _PathSlot({required this.nodes, required super.depth});
+  final List<InventoryNode> nodes;
+}
+
 final class _RouletteSlot extends _ActionsSlot {
   const _RouletteSlot({required super.depth, required this.parentId});
   final String parentId;
@@ -739,13 +853,117 @@ final class _LeafSlot extends _ActionsSlot {
   final InventoryAction action;
 }
 
+extension on ActionsTreeScreenState {
+  bool _structuralContext(InventoryNode node) =>
+      node.type == NodeType.location ||
+      node.type == NodeType.itemContainer ||
+      widget.controller.isPermanentRoot(node.id);
+
+  /// Eligible for a condensed path segment (material hierarchy only — V4-11-C1).
+  /// Action leaves under descendants do **not** affect this.
+  bool _isPathEligible(ActionsBranchRow row) {
+    if (!_structuralContext(row.node)) return false;
+    if (widget.controller.actionsFor(row.node.id).isNotEmpty) return false;
+    if (row.node.id == _pathRevealId) return false;
+    return true;
+  }
+
+  bool _hasDirectChildRow(List<ActionsTreeRow> rows, int index) {
+    final depth = rows[index].depth;
+    final next = index + 1;
+    return next < rows.length && rows[next].depth == depth + 1;
+  }
+
+  /// Expanded location/container that already shows non-location material
+  /// children must leave the path and appear on its own line.
+  bool _mustStandAlone(ActionsBranchRow row, List<ActionsTreeRow> rows, int index) {
+    if (!widget.controller.isExpanded(row.node.id)) return false;
+    if (!_hasDirectChildRow(rows, index)) return false;
+    final depth = row.depth;
+    for (var i = index + 1; i < rows.length; i++) {
+      final next = rows[i];
+      if (next.depth <= depth) break;
+      if (next.depth != depth + 1) continue;
+      if (next is ActionsLeafRow) return true;
+      if (next is ActionsBranchRow) {
+        final child = next.node;
+        if (child.type == NodeType.item ||
+            child.type == NodeType.itemContainer) {
+          return true;
+        }
+        // Several location siblings under the same parent → parent stands alone.
+        for (var j = i + 1; j < rows.length; j++) {
+          final sib = rows[j];
+          if (sib.depth <= depth) break;
+          if (sib.depth == depth + 1) return true;
+        }
+      }
+      break;
+    }
+    return false;
+  }
+
+  bool _canJoinPath(ActionsBranchRow row, List<ActionsTreeRow> rows, int index) =>
+      _isPathEligible(row) && !_mustStandAlone(row, rows, index);
+
+  /// Collapse consecutive path-eligible branches into path rows.
+  /// Stand-alone expanded nodes keep their own line; ancestors may stay condensed.
+  List<_ActionsSlot> _condenseActionsSlots(List<ActionsTreeRow> rows) {
+    final slots = <_ActionsSlot>[];
+    var i = 0;
+    while (i < rows.length) {
+      final row = rows[i];
+      if (row is ActionsBranchRow && _canJoinPath(row, rows, i)) {
+        final chain = <InventoryNode>[row.node];
+        final depth0 = row.depth;
+        var j = i + 1;
+        while (j < rows.length) {
+          final next = rows[j];
+          if (next is! ActionsBranchRow) break;
+          if (!_canJoinPath(next, rows, j)) break;
+          if (next.depth != depth0 + chain.length) break;
+          chain.add(next.node);
+          j++;
+        }
+        if (chain.length >= 2) {
+          slots.add(_PathSlot(nodes: List.unmodifiable(chain), depth: depth0));
+          final deepest = chain.last;
+          if (_ix.quickCreateOpen && _ix.quickParentId == deepest.id) {
+            slots.add(
+              _RouletteSlot(depth: depth0 + chain.length, parentId: deepest.id),
+            );
+          }
+          i = j;
+          continue;
+        }
+      }
+
+      switch (row) {
+        case ActionsBranchRow(:final node, :final depth):
+          slots.add(_BranchSlot(node: node, depth: depth));
+          if (_ix.quickCreateOpen && _ix.quickParentId == node.id) {
+            slots.add(_RouletteSlot(depth: depth + 1, parentId: node.id));
+          }
+        case ActionsLeafRow(:final action, :final depth):
+          slots.add(_LeafSlot(action: action, depth: depth));
+      }
+      i++;
+    }
+    return slots;
+  }
+}
+
 class _ActionsBranchRow extends StatelessWidget {
   const _ActionsBranchRow({
     required this.node,
     required this.depth,
     required this.guide,
     required this.loading,
+    required this.compact,
+    required this.expanded,
+    this.childCount,
     required this.onPress,
+    this.onMediumHold,
     required this.onAdd,
   });
 
@@ -753,20 +971,33 @@ class _ActionsBranchRow extends StatelessWidget {
   final int depth;
   final TreeHierarchyGuideData guide;
   final bool loading;
+  final bool compact;
+  final bool expanded;
+  final int? childCount;
   final ValueChanged<Duration> onPress;
+  final VoidCallback? onMediumHold;
   final VoidCallback? onAdd;
 
   @override
   Widget build(BuildContext context) {
+    final pad = compact
+        ? TreeHierarchy.locationVerticalPadding(expanded: expanded)
+        : TreeHierarchy.contentVerticalPadding;
+    const fontSize = TreeHierarchy.titleFontSize;
+    final titleColor = inventoryTitleColorForNode(node);
+    final name = inventoryDisplayName(node.name);
     // No LongPressDraggable here: drag from Actions is not authorized, and a
     // zero-drag LongPressDraggable still armed OEM / Material long-press chrome
     // that competed with medium-press consultation (C7).
     final pressBody = Semantics(
       container: true,
-      label: inventoryDisplayName(node.name),
+      label: childCount == null
+          ? name
+          : '$name ${AppStrings.contentCount(childCount!)}',
       excludeSemantics: true,
       child: TreeRowPressDetector(
         onPress: onPress,
+        onMediumHold: onMediumHold,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: IntrinsicHeight(
@@ -776,25 +1007,39 @@ class _ActionsBranchRow extends StatelessWidget {
                 TreeHierarchyGutter(
                   depth: depth,
                   guide: guide,
-                  attachmentColor: treeGuideAccentForTitle(
-                    inventoryTitleColorForNode(node),
-                  ),
+                  attachmentColor: treeGuideAccentForTitle(titleColor),
                   icon: InventoryNodeLeading(node: node),
                 ),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    padding: EdgeInsets.symmetric(vertical: pad),
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: Text(
-                        inventoryDisplayName(node.name),
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: name,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: fontSize,
+                                color: titleColor,
+                              ),
+                            ),
+                            if (childCount != null)
+                              TextSpan(
+                                text:
+                                    ' ${AppStrings.contentCount(childCount!)}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: fontSize,
+                                  color: titleColor,
+                                ),
+                              ),
+                          ],
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                          color: inventoryTitleColorForNode(node),
-                        ),
                       ),
                     ),
                   ),
@@ -815,7 +1060,7 @@ class _ActionsBranchRow extends StatelessWidget {
       ),
     );
 
-    final row = IntrinsicHeight(
+    return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -835,8 +1080,150 @@ class _ActionsBranchRow extends StatelessWidget {
         ],
       ),
     );
+  }
+}
 
-    return row;
+/// Condensed ancestors as an interactive path: each segment can be revealed.
+class _ActionsPathRow extends StatelessWidget {
+  const _ActionsPathRow({
+    required this.nodes,
+    required this.depth,
+    required this.guide,
+    required this.childCountFor,
+    required this.onSegmentTap,
+    required this.onAdd,
+  });
+
+  final List<InventoryNode> nodes;
+  final int depth;
+  final TreeHierarchyGuideData guide;
+  final int? Function(String nodeId) childCountFor;
+  final ValueChanged<InventoryNode> onSegmentTap;
+  final VoidCallback? onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final deepest = nodes.last;
+    final pathLabel = nodes.map((n) {
+      final name = inventoryDisplayName(n.name);
+      final count =
+          n.type.canContain ? childCountFor(n.id) : null;
+      return count == null
+          ? name
+          : '$name ${AppStrings.contentCount(count)}';
+    }).join(' › ');
+    final segments = <Widget>[];
+    for (var i = 0; i < nodes.length; i++) {
+      final node = nodes[i];
+      if (i > 0) {
+        segments.add(
+          const Text(
+            ' › ',
+            style: TextStyle(
+              fontWeight: FontWeight.w500,
+              fontSize: TreeHierarchy.titleFontSize,
+              color: InventoryColors.mutedText,
+            ),
+          ),
+        );
+      }
+      final count =
+          node.type.canContain ? childCountFor(node.id) : null;
+      final color = inventoryTitleColorForNode(node);
+      segments.add(
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onSegmentTap(node),
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: inventoryDisplayName(node.name),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: TreeHierarchy.titleFontSize,
+                    color: color,
+                  ),
+                ),
+                if (count != null)
+                  TextSpan(
+                    text: ' ${AppStrings.contentCount(count)}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: TreeHierarchy.titleFontSize,
+                      color: color,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final body = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TreeHierarchyGutter(
+              depth: depth,
+              guide: guide,
+              attachmentColor: treeGuideAccentForTitle(
+                inventoryTitleColorForNode(deepest),
+              ),
+              icon: InventoryNodeLeading(node: deepest),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: TreeHierarchy.contextVerticalPadding,
+                ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: segments,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Semantics(
+              container: true,
+              label: pathLabel,
+              excludeSemantics: true,
+              child: body,
+            ),
+          ),
+          SizedBox(
+            width: TreeHierarchy.actionColumnWidth,
+            child: onAdd == null
+                ? null
+                : Center(
+                    child: TreeTrailingButton(
+                      semanticsLabel: AppStrings.addAction,
+                      onPressed: onAdd,
+                      child: const TreeStrokePlusIcon(),
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -1049,6 +1436,61 @@ class _ActionsLeafRow extends StatelessWidget {
         onSwipeUpdate: onSwipeUpdate,
         onSwipeEnd: onSwipeEnd,
         child: row,
+      ),
+    );
+  }
+}
+
+/// Material-node consultation under an Actions branch (V4-12).
+class _ActionsBranchInfoStrip extends StatelessWidget {
+  const _ActionsBranchInfoStrip({
+    required this.depth,
+    required this.guide,
+    required this.node,
+    required this.engine,
+  });
+
+  final int depth;
+  final TreeHierarchyGuideData guide;
+  final InventoryNode node;
+  final InventoryEngine engine;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: TreeHierarchy.secondaryLeadingWidth(depth),
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: TreeHierarchyGuidePainter(
+                    guide: guide.asPassThrough,
+                    connectorEndX: TreeHierarchy.branchConnectorEndX(depth),
+                    iconRadius: InventoryNodeLeading.size / 2,
+                    attachmentColor: treeGuideAccentForTitle(
+                      inventoryTitleColorForNode(node),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: InventoryInlineSheet(
+                node: node,
+                showEditButton: false,
+                loadHasDocuments: node.space == InventorySpace.goods &&
+                        node.type.isItem
+                    ? () => engine.nodeHasDocuments(node.id)
+                    : null,
+              ),
+            ),
+            const SizedBox(width: TreeHierarchy.actionColumnWidth),
+          ],
+        ),
       ),
     );
   }

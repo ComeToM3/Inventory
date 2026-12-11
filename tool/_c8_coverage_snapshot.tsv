@@ -1,0 +1,1213 @@
+key	n_terms	terms
+home	8	bungalow|domicile|home|house|maison|pavillon|residence|résidence
+apartment	7	apartment|appart|appartement|condo|condominium|flat|loft
+cottage	3	maison de campagne|chalet|cottage
+cabin	4	cabane|cabin|hutte|refuge
+holiday_village	3	cottage locatif|maison saisonniere|maison saisonnière
+domain	6	batiment|building|bâtiment|edifice|immeuble|édifice
+business	5	open space|bureau|coworking|office|openspace
+storefront	6	boutique|commerce|kiosque|magasin|shop|store
+warehouse	5	dépôt logistique|depot|entrepot|entrepôt|warehouse
+garage	8	stationnement interieur|stationnement intérieur|garage|parking|stationnement|abri|remise|shed
+bedroom	5	chambre a coucher|chambre à coucher|master bedroom|bedroom|chambre
+bed	7	bunk bed|lit superpose|lit superposé|bed|lit|matelas|sommier
+kitchen	3	coin cuisine|cuisine|kitchen
+bathroom	6	salle d eau|salle de bain|salle de bains|salle d\|bathroom|washroom
+bathtub	3	baignoire|bathtub|jacuzzi
+living	6	salle de sejour|salle de séjour|family room|living room|living|salon
+meeting_room	5	salle a manger|salle de reunion|salle de réunion|salle à manger|dining room
+door	4	door|gate|portail|porte
+yard	5	backyard|cour|jardin|terrain|yard
+fence	4	cloture|clôture|fence|haie
+deck	5	deck|patio|terrasse|veranda|véranda
+stairs	4	escalier exterieur|escalier extérieur|escalier|stairs
+elevator	4	monte charge|ascenseur|elevator|monte-charge
+balcony	3	balcon|balcony|mezzanine
+roofing	2	toit|toiture
+villa	4	maison individuelle|residence principale|résidence principale|villa
+other_houses	4	maison secondaire|annexe|dependance|dépendance
+maps_home_work	5	bureau a domicile|bureau à domicile|home office|teletravail|télétravail
+home_work	2	travail a la maison|travail à la maison
+bedroom_child	3	chambre d enfant|chambre d\|chambre enfants
+bedroom_baby	4	chambre de bebe|chambre de bébé|nurserie|nursery
+single_bed	2	lit simple|twin bed
+king_bed	3	grand lit|lit king|lit queen
+door_sliding	3	porte coulissante|porte patio|sliding door
+window	4	fenetre|fenêtre|vasistas|window
+foundation	2	fondation|fondations
+factory	2	factory|usine
+school	7	campus|college|collège|ecole|universite|université|école
+local_library	3	bibliotheque municipale|bibliothèque municipale|library
+local_hospital	4	clinique|hopital|hospital|hôpital
+local_pharmacy	1	pharmacy drugstore
+church	2	lieu de culte|église
+museum	3	musee|museum|musée
+wc	5	salle de toilette|powder room|toilette|toilettes|wc
+shower	3	cabine de douche|douche|shower
+hot_tub	4	bain tourbillon|hot tub|jacuzzi portable|spa bain
+hallway	6	corridor|couloir|entree|entrée|hall|vestibule
+basement	4	sous sol|basement|cave|sous-sol
+laundry_room	3	salle de lavage|laundry room|buanderie
+pantry	5	garde manger|office cuisine|cellier|garde-manger|pantry
+attic	4	mezzanine rangement|attic|combles|grenier
+workshop	3	atelier de travail|atelier|workshop
+greenhouse	4	jardin d hiver|jardin d\|greenhouse|serre
+inventory_2	13	garde robe|armoire|buffet|cabinet|commode|dresser|garde-robe|penderie|placard|contenant|organiseur|rangement|storage
+shelves	9	bibliotheque meuble|bibliothèque meuble|etagere|etagères|rayonnage|shelf|shelves|étagère|étagères
+drawer	3	coffre a tiroirs|drawers|tiroir
+archive	4	filing cabinet|archiver|classeur|classeurs
+box	8	bac|bin|boite|box|boîte|caisse|carton|conteneur
+luggage	5	bagage|luggage|malle|suitcase|valise
+backpack	5	sac a dos|sac à dos|backpack|besace|sacoche
+shopping_bag	5	sac de courses|sac cabas|bag|sac|tote
+work	4	porte documents|briefcase|mallette|porte-documents
+folder	3	dossier|folder|pochette
+safe	4	coffre fort|coffre|coffre-fort|safe
+shopping_basket	4	panier d epicerie|panier d\|basket|panier
+cases	4	trousse de transport|case|etui|étui
+business_center	3	sac pour portable|laptop bag|sacoche ordinateur
+cooler	5	ice box|cooler|glaceiere|glaciere|glacière
+crate	3	caisse de transport|caisse en bois|crate
+laundry_basket	5	bac a linge|bac à linge|panier a linge|panier à linge|hamper
+jewelry_box	5	boite a bijoux|boîte à bijoux|coffret a bijoux|coffret à bijoux|jewelry box
+toolbox	5	boite a outils|boîte à outils|coffre a outils|coffre à outils|toolbox
+lunch_box	5	boite a lunch|boîte à lunch|boite repas|boîte repas|lunch box
+bin	5	bac a ordures|bac à ordures|garbage|poubelle|trash
+grid_storage	2	rangement a casiers|casiers
+chair	6	banc|chair|chaise|fauteuil|stool|tabouret
+chair_alt	4	chaise de bureau|siege de bureau|siège de bureau|office chair
+table_bar	5	table haute|bar|comptoir|ilot|îlot
+table_restaurant	4	table a manger|table à manger|dining table|table
+desk	5	poste de travail|bureau meuble|desk|secretaire|secrétaire
+weekend	6	canape|canapé|causeuse|divan|loveseat|sofa
+light	5	applique|eclairage|guirlande|plafonnier|éclairage
+lamp	6	abat jour|abat-jour|lamp|lampe|luminaire|veilleuse
+blinds	3	blinds|persienne|stores
+curtain	4	curtain|rideau|rideaux|voilage
+palette	7	cadre|deco|decoration|déco|décoration|poster|tableau
+image	4	photo cadre|affiche|mirroir|mirror
+checkroom	5	porte manteau|patere|patère|porte-manteau|portemanteau
+nightlight	3	lumiere de nuit|lumière de nuit|night light
+fireplace	6	poele a bois|poêle à bois|cheminee|cheminée|fireplace|foyer
+countertops	3	comptoir de cuisine|plan de travail|countertop
+crib	4	lit bebe|lit bébé|berceau|crib
+computer	4	computer|imac|ordinateur|pc
+laptop	6	ordinateur portable|chromebook|laptop|macbook|notebook|portable
+desktop	4	ordinateur de bureau|pc de bureau|desktop|tour
+monitor	5	display|ecran|moniteur|monitor|écran
+tv	8	smart tv|tele|televiseur|television|tv|télé|téléviseur|télévision
+keyboard	2	clavier|keyboard
+mouse	5	souris sans fil|souris optique|mouse|souris|trackpad
+headphones	3	casque audio|casque|headphones
+headset	3	casque micro|micro casque|headset
+speaker	5	haut parleur|enceinte|haut-parleur|soundbar|speaker
+phone	4	appareil telephonique|appareil téléphonique|telephone fixe|téléphone fixe
+smartphone	7	android|cellphone|cellulaire|iphone|smartphone|telephone|téléphone
+tablet	3	ipad|tablet|tablette
+watch	5	apple watch|montre intelligente|montre|smartwatch|watch
+print	3	imprimante|print|printer
+scanner	3	numeriseur|numériseur|scanner
+router	6	point d acces|access point|point d\|modem|router|routeur
+wifi	5	ethernet|reseau|réseau|wi-fi|wifi
+cable	8	cable hdmi|cable reseau|cable usb|câble hdmi|câble réseau|câble usb|cable|câble
+usb	5	cle usb|clé usb|usb stick|dongle|usb
+memory	8	carte mere|carte mère|cpu|memoire|motherboard|mémoire|processeur|ram
+sd_card	5	carte memoire|carte mémoire|carte sd|sd card|microsd
+hard_drive	7	disque dur|disque ssd|hard drive|hdd|nas|ssd|stockage
+cloud	2	stockage nuagique local|nuage
+gamepad	8	console|gamepad|joystick|manette|nintendo|playstation|switch|xbox
+camera	5	appareil photo|camera|caméra|hybride|reflex
+videocam	4	camera video|caméra vidéo|camcorder|webcam
+photo	5	photo imprimee|photo imprimée|tirage photo|cliche|cliché
+battery	5	batterie externe|batterie|battery|pile|powerbank
+power	5	bloc d alimentation|bloc d\|adaptateur|alimentation|psu
+bolt	1	prise
+earbuds	5	ecouteurs sans fil|écouteurs sans fil|airpods|buds|earbuds
+devices	3	appareils|devices|gadgets
+device_hub	5	station d accueil|hub usb|station d\|dock|hub
+bluetooth	2	adaptateur bluetooth|bluetooth
+sim_card	3	carte sim|esim|sim
+nfc	2	puce nfc|nfc
+cast	5	cle HDMI|clé hdmi|dongle tv|fire stick|chromecast
+smart_display	4	echo show|ecran intelligent|nest hub|écran intelligent
+speaker_group	5	home cinema|home cinéma|systeme audio|système audio|enceintes
+videogame_asset	4	cartouche de jeu|jeu video|jeu vidéo|cartouche
+flashlight	4	lampe de poche|lampe torche|flashlight|lanterne
+smart_toy	3	jouet electronique|jouet électronique|robot jouet
+fax	3	fax|telecopieur|télécopieur
+phonelink	3	lien telephone|lien téléphone|synchronisation
+microwave	3	micro ondes|micro-ondes|microwave
+oven	5	plaque de cuisson|four|oven|cuisiniere|cuisinière
+dishwasher	3	lave vaisselle|dishwasher|lave-vaisselle
+coffee	2	cafeine|caféine
+coffee_maker	8	machine a cafe|machine à café|machine espresso|cafetiere|cafetière|espresso|nespresso|percolateur
+blender	6	robot culinaire|batteur|blender|melangeur|mixeur|mélangeur
+flatware	8	couteau|couverts|cuillere|cuillère|flatware|fourchette|ustensile|ustensiles
+restaurant	2	batterie de cuisine|cuisine equipement
+dining	9	assiette|bol|casserole|dishes|faitout|plat|poele|poêle|vaisselle
+local_pizza	1	pizza
+bakery	7	baguette|bakery|croissant|farine|pain|patisserie|pâtisserie
+liquor	5	alcool|rhum|spiritueux|vodka|whisky
+wine	4	bouteille de vin|champagne|vin|wine
+water	4	eau embouteillee|eau embouteillée|eau|water
+ac_unit	6	air climatise|air climatisé|heat pump|ac|climatiseur|thermopompe
+thermostat	4	chauffage|heater|radiateur|thermostat
+vacuum	4	balai electrique|balai électrique|aspirateur|vacuum
+iron	3	fer a repasser|fer à repasser|iron
+wash	9	machine a laver|machine à laver|lave linge|washing machine|seche linge|lave-linge|dryer|sèche-linge|washer
+fridge	6	refrigerateur lateral|réfrigérateur latéral|frigo|fridge|refrigerateur|réfrigérateur
+freezer	5	coffre congelateur|coffre congélateur|congelateur|congélateur|freezer
+grill	5	barbecue|bbq|gril|grill|plancha
+soup_kitchen	4	instant pot|autocuiseur|cocotte|mijoteuse
+air	4	purificateur d air|purificateur d\|fan|ventilateur
+scale	5	balance de cuisine|kitchen scale|pese personne|balance|pèse-personne
+monitor_weight	2	pese personne digital|pèse-personne digital
+rice_bowl	5	bol de riz|riz basmati|riz jasmin|rice|riz
+egg	6	egg|eggs|oeuf|oeufs|œuf|œufs
+egg_alt	3	oeufs brouilles|œufs brouillés|omelette
+cookie	5	biscuit|biscuits|cookie|cookies|galette
+cake	6	brownie|cake|cupcake|gateau|gâteau|muffin
+icecream	6	creme glacee|crème glacée|frozen yogurt|ice cream|glace|sorbet
+set_meal	5	plat prepare|plat préparé|ready meal|repas prepare|repas préparé
+lunch_dining	4	repas du midi|diner midi|dîner midi|lunch
+breakfast	6	breakfast|cereales|céréales|dejeuner|déjeuner|gruau
+brunch	1	brunch
+dinner	5	repas du soir|diner soir|dîner soir|dinner|souper
+ramen	4	soupe instantanee|soupe instantanée|soupe ramen|ramen
+tea	7	sachet de the|sachet de thé|infusion|tea|the|thé|tisane
+local_cafe	14	cafe en grains|café en grains|cafe filtre|cafe insta|cafe instantane|cafe moulu|cafe noisette|café filtre|café insta|café instantané|café moulu|café noisette|cafe|café
+local_drink	6	eau aromatisee|eau aromatisée|eau gazeuse|jus|limonade|soda
+sports_bar	5	beer|biere|bière|cidre|pinte
+takeout	4	livraison repas|take away|commande|takeout
+bento	3	boite repas asiatique|boîte repas asiatique|bento
+tapas	3	amuse bouche|amuse-bouche|tapas
+kebab	3	brochette|kebab|shawarma
+grocery	7	course|courses|epicerie|grocery|provision|provisions|épicerie
+chocolate	7	tablette de chocolat|choco liquide|chocolat liquide|cacao|choco|chocolat|chocolate
+sugar	6	sucre en poudre|sucre à glacer|sucre glace|cassonade|sucre|sugar
+oil	7	huile d olive|huile de canola|huile d\|huile vegetale|huile végétale|huile|vinaigre
+spice	11	epices melange|herbes salees|herbes salées|épices mélange|assaisonnement|epice|epices|poivre|sel|épice|épices
+pasta	7	macaroni|nouilles|pasta|pates|penne|pâtes|spaghetti
+dairy	12	creme sure|crème sure|beurre|butter|cheese|creme|crème|fromage|lait|milk|yogourt|yogurt
+meat	7	bœuf|jambon|porc|poulet|saucisse|steak|viande
+seafood	7	fruits de mer|crevette|crevettes|poisson|saumon|seafood|thon
+fruit	8	bleuets|fraise|fruit|fruits|orange|poire|pomme|raisin
+vegetable	11	pomme de terre|brocoli|carotte|legume|legumes|légume|légumes|oignon|patate|salade|tomate
+frozen_food	5	aliment surgele|aliment surgelé|frozen|surgeles|surgelés
+canned_food	5	boite de conserve|boîte de conserve|canned|conserve|conserves
+sauce	6	sauce tomate|ketchup|mayonnaise|moutarde|salsa|sauce
+snack	6	barres tendres|chips|collation|cracker|granola|grignotine
+fastfood	2	fast food|restauration rapide
+apparel	21	chandail|chemise|clothes|clothing|habit|habits|hoodie|jeans|jupe|manteau|manteaux|pantalon|robe|sweater|t-shirt|tshirt|veste|vetement|vetements|vêtement|vêtements
+dry_cleaning	3	ceinture|costume|cravate
+shoes	12	botte|bottes|chaussure|chaussures|espadrille|running|sandale|sandals|shoes|sneakers|soulier|souliers
+diamond	8	boucle d oreille|boucle d\|montre bijou|bijou|bijoux|bracelet|collier|jewelry
+soap	9	dentifrice|deodorant|déodorant|hygiene|hygiène|savon|shampoing|shampooing|soap
+health	3	health|sante|santé
+medication	11	comprimes|comprimés|medicament|medicaments|médicament|médicaments|pharmacie|pharmacy|pillule|vitamine|vitamines
+medical	5	trousse de premiers soins|first aid|pansement|thermometre|thermomètre
+spa	7	beaute|beauty|beauté|cosmetique|cosmétique|maquillage|parfum
+face	2	portrait|visage
+content_cut	2	coupe ongles|coupe-ongles
+vaccines	4	injection|seringue|vaccin|vaccins
+bloodtype	2	analyse sang|groupe sanguin
+healing	5	bandage elastique|bandage élastique|pansement adhesif|pansement adhésif|soin
+face_retouching	4	nettoyant visage|soin visage|serum|sérum
+hearing	4	appareil auditif|hearing aid|prothese auditive|prothèse auditive
+visibility	5	lunettes de vue|glasses|lentilles|lunettes|verres
+umbrella	4	parapluie pliable|parapluie|parasol|umbrella
+wallet	4	porte monnaie|porte-monnaie|portefeuille|wallet
+credit_card	5	carte de credit|carte de crédit|carte bancaire|crédit|debit
+stroller	3	landau|poussette|stroller
+baby_changing	4	table a langer|table à langer|change bebe|change bébé
+child_friendly	3	enfant|enfants|kids
+cleaning	9	produit menager|produit ménager|cleaning|desinfectant|detergent|désinfectant|détergent|javellisant|nettoyage
+broom	7	pelle a poussiere|pelle à poussière|balai|dustpan|mop|serpilliere|serpillière
+handyman	4	outil|outils|tool|tools
+build	9	cle|clef|clé|hammer|marteau|pince|screwdriver|tournevis|wrench
+hardware	7	boulon|clou|ecrou|hardware|quincaillerie|vis|écrou
+construction	6	chantier|construction|ponceuse|saw|scie|travaux
+plumbing	5	pipe|plomberie|plumbing|robinet|tuyau
+electrical	5	fil electrique|fil électrique|disjoncteur|electricite|électricité
+carpentry	7	bois|contreplaque|contreplaqué|lumber|madrier|planche|plywood
+paint	5	paint|peinture|pinceau|rouleau|vernis
+straighten	1	level
+balance	3	equilibre|justice|équilibre
+home_repair	4	kit de reparation|kit de réparation|trousse a outils|trousse à outils
+fire_extinguisher	2	fire extinguisher|extincteur
+propane_tank	5	gaz propane|reservoir propane|réservoir propane|bonbonne|propane
+oil_barrel	4	huile a moteur|huile à moteur|huile moteur|motor oil
+pest_control	5	piege a souris|piège à souris|pest control|antiparasite|insecticide
+security	5	camera de securite|caméra de sécurité|alarme|detecteur|détecteur
+smoke_detector	6	avertisseur de fumee|avertisseur de fumée|detecteur de fumee|détecteur de fumée|smoke detector|avertiisseur
+directions_car	9	auto|automobile|camionnette|car|suv|vehicle|vehicule|voiture|véhicule
+two_wheeler	4	moto|motocyclette|motorcycle|scooter
+pedal_bike	6	velo electrique|vélo électrique|bike|ebike|velo|vélo
+electric_scooter	3	trottinette electrique|trottinette électrique|trottinette
+local_shipping	4	camion|fourgon|truck|van
+airport_shuttle	3	minibus|navette|shuttle
+directions_boat	5	bateau|boat|canoe|canot|chaloupe
+flight	3	billet d avion|avion|flight
+tire	5	jante|pneu|pneus|roue|tire
+local_gas	4	carburant|diesel|essence|gas
+ev_station	3	borne de recharge|chargeur vehicule|chargeur véhicule
+key	7	cle de voiture|clé de voiture|porte cle|clefs|clés|keychain|porte-clés
+electric_bike	3	velo assistance|vélo assistance|e-bike
+car_repair	4	car repair|entretien auto|piece auto|pièce auto
+train	2	billet de train|train
+tram	4	metro leger|métro léger|tram|tramway
+subway	3	metro|métro|subway
+directions_bus	3	transport en commun|autobus|bus
+local_taxi	3	rideshare|taxi|uber
+sailing	5	planche a voile|planche à voile|derivieur|dériveur|voile
+kayaking	3	stand up paddle|kayak|paddle
+rowing	4	chaloupe a rames|chaloupe à rames|aviron|rame
+grass	6	coupe bordure|coupe-bordure|gazon|lawn|mower|tondeuse
+forest	3	bois exterieur|bois extérieur|forêt
+potted_plant	8	pot de fleur|fleur|fleurs|flower|plant|plante|planteau|plantes
+agriculture	9	pelle de jardin|engrais|gardening|graines|jardinage|rateau|râteau|semence|terreau
+compost	3	compost|composteur|recyclage
+water_hose	4	tuyau d arrosage|tuyau d\|boyau|hose
+sunny	3	parasol solaire|ensoleillement|soleil
+camping	4	camping|rechaud|réchaud|tente
+hiking	5	baton de marche|bâton de marche|hiking|randonnee|randonnée
+park	3	espace vert|parc|park
+beach	3	bord de mer|beach|plage
+terrain	3	piste|sentier|trail
+local_florist	4	arrangement floral|fleurs coupees|fleurs coupées|bouquet
+eco	4	bio|ecologique|organic|écologique
+nutrition	3	complement alimentaire|complément alimentaire|nutrition
+fitness	9	tapis de course|velo stationnaire|vélo stationnaire|dumbbell|fitness|gym|halteres|haltères|musculation
+sports_soccer	4	soccer ball|ballon|football|soccer
+sports_tennis	3	badminton|raquette|tennis
+sports_basketball	1	basketball
+sports_hockey	4	stick de hockey|hockey|patin|patins
+pool	4	lunettes de natation|maillot de bain|piscine|pool
+skateboarding	3	planche a roulettes|planche à roulettes|skateboard
+self_improvement	3	meditation|méditation|yoga
+sports_golf	4	baton de golf|bâton de golf|club de golf|golf
+golf_course	2	terrain de golf|golf course
+sports_volleyball	2	volley|volleyball
+sports_baseball	3	balle de baseball|baseball|batte
+sports_football	3	ballon de football|football americain|football américain
+downhill_skiing	5	downhill skiing|ski alpin|skis alpins|ski|skis
+snowboarding	3	planche a neige|planche à neige|snowboard
+ice_skating	5	patin a glace|patin à glace|patins a glace|patins à glace|ice skating
+surfing	2	planche de surf|surf
+sports_martial_arts	5	arts martiaux|judo|karate|karaté|taekwondo
+sports_gymnastics	1	gymnastique
+music_note	2	music|musique
+piano	6	clavier musical|orgue|piano|synthe|synthetiseur|synthétiseur
+radio	2	autoradio|radio
+album	4	cd|disque|vinyl|vinyle
+movie	5	blu-ray|bluray|dvd|film|movie
+guitar	12	guitare acoustique|guitare electrique|guitare électrique|basse|drums|guitar|guitare|mandoline|ukulele|ukulélé|violin|violon
+library_music	3	partition musicale|partition|partitions
+queue_music	2	mix|playlist
+audiotrack	3	enregistrement audio|fichier audio|piste audio
+nightlife	4	concert|soiree|soirée|spectacle
+theater_comedy	4	comedie|comédie|theatre|théâtre
+theaters	4	salle de cinema|salle de cinéma|cinema|cinéma
+live_tv	3	direct|emission|émission
+video_library	3	collection de films|videotheque|vidéothèque
+menu_book	10	bande dessinee|bande dessinée|bd|book|books|livre|livres|manga|manuel|roman
+auto_stories	4	catalogue|journal|magazine|revue
+description	7	facture papier|contrat|document|documents|facture|formulaire|papier
+article	3	rapport|these|thèse
+sticky_note	5	aide memoire|post it|aide-mémoire|note|post-it
+edit	6	crayon|marqueur|pen|pencil|stylo|surligneur
+draw	3	agenda|cahier|carnet
+calculator	2	calculator|calculatrice
+mail	4	courrier|enveloppe|lettre|timbre
+newspaper	4	journal quotidien|newspaper|presse|quotidien
+library_books	1	rayon de livres
+collections_bookmark	4	favori document|marque page|marque-page|signet
+history_edu	4	cours|formation|lecon|leçon
+book	3	ouvrage|tome|volume
+toys	8	jouet|jouets|lego|peluche|poupee|poupée|toy|toys
+extension	4	jeu de societe|jeu de société|cartes|puzzle
+casino	3	des|dés|jetons
+child_care	7	produits bebe|produits bébé|baby|bebe|bébé|couche|couches
+pets	12	animal|animaux|cage|chat|chien|croquette|croquettes|laisse|litiere|litière|pet|pets
+cruelty_free	3	hamster|lapin|oiseau
+emoji_nature	2	faune|nature
+badge	5	badge|carte|identite|identité|permis
+science	4	echantillon|lab|laboratoire|échantillon
+biotech	2	biotech|biotechnologie
+precision	3	equipement professionnel|machine industrielle|équipement professionnel
+shopping_cart	5	liste d epicerie|a acheter|liste d\|à acheter|achat
+local_mall	3	centre commercial|mail|mall
+redeem	3	cadeau|coffret|gift
+savings	2	argent|encaisse
+receipt	3	recu|reçu|ticket
+qr_code	2	qr code|code-barres
+sell	3	a vendre|à vendre|revente
+category	6	article|autre|divers|misc|miscellaneous|objet
+widgets	2	composant|module
+cube	2	forme 3d|cube
+attach_money	4	billets|cash|dollar|monnaie
+currency_exchange	3	change|conversion|devise
+celebration	4	anniversaire|fete|fête|party
+festival	3	evenement|festival|événement
+volunteer	3	benevolat|bénévolat|don
+hiking_pack	8	sac a dos de randonnee|sac à dos de randonnée|sac de randonnee|sac de randonnée|sac de trek|hiking pack|sac outdoor|sac technique
+sleeping_bag	5	sac de couchage|duvet de camping|sac couchage|sleeping bag|duvet
+charger	11	adaptateur de charge|chargeur usb c|chargeur iphone|chargeur mural|chargeur secteur|chargeur telephone|chargeur téléphone|chargeur usb|chargeur usb-c|chargeur|charger
+kettle	4	bouilloire electrique|bouilloire électrique|bouilloire|kettle
+toaster	4	grille-pain 2 tranches|grille pain|grille-pain|toaster
+drill	10	perceuse sans fil|perceuse electrique|perceuse visseuse|perceuse électrique|perceuse|drill|foret|foreuse|perceuse-visseuse|visseuse
+compass_tool	3	compas de navigation|boussole|compass
+headlamp	4	lampe frontale led|lampe frontale|frontale|headlamp
+thermos	4	bouteille isotherme|gourde isotherme|mug isotherme|thermos
+hammock	2	hamac|hammock
+mirror	5	miroir de salle de bain|miroir mural|miroir|psyche|psyché
+alarm_clock	5	alarm clock|radio reveil|radio-réveil|reveil|réveil
+bicycle	5	velo de ville|vélo de ville|bicycle|bicyclette|vtt
+helmet	4	casque de ski|casque velo|casque vélo|helmet
+scissors	4	ciseaux de couture|ciseaux de cuisine|ciseaux|scissors
+pen	1	feutre
+stapler	3	agrafeuse|brocheuse|stapler
+watering_can	2	watering can|arrosoir
+shovel	6	pelle a neige|pelle à neige|beche|bêche|pelle|shovel
+pliers	3	pince multiprise|pinces|pliers
+tape_measure	7	ruban a mesurer|ruban à mesurer|metre ruban|mètre ruban|tape measure|metre|mètre
+level_tool	3	niveau a bulle|niveau à bulle|niveau
+cutting_board	4	planche a decouper|planche de cuisine|planche à découper|cutting board
+honey	3	pot de miel|honey|miel
+jam	5	confiture|gelee|gelée|jam|marmelade
+cereal	3	flocons d avoine|flocons d\|cereal
+first_aid	2	trousse de secours|premiers soins
+toothbrush	3	brosse a dents|brosse à dents|toothbrush
+baby_bottle	2	baby bottle|biberon
+iron_board	2	planche a repasser|planche à repasser
+sewing	4	machine a coudre|machine à coudre|sewing machine|couture
+guitar_amp	4	ampli guitare|guitar amp|ampli|amplificateur
+microphone	4	micro chant|micro USB|micro|microphone
+tripod	3	trepied|tripod|trépied
+binoculars	2	binoculars|jumelles
+tent_peg	2	piquets de tente|sardines de tente
+cooler_bag	3	sac glaciere|sac glacière|sac isotherme
+laundry_detergent	3	detergent a lessive|détergent à lessive|lessive
+sponge	5	tampon a recurer|tampon à récurer|eponge|sponge|éponge
+trash_bags	3	sac a ordures|sac à ordures|sacs poubelle
+light_bulb	3	ampoule led|light bulb|ampoule
+extension_cord	4	extension cord|rallonge electrique|rallonge électrique|rallonge
+power_strip	5	barre d alimentation|power strip|barre d\|multiprise parafoudre|multiprise
+router_mesh	4	noeud mesh|nœud mesh|routeur mesh|wifi mesh
+external_ssd	4	cle ssd|clé ssd|disque externe|ssd externe
+webcam	2	camera web|caméra web
+mouse_pad	2	tapis de souris|mouse pad
+notebook_paper	2	bloc notes|bloc-notes
+envelope	1	envelope
+key_ring	3	porte cles|porte-cles|trousseau
+wallet_card	3	card holder|etui cartes|étui cartes
+attic_space	0	
+closet	3	garde-robe murale|placard mural|closet
+mudroom	3	entree boue|entrée boue|mudroom
+nursery	2	chambre bebe|chambre bébé
+office_room	2	bureau piece|bureau pièce
+guest_room	3	chambre d amis|chambre d\|guest room
+utility_room	2	local technique|utility room
+rooftop	3	toit terrasse|rooftop|toit-terrasse
+conservatory	2	conservatory|orangerie
+workshop_room	3	atelier piece|atelier pièce|workshop room
+server_closet	2	baie technique|local serveur
+pantry_room	2	garde manger piece|garde-manger pièce
+bookshelf	5	etagere a livres|étagère à livres|bibliotheque|bibliothèque|bookshelf
+wardrobe	4	armoire a vetements|armoire à vêtements|penderie armoire|wardrobe
+nightstand	3	table de chevet|chevet|nightstand
+dresser_chest	2	commode a tiroirs|commode à tiroirs
+coffee_table	2	coffee table|table basse
+side_table	3	bout de canape|bout de canapé|side table
+dining_chair	2	chaise de salle a manger|chaise de salle à manger
+recliner	3	fauteuil inclinable|lazy boy|recliner
+ottoman	4	repose pieds|ottoman|pouf|repose-pieds
+bean_bag	4	bean bag|fauteuil poire|pouf geant|pouf géant
+bar_stool	2	tabouret de bar|bar stool
+bench_seat	3	banc assise|banquette|bench
+folding_table	2	folding table|table pliante
+folding_chair	2	chaise pliante|folding chair
+hanging_shelf	2	etagere suspendue|étagère suspendue
+tv_stand	4	meuble tele|meuble tv|meuble télé|tv stand
+media_console	3	media console|meuble multimedia|meuble multimédia
+filing_cabinet	2	classeurs metalliques|classeurs métalliques
+locker	3	casier vestiaire|casier|locker
+shoe_rack	3	range chaussures|shoe rack|range-chaussures
+umbrella_stand	2	porte parapluie|porte-parapluie
+magazine_rack	3	magazine rack|porte revues|porte-revues
+wine_rack	3	casier a vin|casier à vin|wine rack
+display_cabinet	3	display cabinet|vaisselier|vitrine
+sideboard	3	buffet bas|enfilade|sideboard
+china_cabinet	2	argenterie meuble|china cabinet
+changing_table	1	changing table
+crib_bed	0	
+bunk_beds	3	bunk beds|lits superposes|lits superposés
+murphy_bed	2	lit escamotable|murphy bed
+headboard	3	tete de lit|tête de lit|headboard
+mattress	1	mattress
+pillow	3	oreiller|pillow|traversin
+blanket	4	blanket|couverture|jete|jeté
+duvet_cover	2	housse de couette|duvet cover
+sheet_set	3	parure de lit|sheet set|draps
+curtain_rod	2	tringle a rideaux|tringle à rideaux
+room_divider	3	separateur de piece|séparateur de pièce|paravent
+floor_lamp	2	floor lamp|lampadaire
+desk_lamp	2	lampe de bureau|desk lamp
+wall_sconce	2	applique murale|sconce
+ceiling_fan	2	ventilateur de plafond|ceiling fan
+rug	3	carpet|rug|tapis
+doormat	2	doormat|paillasson
+mirror_full	3	full length mirror|miroir en pied|psyché miroir
+wall_clock	2	horloge murale|wall clock
+picture_frame	3	cadre photo|picture frame|encadrement
+poster_art	1	affiche murale
+vase	3	vase a fleurs|vase à fleurs|vase
+diffuser	3	diffuseur d huile|diffuseur d\|diffuseur
+incense	2	encens|incense
+plant_stand	3	support a plantes|support à plantes|plant stand
+aquarium	3	bac a poissons|bac à poissons|aquarium
+terrarium	1	terrarium
+bird_cage	3	cage a oiseaux|cage à oiseaux|bird cage
+pet_bed	3	lit pour chat|panier pour chien|pet bed
+litter_box	1	litter box
+pet_carrier	3	cage de transport|pet carrier|transporteur animal
+leash	1	leash
+range_hood	3	hotte de cuisine|range hood|hotte
+induction_cooktop	3	plaque a induction|plaque à induction|induction
+gas_stove	3	cuisiniere a gaz|cuisinière à gaz|gas stove
+rice_cooker	3	cuiseur a riz|cuiseur à riz|rice cooker
+air_fryer	3	friteuse a air|friteuse à air|air fryer
+deep_fryer	2	deep fryer|friteuse
+waffle_iron	2	waffle iron|gaufrier
+sandwich_press	3	appareil a panini|appareil à panini|sandwich press
+juicer	3	extracteur de jus|centrifugeuse|juicer
+espresso_machine	1	espresso machine
+french_press	3	cafetiere a piston|cafetière à piston|french press
+milk_frother	3	mousseur a lait|mousseur à lait|milk frother
+water_filter	3	filtre a eau|filtre à eau|carafe filtrante
+ice_maker	3	machine a glacons|machine à glaçons|ice maker
+sous_vide	2	cuiseur sous vide|sous vide
+food_processor	2	food processor|robot multifonction
+stand_mixer	3	batteur sur socle|stand mixer|kitchenaid
+hand_mixer	3	batteur a main|batteur à main|hand mixer
+immersion_blender	2	immersion blender|mixeur plongeant
+mandoline	1	mandoline cuisine
+peeler	3	econome|peeler|économe
+can_opener	3	can opener|ouvre boite|ouvre-boîte
+corkscrew	3	tire bouchon|corkscrew|tire-bouchon
+bottle_opener	3	bottle opener|decapsuleur|décapsuleur
+garlic_press	2	presse ail|presse-ail
+grater	3	grater|rape|râpe
+colander	2	colander|passoire
+measuring_cup	3	tasse a mesurer|tasse à mesurer|measuring cup
+measuring_spoons	2	cuilleres doseuses|cuillères doseuses
+rolling_pin	3	rouleau a patisserie|rouleau à pâtisserie|rolling pin
+baking_sheet	3	tole a biscuit|tôle à biscuit|baking sheet
+muffin_tin	2	moule a muffins|moule à muffins
+cake_pan	2	moule a gateau|moule à gâteau
+loaf_pan	2	moule a pain|moule à pain
+pie_dish	2	plat a tarte|plat à tarte
+casserole_dish	2	plat a gratin|plat à gratin
+skillet	3	poele en fonte|poêle en fonte|skillet
+wok	1	wok
+steamer_basket	2	panier vapeur|steamer
+ladle	2	ladle|louche
+spatula	3	maryse|spatula|spatule
+whisk	2	fouet|whisk
+tongs	2	pinces de cuisine|tongs
+cutting_board_wood	2	planche en bois|wooden board
+knife_block	3	bloc a couteaux|bloc à couteaux|knife block
+chef_knife	2	couteau de chef|chef knife
+bread_knife	2	couteau a pain|couteau à pain
+paring_knife	2	couteau d office|couteau d\
+kitchen_scale_digital	1	balance digitale cuisine
+timer_kitchen	2	timer cuisine|minuteur
+thermometer_meat	2	thermometre a viande|thermomètre à viande
+oven_mitt	3	gant de four|manique|mitt
+apron	2	apron|tablier
+dish_rack	3	dish rack|egouttoir|égouttoir
+trash_can_kitchen	2	poubelle de cuisine|kitchen trash
+compost_bin	2	bac a compost|bac à compost
+spice_rack	5	epicerie range|range epices|spice rack|épicerie range|range-épices
+utensil_holder	2	pot a ustensiles|pot à ustensiles
+flour	1	flour
+vinegar	1	vinegar
+soy_sauce	3	sauce soja|sauce soya|soy sauce
+ketchup	0	
+mustard	1	mustard
+mayonnaise	1	mayo
+hot_sauce	3	hot sauce|sauce piquante|sriracha
+broth	4	bouillon|broth|consomme|consommé
+beans_dry	3	haricots secs|legumineuses|légumineuses
+nuts	5	amandes|cajou|noisettes|noix|nuts
+seeds_food	5	graines alimentaires|chia|lin|sesame|sésame
+oatmeal	3	avoine|flocons|oatmeal
+granola	1	muesli
+bread_loaf	3	miche de pain|pain tranche|pain tranché
+tortilla	2	tortilla|wrap
+pasta_sauce	2	sauce a pates|sauce à pâtes
+pesto	1	pesto
+hummus	2	houmous|hummus
+yogurt_cup	2	yogourt nature|yogurt cup
+cheese_block	4	fromage en bloc|cheddar|mozarella|mozzarella
+butter_block	2	beurre en pain|stick of butter
+cream_cheese	2	fromage a la creme|fromage à la crème
+eggs_carton	3	boite d oeufs|carton d oeufs|boîte d\
+bacon	2	bacon|lardons
+sausage	2	saucisson|sausage
+chicken_meat	2	chicken|volaille
+beef_meat	2	boeuf|beef
+pork_meat	3	cotelette|côtelette|pork
+fish_fillet	2	filet de poisson|tilapia
+shrimp	1	shrimp
+tofu	1	tofu
+frozen_pizza	2	pizza surgelee|pizza surgelée
+ice_cream_tub	1	bac de creme glacee
+frozen_veggies	2	legumes surgeles|légumes surgelés
+juice_bottle	3	jus d orange|jus d\|juice
+soda_can	2	boisson gazeuse|canette
+sparkling_water	2	sparkling water|perrier
+energy_drink	2	boisson energetique|boisson énergétique
+protein_powder	3	proteine en poudre|protéine en poudre|whey
+vitamin	2	supplements|suppléments
+baby_food	3	baby food|puree bebe|purée bébé
+pet_food	4	nourriture pour chien|pate pour chat|pâtée pour chat|pet food
+cat_litter	2	litiere pour chat|litière pour chat
+shampoo_bottle	1	shampoo
+conditioner	4	apres shampooing|après-shampooing|conditioner|revitalisant
+body_wash	2	body wash|gel douche
+hand_soap	3	savon a mains|savon à mains|hand soap
+lotion	3	creme hydratante|crème hydratante|lotion
+sunscreen	3	ecran solaire|écran solaire|sunscreen
+deodorant_stick	1	desodorisant corporel
+shaving_cream	2	creme a raser|crème à raser
+hair_dryer	3	hair dryer|seche cheveux|sèche-cheveux
+hair_straightener	2	fer a lisser|fer à lisser
+curling_iron	2	fer a friser|fer à friser
+hairbrush	2	brosse a cheveux|brosse à cheveux
+comb	2	comb|peigne
+nail_clipper	0	
+tweezers	2	pince a epiler|pince à épiler
+cotton_swabs	3	cotons tiges|q tips|cotons-tiges
+cotton_pads	2	disques de coton|cotton pads
+tissue_box	2	boite de mouchoirs|boîte de mouchoirs
+towel_bath	2	serviette de bain|bath towel
+washcloth	3	debarbouillette|débarbouillette|washcloth
+bath_mat	2	tapis de bain|bath mat
+shower_curtain	2	rideau de douche|shower curtain
+plunger	3	ventouse debouchage|ventouse débouchage|plunger
+toilet_brush	2	brosse a toilette|brosse à toilette
+scale_bathroom	1	balance salle de bain
+makeup_kit	2	trousse de maquillage|makeup
+perfume	2	eau de toilette|perfume
+contact_lenses	1	contact lenses
+hearing_aid	0	
+thermometer_oral	0	
+blood_pressure	2	tensiometre|tensiomètre
+pulse_oximeter	2	oxymetre|oxymètre
+heating_pad	2	coussin chauffant|heating pad
+ice_pack	2	compresse froide|ice pack
+crutches	3	bequilles|béquilles|crutches
+wheelchair	2	fauteuil roulant|wheelchair
+cane_walking	2	walking cane|canne
+mop	3	balai a laver|balai à laver|vadrouille
+dustpan	0	
+duster	2	duster|plumeau
+microfiber_cloth	2	chiffon microfibre|microfiber
+bleach	3	eau de javel|bleach|javel
+disinfectant	0	
+glass_cleaner	3	nettoyeur a vitres|nettoyeur à vitres|windex
+floor_cleaner	2	nettoyeur pour planchers|floor cleaner
+dishwasher_pods	2	pastilles lave vaisselle|pastilles lave-vaisselle
+dryer_sheets	2	dryer sheets|feuilles assouplissantes
+fabric_softener	2	fabric softener|assouplissant
+stain_remover	3	stain remover|detachant|détachant
+steamer_clothes	3	garment steamer|defroisseur|défroisseur
+clothes_pins	2	pinces a linge|pinces à linge
+drying_rack	3	drying rack|etendoir|étendoir
+hamper	0	
+recycle_bin	2	bac de recyclage|recycle bin
+vacuum_bags	2	sacs d aspirateur|sacs d\
+vacuum_filter	2	filtre d aspirateur|filtre d\
+circular_saw	2	circular saw|scie circulaire
+jigsaw_tool	2	scie sauteuse|jigsaw
+miter_saw	2	scie a onglet|scie à onglet
+angle_grinder	2	angle grinder|meuleuse
+orbital_sander	2	ponceuse orbitale|sander
+belt_sander	2	ponceuse a bande|ponceuse à bande
+heat_gun	3	pistolet a chaleur|pistolet à chaleur|heat gun
+nail_gun	2	nail gun|cloueur
+staple_gun	2	agrafeuse de construction|staple gun
+impact_driver	3	visseuse a choc|visseuse à choc|impact driver
+rotary_tool	3	outil multifonction|rotary tool|dremel
+multimeter	3	multimeter|multimetre|multimètre
+wire_stripper	2	pince a denuder|pince à dénuder
+voltage_tester	2	testeur de tension|voltage tester
+pipe_wrench	3	cle a pipe|clé à pipe|pipe wrench
+adjustable_wrench	3	adjustable wrench|cle anglaise|clé anglaise
+socket_set	2	jeu de douilles|socket set
+allen_keys	3	cles allen|clés allen|hex keys
+torque_wrench	2	cle dynamometrique|clé dynamométrique
+crowbar	2	pied de biche|crowbar
+clamp_tool	3	serre joint|clamp|serre-joint
+vise	3	etau|vise|étau
+chisel	3	ciseau a bois|ciseau à bois|chisel
+hand_saw	3	scie a main|scie à main|hand saw
+hacksaw	3	scie a metaux|scie à métaux|hacksaw
+file_tool	2	file tool|lime
+rasp	2	rape a bois|râpe à bois
+plane_tool	2	plane|rabot
+square_tool	3	carpenter square|equerre|équerre
+chalk_line	2	chalk line|cordeau
+stud_finder	2	detecteur de montants|détecteur de montants
+caulk_gun	2	pistolet a calfeutrer|pistolet à calfeutrer
+paint_roller	3	rouleau a peinture|rouleau à peinture|paint roller
+paint_brush	1	paint brush
+paint_tray	2	bac a peinture|bac à peinture
+drop_cloth	2	toile de protection|drop cloth
+glue_gun	3	pistolet a colle|pistolet à colle|glue gun
+wood_glue	2	colle a bois|colle à bois
+super_glue	2	super glue|cyanoacrylate
+sandpaper	3	papier sable|papier sablé|sandpaper
+safety_glasses	2	lunettes de securite|lunettes de sécurité
+work_gloves	2	gants de travail|work gloves
+ear_protection	2	ear muffs|protecteurs auditifs
+dust_mask	2	masque anti poussiere|masque anti-poussière
+hard_hat	2	casque de chantier|hard hat
+knee_pads	2	genouilleres|genouillères
+scaffolding	2	echafaudage|échafaudage
+wheelbarrow	2	brouette|wheelbarrow
+garden_hose	2	boyau d arrosage|boyau d\
+sprinkler	2	gicleur|sprinkler
+lawn_mower	1	lawn mower
+string_trimmer	1	weed eater
+leaf_blower	2	leaf blower|souffleur
+hedge_trimmer	2	taille haie|taille-haie
+pruning_shears	3	pruners|secateur|sécateur
+rake	1	rake
+hoe	3	binette|hoe|houe
+garden_fork	2	fourche de jardin|garden fork
+wheel_edger	1	coupe gazon bordure
+seed_packet	2	sachet de graines|seeds
+fertilizer	1	fertilizer
+mulch	2	mulch|paillis
+planter_box	3	jardiniere|jardinière|planter
+raised_bed	2	carre potager|carré potager
+greenhouse_kit	2	greenhouse kit|mini serre
+compost_tumbler	1	composteur rotatif
+e_reader	4	e reader|e-reader|kindle|liseuse
+smartwatch	2	montre connectee|montre connectée
+fitness_tracker	3	bracelet connecte|bracelet connecté|fitness tracker
+action_camera	3	camera d action|caméra d\|gopro
+drone	1	drone
+vr_headset	2	casque vr|meta quest
+graphics_tablet	2	tablette graphique|wacom
+drawing_tablet	2	tablette a dessin|tablette à dessin
+label_printer	2	imprimante a etiquettes|imprimante à étiquettes
+laminator	2	laminator|plastifieuse
+shredder	3	dechiqueteuse|déchiqueteuse|shredder
+paper_cutter	2	paper cutter|massicot
+binder	3	cartable a anneaux|cartable à anneaux|binder
+clipboard	3	planchette a pince|planchette à pince|clipboard
+sticky_notes	2	papillons adhesifs|papillons adhésifs
+highlighter	1	highlighter
+marker_permanent	2	marqueur permanent|sharpie
+whiteboard	2	tableau blanc|whiteboard
+corkboard	3	tableau de liege|tableau de liège|corkboard
+push_pins	2	push pins|punaise
+rubber_band	3	rubber band|elastique|élastique
+paper_clips	2	paper clips|trombones
+binder_clips	2	pinces a reliure|pinces à reliure
+label_maker	3	label maker|etiqueteuse|étiqueteuse
+hole_punch	2	hole punch|perforatrice
+desk_organizer	2	organiseur de bureau|desk organizer
+monitor_arm	2	bras pour moniteur|monitor arm
+laptop_stand	2	support pour portable|laptop stand
+usb_hub	1	concentrateur usb
+docking_station	2	station d accueil portable|docking station
+webcam_cover	1	cache webcam
+privacy_screen	2	filtre de confidentialite|filtre de confidentialité
+surge_protector	2	surge protector|parasurtenseur
+ups_battery	2	onduleur|ups
+nas_drive	1	serveur nas
+network_switch	3	commutateur reseau|commutateur réseau|switch reseau
+ethernet_cable	2	cable ethernet|câble ethernet
+hdmi_cable	0	
+displayport_cable	1	cable displayport
+thunderbolt_cable	1	cable thunderbolt
+usb_c_hub	2	hub usb c|hub USB-C
+sd_card_reader	1	lecteur de cartes sd
+external_hdd	2	disque dur externe|external hdd
+flash_drive	1	flash drive
+bluetooth_speaker	1	enceinte bluetooth
+soundbar	1	barre de son
+turntable	3	platine vinyle|tourne disque|tourne-disque
+vinyl_record	1	disque vinyle
+cd_player	1	lecteur cd
+radio_clock	0	
+walkie_talkie	2	talkie walkie|walkie talkie
+gps_device	2	gps portable|GPS
+dash_cam	3	camera de tableau de bord|caméra de tableau de bord|dashcam
+car_charger	2	chargeur allume cigare|chargeur allume-cigare
+obd_scanner	2	lecteur obd|obd scanner
+treadmill	1	treadmill
+exercise_bike	1	exercise bike
+elliptical	2	elliptical|elliptique
+weight_bench	2	banc de musculation|weight bench
+dumbbells	1	dumbbells
+kettlebell	1	kettlebell
+resistance_bands	2	bandes elastiques|bandes élastiques
+yoga_mat	2	tapis de yoga|yoga mat
+foam_roller	2	rouleau de mousse|foam roller
+jump_rope	2	corde a sauter|corde à sauter
+pull_up_bar	2	barre de traction|pull up bar
+punching_bag	2	sac de frappe|punching bag
+tennis_racket	1	raquette de tennis
+badminton_racket	1	raquette de badminton
+golf_bag	2	sac de golf|golf bag
+soccer_ball	1	ballon de soccer
+basketball	1	ballon de basketball
+football_ball	1	ballon de football americain
+volleyball_ball	1	ballon de volleyball
+frisbee	1	frisbee
+rollerblades	2	patins a roues alignees|patins à roues alignées
+scooter	0	
+hoverboard	1	hoverboard
+life_jacket	2	veste de sauvetage|life jacket
+snorkel	2	snorkel|tuba
+swim_goggles	0	
+surfboard	0	
+paddleboard	3	planche a pagaie|planche à pagaie|paddleboard
+life_raft	1	radeau de sauvetage
+fishing_rod	3	canne a peche|canne à pêche|fishing rod
+tackle_box	3	boite a peche|boîte à pêche|tackle box
+camping_stove	2	rechaud de camping|réchaud de camping
+camping_chair	1	chaise de camping
+camping_table	1	table de camping
+sleeping_pad	2	matelas de sol|sleeping pad
+tarpaulin	3	bache|bâche|tarp
+rope	2	corde|rope
+carabiner	2	carabiner|mousqueton
+backpacking_stove	2	rechaud ultraléger|réchaud ultraléger
+water_filter_outdoors	2	filtre a eau outdoor|filtre à eau outdoor
+bear_canister	2	bidon anti ours|bidon anti-ours
+trail_map	2	carte de sentier|trail map
+gps_watch	1	montre gps
+ski_boots	2	bottes de ski|ski boots
+ski_poles	2	batons de ski|bâtons de ski
+snowshoes	2	raquettes a neige|raquettes à neige
+toboggan	2	luge|toboggan
+ice_skates	2	patins de hockey|ice skates
+hockey_stick	2	baton de hockey|bâton de hockey
+helmet_bike	2	casque de velo|casque de vélo
+bike_lock	2	antivol de velo|antivol de vélo
+bike_pump	2	pompe a velo|pompe à vélo
+bike_light	2	lumiere de velo|lumière de vélo
+car_seat	3	siege d auto|car seat|siège d\
+booster_seat	2	booster seat|rehausseur
+roof_rack	2	galerie de toit|roof rack
+bike_rack	2	porte velo|porte-vélo
+trailer_hitch	2	attache remorque|hitch
+jumper_cables	2	cables de demarrage|câbles de démarrage
+car_jack	2	car jack|cric
+spare_tire	2	roue de secours|spare tire
+tire_inflator	2	tire inflator|gonfleur
+car_vacuum	1	aspirateur de voiture
+roof_box	2	coffre de toit|roof box
+winter_coat	3	manteau d hiver|manteau d\|parka
+rain_jacket	3	rain jacket|impermeable|imperméable
+hoodie_sweat	3	chandail a capuchon|chandail à capuchon|ouate
+sweater_wool	1	chandail de laine
+cardigan	1	cardigan
+blouse	2	blouse|chemisier
+dress	1	dress
+skirt	1	skirt
+shorts	2	short|shorts
+jeans_pants	1	pantalon jeans
+leggings	1	leggings
+socks	2	chaussettes|socks
+underwear	3	sous vetements|sous-vêtements|underwear
+pajamas	2	pajamas|pyjama
+bathrobe	2	bathrobe|peignoir
+scarf	4	cache nez|cache-nez|foulard|scarf
+gloves_winter	3	gants d hiver|gants d\|mitaines
+beanie	3	beanie|bonnet|tuque
+cap_hat	2	cap|casquette
+sun_hat	2	chapeau de soleil|sun hat
+tie	1	tie
+belt	1	belt
+suspenders	2	bretelles|suspenders
+boots_winter	2	bottes d hiver|bottes d\
+rain_boots	2	bottes de pluie|rain boots
+sandals_shoes	1	sandales
+slippers	2	pantoufles|slippers
+dress_shoes	2	souliers habilles|souliers habillés
+running_shoes	2	souliers de course|running shoes
+hiking_boots	2	bottes de randonnee|bottes de randonnée
+backpack_day	2	sac a dos quotidien|sac à dos quotidien
+duffel_bag	4	sac de sport|sac fourre tout|sac fourre-tout|duffel
+tote_bag	0	
+messenger_bag	2	messenger bag|sac messager
+fanny_pack	2	fanny pack|sac banane
+wallet_leather	1	portefeuille en cuir
+purse	3	sac a main|sac à main|purse
+sunglasses	2	lunettes de soleil|sunglasses
+reading_glasses	1	lunettes de lecture
+jewelry_ring	2	bague|ring
+jewelry_necklace	1	necklace
+jewelry_bracelet	0	
+jewelry_earrings	2	boucles d oreilles|boucles d\
+watch_analog	1	montre analogique
+cufflinks	2	boutons de manchette|cufflinks
+board_game	1	board game
+card_game	2	jeu de cartes|card game
+puzzle_game	2	casse tete|casse-tête
+lego_set	2	building blocks|briques
+doll	1	doll
+action_figure	2	action figure|figurine
+stuffed_animal	2	stuffed animal|toutou
+toy_car	2	toy car|voiture jouet
+rc_car	2	voiture telecommandee|voiture télécommandée
+drone_toy	1	drone jouet
+kite	3	cerf volant|cerf-volant|kite
+bubbles	2	bulles de savon|bubbles
+coloring_book	2	livre a colorier|livre à colorier
+crayons	2	crayons de cire|crayons
+paint_set	2	ensemble de peinture|paint set
+sketchbook	2	carnet de croquis|sketchbook
+instrument_ukulele	0	
+instrument_violin	0	
+instrument_flute	2	flute|flûte
+instrument_drums	0	
+metronome	2	metronome|métronome
+music_stand	2	music stand|pupitre
+sheet_music	1	sheet music
+ticket_stub	1	billet
+passport	2	passeport|passport
+id_card	3	carte d identite|carte d\|id card
+gift_card	2	carte cadeau|gift card
+coupon	2	coupon|rabais
+stamp_collection	2	stamp collection|timbres
+coin_collection	2	collection de pieces|collection de pièces
+trophy	2	trophy|trophée
+medal	2	medal|médaille
+flag	2	drapeau|flag
+banner	2	banderole|banner
+balloon	2	ballon de fete|ballon de fête
+wrapping_paper	2	papier cadeau|wrapping paper
+ribbon	2	ribbon|ruban
+greeting_card	2	carte de souhaits|greeting card
+lu_anchor	1	anchor
+lu_baggage_claim	2	baggage claim|baggageclaim
+lu_battery_full	2	battery full|batteryfull
+lu_battery_low	2	battery low|batterylow
+lu_battery_medium	2	battery medium|batterymedium
+lu_battery_warning	2	battery warning|batterywarning
+lu_book_a	2	book a|booka
+lu_book_audio	2	book audio|bookaudio
+lu_book_check	2	book check|bookcheck
+lu_book_copy	2	book copy|bookcopy
+lu_book_dashed	2	book dashed|bookdashed
+lu_book_down	2	book down|bookdown
+lu_book_headphones	2	book headphones|bookheadphones
+lu_book_heart	2	book heart|bookheart
+lu_book_image	2	book image|bookimage
+lu_book_key	2	book key|bookkey
+lu_book_lock	2	book lock|booklock
+lu_book_marked	2	book marked|bookmarked
+lu_book_minus	2	book minus|bookminus
+lu_book_open_check	2	book open check|bookopencheck
+lu_book_open_text	2	book open text|bookopentext
+lu_book_plus	2	book plus|bookplus
+lu_book_text	2	book text|booktext
+lu_book_type	2	book type|booktype
+lu_book_up	2	book up|bookup
+lu_book_up_2	2	book up 2|bookup2
+lu_book_user	2	book user|bookuser
+lu_book_x	2	book x|bookx
+lu_bookmark	1	bookmark
+lu_bookmark_check	2	bookmark check|bookmarkcheck
+lu_bookmark_minus	2	bookmark minus|bookmarkminus
+lu_bookmark_plus	2	bookmark plus|bookmarkplus
+lu_bookmark_x	2	bookmark x|bookmarkx
+lu_boom_box	2	boom box|boombox
+lu_boxes	1	boxes
+lu_cable_car	2	cable car|cablecar
+lu_camera_off	2	camera off|cameraoff
+lu_car_front	2	car front|carfront
+lu_car_taxi_front	2	car taxi front|cartaxifront
+lu_caravan	1	caravan
+lu_chart_scatter	2	chart scatter|chartscatter
+lu_clipboard_pen	2	clipboard pen|clipboardpen
+lu_clipboard_pen_line	2	clipboard pen line|clipboardpenline
+lu_cloud_snow	2	cloud snow|cloudsnow
+lu_codepen	1	codepen
+lu_codesandbox	1	codesandbox
+lu_droplet_off	2	droplet off|dropletoff
+lu_egg_fried	2	egg fried|eggfried
+lu_egg_off	2	egg off|eggoff
+lu_facebook	1	facebook
+lu_file_box	2	file box|filebox
+lu_file_key	2	file key|filekey
+lu_file_key_2	2	file key 2|filekey2
+lu_file_pen	2	file pen|filepen
+lu_file_pen_line	2	file pen line|filepenline
+lu_fish_off	2	fish off|fishoff
+lu_fish_symbol	2	fish symbol|fishsymbol
+lu_flame_kindling	2	flame kindling|flamekindling
+lu_folder_key	2	folder key|folderkey
+lu_folder_open	2	folder open|folderopen
+lu_folder_open_dot	2	folder open dot|folderopendot
+lu_folder_pen	2	folder pen|folderpen
+lu_headphone_off	2	headphone off|headphoneoff
+lu_house_plug	2	house plug|houseplug
+lu_inbox	1	inbox
+lu_key_round	2	key round|keyround
+lu_key_square	2	key square|keysquare
+lu_keyboard_music	2	keyboard music|keyboardmusic
+lu_keyboard_off	2	keyboard off|keyboardoff
+lu_lamp_ceiling	2	lamp ceiling|lampceiling
+lu_lamp_wall_down	2	lamp wall down|lampwalldown
+lu_lamp_wall_up	2	lamp wall up|lampwallup
+lu_locate	1	locate
+lu_locate_fixed	2	locate fixed|locatefixed
+lu_locate_off	2	locate off|locateoff
+lu_lock_keyhole	2	lock keyhole|lockkeyhole
+lu_lock_keyhole_open	2	lock keyhole open|lockkeyholeopen
+lu_lock_open	2	lock open|lockopen
+lu_mail_open	2	mail open|mailopen
+lu_mailbox	1	mailbox
+lu_map_pin_check	2	map pin check|mappincheck
+lu_map_pin_check_inside	2	map pin check inside|mappincheckinside
+lu_map_pin_house	2	map pin house|mappinhouse
+lu_map_pin_minus	2	map pin minus|mappinminus
+lu_map_pin_minus_inside	2	map pin minus inside|mappinminusinside
+lu_map_pin_off	2	map pin off|mappinoff
+lu_map_pin_plus	2	map pin plus|mappinplus
+lu_map_pin_plus_inside	2	map pin plus inside|mappinplusinside
+lu_map_pin_x	2	map pin x|mappinx
+lu_map_pin_x_inside	2	map pin x inside|mappinxinside
+lu_map_pinned	2	map pinned|mappinned
+lu_megaphone	1	megaphone
+lu_megaphone_off	2	megaphone off|megaphoneoff
+lu_mountain_snow	2	mountain snow|mountainsnow
+lu_notebook_pen	2	notebook pen|notebookpen
+lu_notebook_tabs	2	notebook tabs|notebooktabs
+lu_notebook_text	2	notebook text|notebooktext
+lu_package_open	2	package open|packageopen
+lu_panel_bottom_open	2	panel bottom open|panelbottomopen
+lu_panel_left_open	2	panel left open|panelleftopen
+lu_panel_right_open	2	panel right open|panelrightopen
+lu_panel_top_open	2	panel top open|paneltopopen
+lu_pen_line	2	pen line|penline
+lu_pen_off	2	pen off|penoff
+lu_pencil	0	
+lu_pencil_line	2	pencil line|pencilline
+lu_pencil_off	2	pencil off|penciloff
+lu_pencil_ruler	2	pencil ruler|pencilruler
+lu_pentagon	1	pentagon
+lu_phone	1	phone
+lu_phone_call	2	phone call|phonecall
+lu_phone_forwarded	2	phone forwarded|phoneforwarded
+lu_phone_incoming	2	phone incoming|phoneincoming
+lu_phone_missed	2	phone missed|phonemissed
+lu_phone_off	2	phone off|phoneoff
+lu_phone_outgoing	2	phone outgoing|phoneoutgoing
+lu_pill_bottle	2	pill bottle|pillbottle
+lu_plane_landing	2	plane landing|planelanding
+lu_plane_takeoff	2	plane takeoff|planetakeoff
+lu_plug_2	2	plug 2|plug2
+lu_printer_check	2	printer check|printercheck
+lu_rocking_chair	2	rocking chair|rockingchair
+lu_scissors_line_dashed	2	scissors line dashed|scissorslinedashed
+lu_server_cog	2	server cog|servercog
+lu_server_crash	2	server crash|servercrash
+lu_server_off	2	server off|serveroff
+lu_ship_wheel	2	ship wheel|shipwheel
+lu_smartphone_charging	2	smartphone charging|smartphonecharging
+lu_smartphone_nfc	2	smartphone nfc|smartphonenfc
+lu_square_bottom_dashed_scissors	2	square bottom dashed scissors|squarebottomdashedscissors
+lu_square_pen	2	square pen|squarepen
+lu_square_scissors	2	square scissors|squarescissors
+lu_sun_snow	2	sun snow|sunsnow
+lu_swatch_book	2	swatch book|swatchbook
+lu_switch_camera	2	switch camera|switchcamera
+lu_table_cells_merge	2	table cells merge|tablecellsmerge
+lu_table_cells_split	2	table cells split|tablecellssplit
+lu_table_columns_split	2	table columns split|tablecolumnssplit
+lu_table_of_contents	2	table of contents|tableofcontents
+lu_table_properties	2	table properties|tableproperties
+lu_table_rows_split	2	table rows split|tablerowssplit
+lu_tablet_smartphone	2	tablet smartphone|tabletsmartphone
+lu_tablets	1	tablets
+lu_tent_tree	2	tent tree|tenttree
+lu_thermometer_snowflake	2	thermometer snowflake|thermometersnowflake
+lu_ticket_check	2	ticket check|ticketcheck
+lu_ticket_minus	2	ticket minus|ticketminus
+lu_ticket_percent	2	ticket percent|ticketpercent
+lu_ticket_plus	2	ticket plus|ticketplus
+lu_ticket_slash	2	ticket slash|ticketslash
+lu_ticket_x	2	ticket x|ticketx
+lu_tickets	1	tickets
+lu_tickets_plane	2	tickets plane|ticketsplane
+lu_train_front_tunnel	2	train front tunnel|trainfronttunnel
+lu_train_track	2	train track|traintrack
+lu_umbrella_off	2	umbrella off|umbrellaoff
+lu_unplug	1	unplug
+lu_user_pen	2	user pen|userpen
+lu_user_round_pen	2	user round pen|userroundpen
+lu_wallet_cards	2	wallet cards|walletcards
+lu_wallet_minimal	2	wallet minimal|walletminimal
+lu_wine_off	2	wine off|wineoff
+lu_air_vent	4	air vent|bouche aeration|grille ventilation|ventilation
+lu_ambulance	1	ambulance
+lu_amphora	2	amphora|amphore
+lu_antenna	2	antenna|antenne
+lu_aperture	2	aperture|diaphragme
+lu_award	4	award|medaille|recompense|trophee
+lu_banana	2	banana|banane
+lu_bandage	1	bandage
+lu_barcode	2	code barres|barcode
+lu_bell	3	bell|cloche|sonnette
+lu_bell_electric	2	sonnette electrique|doorbell
+lu_biohazard	2	risque biologique|biohazard
+lu_blinds	0	
+lu_bomb	2	bomb|bombe
+lu_bone	2	bone|os
+lu_bot	2	bot|robot
+lu_briefcase_business	2	business briefcase|mallette affaires
+lu_briefcase_conveyor_belt	2	baggage conveyor|tapis bagages
+lu_bug	2	bug|insecte
+lu_bus	0	
+lu_bus_front	2	bus face|bus front
+lu_cake_slice	2	cake slice|part gateau
+lu_calculator	0	
+lu_candy	2	bonbon|candy
+lu_candy_cane	2	candy cane|sucre dorge
+lu_cassette_tape	2	cassette audio|cassette tape
+lu_castle	2	castle|chateau
+lu_cctv	2	camera surveillance|cctv
+lu_church	2	church|eglise
+lu_cigarette	1	cigarette
+lu_citrus	2	agrume|citrus
+lu_clapperboard	2	clap cinema|clapperboard
+lu_clover	2	clover|trefle
+lu_club	2	trefle cartes|club
+lu_coins	2	coins|pieces
+lu_concierge_bell	2	cloche reception|concierge bell
+lu_construction	0	
+lu_contact	2	fiche contact|contact
+lu_cooking_pot	2	cooking pot|marmite
+lu_croissant	0	
+lu_crosshair	2	crosshair|mire
+lu_crown	2	couronne|crown
+lu_cuboid	2	cuboid|pave
+lu_database	2	base de donnees|database
+lu_dessert	1	dessert
+lu_diamond	2	diamant|diamond
+lu_dice_1	2	de 1|dice 1
+lu_dice_2	2	de 2|dice 2
+lu_dice_3	2	de 3|dice 3
+lu_dice_4	2	de 4|dice 4
+lu_dice_6	2	de 6|dice 6
+lu_disc_2	2	disc 2|disque 2
+lu_disc_album	2	album disque|disc album
+lu_donut	2	beignet|donut
+lu_drama	2	masques theatre|drama
+lu_drum	2	drum|tambour
+lu_earth	3	globe terrestre|earth|terre
+lu_eraser	2	eraser|gomme
+lu_feather	2	feather|plume
+lu_ferris_wheel	2	ferris wheel|grande roue
+lu_fire_extinguisher	0	
+lu_flask_round	2	ballon laboratoire|flask round
+lu_forklift	2	chariot elevateur|forklift
+lu_fuel	1	fuel
+lu_gamepad	0	
+lu_grape	1	grape
+lu_heater	0	
+lu_hop	2	hop|houblon
+lu_house_plus	2	house plus|maison plus
+lu_ice_cream_bowl	2	ice cream bowl|coupe glace
+lu_joystick	1	manette arcade
+lu_laptop_minimal	2	laptop minimal|portable minimal
+lu_mic_vocal	1	vocal mic
+lu_microchip	2	microchip|puce
+lu_microscope	1	microscope
+lu_mountain	2	montagne|mountain
+lu_music_2	2	music 2|musique 2
+lu_music_3	2	music 3|musique 3
+lu_music_4	2	music 4|musique 4
+lu_orbit	2	orbit|orbite
+lu_package_2	2	colis 2|package 2
+lu_paint_roller	1	rouleau peinture
+lu_parking_meter	2	parking meter|parcometre
+lu_pickaxe	2	pickaxe|pioche
+lu_pipette	1	pipette
+lu_pocket_knife	2	couteau de poche|pocket knife
+lu_podcast	1	podcast
+lu_projector	2	projecteur|projector
+lu_radar	1	radar
+lu_rocket	2	fusee|rocket
+lu_roller_coaster	2	montagnes russes|roller coaster
+lu_sailboat	2	sailboat|voilier
+lu_satellite	1	satellite
+lu_satellite_dish	2	antenne parabolique|satellite dish
+lu_shell	2	coquillage|shell
+lu_shopping_basket	2	panier courses|shopping basket
+lu_shrub	2	arbuste|shrub
+lu_trash	1	corbeille
+lu_album	2	disque album|album
+lu_atom	2	atom|atome
+lu_beaker	3	verre doseur|beaker|becher
+lu_bell_ring	2	bell ring|cloche sonnante
+lu_biceps_flexed	3	biceps flexed|biceps|muscle
+lu_blocks	3	blocks|blocs|cubes
+lu_bolt	1	bolt
+lu_brain	2	brain|cerveau
+lu_brick_wall	2	brick wall|mur brique
+lu_calendar	2	calendar|calendrier
+lu_cannabis	1	cannabis
+lu_captions	2	sous titres|captions
+lu_chef_hat	2	chef hat|toque
+lu_cherry	2	cerise|cherry
+lu_circuit_board	2	circuit board|circuit imprime
+lu_clipboard_list	2	presse papiers liste|clipboard list
+lu_cloudy	2	cloudy|nuageux
+lu_cone	2	cone signalisation|cone
+lu_dam	2	barrage|dam
+lu_disc_3	2	cd 3|disque 3
+lu_dock	1	barre dock
+lu_drafting_compass	2	compas dessin|drafting compass
+lu_ethernet_port	1	port ethernet
+lu_factory	0	
+lu_file_archive	2	archive zip|file archive
+lu_file_audio	1	audio file
+lu_file_image	2	fichier image|image file
+lu_file_music	2	fichier musique|music file
+lu_file_video	2	fichier video|video file
+lu_headset	0	
+lu_heart	2	coeur|heart
+lu_leafy_green	2	leafy green|salade verte
+lu_paintbrush_vertical	2	pinceau vertical|paintbrush
+lu_radio_receiver	2	radio receiver|recepteur radio
+lu_radio_tower	2	antenne radio|radio tower
+lu_scan_barcode	2	scan code barres|barcode scan
+lu_signpost	2	poteau indicateur|signpost
+lu_signpost_big	2	big signpost|grand panneau
+lu_siren	2	siren|sirene
+lu_volleyball	0	
+lu_gavel	2	marteau juge|gavel
+lu_luggage	0	
+lu_magnet	2	aimant|magnet
+lu_popcorn	2	pop corn|popcorn
+lu_spray_can	2	bombe aerosol|spray can
+lu_stethoscope	1	stethoscope
+lu_tractor	2	tracteur|tractor
+lu_tree_deciduous	2	arbre feuillu|deciduous tree
+lu_tree_palm	2	palm tree|palmier
+lu_tree_pine	2	pine|sapin
+lu_waves_ladder	2	echelle piscine|pool ladder
+ta_bottle	2	bottle|bouteille
+ta_bowl	1	bowl
+ta_outlet	3	prise electrique|prise murale|outlet

@@ -4,15 +4,21 @@ import 'package:flutter/material.dart';
 
 import '../core/domain/inventory_models.dart';
 import 'app_strings.dart';
+import 'app_theme.dart';
 import 'inventory_compact_roulette.dart';
+import 'inventory_node_leading.dart';
 import 'inventory_tree_controller.dart';
 import 'inventory_ui.dart';
-import 'inventory_valuation_field.dart' show valuationControlHeight;
+import 'tree/tree.dart';
 
-/// In-form parent selector. Optional `+` for quick location.
+/// Viewport for the tree-styled position roulette (V4-14).
+const parentTreeRouletteItemExtent = 34.0;
+const parentTreeRouletteHeight = parentTreeRouletteItemExtent * 2;
+
+/// In-form parent selector with tree-faithful roulette (V4-14).
 ///
-/// [compactRoulette] (UX-CORR-06 Biens): shared tactile wheel with the
-/// next label peeking below — same pattern as the financial roulette.
+/// Optional `+` uses [TreeTrailingButton] / [TreeStrokePlusIcon] on the
+/// selected row — same command as the main trees, not a framed square button.
 class InventoryParentField extends StatefulWidget {
   const InventoryParentField({
     super.key,
@@ -34,14 +40,17 @@ class InventoryParentField extends StatefulWidget {
   final InventoryNode? selected;
   final ValueChanged<InventoryNode?> onChanged;
   final String? excludingSubtreeRootId;
+
   /// When [NodeType.item] in Biens, Inventaire is omitted as a destination.
   final NodeType? forChildType;
   final bool enabled;
   final bool showQuickAdd;
   final Future<void> Function()? onQuickAdd;
-  /// Biens: compact vertical roulette instead of [DropdownMenu].
+
+  /// Biens / Stock / À acheter / acquisition: compact vertical roulette.
   final bool compactRoulette;
-  /// When set with [showQuickAdd], sizes the `+` slot (column alignment).
+
+  /// Kept for call-site compatibility; unused since `+` lives in the row.
   final double? trailingWidth;
 
   @override
@@ -53,8 +62,8 @@ class InventoryParentFieldState extends State<InventoryParentField> {
   static const _indentPerLevel = 16.0;
   var _loading = true;
   String? _loadError;
-  List<({InventoryNode node, String pathLabel, int depth})> _candidates =
-      const [];
+  List<({InventoryNode node, String pathLabel, int depth, int childCount})>
+      _candidates = const [];
 
   @override
   void initState() {
@@ -67,7 +76,6 @@ class InventoryParentFieldState extends State<InventoryParentField> {
     super.didUpdateWidget(oldWidget);
     // Do not reload on selected change: that tore down the roulette during
     // scroll (_loading → progress → new ListWheel) and caused the visual zap.
-    // Candidates depend on controller / exclusion, not on the current pick.
     if (oldWidget.excludingSubtreeRootId != widget.excludingSubtreeRootId ||
         oldWidget.forChildType != widget.forChildType ||
         oldWidget.controller != widget.controller) {
@@ -103,9 +111,6 @@ class InventoryParentFieldState extends State<InventoryParentField> {
   }
 
   /// Keep the stored parent aligned with what the roulette shows.
-  ///
-  /// The wheel paints index 0 when [selected] is null without notifying; this
-  /// commits that visible candidate (or clears an inadmissible pick).
   void _syncSelectionWithCandidates() {
     final selected = widget.selected;
     final knownIds = {for (final c in _candidates) c.node.id};
@@ -139,29 +144,36 @@ class InventoryParentFieldState extends State<InventoryParentField> {
 
   int _visualDepth(int depth) => depth + (widget.allowRoot ? 1 : 0);
 
-  /// Entries for roulette / menu: optional root + candidates.
-  List<({String id, String label, InventoryNode? node})> get _options {
-    final nameCounts = <String, int>{};
-    for (final c in _candidates) {
-      final name = inventoryDisplayName(c.node.name);
-      nameCounts[name] = (nameCounts[name] ?? 0) + 1;
-    }
+  List<_ParentOption> get _options {
+    final depths = [
+      for (final c in _candidates) _visualDepth(c.depth),
+    ];
     return [
       if (widget.allowRoot)
-        (
+        const _ParentOption(
           id: _rootValue,
           label: AppStrings.rootLocation,
+          depth: 0,
+          childCount: null,
           node: null,
         ),
-      for (final c in _candidates)
-        (
-          id: c.node.id,
-          label: (nameCounts[inventoryDisplayName(c.node.name)] ?? 0) > 1
-              ? c.pathLabel
-              : inventoryDisplayName(c.node.name),
-          node: c.node,
+      for (var i = 0; i < _candidates.length; i++)
+        _ParentOption(
+          id: _candidates[i].node.id,
+          label: inventoryDisplayName(_candidates[i].node.name),
+          depth: depths[i],
+          childCount: _candidates[i].childCount,
+          node: _candidates[i].node,
+          followingDepths: depths.sublist(i + 1),
         ),
     ];
+  }
+
+  Future<void> _runQuickAdd() async {
+    final add = widget.onQuickAdd;
+    if (add == null) return;
+    await add();
+    if (mounted) await _reload();
   }
 
   @override
@@ -173,10 +185,6 @@ class InventoryParentFieldState extends State<InventoryParentField> {
       360.0,
     );
     final enabled = widget.enabled && _loadError == null && !_loading;
-    final trailingW = widget.trailingWidth;
-    final trailingH = widget.compactRoulette
-        ? compactRouletteHeight
-        : valuationControlHeight;
 
     final selector = _loading
         ? const Padding(
@@ -184,54 +192,31 @@ class InventoryParentFieldState extends State<InventoryParentField> {
             child: LinearProgressIndicator(minHeight: 2),
           )
         : widget.compactRoulette
-        ? _ParentRoulette(
-            options: _options,
-            selectedId: value,
-            enabled: enabled,
-            onSelect: (id) {
-              if (id == _rootValue) {
-                widget.onChanged(null);
-                return;
-              }
-              for (final c in _candidates) {
-                if (c.node.id == id) {
-                  widget.onChanged(c.node);
-                  return;
-                }
-              }
-            },
-          )
-        : _buildDropdown(enabled, value, knownIds, menuMaxHeight);
+            ? _ParentTreeRoulette(
+                options: _options,
+                selectedId: value,
+                enabled: enabled,
+                showQuickAdd: widget.showQuickAdd,
+                onQuickAdd: widget.onQuickAdd == null ? null : _runQuickAdd,
+                onSelect: (id) {
+                  if (id == _rootValue) {
+                    widget.onChanged(null);
+                    return;
+                  }
+                  for (final c in _candidates) {
+                    if (c.node.id == id) {
+                      widget.onChanged(c.node);
+                      return;
+                    }
+                  }
+                },
+              )
+            : _buildDropdown(enabled, value, knownIds, menuMaxHeight);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(child: selector),
-            if (widget.showQuickAdd) ...[
-              const SizedBox(width: 12),
-              SizedBox(
-                width: trailingW ?? valuationControlHeight,
-                height: trailingH,
-                child: Align(
-                  alignment: Alignment.center,
-                  child: InventorySquareIconButton(
-                    tooltip: AppStrings.quickAddLocation,
-                    onPressed: !widget.enabled || widget.onQuickAdd == null
-                        ? null
-                        : () async {
-                            await widget.onQuickAdd!();
-                            if (mounted) await _reload();
-                          },
-                    child: const Icon(Icons.add),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
+        selector,
         if (_loadError != null) ...[
           const SizedBox(height: 6),
           Text(
@@ -258,7 +243,8 @@ class InventoryParentFieldState extends State<InventoryParentField> {
       for (final c in _candidates)
         DropdownMenuEntry(
           value: c.node.id,
-          label: inventoryDisplayName(c.node.name),
+          label:
+              '${inventoryDisplayName(c.node.name)} ${AppStrings.contentCount(c.childCount)}',
           leadingIcon: SizedBox(
             width: _visualDepth(c.depth) * _indentPerLevel,
           ),
@@ -308,18 +294,40 @@ class InventoryParentFieldState extends State<InventoryParentField> {
   }
 }
 
-/// Compact vertical picker via shared [InventoryCompactRoulette].
-class _ParentRoulette extends StatelessWidget {
-  const _ParentRoulette({
+class _ParentOption {
+  const _ParentOption({
+    required this.id,
+    required this.label,
+    required this.depth,
+    required this.childCount,
+    required this.node,
+    this.followingDepths = const [],
+  });
+
+  final String id;
+  final String label;
+  final int depth;
+  final int? childCount;
+  final InventoryNode? node;
+  final List<int> followingDepths;
+}
+
+/// Tree-faithful position wheel: guides, icons, colors, counts, tree `+`.
+class _ParentTreeRoulette extends StatelessWidget {
+  const _ParentTreeRoulette({
     required this.options,
     required this.selectedId,
     required this.enabled,
+    required this.showQuickAdd,
+    required this.onQuickAdd,
     required this.onSelect,
   });
 
-  final List<({String id, String label, InventoryNode? node})> options;
+  final List<_ParentOption> options;
   final String? selectedId;
   final bool enabled;
+  final bool showQuickAdd;
+  final Future<void> Function()? onQuickAdd;
   final ValueChanged<String> onSelect;
 
   int _indexOf(String? id) {
@@ -344,11 +352,130 @@ class _ParentRoulette extends StatelessWidget {
       enabled: enabled && options.isNotEmpty,
       semanticsLabel: AppStrings.hierarchyPosition,
       semanticsValue: label,
-      labelForIndex: (i) => options[i].label,
+      viewportHeight: parentTreeRouletteHeight,
+      itemExtent: parentTreeRouletteItemExtent,
+      showChrome: true,
+      labelForIndex: (i) {
+        final o = options[i];
+        final count = o.childCount;
+        return count == null
+            ? o.label
+            : '${o.label} ${AppStrings.contentCount(count)}';
+      },
       onSelectedIndexChanged: (i) {
         if (i < 0 || i >= options.length) return;
         onSelect(options[i].id);
       },
+      itemBuilder: (context, i, selected) {
+        final option = options[i];
+        return _ParentTreeRow(
+          option: option,
+          selected: selected,
+          showQuickAdd: showQuickAdd && selected,
+          onQuickAdd: onQuickAdd,
+        );
+      },
+    );
+  }
+}
+
+class _ParentTreeRow extends StatelessWidget {
+  const _ParentTreeRow({
+    required this.option,
+    required this.selected,
+    required this.showQuickAdd,
+    required this.onQuickAdd,
+  });
+
+  final _ParentOption option;
+  final bool selected;
+  final bool showQuickAdd;
+  final Future<void> Function()? onQuickAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final node = option.node;
+    final titleColor = node == null
+        ? InventoryColors.petroleumDark
+        : inventoryTitleColorForNode(node);
+    final muted = !selected;
+    final color = muted
+        ? Color.lerp(titleColor, InventoryColors.mutedText, 0.45)!
+        : titleColor;
+    final guide = TreeHierarchy.guideForDepth(
+      option.depth,
+      option.followingDepths,
+    );
+    final count = option.childCount;
+    final title = count == null
+        ? option.label
+        : '${option.label} ${AppStrings.contentCount(count)}';
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (node != null)
+                  TreeHierarchyGutter(
+                    depth: option.depth,
+                    guide: guide,
+                    attachmentColor: treeGuideAccentForTitle(color),
+                    icon: InventoryNodeLeading(node: node),
+                  )
+                else
+                  SizedBox(
+                    width: TreeHierarchy.hierarchyWidthForDepth(0),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Icon(
+                        Icons.account_tree_outlined,
+                        size: InventoryNodeLeading.size,
+                        color: color,
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: selected
+                            ? TreeHierarchy.titleFontSize
+                            : TreeHierarchy.titleFontSize - 1,
+                        height: 1.0,
+                        color: color,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            width: TreeHierarchy.actionColumnWidth,
+            child: showQuickAdd
+                ? Center(
+                    child: TreeTrailingButton(
+                      semanticsLabel: AppStrings.quickAddLocation,
+                      onPressed: onQuickAdd == null
+                          ? null
+                          : () => unawaited(onQuickAdd!()),
+                      child: const TreeStrokePlusIcon(),
+                    ),
+                  )
+                : null,
+          ),
+        ],
+      ),
     );
   }
 }

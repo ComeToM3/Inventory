@@ -15,6 +15,7 @@ import 'app_strings.dart';
 import 'app_theme.dart';
 import 'inventory_compact_roulette.dart';
 import 'inventory_creation_screen.dart';
+import 'inventory_glyph.dart';
 import 'inventory_inline_sheet.dart';
 import 'inventory_messages.dart';
 import 'inventory_node_leading.dart';
@@ -75,14 +76,40 @@ typedef _HierarchyGuideData = TreeHierarchyGuideData;
 
 _HierarchyGuideData _guideForDepth(
   int depth,
-  int? nextDepth, {
-  bool drawDescentStem = false,
+  List<int> followingDepths, {
+  bool? drawDescentStem,
 }) =>
     TreeHierarchy.guideForDepth(
       depth,
-      nextDepth,
+      followingDepths,
       drawDescentStem: drawDescentStem,
     );
+
+/// Depths of rows that visually follow [index], including an inline quick-add
+/// sibling inserted after [quickAfterId] when present.
+List<int> _followingDepthsForEntry({
+  required List<InventoryTreeEntry> entries,
+  required int index,
+  String? quickAfterId,
+  int? quickDepth,
+}) {
+  final following = <int>[];
+  final entry = entries[index];
+  if (quickAfterId != null &&
+      quickDepth != null &&
+      entry.node.id == quickAfterId) {
+    following.add(quickDepth);
+  }
+  for (var i = index + 1; i < entries.length; i++) {
+    following.add(entries[i].depth);
+    if (quickAfterId != null &&
+        quickDepth != null &&
+        entries[i].node.id == quickAfterId) {
+      following.add(quickDepth);
+    }
+  }
+  return following;
+}
 
 class InventoryTreeScreen extends StatefulWidget {
   const InventoryTreeScreen({
@@ -125,6 +152,12 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
   var _treeViewportShrunk = false;
   Timer? _pendingNavTimer;
   final _listKey = GlobalKey();
+  final _rowKeys = <String, GlobalKey>{};
+  late final _rowAnchor = TreeRowYAnchor(
+    scrollController: _scrollController,
+    listKey: _listKey,
+    rowKeys: _rowKeys,
+  );
   /// Drag payload (node object); session id lives in [_ix].
   InventoryNode? _dragging;
   String? _hoverTargetId;
@@ -134,7 +167,6 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
   Timer? _scrollTimer;
   Timer? _pressArmTimer;
   int _scrollDirection = 0;
-  final _rowKeys = <String, GlobalKey>{};
 
   // --- Session mirrors (coordinator is source of truth) --------------------
   String? get _quickParentId => _ix.quickParentId;
@@ -214,43 +246,12 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
   GlobalKey _rowKeyFor(String id) =>
       _rowKeys.putIfAbsent(id, GlobalKey.new);
 
-  double? _rowYInList(String nodeId) {
-    final listBox = _listKey.currentContext?.findRenderObject() as RenderBox?;
-    final rowBox =
-        _rowKeys[nodeId]?.currentContext?.findRenderObject() as RenderBox?;
-    if (listBox == null || rowBox == null || !rowBox.hasSize) return null;
-    return rowBox.localToGlobal(Offset.zero, ancestor: listBox).dy;
-  }
-
-  void _correctRowY(String nodeId, double yBefore) {
-    if (!_scrollController.hasClients) return;
-    final yAfter = _rowYInList(nodeId);
-    if (yAfter == null) return;
-    final delta = yAfter - yBefore;
-    if (delta.abs() < 0.5) return;
-    final pos = _scrollController.position;
-    final target = (pos.pixels + delta).clamp(
-      pos.minScrollExtent,
-      pos.maxScrollExtent,
-    );
-    if ((target - pos.pixels).abs() < 0.5) return;
-    pos.jumpTo(target);
-  }
-
   /// Keeps the main row at the same list-local Y across expand/collapse layout.
   Future<void> _runKeepingRowY(
     String nodeId,
     Future<void> Function() action,
   ) async {
-    final yBefore = _rowYInList(nodeId);
-    await action();
-    if (!mounted || yBefore == null) return;
-    await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) return;
-    _correctRowY(nodeId, yBefore);
-    await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) return;
-    _correctRowY(nodeId, yBefore);
+    await _rowAnchor.runKeeping(nodeId, action);
   }
 
   /// At most one secondary info line; [keepId] stays open when non-null.
@@ -1363,6 +1364,23 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
     }
   }
 
+  /// Direct sentimental cycle (Stock-level style): persist on each tap.
+  Future<void> _cycleSentimentalValuation(InventoryNode node) async {
+    if (_moving || _dragging != null || !_valuationEditable(node)) return;
+    if (_valuationNodeId == node.id) return;
+    final current = node.valuation;
+    if (current is! SentimentalValuation) return;
+    try {
+      await widget.controller.updateItemValuation(node.id, current.cycled);
+    } on InventoryException {
+      if (!mounted) return;
+      showInventoryMessage(context, AppStrings.saveError);
+    } catch (_) {
+      if (!mounted) return;
+      showInventoryMessage(context, AppStrings.saveError);
+    }
+  }
+
   String _pathLabelFor(InventoryTreeEntry entry, List<InventoryTreeEntry> all) {
     if (entry.depth == 0) return AppStrings.rootLocation;
     final index = all.indexWhere((e) => e.node.id == entry.node.id);
@@ -1445,10 +1463,12 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
         }
 
         final entries = controller.visibleEntries;
-        controller.ensureSubtreeTotals([
+        final containerIds = [
           for (final entry in entries)
             if (entry.node.type.canContain) entry.node.id,
-        ]);
+        ];
+        controller.ensureSubtreeTotals(containerIds);
+        controller.ensureDirectChildCounts(containerIds);
         final dragging = _dragging;
         final showRootDrop =
             dragging != null && dragging.type.canBeRoot && !_moving;
@@ -1533,34 +1553,27 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
                         visualIndex = i;
                       }
                       quickAfterId = entries[visualIndex].node.id;
-                      final nextDepth = visualIndex + 1 < entries.length
-                          ? entries[visualIndex + 1].depth
-                          : null;
+                      final quickFollowing = <int>[
+                        for (var i = visualIndex + 1; i < entries.length; i++)
+                          entries[i].depth,
+                      ];
                       // Same geometry as a real sibling row (elbow + stems).
-                      quickGuide = _guideForDepth(
-                        quickDepth,
-                        nextDepth,
-                        drawDescentStem:
-                            nextDepth != null && nextDepth > quickDepth,
-                      );
+                      quickGuide = _guideForDepth(quickDepth, quickFollowing);
                     }
                   }
                   final rows = <Widget>[
                     for (var index = 0; index < entries.length; index++) ...[
                       () {
                         final entry = entries[index];
-                        final followingDepth = index + 1 < entries.length
-                            ? entries[index + 1].depth
-                            : null;
-                        // Account for the native quick-add sibling between rows.
-                        final nextDepth = entry.node.id == quickAfterId
-                            ? quickDepth
-                            : followingDepth;
+                        final followingDepths = _followingDepthsForEntry(
+                          entries: entries,
+                          index: index,
+                          quickAfterId: quickAfterId,
+                          quickDepth: quickAfterId == null ? null : quickDepth,
+                        );
                         final guide = _guideForDepth(
                           entry.depth,
-                          nextDepth,
-                          drawDescentStem: nextDepth != null &&
-                              nextDepth > entry.depth,
+                          followingDepths,
                         );
                         final swipeable = _swipeEnabled(entry.node);
                         if (_quickRenameId == entry.node.id) {
@@ -1690,6 +1703,12 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
                           onValuationConfirm: () =>
                               unawaited(_confirmValuation()),
                           onValuationCancel: _closeValuation,
+                          onCycleSentimental: _valuationEditable(entry.node) &&
+                                  entry.node.valuation is SentimentalValuation
+                              ? () => unawaited(
+                                    _cycleSentimentalValuation(entry.node),
+                                  )
+                              : null,
                           onCycleStockLevel: entry.node.isStockProduct
                               ? () => unawaited(_cycleStockLevel(entry.node))
                               : null,
@@ -1726,7 +1745,7 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
                         _QuickAddRow(
                           key: _quickKey,
                           depth: quickDepth,
-                          guide: quickGuide ?? _guideForDepth(quickDepth, null),
+                          guide: quickGuide ?? _guideForDepth(quickDepth, const []),
                           type: quickType ?? NodeType.item,
                           space: controller.space,
                           priceColumnWidth: MediaQuery.textScalerOf(context)
@@ -1939,6 +1958,7 @@ class _TreeItem extends StatefulWidget {
     this.onValuationChanged,
     this.onValuationConfirm,
     this.onValuationCancel,
+    this.onCycleSentimental,
     this.onCycleStockLevel,
     this.onEdit,
     required this.onDragStarted,
@@ -1989,6 +2009,8 @@ class _TreeItem extends StatefulWidget {
   final ValueChanged<int>? onValuationChanged;
   final VoidCallback? onValuationConfirm;
   final VoidCallback? onValuationCancel;
+  /// Resting ♥ tap: persist next rating (Stock-style cycle).
+  final VoidCallback? onCycleSentimental;
   final VoidCallback? onCycleStockLevel;
   final VoidCallback? onEdit;
   final ValueChanged<InventoryNode> onDragStarted;
@@ -2069,6 +2091,7 @@ class _TreeItemState extends State<_TreeItem> {
     final valuationEditing = widget.valuationEditing;
     final valuationIsSentimental = widget.valuationIsSentimental;
     final onValuationTap = widget.onValuationTap;
+    final onCycleSentimental = widget.onCycleSentimental;
     final onCycleStockLevel = widget.onCycleStockLevel;
     final onEdit = widget.onEdit;
     final onDragStarted = widget.onDragStarted;
@@ -2079,7 +2102,6 @@ class _TreeItemState extends State<_TreeItem> {
     final onAccept = widget.onAccept;
     final onAddChild = widget.onAddChild;
     final infoOpen = widget.infoOpen;
-    final pathLabel = widget.pathLabel;
     final node = entry.node;
     final depth = entry.depth;
     final guide = widget.guide;
@@ -2087,7 +2109,7 @@ class _TreeItemState extends State<_TreeItem> {
     final loading = expanded && controller.isLoadingChildren(node.id);
     final error = expanded && controller.hasChildError(node.id);
     final indent = _indentForDepth(depth);
-    final childCount = controller.loadedChildCount(node.id);
+    final childCount = controller.directChildCount(node.id);
     final price = inventoryListPrice(node);
     final sentimentalRating = node.valuation is SentimentalValuation
         ? (node.valuation! as SentimentalValuation).rating
@@ -2097,16 +2119,25 @@ class _TreeItemState extends State<_TreeItem> {
             controller.subtreeFinancialTotal(node.id),
           )
         : '';
+    // Title carries direct-child count; subtree $ stays on the info sub-line.
+    final isLocation = node.type == NodeType.location;
+    final showStructureOnInfo = node.type.canContain;
+    final structureSubtreeTotal =
+        showStructureOnInfo && branchTotal.isNotEmpty ? branchTotal : null;
+    final titleChildCount =
+        node.type.canContain && childCount != null ? childCount : null;
     // Goods / À acheter: × N on main line from stored quantity (not Stock level).
     final quantity = node.quantity ?? 1;
     final showQuantityOnLine =
         node.type.isItem && !node.isStockProduct && quantity > 1;
-    // Branch financial total under containers only (not the detail sub-line).
-    final subtitle = error
-        ? AppStrings.branchReadError
-        : branchTotal.isNotEmpty
-        ? branchTotal
-        : '';
+    final space = controller.space;
+    final structural = node.type.canContain;
+    final toBuyIconOnly =
+        space == InventorySpace.toBuy && structural && expanded;
+    final locationPad = isLocation
+        ? TreeHierarchy.locationVerticalPadding(expanded: expanded)
+        : TreeHierarchy.contentVerticalPadding;
+    const titleFont = TreeHierarchy.titleFontSize;
     final isDragSource = dragging?.id == node.id;
     final activeKind =
         hoverTargetId == node.id ? hoverKind : null;
@@ -2123,7 +2154,9 @@ class _TreeItemState extends State<_TreeItem> {
       borderRadius: BorderRadius.circular(10),
       child: Semantics(
         container: true,
-        label: inventoryDisplayName(node.name),
+        label: titleChildCount == null
+            ? inventoryDisplayName(node.name)
+            : '${inventoryDisplayName(node.name)} ${AppStrings.contentCount(titleChildCount)}',
         expanded: node.type.canContain ? expanded : null,
         // Exclude child Text/Icon labels so Android does not merge a multi-line
         // content-desc that OEMs may surface as a long-press popup (ARCH-04-C3).
@@ -2211,70 +2244,72 @@ class _TreeItemState extends State<_TreeItem> {
                   ),
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: inventoryDisplayName(node.name),
+                      padding: EdgeInsets.symmetric(vertical: locationPad),
+                      child: toBuyIconOnly
+                          ? (error
+                              ? const Text(
+                                  AppStrings.branchReadError,
                                   style: TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 15,
-                                    color: inventoryTitleColorForNode(node),
+                                    color: Colors.redAccent,
+                                    fontSize: 12,
                                   ),
+                                )
+                              : const SizedBox.shrink())
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text.rich(
+                                  TextSpan(
+                                    children: [
+                                      TextSpan(
+                                        text: inventoryDisplayName(node.name),
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: titleFont,
+                                          color:
+                                              inventoryTitleColorForNode(node),
+                                        ),
+                                      ),
+                                      if (titleChildCount != null)
+                                        TextSpan(
+                                          text:
+                                              ' ${AppStrings.contentCount(titleChildCount)}',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: titleFont,
+                                            color: inventoryTitleColorForNode(
+                                              node,
+                                            ),
+                                          ),
+                                        ),
+                                      if (showQuantityOnLine)
+                                        TextSpan(
+                                          text:
+                                              ' ${AppStrings.quantity(quantity)}',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: titleFont,
+                                            color: inventoryTitleColorForNode(
+                                              node,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                                if (showQuantityOnLine)
-                                  TextSpan(
-                                    text: ' ${AppStrings.quantity(quantity)}',
+                                if (error)
+                                  const Text(
+                                    AppStrings.branchReadError,
                                     style: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 15,
-                                      color: inventoryTitleColorForNode(node),
-                                    ),
-                                  ),
-                                if (childCount != null && node.type.canContain)
-                                  TextSpan(
-                                    text:
-                                        ' ${AppStrings.contentCount(childCount)}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w500,
-                                      fontSize: 13,
-                                      color: InventoryColors.mutedText,
+                                      color: Colors.redAccent,
+                                      fontSize: 12,
                                     ),
                                   ),
                               ],
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (error)
-                            const Text(
-                              AppStrings.branchReadError,
-                              style: TextStyle(
-                                color: Colors.redAccent,
-                                fontSize: 12,
-                              ),
-                            )
-                          else if (subtitle.isNotEmpty && subtitle != price)
-                            Text(
-                              subtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color:
-                                    controller.subtreeFinancialTotal(node.id)
-                                        is SubtreeFinancialOverflow
-                                    ? Colors.redAccent
-                                    : InventoryColors.mutedText,
-                                fontSize: 12.5,
-                              ),
-                            ),
-                        ],
-                      ),
                     ),
                   ),
                   if (loading)
@@ -2414,68 +2449,105 @@ class _TreeItemState extends State<_TreeItem> {
                               : null,
                         ),
                       ),
+                    // Zone B + C stay fixed. Edit mode: ✓ overlays left of B,
+                    // value stays in B, × replaces + in C — no value jump.
                     SizedBox(
-                      width: priceColumnWidth,
-                      child: valuationEditing
-                          ? Center(
-                              child: SizedBox(
-                                height: _QuickAddRow._rouletteHeight,
-                                child: valuationIsSentimental
-                                    ? InventoryCompactRoulette(
-                                        itemCount: 5,
-                                        selectedIndex:
-                                            (widget.valuationCents - 1)
-                                                .clamp(0, 4),
-                                        enabled: !widget.valuationSaving,
-                                        showChrome: false,
-                                        viewportHeight:
-                                            _QuickAddRow._rouletteHeight,
-                                        itemExtent:
-                                            _QuickAddRow._rouletteItemExtent,
-                                        semanticsLabel:
-                                            AppStrings.sentimentalMode,
-                                        semanticsValue:
-                                            AppStrings.sentimentalRating(
-                                          widget.valuationCents.clamp(1, 5),
-                                        ),
-                                        labelForIndex: (index) =>
-                                            AppStrings.sentimentalRating(
-                                          index + 1,
-                                        ),
-                                        onSelectedIndexChanged: (index) =>
-                                            widget.onValuationChanged
-                                                ?.call(index + 1),
-                                      )
-                                    : InventoryCompactRoulette(
-                                        itemCount: financialMaxStepIndex + 1,
-                                        selectedIndex:
-                                            (widget.valuationCents ~/
-                                                    financialStepCents)
-                                                .clamp(0, financialMaxStepIndex),
-                                        enabled: !widget.valuationSaving,
-                                        showChrome: false,
-                                        viewportHeight:
-                                            _QuickAddRow._rouletteHeight,
-                                        itemExtent:
-                                            _QuickAddRow._rouletteItemExtent,
-                                        semanticsLabel: AppStrings.financialMode,
-                                        semanticsValue: AppStrings.listPrice(
-                                          widget.valuationCents,
-                                        ),
-                                        labelForIndex: (index) =>
-                                            AppStrings.listPrice(
-                                          index * financialStepCents,
-                                        ),
-                                        onSelectedIndexChanged: (index) => widget
-                                            .onValuationChanged
-                                            ?.call(index * financialStepCents),
-                                      ),
+                      width: priceColumnWidth + actionColumnWidth,
+                      height: 40,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          if (valuationEditing)
+                            Positioned(
+                              left: -actionColumnWidth,
+                              width: actionColumnWidth,
+                              top: 0,
+                              bottom: 0,
+                              child: _ValuationEditButton(
+                                tooltip: AppStrings.save,
+                                icon: Icons.check,
+                                color: InventoryColors.mintDeep,
+                                onPressed: widget.valuationSaving
+                                    ? null
+                                    : widget.onValuationConfirm,
                               ),
-                            )
-                          : Center(
-                              child: showLevel
+                            ),
+                          Positioned(
+                            left: 0,
+                            width: priceColumnWidth,
+                            top: 0,
+                            bottom: 0,
+                            child: Center(
+                              child: valuationEditing
+                                  ? SizedBox(
+                                      height: _QuickAddRow._rouletteHeight,
+                                      width: priceColumnWidth,
+                                      child: valuationIsSentimental
+                                          ? GestureDetector(
+                                              behavior:
+                                                  HitTestBehavior.opaque,
+                                              onTap: widget.valuationSaving
+                                                  ? null
+                                                  : () {
+                                                      final next =
+                                                          SentimentalValuation(
+                                                        widget.valuationCents
+                                                            .clamp(1, 5),
+                                                      ).cycled.rating;
+                                                      widget
+                                                          .onValuationChanged
+                                                          ?.call(next);
+                                                    },
+                                              child: Center(
+                                                child:
+                                                    SentimentalHeartIndicator(
+                                                  rating: widget
+                                                      .valuationCents
+                                                      .clamp(1, 5),
+                                                  size: _heartGlyphSize,
+                                                ),
+                                              ),
+                                            )
+                                          : InventoryCompactRoulette(
+                                              itemCount:
+                                                  financialMaxStepIndex + 1,
+                                              selectedIndex: (widget
+                                                          .valuationCents ~/
+                                                      financialStepCents)
+                                                  .clamp(
+                                                    0,
+                                                    financialMaxStepIndex,
+                                                  ),
+                                              enabled:
+                                                  !widget.valuationSaving,
+                                              showChrome: false,
+                                              viewportHeight: _QuickAddRow
+                                                  ._rouletteHeight,
+                                              itemExtent: _QuickAddRow
+                                                  ._rouletteItemExtent,
+                                              semanticsLabel:
+                                                  AppStrings.financialMode,
+                                              semanticsValue:
+                                                  AppStrings.listPrice(
+                                                widget.valuationCents,
+                                              ),
+                                              labelForIndex: (index) =>
+                                                  AppStrings.listPrice(
+                                                index * financialStepCents,
+                                              ),
+                                              onSelectedIndexChanged:
+                                                  (index) => widget
+                                                      .onValuationChanged
+                                                      ?.call(
+                                                        index *
+                                                            financialStepCents,
+                                                      ),
+                                            ),
+                                    )
+                                  : showLevel
                                   ? TreeTrailingButton(
-                                      onPressed: enabled && dragging == null
+                                      onPressed:
+                                          enabled && dragging == null
                                           ? onCycleStockLevel
                                           : null,
                                       child: Text(
@@ -2483,21 +2555,21 @@ class _TreeItemState extends State<_TreeItem> {
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w700,
                                           fontSize: 12,
-                                          color: InventoryColors.petroleumDark,
+                                          color:
+                                              InventoryColors.petroleumDark,
                                         ),
                                       ),
                                     )
                                   : sentimentalRating != null
-                                  ? TreeTrailingButton(
+                                  ? _ValuationValuePress(
+                                      enabled:
+                                          enabled && dragging == null,
+                                      onTap: onCycleSentimental,
+                                      onMediumHold: onValuationTap,
                                       semanticsLabel:
                                           AppStrings.sentimentalRating(
                                         sentimentalRating,
                                       ),
-                                      onPressed: onValuationTap != null &&
-                                              enabled &&
-                                              dragging == null
-                                          ? onValuationTap
-                                          : null,
                                       child: ExcludeSemantics(
                                         child: SentimentalHeartIndicator(
                                           rating: sentimentalRating,
@@ -2506,13 +2578,13 @@ class _TreeItemState extends State<_TreeItem> {
                                       ),
                                     )
                                   : price.isNotEmpty
-                                  ? GestureDetector(
-                                      behavior: HitTestBehavior.opaque,
-                                      onTap: onValuationTap != null &&
-                                              enabled &&
-                                              dragging == null
-                                          ? onValuationTap
-                                          : null,
+                                  ? _ValuationValuePress(
+                                      enabled: enabled &&
+                                          dragging == null &&
+                                          onValuationTap != null,
+                                      onTap: onValuationTap,
+                                      onMediumHold: onValuationTap,
+                                      semanticsLabel: price,
                                       child: Text(
                                         price,
                                         textAlign: TextAlign.center,
@@ -2520,57 +2592,43 @@ class _TreeItemState extends State<_TreeItem> {
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w600,
-                                          color: InventoryColors.petroleumDark,
+                                          color:
+                                              InventoryColors.petroleumDark,
                                         ),
                                       ),
                                     )
                                   : const SizedBox.shrink(),
                             ),
-                    ),
-                    SizedBox(
-                      width: actionColumnWidth,
-                      child: valuationEditing
-                          ? Row(
-                              children: [
-                                Expanded(
-                                  child: _ValuationEditButton(
-                                    tooltip: AppStrings.save,
-                                    icon: Icons.check,
-                                    color: InventoryColors.mintDeep,
-                                    onPressed: widget.valuationSaving
-                                        ? null
-                                        : widget.onValuationConfirm,
-                                  ),
-                                ),
-                                Expanded(
-                                  child: _ValuationEditButton(
+                          ),
+                          Positioned(
+                            left: priceColumnWidth,
+                            width: actionColumnWidth,
+                            top: 0,
+                            bottom: 0,
+                            child: valuationEditing
+                                ? _ValuationEditButton(
                                     tooltip: AppStrings.cancel,
                                     icon: Icons.close,
                                     color: InventoryColors.petroleum,
                                     onPressed: widget.valuationSaving
                                         ? null
                                         : widget.onValuationCancel,
-                                  ),
-                                ),
-                              ],
-                            )
-                          : showAdd
-                          ? Center(
-                              child: TreeTrailingButton(
-                                // No Tooltip: long-press bubbles competed with
-                                // medium-press info (V3-STAB-01-C3 / ARCH-04-C1).
-                                // Semantics keep the accessible name without a
-                                // visual bubble. Opening the sub-line stays on
-                                // the row-body Listener for every type.
-                                semanticsLabel: AppStrings.add,
-                                onPressed: enabled &&
-                                        dragging == null
-                                    ? () => onAddChild(node)
-                                    : null,
-                                child: const TreeStrokePlusIcon(),
-                              ),
-                            )
-                          : null,
+                                  )
+                                : showAdd
+                                ? Center(
+                                    child: TreeTrailingButton(
+                                      semanticsLabel: AppStrings.add,
+                                      onPressed:
+                                          enabled && dragging == null
+                                          ? () => onAddChild(node)
+                                          : null,
+                                      child: const TreeStrokePlusIcon(),
+                                    ),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 );
@@ -2700,10 +2758,10 @@ class _TreeItemState extends State<_TreeItem> {
                           )
                         : InventoryInlineSheet(
                             node: node,
-                            pathLabel: pathLabel,
                             onEdit: onEdit,
                             showEditButton: false,
                             engine: controller.engine,
+                            subtreeTotalLabel: structureSubtreeTotal,
                             loadHasDocuments:
                                 node.space == InventorySpace.goods &&
                                         node.type.isItem
@@ -2821,7 +2879,7 @@ class _CenteredMessage extends StatelessWidget {
   }
 }
 
-/// Compact check / cancel control for the inline valuation edit (action column).
+/// Compact check / cancel control for inline valuation edit (`✓ Valeur ×`).
 class _ValuationEditButton extends StatelessWidget {
   const _ValuationEditButton({
     required this.tooltip,
@@ -2842,14 +2900,63 @@ class _ValuationEditButton extends StatelessWidget {
       label: tooltip,
       button: true,
       enabled: onPressed != null,
+      excludeSemantics: true,
       child: InkWell(
         onTap: onPressed,
         borderRadius: BorderRadius.circular(8),
         child: SizedBox(
+          width: TreeHierarchy.actionColumnWidth,
           height: 40,
           child: Center(child: Icon(icon, size: 18, color: color)),
         ),
       ),
+    );
+  }
+}
+
+/// Zone B press: short tap vs medium hold, isolated from the row-body Listener.
+///
+/// Reuses [TreeRowPressDetector] so medium-press on $ / ♥ opens valuation edit
+/// without triggering the row info sub-line.
+class _ValuationValuePress extends StatelessWidget {
+  const _ValuationValuePress({
+    required this.enabled,
+    required this.child,
+    required this.semanticsLabel,
+    this.onTap,
+    this.onMediumHold,
+  });
+
+  final bool enabled;
+  final Widget child;
+  final String semanticsLabel;
+  final VoidCallback? onTap;
+  final VoidCallback? onMediumHold;
+
+  @override
+  Widget build(BuildContext context) {
+    final canTap = enabled && onTap != null;
+    final canHold = enabled && onMediumHold != null;
+    Widget content = SizedBox(
+      width: TreeHierarchy.priceColumnWidth,
+      height: 40,
+      child: Center(child: child),
+    );
+    if (canTap || canHold) {
+      content = TreeRowPressDetector(
+        onPress: (_) {
+          onTap?.call();
+        },
+        onMediumHold: canHold ? onMediumHold : null,
+        child: content,
+      );
+    }
+    return Semantics(
+      label: semanticsLabel,
+      button: true,
+      enabled: canTap || canHold,
+      excludeSemantics: true,
+      child: content,
     );
   }
 }
@@ -2915,12 +3022,10 @@ class _QuickAddRow extends StatelessWidget {
               icon: ListenableBuilder(
                 listenable: controller,
                 builder: (context, _) {
-                  return Icon(
-                    inventoryIconForName(
-                      name: controller.text,
-                      type: type,
-                      manualKey: manualIconKey,
-                    ),
+                  return InventoryGlyph.forName(
+                    name: controller.text,
+                    type: type,
+                    manualKey: manualIconKey,
                     size: InventoryNodeLeading.size,
                     color: inventoryTitleColor(type, space: space),
                   );

@@ -13,6 +13,7 @@ import 'actions/action_creation_screen.dart';
 import 'actions/actions_tree_controller.dart';
 import 'actions/actions_tree_screen.dart';
 import 'app_strings.dart';
+import 'app_theme.dart';
 import 'help_screen.dart';
 import 'inventory_creation_screen.dart';
 import 'inventory_history_screen.dart';
@@ -62,7 +63,8 @@ class MainNavigationScreen extends StatefulWidget {
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
 
-class _MainNavigationScreenState extends State<MainNavigationScreen> {
+class _MainNavigationScreenState extends State<MainNavigationScreen>
+    with WidgetsBindingObserver {
   late final Map<InventorySpace, InventoryTreeController> _controllers;
   late final Map<InventorySpace, GlobalKey<InventoryTreeScreenState>> _treeKeys;
   late final Map<InventorySpace, GlobalKey<NavigatorState>> _navKeys;
@@ -74,6 +76,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   final _parkedForms = <InventorySpace, bool>{};
   var _spaceIndex = 0;
   double? _swipeStartX;
+
+  /// V4-12: discreet AppBar pill — derived from bell relevance, not OS delivery.
+  var _bellHasRelevant = false;
+  Timer? _bellRelevanceTimer;
 
   bool get _isActions => _spaceIndex == _actionsTabIndex;
 
@@ -119,6 +125,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _controllers = {
       for (final space in _spaces)
         space: InventoryTreeController(widget.engine, space: space),
@@ -135,8 +142,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       controller.loadRoots();
     }
     unawaited(_actionsController.reload());
+    widget.engine.onReminderSurfaceChanged = _onReminderSurfaceChanged;
     widget.reminderScheduler?.onOpenReminderFromNotification =
         _openReminderFromNotification;
+    unawaited(_refreshBellIndicator());
     final initial = widget.initialReminderId;
     if (initial != null && initial.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -147,6 +156,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _bellRelevanceTimer?.cancel();
+    if (widget.engine.onReminderSurfaceChanged == _onReminderSurfaceChanged) {
+      widget.engine.onReminderSurfaceChanged = null;
+    }
     if (widget.reminderScheduler?.onOpenReminderFromNotification ==
         _openReminderFromNotification) {
       widget.reminderScheduler?.onOpenReminderFromNotification = null;
@@ -156,6 +170,44 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     }
     _actionsController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_refreshBellIndicator());
+    }
+  }
+
+  void _onReminderSurfaceChanged() {
+    unawaited(_refreshBellIndicator());
+  }
+
+  Future<void> _refreshBellIndicator() async {
+    final entries = await widget.engine.listBellReminders();
+    if (!mounted) return;
+    final hasRelevant = entries.isNotEmpty;
+    if (hasRelevant != _bellHasRelevant) {
+      setState(() => _bellHasRelevant = hasRelevant);
+    }
+    await _scheduleBellRelevanceWake();
+  }
+
+  Future<void> _scheduleBellRelevanceWake() async {
+    _bellRelevanceTimer?.cancel();
+    final next = await widget.engine.nextBellRelevanceTransitionAt();
+    if (!mounted || next == null) return;
+    final delay = next.difference(DateTime.now());
+    if (delay.isNegative) {
+      unawaited(_refreshBellIndicator());
+      return;
+    }
+    // Cap far-future wakes; resume / mutations still refresh.
+    final capped =
+        delay > const Duration(hours: 12) ? const Duration(hours: 12) : delay;
+    _bellRelevanceTimer = Timer(capped + const Duration(seconds: 1), () {
+      unawaited(_refreshBellIndicator());
+    });
   }
 
   Future<void> _handleInventoryRestored() async {
@@ -168,21 +220,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     _parkedForms.clear();
     _actionsFormParked = false;
     if (mounted) setState(() {});
-  }
-
-  /// From a Biens fiche: switch to Actions and open inline creation on [target].
-  Future<void> _createActionFromGoodsFiche(InventoryNode target) async {
-    if (!mounted) return;
-    // Leave the fiche without discarding unsaved edits unexpectedly: pop only
-    // if the goods form is the top route.
-    final goodsNav = _navKeys[InventorySpace.goods]?.currentState;
-    if (goodsNav != null && goodsNav.canPop()) {
-      goodsNav.pop();
-    }
-    setState(() => _spaceIndex = _actionsTabIndex);
-    await _actionsController.reload();
-    if (!mounted) return;
-    await _actionsTreeKey.currentState?.openQuickCreateForTarget(target);
+    unawaited(_refreshBellIndicator());
   }
 
   Future<void> _openNodeInTree(String nodeId) async {
@@ -205,6 +243,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     final entries = await widget.engine.listBellReminders();
     if (!mounted) return;
     final selected = await showBellRemindersSheet(context, entries: entries);
+    // Consultation does not clear relevance; refresh keeps the pill accurate.
+    unawaited(_refreshBellIndicator());
     if (selected == null || !mounted) return;
     await _navigateToBellEntry(selected);
   }
@@ -467,6 +507,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         ? created.parentId
         : initialParent?.id;
     _treeKeys[space]?.currentState?.settleAfterMutation(parentId: parentId);
+    if (space == InventorySpace.goods) {
+      unawaited(_actionsController.reloadActionsOnly());
+    }
     // Creation success is visible in the tree — no snackbar (V3-06-H).
   }
 
@@ -489,9 +532,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           existing: node,
           goodsController: _goodsController,
           stockController: _stockController,
-          onCreateAction: space == InventorySpace.goods
-              ? (target) => _createActionFromGoodsFiche(target)
-              : null,
         ),
       ),
     );
@@ -510,6 +550,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         nodeId: node.id,
         parentId: node.parentId,
       );
+    }
+    // Objective ↔ Actions sync runs in the engine on save; refresh projection.
+    if (space == InventorySpace.goods) {
+      unawaited(_actionsController.reloadActionsOnly());
     }
     // Ordinary edit success is visible in the tree — no snackbar (V3-06-H).
     final message = switch (saved) {
@@ -539,8 +583,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       _actionsTreeKey.currentState?.clearTransientUi();
     }
     setState(() => _spaceIndex = index);
+    // Refresh action data without resetting consultation expansion (V4-11).
     if (index == _actionsTabIndex) {
-      unawaited(_actionsController.reload());
+      unawaited(_actionsController.reloadActionsOnly());
     }
   }
 
@@ -555,7 +600,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     }
     setState(() => _spaceIndex = index);
     if (index == _actionsTabIndex) {
-      unawaited(_actionsController.reload());
+      unawaited(_actionsController.reloadActionsOnly());
     }
   }
 
@@ -754,7 +799,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   tooltip: null,
                   enableFeedback: true,
                   onPressed: () => unawaited(_openBell()),
-                  icon: const Icon(Icons.notifications_none_outlined),
+                  icon: Badge(
+                    isLabelVisible: _bellHasRelevant,
+                    smallSize: 8,
+                    backgroundColor: InventoryColors.titleAction,
+                    child: const Icon(Icons.notifications_none_outlined),
+                  ),
                 ),
               ),
             if (_canMutateSpace && !_spaceHasOverlay && !_isActions)

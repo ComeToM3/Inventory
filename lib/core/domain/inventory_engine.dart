@@ -56,6 +56,9 @@ class InventoryEngine {
   final String Function() _generateId;
   final ReminderScheduleHook? _onReminderSchedule;
 
+  /// Presentation surfaces (bell pill, etc.) — no métier effect.
+  void Function()? onReminderSurfaceChanged;
+
   // Hierarchy reads.
 
   Future<InventoryNode> getNode(String nodeId) =>
@@ -1431,25 +1434,49 @@ LIMIT ?
       });
 
   /// Renames any active non-permanent node in place (id / parent / order kept).
-  Future<InventoryNode> renameNode(String nodeId, String name) =>
-      _run(() async {
-        if (PermanentRoots.isPermanentId(nodeId)) {
-          throw const InventoryException(
-            InventoryErrorCode.permanentRootProtected,
-          );
+  Future<InventoryNode> renameNode(String nodeId, String name) async {
+    final outcome = await _run(() async {
+      if (PermanentRoots.isPermanentId(nodeId)) {
+        throw const InventoryException(
+          InventoryErrorCode.permanentRootProtected,
+        );
+      }
+      final node = await _requireNode(nodeId);
+      _requireActive(node);
+      final normalizedName = InventoryName.normalizeForStorage(
+        name,
+        existingStored: node.name,
+      );
+      await _writeNode(
+        nodeId,
+        NodesCompanion(name: Value(normalizedName)),
+      );
+      final renamed = _toNode(await _requireNode(nodeId));
+      // V4-12: refresh OS notification copy when this goods node is a reminder target.
+      final actionRows =
+          await (_db.select(_db.inventoryActions)
+                ..where((a) => a.targetNodeId.equals(nodeId)))
+              .get();
+      final reconcileIds = <String>[];
+      for (final action in actionRows) {
+        final reminder =
+            await (_db.select(_db.reminders)
+                  ..where((r) => r.actionId.equals(action.id)))
+                .getSingleOrNull();
+        if (reminder != null && reminder.enabled) {
+          reconcileIds.add(reminder.id);
         }
-        final node = await _requireNode(nodeId);
-        _requireActive(node);
-        final normalizedName = InventoryName.normalizeForStorage(
-          name,
-          existingStored: node.name,
-        );
-        await _writeNode(
-          nodeId,
-          NodesCompanion(name: Value(normalizedName)),
-        );
-        return _toNode(await _requireNode(nodeId));
-      });
+      }
+      return (
+        node: renamed,
+        schedule: reconcileIds.isEmpty
+            ? null
+            : ReminderScheduleRequest(reconcileIds: reconcileIds),
+      );
+    });
+    await _emitReminderSchedule(outcome.schedule);
+    return outcome.node;
+  }
 
   /// Goods only: ordinary location → item-container, keeping id and children.
   Future<InventoryNode> convertLocationToItemContainer(String nodeId) =>
@@ -1768,30 +1795,46 @@ LIMIT ?
     String? title,
     String? notes,
     bool clearNotes = false,
-  }) => _run(() async {
-    final row = await _requireAction(actionId);
-    final now = _timestamp();
-    final companion = InventoryActionsCompanion(
-      updatedAt: Value(now),
-      title: title == null
-          ? const Value.absent()
-          : Value(
-              InventoryName.normalizeForStorage(
-                title,
-                existingStored: row.title,
+  }) async {
+    final outcome = await _run(() async {
+      final row = await _requireAction(actionId);
+      final now = _timestamp();
+      final companion = InventoryActionsCompanion(
+        updatedAt: Value(now),
+        title: title == null
+            ? const Value.absent()
+            : Value(
+                InventoryName.normalizeForStorage(
+                  title,
+                  existingStored: row.title,
+                ),
               ),
-            ),
-      notes: clearNotes
-          ? const Value(null)
-          : notes == null
-          ? const Value.absent()
-          : Value(_normalizeActionNotes(notes)),
-    );
-    await (_db.update(
-      _db.inventoryActions,
-    )..where((action) => action.id.equals(actionId))).write(companion);
-    return _toAction(await _requireAction(actionId));
-  });
+        notes: clearNotes
+            ? const Value(null)
+            : notes == null
+            ? const Value.absent()
+            : Value(_normalizeActionNotes(notes)),
+      );
+      await (_db.update(
+        _db.inventoryActions,
+      )..where((action) => action.id.equals(actionId))).write(companion);
+      final updated = _toAction(await _requireAction(actionId));
+      ReminderScheduleRequest? schedule;
+      if (title != null) {
+        final reminder =
+            await (_db.select(_db.reminders)
+                  ..where((r) => r.actionId.equals(actionId)))
+                .getSingleOrNull();
+        if (reminder != null && reminder.enabled) {
+          // Content-only OS refresh; timing still derived from unchanged métier fields.
+          schedule = ReminderScheduleRequest(reconcileIds: [reminder.id]);
+        }
+      }
+      return (action: updated, schedule: schedule);
+    });
+    await _emitReminderSchedule(outcome.schedule);
+    return outcome.action;
+  }
 
   Future<void> deleteAction(String actionId) async {
     final schedule = await _run(() async {
@@ -1862,6 +1905,13 @@ LIMIT ?
     return _toNode(await _requireNode(id));
   }
 
+  /// Keeps the objective-origin action aligned with the goods objective (V4-13).
+  ///
+  /// - Same objective → no-op (no duplication; no recreate after manual delete).
+  /// - Objective → Aucun → remove the previous objective-origin action.
+  /// - Change of objective → update that action in place (notes / id / reminder
+  ///   preserved); create only when none exists for the previous origin.
+  /// - Manual actions are never touched.
   Future<void> _syncObjectiveActions(
     String nodeId,
     ItemObjective previous,
@@ -1869,17 +1919,49 @@ LIMIT ?
   ) async {
     if (previous == next) return;
     final previousOrigin = ActionOrigin.forObjective(previous);
+    final nextOrigin = ActionOrigin.forObjective(next);
+
+    if (nextOrigin == null) {
+      if (previousOrigin != null) {
+        await (_db.delete(_db.inventoryActions)..where(
+              (row) =>
+                  row.targetNodeId.equals(nodeId) &
+                  row.origin.equals(previousOrigin.storageValue),
+            ))
+            .go();
+      }
+      return;
+    }
+
     if (previousOrigin != null) {
-      await (_db.delete(_db.inventoryActions)..where(
-            (row) =>
-                row.targetNodeId.equals(nodeId) &
-                row.origin.equals(previousOrigin.storageValue),
-          ))
-          .go();
+      final existing = await _findActionByOrigin(nodeId, previousOrigin);
+      if (existing != null) {
+        final conflict = await _findActionByOrigin(nodeId, nextOrigin);
+        if (conflict != null && conflict.id != existing.id) {
+          await (_db.delete(_db.inventoryActions)
+                ..where((row) => row.id.equals(conflict.id)))
+              .go();
+        }
+        final now = _timestamp();
+        await (_db.update(_db.inventoryActions)
+              ..where((row) => row.id.equals(existing.id)))
+            .write(
+              InventoryActionsCompanion(
+                origin: Value(nextOrigin.storageValue),
+                title: Value(
+                  InventoryName.normalizeForStorage(
+                    _titleForObjective(next),
+                    existingStored: existing.title,
+                  ),
+                ),
+                updatedAt: Value(now),
+              ),
+            );
+        return;
+      }
     }
-    if (next != ItemObjective.none) {
-      await _ensureObjectiveAction(nodeId, next);
-    }
+
+    await _ensureObjectiveAction(nodeId, next);
   }
 
   Future<void> _ensureObjectiveAction(
@@ -2091,6 +2173,65 @@ LIMIT ?
       if (entry != null) out.add(entry);
     }
     return List.unmodifiable(out);
+  });
+
+  /// Labels for Android notification content (same source as the bell).
+  Future<ReminderNotificationPresentation?> reminderNotificationPresentation(
+    String reminderId,
+  ) => _run(() async {
+    final row =
+        await (_db.select(_db.reminders)
+              ..where((r) => r.id.equals(reminderId)))
+            .getSingleOrNull();
+    if (row == null) return null;
+    final entry = await _bellEntryFor(_toReminder(row));
+    if (entry == null) return null;
+    return ReminderNotificationPresentation(
+      title: entry.title,
+      body: entry.subtitle,
+    );
+  });
+
+  /// Earliest instant when a not-yet-relevant reminder may enter the bell.
+  ///
+  /// Used to refresh the AppBar pill without polling. Null when nothing pending.
+  Future<DateTime?> nextBellRelevanceTransitionAt() => _run(() async {
+    final inventoryId = await _requireInventoryId();
+    final rows =
+        await (_db.select(_db.reminders)
+              ..where((r) => r.inventoryId.equals(inventoryId)))
+            .get();
+    final now = _clock();
+    DateTime? soonest;
+    for (final row in rows) {
+      final reminder = _toReminder(row);
+      final schedulable = await _isReminderEffectivelySchedulable(row.id);
+      if (!reminder.enabled || !schedulable) continue;
+      if (ReminderPolicy.isBellRelevant(
+        anchorAt: reminder.anchorAt,
+        intervalDays: reminder.intervalDays,
+        enabled: reminder.enabled,
+        effectivelySchedulable: schedulable,
+        snoozeUntil: reminder.snoozeUntil,
+        now: now,
+      )) {
+        continue;
+      }
+      final snooze = reminder.snoozeUntil;
+      if (snooze != null && now.isBefore(snooze)) {
+        if (soonest == null || snooze.isBefore(soonest)) soonest = snooze;
+        continue;
+      }
+      final first = ReminderPolicy.firstDueAfterActivation(
+        anchorAt: reminder.anchorAt,
+        intervalDays: reminder.intervalDays,
+      );
+      if (first.isAfter(now) &&
+          (soonest == null || first.isBefore(soonest))) {
+        soonest = first;
+      }
+    }
+    return soonest;
   });
 
   Future<BellReminderEntry?> _bellEntryFor(InventoryReminder reminder) async {
@@ -2519,19 +2660,23 @@ LIMIT ?
   );
 
   Future<void> _emitReminderSchedule(ReminderScheduleRequest? request) async {
-    final hook = _onReminderSchedule;
-    if (hook == null || request == null) return;
+    if (request == null) return;
     if (!request.reconcileAll &&
         !request.cancelAll &&
         request.reconcileIds.isEmpty &&
         request.cancelIds.isEmpty) {
       return;
     }
-    try {
-      await hook(request);
-    } on Exception {
-      // Domain remains source of truth; OS retry on next reconcile.
+    final hook = _onReminderSchedule;
+    if (hook != null) {
+      try {
+        await hook(request);
+      } on Exception {
+        // Domain remains source of truth; OS retry on next reconcile.
+      }
     }
+    // Bell pill / presentation surfaces — independent of OS delivery.
+    onReminderSurfaceChanged?.call();
   }
 
   Future<InventoryNode> _ensurePermanentRoot(InventorySpace space) async {

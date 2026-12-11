@@ -1,0 +1,3420 @@
+icon_key	term	domain
+ac_unit	ac	divers
+ac_unit	air climatise	divers
+ac_unit	air climatisé	divers
+ac_unit	climatiseur	divers
+ac_unit	heat pump	divers
+ac_unit	thermopompe	divers
+action_camera	camera d action	electronique
+action_camera	caméra d\	electronique
+action_camera	gopro	electronique
+action_figure	action figure	divers
+action_figure	figurine	divers
+adjustable_wrench	adjustable wrench	outillage
+adjustable_wrench	cle anglaise	outillage
+adjustable_wrench	clé anglaise	outillage
+agriculture	arrosoir	divers
+agriculture	engrais	divers
+agriculture	gardening	divers
+agriculture	graines	divers
+agriculture	jardinage	divers
+agriculture	pelle de jardin	divers
+agriculture	rateau	divers
+agriculture	râteau	divers
+agriculture	semence	divers
+agriculture	terreau	divers
+air	fan	divers
+air	purificateur d air	divers
+air	purificateur d\	divers
+air	ventilateur	divers
+air_fryer	air fryer	divers
+air_fryer	friteuse a air	divers
+air_fryer	friteuse à air	divers
+airport_shuttle	minibus	divers
+airport_shuttle	navette	divers
+airport_shuttle	shuttle	divers
+alarm_clock	alarm clock	divers
+alarm_clock	radio reveil	divers
+alarm_clock	radio-réveil	divers
+alarm_clock	reveil	divers
+alarm_clock	réveil	divers
+album	cd	divers
+album	disque	divers
+album	vinyl	divers
+album	vinyle	divers
+allen_keys	cles allen	divers
+allen_keys	clés allen	divers
+allen_keys	hex keys	divers
+angle_grinder	angle grinder	divers
+angle_grinder	meuleuse	divers
+apartment	apartment	divers
+apartment	appart	divers
+apartment	appartement	divers
+apartment	condo	divers
+apartment	condominium	divers
+apartment	flat	divers
+apartment	loft	divers
+apparel	chandail	vetements
+apparel	clothes	vetements
+apparel	clothing	vetements
+apparel	habit	vetements
+apparel	habits	vetements
+apparel	hoodie	vetements
+apparel	jeans	vetements
+apparel	jupe	vetements
+apparel	manteau	vetements
+apparel	manteaux	vetements
+apparel	pantalon	vetements
+apparel	robe	vetements
+apparel	sweater	vetements
+apparel	t-shirt	vetements
+apparel	tshirt	vetements
+apparel	veste	vetements
+apparel	vetement	vetements
+apparel	vetements	vetements
+apparel	vêtement	vetements
+apparel	vêtements	vetements
+apron	apron	divers
+apron	tablier	divers
+aquarium	bac a poissons	divers
+aquarium	bac à poissons	divers
+archive	archiver	bureau_docs
+archive	classeur	bureau_docs
+archive	classeurs	bureau_docs
+archive	filing cabinet	bureau_docs
+article	rapport	divers
+article	these	divers
+article	thèse	divers
+attach_money	billets	divers
+attach_money	cash	divers
+attach_money	dollar	divers
+attach_money	monnaie	divers
+attic	attic	divers
+attic	combles	divers
+attic	grenier	divers
+attic	mezzanine rangement	divers
+audiotrack	enregistrement audio	divers
+audiotrack	fichier audio	divers
+audiotrack	piste audio	divers
+auto_stories	catalogue	divers
+auto_stories	journal	divers
+auto_stories	magazine	divers
+auto_stories	revue	divers
+baby_bottle	baby bottle	cuisine
+baby_changing	change bebe	sante_bebe
+baby_changing	change bébé	sante_bebe
+baby_changing	table a langer	sante_bebe
+baby_changing	table à langer	sante_bebe
+baby_food	baby food	cuisine
+baby_food	puree bebe	cuisine
+baby_food	purée bébé	cuisine
+backpack	backpack	vetements
+backpack	besace	vetements
+backpack	sac a dos	vetements
+backpack	sac à dos	vetements
+backpack	sacoche	vetements
+backpack_day	sac a dos quotidien	vetements
+backpack_day	sac à dos quotidien	vetements
+backpacking_stove	rechaud ultraléger	vetements
+backpacking_stove	réchaud ultraléger	vetements
+bacon	lardons	divers
+badge	badge	divers
+badge	carte	divers
+badge	identite	divers
+badge	identité	divers
+badge	permis	divers
+badminton_racket	raquette de badminton	divers
+bakery	baguette	divers
+bakery	bakery	divers
+bakery	croissant	divers
+bakery	farine	divers
+bakery	pain	divers
+bakery	patisserie	divers
+bakery	pâtisserie	divers
+baking_sheet	baking sheet	divers
+baking_sheet	tole a biscuit	divers
+baking_sheet	tôle à biscuit	divers
+balance	equilibre	divers
+balance	justice	divers
+balance	équilibre	divers
+balcony	balcony	divers
+balcony	mezzanine	divers
+balloon	ballon de fete	divers
+balloon	ballon de fête	divers
+banner	banderole	divers
+banner	banner	divers
+bar_stool	bar stool	outillage
+bar_stool	tabouret de bar	outillage
+basement	basement	divers
+basement	cave	divers
+basement	sous sol	divers
+basement	sous-sol	divers
+basketball	ballon de basketball	sport_outdoor
+bath_mat	bath mat	mobilier
+bath_mat	tapis de bain	mobilier
+bathrobe	bathrobe	mobilier
+bathrobe	peignoir	mobilier
+bathroom	bathroom	mobilier
+bathroom	salle d eau	mobilier
+bathroom	salle d\	mobilier
+bathroom	salle de bain	mobilier
+bathroom	salle de bains	mobilier
+bathroom	washroom	mobilier
+bathtub	baignoire	mobilier
+bathtub	bathtub	mobilier
+bathtub	jacuzzi	mobilier
+battery	batterie	electronique
+battery	batterie externe	electronique
+battery	battery	electronique
+battery	pile	electronique
+battery	powerbank	electronique
+beach	beach	divers
+beach	bord de mer	divers
+beach	plage	divers
+bean_bag	bean bag	cuisine
+bean_bag	fauteuil poire	cuisine
+bean_bag	pouf geant	cuisine
+bean_bag	pouf géant	cuisine
+beanie	beanie	cuisine
+beanie	bonnet	cuisine
+beanie	tuque	cuisine
+beans_dry	haricots secs	cuisine
+beans_dry	legumineuses	cuisine
+beans_dry	légumineuses	cuisine
+bear_canister	bidon anti ours	divers
+bear_canister	bidon anti-ours	divers
+bed	bed	mobilier
+bed	bunk bed	mobilier
+bed	lit	mobilier
+bed	lit superpose	mobilier
+bed	lit superposé	mobilier
+bed	matelas	mobilier
+bed	sommier	mobilier
+bedroom	bedroom	mobilier
+bedroom	chambre	mobilier
+bedroom	chambre a coucher	mobilier
+bedroom	chambre à coucher	mobilier
+bedroom	master bedroom	mobilier
+bedroom_baby	chambre de bebe	mobilier
+bedroom_baby	chambre de bébé	mobilier
+bedroom_baby	nurserie	mobilier
+bedroom_baby	nursery	mobilier
+bedroom_child	chambre d enfant	mobilier
+bedroom_child	chambre d\	mobilier
+bedroom_child	chambre enfants	mobilier
+beef_meat	beef	cuisine
+belt	belt	divers
+belt_sander	ponceuse a bande	divers
+belt_sander	ponceuse à bande	divers
+bench_seat	banc assise	divers
+bench_seat	banquette	divers
+bench_seat	bench	divers
+bento	bento	divers
+bento	boite repas asiatique	divers
+bento	boîte repas asiatique	divers
+bicycle	velo de ville	divers
+bicycle	vtt	divers
+bicycle	vélo de ville	divers
+bike_light	lumiere de velo	sport_outdoor
+bike_light	lumière de vélo	sport_outdoor
+bike_lock	antivol de velo	sport_outdoor
+bike_lock	antivol de vélo	sport_outdoor
+bike_pump	pompe a velo	sport_outdoor
+bike_pump	pompe à vélo	sport_outdoor
+bike_rack	porte velo	sport_outdoor
+bike_rack	porte-vélo	sport_outdoor
+bin	bac a ordures	divers
+bin	bac à ordures	divers
+bin	garbage	divers
+bin	poubelle	divers
+bin	trash	divers
+binder	binder	divers
+binder	cartable a anneaux	divers
+binder	cartable à anneaux	divers
+binder_clips	pinces a reliure	divers
+binder_clips	pinces à reliure	divers
+binoculars	binoculars	sport_outdoor
+binoculars	jumelles	sport_outdoor
+biotech	biotech	divers
+biotech	biotechnologie	divers
+bird_cage	bird cage	divers
+bird_cage	cage a oiseaux	divers
+bird_cage	cage à oiseaux	divers
+blanket	blanket	divers
+blanket	couverture	divers
+blanket	jete	divers
+blanket	jeté	divers
+bleach	eau de javel	divers
+bleach	javel	divers
+blender	batteur	cuisine
+blender	blender	cuisine
+blender	melangeur	cuisine
+blender	mixeur	cuisine
+blender	mélangeur	cuisine
+blender	robot culinaire	cuisine
+blinds	blinds	mobilier
+blinds	persienne	mobilier
+blinds	stores	mobilier
+blood_pressure	tensiometre	divers
+blood_pressure	tensiomètre	divers
+bloodtype	analyse sang	divers
+bloodtype	groupe sanguin	divers
+blouse	blouse	divers
+blouse	chemisier	divers
+bluetooth	adaptateur bluetooth	electronique
+bluetooth	bluetooth	electronique
+bluetooth_speaker	enceinte bluetooth	electronique
+body_wash	body wash	cuisine
+body_wash	gel douche	cuisine
+bolt	prise	outillage
+bolt	prise murale	outillage
+book	ouvrage	bureau_docs
+book	tome	bureau_docs
+book	volume	bureau_docs
+bookshelf	bookshelf	mobilier
+bookshelf	etagere a livres	mobilier
+bookshelf	étagère à livres	mobilier
+booster_seat	booster seat	divers
+booster_seat	rehausseur	divers
+boots_winter	bottes d hiver	vetements
+boots_winter	bottes d\	vetements
+bottle_opener	bottle opener	cuisine
+bottle_opener	decapsuleur	cuisine
+bottle_opener	décapsuleur	cuisine
+box	bac	divers
+box	bin	divers
+box	boite	divers
+box	box	divers
+box	boîte	divers
+box	caisse	divers
+box	carton	divers
+box	conteneur	divers
+bread_knife	couteau a pain	divers
+bread_knife	couteau à pain	divers
+bread_loaf	miche de pain	divers
+bread_loaf	pain tranche	divers
+bread_loaf	pain tranché	divers
+breakfast	avoine	divers
+breakfast	breakfast	divers
+breakfast	cereales	divers
+breakfast	céréales	divers
+breakfast	dejeuner	divers
+breakfast	déjeuner	divers
+breakfast	gruau	divers
+broom	balai	divers
+broom	dustpan	divers
+broom	mop	divers
+broom	pelle a poussiere	divers
+broom	pelle à poussière	divers
+broom	serpilliere	divers
+broom	serpillière	divers
+broth	bouillon	divers
+broth	broth	divers
+broth	consomme	divers
+broth	consommé	divers
+brunch	brunch	divers
+bubbles	bubbles	divers
+bubbles	bulles de savon	divers
+build	cle	divers
+build	clef	divers
+build	clé	divers
+build	hammer	divers
+build	marteau	divers
+build	pince	divers
+build	screwdriver	divers
+build	tournevis	divers
+build	wrench	divers
+bunk_beds	bunk beds	mobilier
+bunk_beds	lits superposes	mobilier
+bunk_beds	lits superposés	mobilier
+business	bureau	transport
+business	coworking	transport
+business	office	transport
+business	open space	transport
+business	openspace	transport
+business_center	laptop bag	transport
+business_center	sac pour portable	transport
+business_center	sacoche ordinateur	transport
+butter_block	beurre en pain	divers
+butter_block	stick of butter	divers
+cabin	cabane	divers
+cabin	cabin	divers
+cabin	hutte	divers
+cabin	refuge	divers
+cable	cable	electronique
+cable	cable hdmi	electronique
+cable	cable reseau	electronique
+cable	cable usb	electronique
+cable	câble	electronique
+cable	câble hdmi	electronique
+cable	câble réseau	electronique
+cable	câble usb	electronique
+cake	brownie	cuisine
+cake	cake	cuisine
+cake	cupcake	cuisine
+cake	gateau	cuisine
+cake	gâteau	cuisine
+cake	muffin	cuisine
+cake_pan	moule a gateau	cuisine
+cake_pan	moule à gâteau	cuisine
+calculator	calculator	bureau_docs
+calculator	calculatrice	bureau_docs
+camera	appareil photo	electronique
+camera	camera	electronique
+camera	caméra	electronique
+camera	hybride	electronique
+camera	reflex	electronique
+camping	camping	sport_outdoor
+camping	rechaud	sport_outdoor
+camping	réchaud	sport_outdoor
+camping	tente	sport_outdoor
+camping_chair	chaise de camping	mobilier
+camping_stove	rechaud de camping	sport_outdoor
+camping_stove	réchaud de camping	sport_outdoor
+camping_table	table de camping	mobilier
+can_opener	can opener	bureau_docs
+can_opener	ouvre boite	bureau_docs
+can_opener	ouvre-boîte	bureau_docs
+cane_walking	canne	divers
+cane_walking	walking cane	divers
+canned_food	boite de conserve	cuisine
+canned_food	boîte de conserve	cuisine
+canned_food	canned	cuisine
+canned_food	conserve	cuisine
+canned_food	conserves	cuisine
+cap_hat	cap	vetements
+cap_hat	casquette	vetements
+car_charger	chargeur allume cigare	electronique
+car_charger	chargeur allume-cigare	electronique
+car_jack	car jack	transport
+car_jack	cric	transport
+car_repair	car repair	transport
+car_repair	entretien auto	transport
+car_repair	piece auto	transport
+car_repair	pièce auto	transport
+car_seat	car seat	transport
+car_seat	siege d auto	transport
+car_seat	siège d\	transport
+car_vacuum	aspirateur de voiture	transport
+carabiner	carabiner	transport
+carabiner	mousqueton	transport
+card_game	card game	transport
+card_game	jeu de cartes	transport
+cardigan	cardigan	transport
+carpentry	bois	transport
+carpentry	contreplaque	transport
+carpentry	contreplaqué	transport
+carpentry	lumber	transport
+carpentry	madrier	transport
+carpentry	planche	transport
+carpentry	plywood	transport
+cases	case	divers
+cases	etui	divers
+cases	trousse de transport	divers
+cases	étui	divers
+casino	des	divers
+casino	dés	divers
+casino	jetons	divers
+casserole_dish	plat a gratin	divers
+casserole_dish	plat à gratin	divers
+cast	chromecast	divers
+cast	cle HDMI	divers
+cast	clé hdmi	divers
+cast	dongle tv	divers
+cast	fire stick	divers
+cat_litter	litiere pour chat	divers
+cat_litter	litière pour chat	divers
+category	article	divers
+category	autre	divers
+category	divers	divers
+category	misc	divers
+category	miscellaneous	divers
+category	objet	divers
+caulk_gun	pistolet a calfeutrer	divers
+caulk_gun	pistolet à calfeutrer	divers
+cd_player	lecteur cd	divers
+ceiling_fan	ceiling fan	divers
+ceiling_fan	ventilateur de plafond	divers
+celebration	anniversaire	divers
+celebration	fete	divers
+celebration	fête	divers
+celebration	party	divers
+cereal	cereal	divers
+cereal	flocons d avoine	divers
+cereal	flocons d\	divers
+chair	banc	mobilier
+chair	chair	mobilier
+chair	chaise	mobilier
+chair	fauteuil	mobilier
+chair	stool	mobilier
+chair	tabouret	mobilier
+chair_alt	chaise de bureau	mobilier
+chair_alt	office chair	mobilier
+chair_alt	siege de bureau	mobilier
+chair_alt	siège de bureau	mobilier
+chalk_line	chalk line	divers
+chalk_line	cordeau	divers
+changing_table	changing table	mobilier
+charger	adaptateur de charge	electronique
+charger	charger	electronique
+charger	chargeur	electronique
+charger	chargeur iphone	electronique
+charger	chargeur mural	electronique
+charger	chargeur secteur	electronique
+charger	chargeur telephone	electronique
+charger	chargeur téléphone	electronique
+charger	chargeur usb	electronique
+charger	chargeur usb c	electronique
+charger	chargeur usb-c	electronique
+checkroom	patere	divers
+checkroom	patère	divers
+checkroom	porte manteau	divers
+checkroom	porte-manteau	divers
+checkroom	portemanteau	divers
+cheese_block	cheddar	divers
+cheese_block	fromage en bloc	divers
+cheese_block	mozarella	divers
+cheese_block	mozzarella	divers
+chef_knife	chef knife	cuisine
+chef_knife	couteau de chef	cuisine
+chicken_meat	chicken	divers
+chicken_meat	volaille	divers
+child_care	baby	transport
+child_care	bebe	transport
+child_care	biberon	transport
+child_care	bébé	transport
+child_care	couche	transport
+child_care	couches	transport
+child_care	produits bebe	transport
+child_care	produits bébé	transport
+child_friendly	enfant	divers
+child_friendly	enfants	divers
+child_friendly	kids	divers
+china_cabinet	argenterie meuble	mobilier
+china_cabinet	china cabinet	mobilier
+chisel	chisel	divers
+chisel	ciseau a bois	divers
+chisel	ciseau à bois	divers
+chocolate	cacao	divers
+chocolate	choco	divers
+chocolate	choco liquide	divers
+chocolate	chocolat	divers
+chocolate	chocolat liquide	divers
+chocolate	chocolate	divers
+chocolate	tablette de chocolat	divers
+church	eglise	divers
+church	lieu de culte	divers
+church	église	divers
+circular_saw	circular saw	outillage
+circular_saw	scie circulaire	outillage
+clamp_tool	clamp	outillage
+clamp_tool	serre joint	outillage
+clamp_tool	serre-joint	outillage
+cleaning	bleach	divers
+cleaning	cleaning	divers
+cleaning	desinfectant	divers
+cleaning	detergent	divers
+cleaning	désinfectant	divers
+cleaning	détergent	divers
+cleaning	javellisant	divers
+cleaning	nettoyage	divers
+cleaning	produit menager	divers
+cleaning	produit ménager	divers
+clipboard	clipboard	bureau_docs
+clipboard	planchette a pince	bureau_docs
+clipboard	planchette à pince	bureau_docs
+closet	closet	divers
+closet	garde-robe murale	divers
+closet	placard mural	divers
+clothes_pins	pinces a linge	divers
+clothes_pins	pinces à linge	divers
+cloud	nuage	divers
+cloud	stockage nuagique local	divers
+coffee	cafeine	cuisine
+coffee	caféine	cuisine
+coffee_maker	cafetiere	cuisine
+coffee_maker	cafetière	cuisine
+coffee_maker	espresso	cuisine
+coffee_maker	machine a cafe	cuisine
+coffee_maker	machine espresso	cuisine
+coffee_maker	machine à café	cuisine
+coffee_maker	nespresso	cuisine
+coffee_maker	percolateur	cuisine
+coffee_table	coffee table	cuisine
+coffee_table	table basse	cuisine
+coin_collection	collection de pieces	divers
+coin_collection	collection de pièces	divers
+colander	colander	divers
+colander	passoire	divers
+collections_bookmark	favori document	bureau_docs
+collections_bookmark	marque page	bureau_docs
+collections_bookmark	marque-page	bureau_docs
+collections_bookmark	signet	bureau_docs
+coloring_book	livre a colorier	bureau_docs
+coloring_book	livre à colorier	bureau_docs
+comb	comb	divers
+comb	peigne	divers
+compass_tool	boussole	outillage
+compass_tool	compas de navigation	outillage
+compass_tool	compass	outillage
+compost	bac de recyclage	divers
+compost	compost	divers
+compost	composteur	divers
+compost	recyclage	divers
+compost_bin	bac a compost	divers
+compost_bin	bac à compost	divers
+compost_tumbler	composteur rotatif	divers
+computer	computer	divers
+computer	imac	divers
+computer	ordinateur	divers
+computer	pc	divers
+conditioner	apres shampooing	divers
+conditioner	après-shampooing	divers
+conditioner	conditioner	divers
+conditioner	revitalisant	divers
+conservatory	conservatory	divers
+construction	chantier	outillage
+construction	construction	outillage
+construction	ponceuse	outillage
+construction	saw	outillage
+construction	scie	outillage
+construction	travaux	outillage
+contact_lenses	contact lenses	divers
+content_cut	ciseaux	sport_outdoor
+content_cut	coupe ongles	sport_outdoor
+content_cut	coupe-ongles	sport_outdoor
+content_cut	scissors	sport_outdoor
+cookie	biscuit	cuisine
+cookie	biscuits	cuisine
+cookie	cookie	cuisine
+cookie	cookies	cuisine
+cookie	galette	cuisine
+cooler	cooler	divers
+cooler	glaceiere	divers
+cooler	glaciere	divers
+cooler	glacière	divers
+cooler	ice box	divers
+cooler_bag	sac glaciere	divers
+cooler_bag	sac glacière	divers
+cooler_bag	sac isotherme	divers
+corkboard	corkboard	divers
+corkboard	tableau de liege	divers
+corkboard	tableau de liège	divers
+corkscrew	corkscrew	divers
+corkscrew	tire bouchon	divers
+corkscrew	tire-bouchon	divers
+cottage	chalet	bureau_docs
+cottage	cottage	bureau_docs
+cottage	maison de campagne	bureau_docs
+cotton_pads	cotton pads	divers
+cotton_pads	disques de coton	divers
+cotton_swabs	cotons tiges	divers
+cotton_swabs	cotons-tiges	divers
+cotton_swabs	q tips	divers
+countertops	comptoir de cuisine	divers
+countertops	countertop	divers
+countertops	plan de travail	divers
+coupon	coupon	divers
+coupon	rabais	divers
+crate	caisse de transport	divers
+crate	caisse en bois	divers
+crate	crate	divers
+crayons	crayons	divers
+crayons	crayons de cire	divers
+cream_cheese	fromage a la creme	divers
+cream_cheese	fromage à la crème	divers
+credit_card	carte bancaire	transport
+credit_card	carte de credit	transport
+credit_card	carte de crédit	transport
+credit_card	crédit	transport
+credit_card	debit	transport
+crib	berceau	sante_bebe
+crib	crib	sante_bebe
+crib	lit bebe	sante_bebe
+crib	lit bébé	sante_bebe
+crowbar	crowbar	divers
+crowbar	pied de biche	divers
+cruelty_free	hamster	divers
+cruelty_free	lapin	divers
+cruelty_free	oiseau	divers
+crutches	bequilles	divers
+crutches	béquilles	divers
+crutches	crutches	divers
+cube	cube	divers
+cube	forme 3d	divers
+cufflinks	boutons de manchette	divers
+cufflinks	cufflinks	divers
+curling_iron	fer a friser	divers
+curling_iron	fer à friser	divers
+currency_exchange	change	divers
+currency_exchange	conversion	divers
+currency_exchange	devise	divers
+curtain	curtain	mobilier
+curtain	rideau	mobilier
+curtain	rideaux	mobilier
+curtain	voilage	mobilier
+curtain_rod	tringle a rideaux	mobilier
+curtain_rod	tringle à rideaux	mobilier
+cutting_board	cutting board	divers
+cutting_board	planche a decouper	divers
+cutting_board	planche de cuisine	divers
+cutting_board	planche à découper	divers
+cutting_board_wood	planche en bois	divers
+cutting_board_wood	wooden board	divers
+dairy	beurre	divers
+dairy	butter	divers
+dairy	cheese	divers
+dairy	creme sure	divers
+dairy	crème sure	divers
+dairy	fromage	divers
+dairy	lait	divers
+dairy	milk	divers
+dairy	yogourt	divers
+dairy	yogurt	divers
+dash_cam	camera de tableau de bord	divers
+dash_cam	caméra de tableau de bord	divers
+dash_cam	dashcam	divers
+deck	balcon	divers
+deck	deck	divers
+deck	patio	divers
+deck	terrasse	divers
+deck	veranda	divers
+deck	véranda	divers
+deep_fryer	deep fryer	divers
+deep_fryer	friteuse	divers
+deodorant_stick	desodorisant corporel	divers
+description	contrat	divers
+description	document	divers
+description	documents	divers
+description	facture	divers
+description	facture papier	divers
+description	formulaire	divers
+description	papier	divers
+desk	bureau meuble	mobilier
+desk	desk	mobilier
+desk	poste de travail	mobilier
+desk	secretaire	mobilier
+desk	secrétaire	mobilier
+desk_lamp	desk lamp	mobilier
+desk_lamp	lampe de bureau	mobilier
+desk_organizer	desk organizer	mobilier
+desk_organizer	organiseur de bureau	mobilier
+desktop	desktop	mobilier
+desktop	ordinateur de bureau	mobilier
+desktop	pc de bureau	mobilier
+device_hub	dock	divers
+device_hub	hub	divers
+device_hub	hub usb	divers
+device_hub	station d accueil	divers
+device_hub	station d\	divers
+devices	appareils	divers
+devices	devices	divers
+devices	gadgets	divers
+diamond	bague	divers
+diamond	bijou	divers
+diamond	bijoux	divers
+diamond	boucle d oreille	divers
+diamond	boucle d\	divers
+diamond	bracelet	divers
+diamond	collier	divers
+diamond	jewelry	divers
+diamond	montre bijou	divers
+diffuser	diffuseur	divers
+diffuser	diffuseur d huile	divers
+diffuser	diffuseur d\	divers
+dining	assiette	divers
+dining	bol	divers
+dining	casserole	divers
+dining	dishes	divers
+dining	faitout	divers
+dining	plat	divers
+dining	poele	divers
+dining	poêle	divers
+dining	vaisselle	divers
+dining_chair	chaise de salle a manger	mobilier
+dining_chair	chaise de salle à manger	mobilier
+dinner	diner soir	divers
+dinner	dinner	divers
+dinner	dîner soir	divers
+dinner	repas du soir	divers
+dinner	souper	divers
+directions_boat	bateau	transport
+directions_boat	boat	transport
+directions_boat	canoe	transport
+directions_boat	canot	transport
+directions_boat	chaloupe	transport
+directions_boat	kayak	transport
+directions_bus	autobus	transport
+directions_bus	bus	transport
+directions_bus	transport en commun	transport
+directions_car	auto	transport
+directions_car	automobile	transport
+directions_car	camionnette	transport
+directions_car	car	transport
+directions_car	suv	transport
+directions_car	vehicle	transport
+directions_car	vehicule	transport
+directions_car	voiture	transport
+directions_car	véhicule	transport
+dish_rack	dish rack	divers
+dish_rack	egouttoir	divers
+dish_rack	égouttoir	divers
+dishwasher	dishwasher	cuisine
+dishwasher	lave vaisselle	cuisine
+dishwasher	lave-vaisselle	cuisine
+dishwasher_pods	pastilles lave vaisselle	cuisine
+dishwasher_pods	pastilles lave-vaisselle	cuisine
+display_cabinet	display cabinet	mobilier
+display_cabinet	vaisselier	mobilier
+display_cabinet	vitrine	mobilier
+displayport_cable	cable displayport	electronique
+docking_station	docking station	divers
+docking_station	station d accueil portable	divers
+doll	doll	divers
+domain	batiment	divers
+domain	building	divers
+domain	bâtiment	divers
+domain	edifice	divers
+domain	immeuble	divers
+domain	tour	divers
+domain	édifice	divers
+door	door	mobilier
+door	gate	mobilier
+door	portail	mobilier
+door	porte	mobilier
+door_sliding	porte coulissante	mobilier
+door_sliding	porte patio	mobilier
+door_sliding	sliding door	mobilier
+doormat	doormat	mobilier
+doormat	paillasson	mobilier
+downhill_skiing	downhill skiing	sport_outdoor
+downhill_skiing	ski	sport_outdoor
+downhill_skiing	ski alpin	sport_outdoor
+downhill_skiing	skis	sport_outdoor
+downhill_skiing	skis alpins	sport_outdoor
+draw	agenda	divers
+draw	bloc notes	divers
+draw	bloc-notes	divers
+draw	cahier	divers
+draw	carnet	divers
+drawer	coffre a tiroirs	mobilier
+drawer	drawers	mobilier
+drawer	tiroir	mobilier
+drawing_tablet	tablette a dessin	electronique
+drawing_tablet	tablette à dessin	electronique
+dress	dress	divers
+dress_shoes	souliers habilles	vetements
+dress_shoes	souliers habillés	vetements
+dresser_chest	commode a tiroirs	divers
+dresser_chest	commode à tiroirs	divers
+drill	drill	outillage
+drill	foret	outillage
+drill	foreuse	outillage
+drill	perceuse	outillage
+drill	perceuse electrique	outillage
+drill	perceuse sans fil	outillage
+drill	perceuse visseuse	outillage
+drill	perceuse électrique	outillage
+drill	perceuse-visseuse	outillage
+drill	visseuse	outillage
+drone	drone	divers
+drone_toy	drone jouet	divers
+drop_cloth	drop cloth	divers
+drop_cloth	toile de protection	divers
+dry_cleaning	ceinture	divers
+dry_cleaning	costume	divers
+dry_cleaning	cravate	divers
+dryer_sheets	dryer sheets	divers
+dryer_sheets	feuilles assouplissantes	divers
+drying_rack	drying rack	divers
+drying_rack	etendoir	divers
+drying_rack	étendoir	divers
+duffel_bag	duffel	divers
+duffel_bag	sac de sport	divers
+duffel_bag	sac fourre tout	divers
+duffel_bag	sac fourre-tout	divers
+dumbbells	dumbbells	sport_outdoor
+dust_mask	masque anti poussiere	divers
+dust_mask	masque anti-poussière	divers
+duster	duster	divers
+duster	plumeau	divers
+duvet_cover	duvet cover	divers
+duvet_cover	housse de couette	divers
+e_reader	e reader	divers
+e_reader	e-reader	divers
+e_reader	kindle	divers
+e_reader	liseuse	divers
+ear_protection	ear muffs	divers
+ear_protection	protecteurs auditifs	divers
+earbuds	airpods	divers
+earbuds	buds	divers
+earbuds	earbuds	divers
+earbuds	ecouteurs sans fil	divers
+earbuds	écouteurs sans fil	divers
+eco	bio	divers
+eco	ecologique	divers
+eco	organic	divers
+eco	écologique	divers
+edit	crayon	divers
+edit	marqueur	divers
+edit	pen	divers
+edit	pencil	divers
+edit	stylo	divers
+edit	surligneur	divers
+egg	egg	cuisine
+egg	eggs	cuisine
+egg	oeuf	cuisine
+egg	oeufs	cuisine
+egg	œuf	cuisine
+egg	œufs	cuisine
+egg_alt	oeufs brouilles	cuisine
+egg_alt	omelette	cuisine
+egg_alt	œufs brouillés	cuisine
+eggs_carton	boite d oeufs	cuisine
+eggs_carton	boîte d\	cuisine
+eggs_carton	carton d oeufs	cuisine
+electric_bike	e-bike	sport_outdoor
+electric_bike	velo assistance	sport_outdoor
+electric_bike	vélo assistance	sport_outdoor
+electric_scooter	trottinette	divers
+electric_scooter	trottinette electrique	divers
+electric_scooter	trottinette électrique	divers
+electrical	disjoncteur	divers
+electrical	electricite	divers
+electrical	fil electrique	divers
+electrical	fil électrique	divers
+electrical	électricité	divers
+elevator	ascenseur	divers
+elevator	elevator	divers
+elevator	monte charge	divers
+elevator	monte-charge	divers
+elliptical	elliptical	divers
+elliptical	elliptique	divers
+emoji_nature	faune	divers
+emoji_nature	nature	divers
+energy_drink	boisson energetique	divers
+energy_drink	boisson énergétique	divers
+envelope	envelope	divers
+espresso_machine	espresso machine	divers
+ethernet_cable	cable ethernet	electronique
+ethernet_cable	câble ethernet	electronique
+ev_station	borne de recharge	divers
+ev_station	chargeur vehicule	divers
+ev_station	chargeur véhicule	divers
+exercise_bike	exercise bike	sport_outdoor
+extension	board game	divers
+extension	cartes	divers
+extension	jeu de societe	divers
+extension	jeu de société	divers
+extension	puzzle	divers
+extension_cord	extension cord	divers
+extension_cord	rallonge	divers
+extension_cord	rallonge electrique	divers
+extension_cord	rallonge électrique	divers
+external_hdd	disque dur externe	divers
+external_hdd	external hdd	divers
+external_ssd	cle ssd	divers
+external_ssd	clé ssd	divers
+external_ssd	disque externe	divers
+external_ssd	ssd externe	divers
+fabric_softener	assouplissant	divers
+fabric_softener	fabric softener	divers
+face	portrait	divers
+face	visage	divers
+face_retouching	nettoyant visage	divers
+face_retouching	serum	divers
+face_retouching	soin visage	divers
+face_retouching	sérum	divers
+factory	factory	divers
+factory	usine	divers
+fanny_pack	fanny pack	divers
+fanny_pack	sac banane	divers
+fastfood	fast food	cuisine
+fastfood	restauration rapide	cuisine
+fax	fax	divers
+fax	telecopieur	divers
+fax	télécopieur	divers
+fence	cloture	divers
+fence	clôture	divers
+fence	fence	divers
+fence	haie	divers
+fertilizer	fertilizer	divers
+festival	evenement	divers
+festival	festival	divers
+festival	événement	divers
+file_tool	file tool	outillage
+file_tool	lime	outillage
+filing_cabinet	classeurs metalliques	mobilier
+filing_cabinet	classeurs métalliques	mobilier
+fire_extinguisher	extincteur	divers
+fire_extinguisher	fire extinguisher	divers
+fireplace	cheminee	divers
+fireplace	cheminée	divers
+fireplace	fireplace	divers
+fireplace	foyer	divers
+fireplace	poele a bois	divers
+fireplace	poêle à bois	divers
+first_aid	premiers soins	divers
+first_aid	trousse de secours	divers
+fish_fillet	filet de poisson	cuisine
+fish_fillet	tilapia	cuisine
+fishing_rod	canne a peche	cuisine
+fishing_rod	canne à pêche	cuisine
+fishing_rod	fishing rod	cuisine
+fitness	dumbbell	divers
+fitness	fitness	divers
+fitness	gym	divers
+fitness	halteres	divers
+fitness	haltères	divers
+fitness	musculation	divers
+fitness	tapis de course	divers
+fitness	velo stationnaire	divers
+fitness	vélo stationnaire	divers
+fitness_tracker	bracelet connecte	divers
+fitness_tracker	bracelet connecté	divers
+fitness_tracker	fitness tracker	divers
+flag	drapeau	divers
+flag	flag	divers
+flash_drive	flash drive	divers
+flashlight	flashlight	divers
+flashlight	lampe de poche	divers
+flashlight	lampe torche	divers
+flashlight	lanterne	divers
+flatware	couteau	divers
+flatware	couverts	divers
+flatware	cuillere	divers
+flatware	cuillère	divers
+flatware	flatware	divers
+flatware	fourchette	divers
+flatware	ustensile	divers
+flatware	ustensiles	divers
+flight	avion	divers
+flight	billet d avion	divers
+flight	flight	divers
+floor_cleaner	floor cleaner	divers
+floor_cleaner	nettoyeur pour planchers	divers
+floor_lamp	floor lamp	mobilier
+floor_lamp	lampadaire	mobilier
+flour	flour	divers
+foam_roller	foam roller	divers
+foam_roller	rouleau de mousse	divers
+folder	chemise	bureau_docs
+folder	dossier	bureau_docs
+folder	folder	bureau_docs
+folder	pochette	bureau_docs
+folding_chair	chaise pliante	mobilier
+folding_chair	folding chair	mobilier
+folding_table	folding table	mobilier
+folding_table	table pliante	mobilier
+food_processor	food processor	cuisine
+food_processor	robot multifonction	cuisine
+football_ball	ballon de football americain	sport_outdoor
+forest	bois exterieur	divers
+forest	bois extérieur	divers
+forest	forêt	divers
+foundation	fondation	divers
+foundation	fondations	divers
+freezer	coffre congelateur	divers
+freezer	coffre congélateur	divers
+freezer	congelateur	divers
+freezer	congélateur	divers
+freezer	freezer	divers
+french_press	cafetiere a piston	divers
+french_press	cafetière à piston	divers
+french_press	french press	divers
+fridge	fridge	cuisine
+fridge	frigo	cuisine
+fridge	refrigerateur	cuisine
+fridge	refrigerateur lateral	cuisine
+fridge	réfrigérateur	cuisine
+fridge	réfrigérateur latéral	cuisine
+frisbee	frisbee	divers
+frozen_food	aliment surgele	cuisine
+frozen_food	aliment surgelé	cuisine
+frozen_food	frozen	cuisine
+frozen_food	surgeles	cuisine
+frozen_food	surgelés	cuisine
+frozen_pizza	pizza surgelee	cuisine
+frozen_pizza	pizza surgelée	cuisine
+frozen_veggies	legumes surgeles	cuisine
+frozen_veggies	légumes surgelés	cuisine
+fruit	banane	divers
+fruit	bleuets	divers
+fruit	fraise	divers
+fruit	fruit	divers
+fruit	fruits	divers
+fruit	orange	divers
+fruit	poire	divers
+fruit	pomme	divers
+fruit	raisin	divers
+gamepad	console	electronique
+gamepad	gamepad	electronique
+gamepad	joystick	electronique
+gamepad	manette	electronique
+gamepad	nintendo	electronique
+gamepad	playstation	electronique
+gamepad	switch	electronique
+gamepad	xbox	electronique
+garage	abri	divers
+garage	garage	divers
+garage	parking	divers
+garage	remise	divers
+garage	shed	divers
+garage	stationnement	divers
+garage	stationnement interieur	divers
+garage	stationnement intérieur	divers
+garden_fork	fourche de jardin	divers
+garden_fork	garden fork	divers
+garden_hose	boyau d arrosage	divers
+garden_hose	boyau d\	divers
+garlic_press	presse ail	divers
+garlic_press	presse-ail	divers
+gas_stove	cuisiniere a gaz	divers
+gas_stove	cuisinière à gaz	divers
+gas_stove	gas stove	divers
+gift_card	carte cadeau	transport
+gift_card	gift card	transport
+glass_cleaner	nettoyeur a vitres	divers
+glass_cleaner	nettoyeur à vitres	divers
+glass_cleaner	windex	divers
+gloves_winter	gants d hiver	vetements
+gloves_winter	gants d\	vetements
+gloves_winter	mitaines	vetements
+glue_gun	glue gun	divers
+glue_gun	pistolet a colle	divers
+glue_gun	pistolet à colle	divers
+golf_bag	golf bag	divers
+golf_bag	sac de golf	divers
+golf_course	golf course	divers
+golf_course	terrain de golf	divers
+gps_device	GPS	divers
+gps_device	gps portable	divers
+gps_watch	montre gps	vetements
+granola	muesli	divers
+graphics_tablet	tablette graphique	electronique
+graphics_tablet	wacom	electronique
+grass	coupe bordure	divers
+grass	coupe-bordure	divers
+grass	gazon	divers
+grass	lawn	divers
+grass	mower	divers
+grass	tondeuse	divers
+grater	grater	divers
+grater	rape	divers
+grater	râpe	divers
+greenhouse	greenhouse	divers
+greenhouse	jardin d hiver	divers
+greenhouse	jardin d\	divers
+greenhouse	serre	divers
+greenhouse_kit	greenhouse kit	divers
+greenhouse_kit	mini serre	divers
+greeting_card	carte de souhaits	transport
+greeting_card	greeting card	transport
+grid_storage	casier	divers
+grid_storage	casiers	divers
+grid_storage	locker	divers
+grid_storage	rangement a casiers	divers
+grill	barbecue	divers
+grill	bbq	divers
+grill	gril	divers
+grill	grill	divers
+grill	plancha	divers
+grocery	course	divers
+grocery	courses	divers
+grocery	epicerie	divers
+grocery	grocery	divers
+grocery	provision	divers
+grocery	provisions	divers
+grocery	épicerie	divers
+guest_room	chambre d amis	divers
+guest_room	chambre d\	divers
+guest_room	guest room	divers
+guitar	basse	divers
+guitar	drums	divers
+guitar	guitar	divers
+guitar	guitare	divers
+guitar	guitare acoustique	divers
+guitar	guitare electrique	divers
+guitar	guitare électrique	divers
+guitar	mandoline	divers
+guitar	ukulele	divers
+guitar	ukulélé	divers
+guitar	violin	divers
+guitar	violon	divers
+guitar_amp	ampli	divers
+guitar_amp	ampli guitare	divers
+guitar_amp	amplificateur	divers
+guitar_amp	guitar amp	divers
+hacksaw	hacksaw	outillage
+hacksaw	scie a metaux	outillage
+hacksaw	scie à métaux	outillage
+hair_dryer	hair dryer	divers
+hair_dryer	seche cheveux	divers
+hair_dryer	sèche-cheveux	divers
+hair_straightener	fer a lisser	divers
+hair_straightener	fer à lisser	divers
+hairbrush	brosse a cheveux	divers
+hairbrush	brosse à cheveux	divers
+hallway	corridor	divers
+hallway	couloir	divers
+hallway	entree	divers
+hallway	entrée	divers
+hallway	hall	divers
+hallway	vestibule	divers
+hammock	hamac	divers
+hammock	hammock	divers
+hand_mixer	batteur a main	divers
+hand_mixer	batteur à main	divers
+hand_mixer	hand mixer	divers
+hand_saw	hand saw	outillage
+hand_saw	scie a main	outillage
+hand_saw	scie à main	outillage
+hand_soap	hand soap	divers
+hand_soap	savon a mains	divers
+hand_soap	savon à mains	divers
+handyman	outil	divers
+handyman	outils	divers
+handyman	tool	divers
+handyman	tools	divers
+hanging_shelf	etagere suspendue	mobilier
+hanging_shelf	étagère suspendue	mobilier
+hard_drive	disque dur	electronique
+hard_drive	disque ssd	electronique
+hard_drive	hard drive	electronique
+hard_drive	hdd	electronique
+hard_drive	nas	electronique
+hard_drive	ssd	electronique
+hard_drive	stockage	electronique
+hard_hat	casque de chantier	outillage
+hard_hat	hard hat	outillage
+hardware	boulon	divers
+hardware	clou	divers
+hardware	ecrou	divers
+hardware	hardware	divers
+hardware	quincaillerie	divers
+hardware	vis	divers
+hardware	écrou	divers
+headboard	headboard	divers
+headboard	tete de lit	divers
+headboard	tête de lit	divers
+headlamp	frontale	mobilier
+headlamp	headlamp	mobilier
+headlamp	lampe frontale	mobilier
+headlamp	lampe frontale led	mobilier
+headphones	casque	electronique
+headphones	casque audio	electronique
+headphones	headphones	electronique
+headset	casque micro	electronique
+headset	headset	electronique
+headset	micro casque	electronique
+healing	bandage elastique	divers
+healing	bandage élastique	divers
+healing	pansement adhesif	divers
+healing	pansement adhésif	divers
+healing	soin	divers
+health	health	divers
+health	sante	divers
+health	santé	divers
+hearing	appareil auditif	divers
+hearing	hearing aid	divers
+hearing	prothese auditive	divers
+hearing	prothèse auditive	divers
+heat_gun	heat gun	divers
+heat_gun	pistolet a chaleur	divers
+heat_gun	pistolet à chaleur	divers
+heating_pad	coussin chauffant	divers
+heating_pad	heating pad	divers
+hedge_trimmer	taille haie	divers
+hedge_trimmer	taille-haie	divers
+helmet	casque de ski	divers
+helmet	casque velo	divers
+helmet	casque vélo	divers
+helmet	helmet	divers
+helmet_bike	casque de velo	sport_outdoor
+helmet_bike	casque de vélo	sport_outdoor
+highlighter	highlighter	divers
+hiking	baton de marche	sport_outdoor
+hiking	bâton de marche	sport_outdoor
+hiking	hiking	sport_outdoor
+hiking	randonnee	sport_outdoor
+hiking	randonnée	sport_outdoor
+hiking_boots	bottes de randonnee	vetements
+hiking_boots	bottes de randonnée	vetements
+hiking_pack	hiking pack	sport_outdoor
+hiking_pack	sac a dos de randonnee	sport_outdoor
+hiking_pack	sac de randonnee	sport_outdoor
+hiking_pack	sac de randonnée	sport_outdoor
+hiking_pack	sac de trek	sport_outdoor
+hiking_pack	sac outdoor	sport_outdoor
+hiking_pack	sac technique	sport_outdoor
+hiking_pack	sac à dos de randonnée	sport_outdoor
+history_edu	cours	divers
+history_edu	formation	divers
+history_edu	lecon	divers
+history_edu	leçon	divers
+hockey_stick	baton de hockey	divers
+hockey_stick	bâton de hockey	divers
+hoe	binette	divers
+hoe	hoe	divers
+hoe	houe	divers
+hole_punch	hole punch	divers
+hole_punch	perforatrice	divers
+holiday_village	cottage locatif	divers
+holiday_village	maison saisonniere	divers
+holiday_village	maison saisonnière	divers
+home	bungalow	divers
+home	domicile	divers
+home	home	divers
+home	house	divers
+home	maison	divers
+home	pavillon	divers
+home	residence	divers
+home	résidence	divers
+home_repair	kit de reparation	divers
+home_repair	kit de réparation	divers
+home_repair	trousse a outils	divers
+home_repair	trousse à outils	divers
+home_work	travail a la maison	divers
+home_work	travail à la maison	divers
+honey	honey	divers
+honey	miel	divers
+honey	pot de miel	divers
+hoodie_sweat	chandail a capuchon	divers
+hoodie_sweat	chandail à capuchon	divers
+hoodie_sweat	ouate	divers
+hot_sauce	hot sauce	divers
+hot_sauce	sauce piquante	divers
+hot_sauce	sriracha	divers
+hot_tub	bain tourbillon	divers
+hot_tub	hot tub	divers
+hot_tub	jacuzzi portable	divers
+hot_tub	spa bain	divers
+hoverboard	hoverboard	divers
+hummus	houmous	divers
+hummus	hummus	divers
+ice_cream_tub	bac de creme glacee	cuisine
+ice_maker	ice maker	divers
+ice_maker	machine a glacons	divers
+ice_maker	machine à glaçons	divers
+ice_pack	compresse froide	divers
+ice_pack	ice pack	divers
+ice_skates	ice skates	divers
+ice_skates	patins de hockey	divers
+ice_skating	ice skating	divers
+ice_skating	patin a glace	divers
+ice_skating	patin à glace	divers
+ice_skating	patins a glace	divers
+ice_skating	patins à glace	divers
+icecream	creme glacee	divers
+icecream	crème glacée	divers
+icecream	frozen yogurt	divers
+icecream	glace	divers
+icecream	ice cream	divers
+icecream	sorbet	divers
+id_card	carte d identite	transport
+id_card	carte d\	transport
+id_card	id card	transport
+image	affiche	divers
+image	miroir	divers
+image	mirroir	divers
+image	mirror	divers
+image	photo cadre	divers
+immersion_blender	immersion blender	cuisine
+immersion_blender	mixeur plongeant	cuisine
+impact_driver	impact driver	divers
+impact_driver	visseuse a choc	divers
+impact_driver	visseuse à choc	divers
+incense	encens	divers
+incense	incense	divers
+induction_cooktop	induction	cuisine
+induction_cooktop	plaque a induction	cuisine
+induction_cooktop	plaque à induction	cuisine
+instrument_flute	flute	divers
+instrument_flute	flûte	divers
+inventory_2	armoire	divers
+inventory_2	buffet	divers
+inventory_2	cabinet	divers
+inventory_2	commode	divers
+inventory_2	contenant	divers
+inventory_2	dresser	divers
+inventory_2	garde robe	divers
+inventory_2	garde-robe	divers
+inventory_2	organiseur	divers
+inventory_2	penderie	divers
+inventory_2	placard	divers
+inventory_2	rangement	divers
+inventory_2	storage	divers
+iron	fer a repasser	divers
+iron	fer à repasser	divers
+iron	iron	divers
+iron_board	planche a repasser	divers
+iron_board	planche à repasser	divers
+jam	confiture	divers
+jam	gelee	divers
+jam	gelée	divers
+jam	jam	divers
+jam	marmelade	divers
+jeans_pants	pantalon jeans	vetements
+jewelry_box	boite a bijoux	divers
+jewelry_box	boîte à bijoux	divers
+jewelry_box	coffret a bijoux	divers
+jewelry_box	coffret à bijoux	divers
+jewelry_box	jewelry box	divers
+jewelry_earrings	boucles d oreilles	divers
+jewelry_earrings	boucles d\	divers
+jewelry_necklace	necklace	divers
+jewelry_ring	ring	divers
+jigsaw_tool	jigsaw	outillage
+jigsaw_tool	scie sauteuse	outillage
+juice_bottle	juice	cuisine
+juice_bottle	jus d orange	cuisine
+juice_bottle	jus d\	cuisine
+juicer	centrifugeuse	divers
+juicer	extracteur de jus	divers
+juicer	juicer	divers
+jump_rope	corde a sauter	divers
+jump_rope	corde à sauter	divers
+jumper_cables	cables de demarrage	electronique
+jumper_cables	câbles de démarrage	electronique
+kayaking	paddle	divers
+kayaking	stand up paddle	divers
+kebab	brochette	divers
+kebab	kebab	divers
+kebab	shawarma	divers
+kettle	bouilloire	cuisine
+kettle	bouilloire electrique	cuisine
+kettle	bouilloire électrique	cuisine
+kettle	kettle	cuisine
+kettlebell	kettlebell	cuisine
+key	cle de voiture	divers
+key	clefs	divers
+key	clé de voiture	divers
+key	clés	divers
+key	keychain	divers
+key	porte cle	divers
+key	porte-clés	divers
+key_ring	porte cles	divers
+key_ring	porte-cles	divers
+key_ring	trousseau	divers
+keyboard	clavier	electronique
+keyboard	keyboard	electronique
+king_bed	grand lit	mobilier
+king_bed	lit king	mobilier
+king_bed	lit queen	mobilier
+kitchen	coin cuisine	divers
+kitchen	cuisine	divers
+kitchen	kitchen	divers
+kitchen_scale_digital	balance digitale cuisine	divers
+kite	cerf volant	divers
+kite	cerf-volant	divers
+kite	kite	divers
+knee_pads	genouilleres	divers
+knee_pads	genouillères	divers
+knife_block	bloc a couteaux	divers
+knife_block	bloc à couteaux	divers
+knife_block	knife block	divers
+label_maker	etiqueteuse	divers
+label_maker	label maker	divers
+label_maker	étiqueteuse	divers
+label_printer	imprimante a etiquettes	electronique
+label_printer	imprimante à étiquettes	electronique
+ladle	ladle	divers
+ladle	louche	divers
+laminator	laminator	divers
+laminator	plastifieuse	divers
+lamp	abat jour	mobilier
+lamp	abat-jour	mobilier
+lamp	lamp	mobilier
+lamp	lampe	mobilier
+lamp	luminaire	mobilier
+lamp	veilleuse	mobilier
+laptop	chromebook	electronique
+laptop	laptop	electronique
+laptop	macbook	electronique
+laptop	notebook	electronique
+laptop	ordinateur portable	electronique
+laptop	portable	electronique
+laptop_stand	laptop stand	electronique
+laptop_stand	support pour portable	electronique
+laundry_basket	bac a linge	divers
+laundry_basket	bac à linge	divers
+laundry_basket	hamper	divers
+laundry_basket	panier a linge	divers
+laundry_basket	panier à linge	divers
+laundry_detergent	detergent a lessive	divers
+laundry_detergent	détergent à lessive	divers
+laundry_detergent	lessive	divers
+laundry_room	buanderie	divers
+laundry_room	laundry room	divers
+laundry_room	salle de lavage	divers
+lawn_mower	lawn mower	divers
+leaf_blower	leaf blower	sport_outdoor
+leaf_blower	souffleur	sport_outdoor
+leash	leash	divers
+leggings	leggings	cuisine
+lego_set	briques	divers
+lego_set	building blocks	divers
+level_tool	niveau a bulle	outillage
+level_tool	niveau à bulle	outillage
+library_books	bibliotheque	bureau_docs
+library_books	bibliothèque	bureau_docs
+library_books	rayon de livres	bureau_docs
+library_music	partition	bureau_docs
+library_music	partition musicale	bureau_docs
+library_music	partitions	bureau_docs
+life_jacket	life jacket	vetements
+life_jacket	veste de sauvetage	vetements
+life_raft	radeau de sauvetage	divers
+light	applique	divers
+light	eclairage	divers
+light	guirlande	divers
+light	plafonnier	divers
+light	éclairage	divers
+light_bulb	ampoule	divers
+light_bulb	ampoule led	divers
+light_bulb	light bulb	divers
+liquor	alcool	divers
+liquor	rhum	divers
+liquor	spiritueux	divers
+liquor	vodka	divers
+liquor	whisky	divers
+litter_box	litter box	divers
+live_tv	direct	electronique
+live_tv	emission	electronique
+live_tv	émission	electronique
+living	family room	divers
+living	living	divers
+living	living room	divers
+living	salle de sejour	divers
+living	salle de séjour	divers
+living	salon	divers
+loaf_pan	moule a pain	divers
+loaf_pan	moule à pain	divers
+local_cafe	cafe	divers
+local_cafe	cafe en grains	divers
+local_cafe	cafe filtre	divers
+local_cafe	cafe insta	divers
+local_cafe	cafe instantane	divers
+local_cafe	cafe moulu	divers
+local_cafe	cafe noisette	divers
+local_cafe	café	divers
+local_cafe	café en grains	divers
+local_cafe	café filtre	divers
+local_cafe	café insta	divers
+local_cafe	café instantané	divers
+local_cafe	café moulu	divers
+local_cafe	café noisette	divers
+local_drink	boisson gazeuse	divers
+local_drink	eau aromatisee	divers
+local_drink	eau aromatisée	divers
+local_drink	eau gazeuse	divers
+local_drink	jus	divers
+local_drink	limonade	divers
+local_drink	soda	divers
+local_florist	arrangement floral	divers
+local_florist	bouquet	divers
+local_florist	fleurs coupees	divers
+local_florist	fleurs coupées	divers
+local_gas	carburant	divers
+local_gas	diesel	divers
+local_gas	essence	divers
+local_gas	gas	divers
+local_hospital	clinique	divers
+local_hospital	hopital	divers
+local_hospital	hospital	divers
+local_hospital	hôpital	divers
+local_library	bibliotheque municipale	bureau_docs
+local_library	bibliothèque municipale	bureau_docs
+local_library	library	bureau_docs
+local_mall	centre commercial	divers
+local_mall	mail	divers
+local_mall	mall	divers
+local_pharmacy	pharmacy drugstore	divers
+local_pizza	pizza	cuisine
+local_shipping	camion	transport
+local_shipping	fourgon	transport
+local_shipping	truck	transport
+local_shipping	van	transport
+local_taxi	rideshare	transport
+local_taxi	taxi	transport
+local_taxi	uber	transport
+locker	casier vestiaire	divers
+lotion	creme hydratante	divers
+lotion	crème hydratante	divers
+lotion	lotion	divers
+lu_air_vent	air vent	divers
+lu_air_vent	bouche aeration	divers
+lu_air_vent	grille ventilation	divers
+lu_air_vent	ventilation	divers
+lu_album	album	divers
+lu_album	disque album	divers
+lu_ambulance	ambulance	transport
+lu_amphora	amphora	cuisine
+lu_amphora	amphore	cuisine
+lu_anchor	anchor	divers
+lu_antenna	antenna	electronique
+lu_antenna	antenne	electronique
+lu_aperture	aperture	divers
+lu_aperture	diaphragme	divers
+lu_atom	atom	divers
+lu_atom	atome	divers
+lu_award	award	divers
+lu_award	recompense	divers
+lu_baggage_claim	baggage claim	divers
+lu_baggage_claim	baggageclaim	divers
+lu_banana	banana	cuisine
+lu_battery_full	battery full	electronique
+lu_battery_full	batteryfull	electronique
+lu_battery_low	battery low	electronique
+lu_battery_low	batterylow	electronique
+lu_battery_medium	battery medium	electronique
+lu_battery_medium	batterymedium	electronique
+lu_battery_warning	battery warning	electronique
+lu_battery_warning	batterywarning	electronique
+lu_beaker	beaker	divers
+lu_beaker	becher	divers
+lu_beaker	verre doseur	divers
+lu_bell	bell	divers
+lu_bell	cloche	divers
+lu_bell	sonnette	divers
+lu_bell_electric	doorbell	divers
+lu_bell_electric	sonnette electrique	divers
+lu_bell_ring	bell ring	divers
+lu_bell_ring	cloche sonnante	divers
+lu_biceps_flexed	biceps	divers
+lu_biceps_flexed	biceps flexed	divers
+lu_biceps_flexed	muscle	divers
+lu_biohazard	biohazard	divers
+lu_biohazard	risque biologique	divers
+lu_blocks	blocks	divers
+lu_blocks	blocs	divers
+lu_blocks	cubes	divers
+lu_bolt	bolt	outillage
+lu_bomb	bomb	divers
+lu_bomb	bombe	divers
+lu_bone	bone	divers
+lu_bone	os	divers
+lu_book_a	book a	bureau_docs
+lu_book_a	booka	bureau_docs
+lu_book_audio	book audio	bureau_docs
+lu_book_audio	bookaudio	bureau_docs
+lu_book_check	book check	bureau_docs
+lu_book_check	bookcheck	bureau_docs
+lu_book_copy	book copy	bureau_docs
+lu_book_copy	bookcopy	bureau_docs
+lu_book_dashed	book dashed	bureau_docs
+lu_book_dashed	bookdashed	bureau_docs
+lu_book_down	book down	bureau_docs
+lu_book_down	bookdown	bureau_docs
+lu_book_headphones	book headphones	electronique
+lu_book_headphones	bookheadphones	electronique
+lu_book_heart	book heart	bureau_docs
+lu_book_heart	bookheart	bureau_docs
+lu_book_image	book image	bureau_docs
+lu_book_image	bookimage	bureau_docs
+lu_book_key	book key	bureau_docs
+lu_book_key	bookkey	bureau_docs
+lu_book_lock	book lock	bureau_docs
+lu_book_lock	booklock	bureau_docs
+lu_book_marked	book marked	bureau_docs
+lu_book_marked	bookmarked	bureau_docs
+lu_book_minus	book minus	bureau_docs
+lu_book_minus	bookminus	bureau_docs
+lu_book_open_check	book open check	bureau_docs
+lu_book_open_check	bookopencheck	bureau_docs
+lu_book_open_text	book open text	bureau_docs
+lu_book_open_text	bookopentext	bureau_docs
+lu_book_plus	book plus	bureau_docs
+lu_book_plus	bookplus	bureau_docs
+lu_book_text	book text	bureau_docs
+lu_book_text	booktext	bureau_docs
+lu_book_type	book type	bureau_docs
+lu_book_type	booktype	bureau_docs
+lu_book_up	book up	bureau_docs
+lu_book_up	bookup	bureau_docs
+lu_book_up_2	book up 2	bureau_docs
+lu_book_up_2	bookup2	bureau_docs
+lu_book_user	book user	bureau_docs
+lu_book_user	bookuser	bureau_docs
+lu_book_x	book x	bureau_docs
+lu_book_x	bookx	bureau_docs
+lu_bookmark	bookmark	bureau_docs
+lu_bookmark_check	bookmark check	bureau_docs
+lu_bookmark_check	bookmarkcheck	bureau_docs
+lu_bookmark_minus	bookmark minus	bureau_docs
+lu_bookmark_minus	bookmarkminus	bureau_docs
+lu_bookmark_plus	bookmark plus	bureau_docs
+lu_bookmark_plus	bookmarkplus	bureau_docs
+lu_bookmark_x	bookmark x	bureau_docs
+lu_bookmark_x	bookmarkx	bureau_docs
+lu_boom_box	boom box	divers
+lu_boom_box	boombox	divers
+lu_bot	bot	divers
+lu_bot	robot	divers
+lu_boxes	boxes	divers
+lu_brain	brain	divers
+lu_brain	cerveau	divers
+lu_brick_wall	brick wall	divers
+lu_brick_wall	mur brique	divers
+lu_briefcase_business	business briefcase	transport
+lu_briefcase_business	mallette affaires	transport
+lu_briefcase_conveyor_belt	baggage conveyor	divers
+lu_briefcase_conveyor_belt	tapis bagages	divers
+lu_bug	bug	divers
+lu_bug	insecte	divers
+lu_bus_front	bus face	transport
+lu_bus_front	bus front	transport
+lu_cable_car	cable car	electronique
+lu_cable_car	cablecar	electronique
+lu_cake_slice	cake slice	cuisine
+lu_cake_slice	part gateau	cuisine
+lu_calendar	calendar	bureau_docs
+lu_calendar	calendrier	bureau_docs
+lu_camera_off	camera off	electronique
+lu_camera_off	cameraoff	electronique
+lu_candy	bonbon	cuisine
+lu_candy	candy	cuisine
+lu_candy_cane	candy cane	cuisine
+lu_candy_cane	sucre dorge	cuisine
+lu_cannabis	cannabis	divers
+lu_captions	captions	divers
+lu_captions	sous titres	divers
+lu_car_front	car front	transport
+lu_car_front	carfront	transport
+lu_car_taxi_front	car taxi front	transport
+lu_car_taxi_front	cartaxifront	transport
+lu_caravan	caravan	transport
+lu_cassette_tape	cassette audio	outillage
+lu_cassette_tape	cassette tape	outillage
+lu_castle	castle	divers
+lu_castle	chateau	divers
+lu_cctv	camera surveillance	electronique
+lu_cctv	cctv	electronique
+lu_chart_scatter	chart scatter	divers
+lu_chart_scatter	chartscatter	divers
+lu_chef_hat	chef hat	cuisine
+lu_chef_hat	toque	cuisine
+lu_cherry	cerise	cuisine
+lu_cherry	cherry	cuisine
+lu_church	church	divers
+lu_cigarette	cigarette	divers
+lu_circuit_board	circuit board	electronique
+lu_circuit_board	circuit imprime	electronique
+lu_citrus	agrume	divers
+lu_citrus	citrus	divers
+lu_clapperboard	clap cinema	divers
+lu_clapperboard	clapperboard	divers
+lu_clipboard_list	clipboard list	bureau_docs
+lu_clipboard_list	presse papiers liste	bureau_docs
+lu_clipboard_pen	clipboard pen	bureau_docs
+lu_clipboard_pen	clipboardpen	bureau_docs
+lu_clipboard_pen_line	clipboard pen line	bureau_docs
+lu_clipboard_pen_line	clipboardpenline	bureau_docs
+lu_cloud_snow	cloud snow	divers
+lu_cloud_snow	cloudsnow	divers
+lu_cloudy	cloudy	divers
+lu_cloudy	nuageux	divers
+lu_clover	clover	divers
+lu_clover	trefle	divers
+lu_club	club	divers
+lu_club	trefle cartes	divers
+lu_codepen	codepen	bureau_docs
+lu_codesandbox	codesandbox	divers
+lu_coins	coins	divers
+lu_coins	pieces	divers
+lu_concierge_bell	cloche reception	divers
+lu_concierge_bell	concierge bell	divers
+lu_cone	cone	divers
+lu_cone	cone signalisation	divers
+lu_contact	contact	divers
+lu_contact	fiche contact	divers
+lu_cooking_pot	cooking pot	cuisine
+lu_cooking_pot	marmite	cuisine
+lu_crosshair	crosshair	divers
+lu_crosshair	mire	divers
+lu_crown	couronne	divers
+lu_crown	crown	divers
+lu_cuboid	cuboid	divers
+lu_cuboid	pave	divers
+lu_dam	barrage	divers
+lu_dam	dam	divers
+lu_database	base de donnees	divers
+lu_database	database	divers
+lu_dessert	dessert	cuisine
+lu_diamond	diamant	divers
+lu_diamond	diamond	divers
+lu_dice_1	de 1	divers
+lu_dice_1	dice 1	divers
+lu_dice_2	de 2	divers
+lu_dice_2	dice 2	divers
+lu_dice_3	de 3	divers
+lu_dice_3	dice 3	divers
+lu_dice_4	de 4	divers
+lu_dice_4	dice 4	divers
+lu_dice_6	de 6	divers
+lu_dice_6	dice 6	divers
+lu_disc_2	disc 2	divers
+lu_disc_2	disque 2	divers
+lu_disc_3	cd 3	divers
+lu_disc_3	disque 3	divers
+lu_disc_album	album disque	divers
+lu_disc_album	disc album	divers
+lu_dock	barre dock	divers
+lu_donut	beignet	cuisine
+lu_donut	donut	cuisine
+lu_drafting_compass	compas dessin	sport_outdoor
+lu_drafting_compass	drafting compass	sport_outdoor
+lu_drama	drama	divers
+lu_drama	masques theatre	divers
+lu_droplet_off	droplet off	divers
+lu_droplet_off	dropletoff	divers
+lu_drum	drum	divers
+lu_drum	tambour	divers
+lu_earth	earth	divers
+lu_earth	globe terrestre	divers
+lu_earth	terre	divers
+lu_egg_fried	egg fried	cuisine
+lu_egg_fried	eggfried	cuisine
+lu_egg_off	egg off	cuisine
+lu_egg_off	eggoff	cuisine
+lu_eraser	eraser	divers
+lu_eraser	gomme	divers
+lu_ethernet_port	port ethernet	divers
+lu_facebook	facebook	bureau_docs
+lu_feather	feather	divers
+lu_feather	plume	divers
+lu_ferris_wheel	ferris wheel	divers
+lu_ferris_wheel	grande roue	divers
+lu_file_archive	archive zip	bureau_docs
+lu_file_archive	file archive	bureau_docs
+lu_file_audio	audio file	divers
+lu_file_box	file box	divers
+lu_file_box	filebox	divers
+lu_file_image	fichier image	divers
+lu_file_image	image file	divers
+lu_file_key	file key	divers
+lu_file_key	filekey	divers
+lu_file_key_2	file key 2	divers
+lu_file_key_2	filekey2	divers
+lu_file_music	fichier musique	divers
+lu_file_music	music file	divers
+lu_file_pen	file pen	bureau_docs
+lu_file_pen	filepen	bureau_docs
+lu_file_pen_line	file pen line	bureau_docs
+lu_file_pen_line	filepenline	bureau_docs
+lu_file_video	fichier video	divers
+lu_file_video	video file	divers
+lu_fish_off	fish off	cuisine
+lu_fish_off	fishoff	cuisine
+lu_fish_symbol	fish symbol	cuisine
+lu_fish_symbol	fishsymbol	cuisine
+lu_flame_kindling	flame kindling	divers
+lu_flame_kindling	flamekindling	divers
+lu_flask_round	ballon laboratoire	divers
+lu_flask_round	flask round	divers
+lu_folder_key	folder key	bureau_docs
+lu_folder_key	folderkey	bureau_docs
+lu_folder_open	folder open	bureau_docs
+lu_folder_open	folderopen	bureau_docs
+lu_folder_open_dot	folder open dot	bureau_docs
+lu_folder_open_dot	folderopendot	bureau_docs
+lu_folder_pen	folder pen	bureau_docs
+lu_folder_pen	folderpen	bureau_docs
+lu_forklift	chariot elevateur	transport
+lu_forklift	forklift	transport
+lu_fuel	fuel	divers
+lu_gavel	gavel	outillage
+lu_gavel	marteau juge	outillage
+lu_grape	grape	cuisine
+lu_headphone_off	headphone off	electronique
+lu_headphone_off	headphoneoff	electronique
+lu_heart	coeur	divers
+lu_heart	heart	divers
+lu_hop	hop	divers
+lu_hop	houblon	divers
+lu_house_plug	house plug	electronique
+lu_house_plug	houseplug	electronique
+lu_house_plus	house plus	divers
+lu_house_plus	maison plus	divers
+lu_ice_cream_bowl	coupe glace	cuisine
+lu_ice_cream_bowl	ice cream bowl	cuisine
+lu_inbox	inbox	bureau_docs
+lu_joystick	manette arcade	electronique
+lu_key_round	key round	divers
+lu_key_round	keyround	divers
+lu_key_square	key square	divers
+lu_key_square	keysquare	divers
+lu_keyboard_music	keyboard music	electronique
+lu_keyboard_music	keyboardmusic	electronique
+lu_keyboard_off	keyboard off	electronique
+lu_keyboard_off	keyboardoff	electronique
+lu_lamp_ceiling	lamp ceiling	mobilier
+lu_lamp_ceiling	lampceiling	mobilier
+lu_lamp_wall_down	lamp wall down	mobilier
+lu_lamp_wall_down	lampwalldown	mobilier
+lu_lamp_wall_up	lamp wall up	mobilier
+lu_lamp_wall_up	lampwallup	mobilier
+lu_laptop_minimal	laptop minimal	electronique
+lu_laptop_minimal	portable minimal	electronique
+lu_leafy_green	leafy green	sport_outdoor
+lu_leafy_green	salade verte	sport_outdoor
+lu_locate	locate	divers
+lu_locate_fixed	locate fixed	divers
+lu_locate_fixed	locatefixed	divers
+lu_locate_off	locate off	divers
+lu_locate_off	locateoff	divers
+lu_lock_keyhole	lock keyhole	divers
+lu_lock_keyhole	lockkeyhole	divers
+lu_lock_keyhole_open	lock keyhole open	bureau_docs
+lu_lock_keyhole_open	lockkeyholeopen	bureau_docs
+lu_lock_open	lock open	bureau_docs
+lu_lock_open	lockopen	bureau_docs
+lu_magnet	aimant	divers
+lu_magnet	magnet	divers
+lu_mail_open	mail open	bureau_docs
+lu_mail_open	mailopen	bureau_docs
+lu_mailbox	mailbox	bureau_docs
+lu_map_pin_check	map pin check	sport_outdoor
+lu_map_pin_check	mappincheck	sport_outdoor
+lu_map_pin_check_inside	map pin check inside	sport_outdoor
+lu_map_pin_check_inside	mappincheckinside	sport_outdoor
+lu_map_pin_house	map pin house	sport_outdoor
+lu_map_pin_house	mappinhouse	sport_outdoor
+lu_map_pin_minus	map pin minus	sport_outdoor
+lu_map_pin_minus	mappinminus	sport_outdoor
+lu_map_pin_minus_inside	map pin minus inside	sport_outdoor
+lu_map_pin_minus_inside	mappinminusinside	sport_outdoor
+lu_map_pin_off	map pin off	sport_outdoor
+lu_map_pin_off	mappinoff	sport_outdoor
+lu_map_pin_plus	map pin plus	sport_outdoor
+lu_map_pin_plus	mappinplus	sport_outdoor
+lu_map_pin_plus_inside	map pin plus inside	sport_outdoor
+lu_map_pin_plus_inside	mappinplusinside	sport_outdoor
+lu_map_pin_x	map pin x	sport_outdoor
+lu_map_pin_x	mappinx	sport_outdoor
+lu_map_pin_x_inside	map pin x inside	sport_outdoor
+lu_map_pin_x_inside	mappinxinside	sport_outdoor
+lu_map_pinned	map pinned	sport_outdoor
+lu_map_pinned	mappinned	sport_outdoor
+lu_megaphone	megaphone	electronique
+lu_megaphone_off	megaphone off	electronique
+lu_megaphone_off	megaphoneoff	electronique
+lu_mic_vocal	vocal mic	electronique
+lu_microchip	microchip	electronique
+lu_microchip	puce	electronique
+lu_microscope	microscope	electronique
+lu_mountain	montagne	sport_outdoor
+lu_mountain	mountain	sport_outdoor
+lu_mountain_snow	mountain snow	sport_outdoor
+lu_mountain_snow	mountainsnow	sport_outdoor
+lu_music_2	music 2	divers
+lu_music_2	musique 2	divers
+lu_music_3	music 3	divers
+lu_music_3	musique 3	divers
+lu_music_4	music 4	divers
+lu_music_4	musique 4	divers
+lu_notebook_pen	notebook pen	bureau_docs
+lu_notebook_pen	notebookpen	bureau_docs
+lu_notebook_tabs	notebook tabs	bureau_docs
+lu_notebook_tabs	notebooktabs	bureau_docs
+lu_notebook_text	notebook text	bureau_docs
+lu_notebook_text	notebooktext	bureau_docs
+lu_orbit	orbit	divers
+lu_orbit	orbite	divers
+lu_package_2	colis 2	divers
+lu_package_2	package 2	divers
+lu_package_open	package open	bureau_docs
+lu_package_open	packageopen	bureau_docs
+lu_paint_roller	rouleau peinture	divers
+lu_paintbrush_vertical	paintbrush	divers
+lu_paintbrush_vertical	pinceau vertical	divers
+lu_panel_bottom_open	panel bottom open	bureau_docs
+lu_panel_bottom_open	panelbottomopen	bureau_docs
+lu_panel_left_open	panel left open	bureau_docs
+lu_panel_left_open	panelleftopen	bureau_docs
+lu_panel_right_open	panel right open	bureau_docs
+lu_panel_right_open	panelrightopen	bureau_docs
+lu_panel_top_open	panel top open	bureau_docs
+lu_panel_top_open	paneltopopen	bureau_docs
+lu_parking_meter	parcometre	divers
+lu_parking_meter	parking meter	divers
+lu_pen_line	pen line	bureau_docs
+lu_pen_line	penline	bureau_docs
+lu_pen_off	pen off	bureau_docs
+lu_pen_off	penoff	bureau_docs
+lu_pencil_line	pencil line	bureau_docs
+lu_pencil_line	pencilline	bureau_docs
+lu_pencil_off	pencil off	bureau_docs
+lu_pencil_off	penciloff	bureau_docs
+lu_pencil_ruler	pencil ruler	outillage
+lu_pencil_ruler	pencilruler	outillage
+lu_pentagon	pentagon	bureau_docs
+lu_phone	phone	electronique
+lu_phone_call	phone call	electronique
+lu_phone_call	phonecall	electronique
+lu_phone_forwarded	phone forwarded	electronique
+lu_phone_forwarded	phoneforwarded	electronique
+lu_phone_incoming	phone incoming	electronique
+lu_phone_incoming	phoneincoming	electronique
+lu_phone_missed	phone missed	electronique
+lu_phone_missed	phonemissed	electronique
+lu_phone_off	phone off	electronique
+lu_phone_off	phoneoff	electronique
+lu_phone_outgoing	phone outgoing	electronique
+lu_phone_outgoing	phoneoutgoing	electronique
+lu_pickaxe	pickaxe	outillage
+lu_pickaxe	pioche	outillage
+lu_pill_bottle	pill bottle	cuisine
+lu_pill_bottle	pillbottle	cuisine
+lu_pipette	pipette	divers
+lu_plane_landing	plane landing	transport
+lu_plane_landing	planelanding	transport
+lu_plane_takeoff	plane takeoff	transport
+lu_plane_takeoff	planetakeoff	transport
+lu_plug_2	plug 2	electronique
+lu_plug_2	plug2	electronique
+lu_pocket_knife	couteau de poche	divers
+lu_pocket_knife	pocket knife	divers
+lu_podcast	podcast	divers
+lu_popcorn	pop corn	cuisine
+lu_popcorn	popcorn	cuisine
+lu_printer_check	printer check	electronique
+lu_printer_check	printercheck	electronique
+lu_projector	projecteur	electronique
+lu_projector	projector	electronique
+lu_radar	radar	divers
+lu_radio_receiver	radio receiver	electronique
+lu_radio_receiver	recepteur radio	electronique
+lu_radio_tower	antenne radio	electronique
+lu_radio_tower	radio tower	electronique
+lu_rocket	fusee	divers
+lu_rocket	rocket	divers
+lu_rocking_chair	rocking chair	mobilier
+lu_rocking_chair	rockingchair	mobilier
+lu_roller_coaster	montagnes russes	divers
+lu_roller_coaster	roller coaster	divers
+lu_sailboat	sailboat	sport_outdoor
+lu_sailboat	voilier	sport_outdoor
+lu_satellite	satellite	electronique
+lu_satellite_dish	antenne parabolique	electronique
+lu_satellite_dish	satellite dish	electronique
+lu_scan_barcode	barcode scan	divers
+lu_scan_barcode	scan code barres	divers
+lu_scissors_line_dashed	scissors line dashed	divers
+lu_scissors_line_dashed	scissorslinedashed	divers
+lu_server_cog	server cog	electronique
+lu_server_cog	servercog	electronique
+lu_server_crash	server crash	electronique
+lu_server_crash	servercrash	electronique
+lu_server_off	server off	electronique
+lu_server_off	serveroff	electronique
+lu_shell	coquillage	divers
+lu_shell	shell	divers
+lu_ship_wheel	ship wheel	transport
+lu_ship_wheel	shipwheel	transport
+lu_shopping_basket	panier courses	divers
+lu_shopping_basket	shopping basket	divers
+lu_shrub	arbuste	divers
+lu_shrub	shrub	divers
+lu_signpost	poteau indicateur	divers
+lu_signpost	signpost	divers
+lu_signpost_big	big signpost	divers
+lu_signpost_big	grand panneau	divers
+lu_siren	siren	divers
+lu_siren	sirene	divers
+lu_smartphone_charging	smartphone charging	electronique
+lu_smartphone_charging	smartphonecharging	electronique
+lu_smartphone_nfc	smartphone nfc	electronique
+lu_smartphone_nfc	smartphonenfc	electronique
+lu_spray_can	bombe aerosol	outillage
+lu_spray_can	spray can	outillage
+lu_square_bottom_dashed_scissors	square bottom dashed scissors	divers
+lu_square_bottom_dashed_scissors	squarebottomdashedscissors	divers
+lu_square_pen	square pen	bureau_docs
+lu_square_pen	squarepen	bureau_docs
+lu_square_scissors	square scissors	divers
+lu_square_scissors	squarescissors	divers
+lu_stethoscope	stethoscope	sante_bebe
+lu_sun_snow	sun snow	divers
+lu_sun_snow	sunsnow	divers
+lu_swatch_book	swatch book	vetements
+lu_swatch_book	swatchbook	vetements
+lu_switch_camera	switch camera	electronique
+lu_switch_camera	switchcamera	electronique
+lu_table_cells_merge	table cells merge	mobilier
+lu_table_cells_merge	tablecellsmerge	mobilier
+lu_table_cells_split	table cells split	mobilier
+lu_table_cells_split	tablecellssplit	mobilier
+lu_table_columns_split	table columns split	mobilier
+lu_table_columns_split	tablecolumnssplit	mobilier
+lu_table_of_contents	table of contents	mobilier
+lu_table_of_contents	tableofcontents	mobilier
+lu_table_properties	table properties	mobilier
+lu_table_properties	tableproperties	mobilier
+lu_table_rows_split	table rows split	mobilier
+lu_table_rows_split	tablerowssplit	mobilier
+lu_tablet_smartphone	tablet smartphone	electronique
+lu_tablet_smartphone	tabletsmartphone	electronique
+lu_tablets	tablets	electronique
+lu_tent_tree	tent tree	sport_outdoor
+lu_tent_tree	tenttree	sport_outdoor
+lu_thermometer_snowflake	thermometer snowflake	divers
+lu_thermometer_snowflake	thermometersnowflake	divers
+lu_ticket_check	ticket check	divers
+lu_ticket_check	ticketcheck	divers
+lu_ticket_minus	ticket minus	divers
+lu_ticket_minus	ticketminus	divers
+lu_ticket_percent	ticket percent	divers
+lu_ticket_percent	ticketpercent	divers
+lu_ticket_plus	ticket plus	divers
+lu_ticket_plus	ticketplus	divers
+lu_ticket_slash	ticket slash	divers
+lu_ticket_slash	ticketslash	divers
+lu_ticket_x	ticket x	divers
+lu_ticket_x	ticketx	divers
+lu_tickets	tickets	divers
+lu_tickets_plane	tickets plane	transport
+lu_tickets_plane	ticketsplane	transport
+lu_tractor	tracteur	transport
+lu_tractor	tractor	transport
+lu_train_front_tunnel	train front tunnel	transport
+lu_train_front_tunnel	trainfronttunnel	transport
+lu_train_track	train track	transport
+lu_train_track	traintrack	transport
+lu_trash	corbeille	divers
+lu_tree_deciduous	arbre feuillu	sport_outdoor
+lu_tree_deciduous	deciduous tree	sport_outdoor
+lu_tree_palm	palm tree	sport_outdoor
+lu_tree_palm	palmier	sport_outdoor
+lu_tree_pine	pine	sport_outdoor
+lu_tree_pine	sapin	sport_outdoor
+lu_umbrella_off	umbrella off	divers
+lu_umbrella_off	umbrellaoff	divers
+lu_unplug	unplug	electronique
+lu_user_pen	user pen	bureau_docs
+lu_user_pen	userpen	bureau_docs
+lu_user_round_pen	user round pen	bureau_docs
+lu_user_round_pen	userroundpen	bureau_docs
+lu_wallet_cards	wallet cards	vetements
+lu_wallet_cards	walletcards	vetements
+lu_wallet_minimal	wallet minimal	vetements
+lu_wallet_minimal	walletminimal	vetements
+lu_waves_ladder	echelle piscine	outillage
+lu_waves_ladder	pool ladder	outillage
+lu_wine_off	wine off	cuisine
+lu_wine_off	wineoff	cuisine
+luggage	bagage	vetements
+luggage	luggage	vetements
+luggage	malle	vetements
+luggage	suitcase	vetements
+luggage	valise	vetements
+lunch_box	boite a lunch	divers
+lunch_box	boite repas	divers
+lunch_box	boîte repas	divers
+lunch_box	boîte à lunch	divers
+lunch_box	lunch box	divers
+lunch_dining	diner midi	divers
+lunch_dining	dîner midi	divers
+lunch_dining	lunch	divers
+lunch_dining	repas du midi	divers
+magazine_rack	magazine rack	divers
+magazine_rack	porte revues	divers
+magazine_rack	porte-revues	divers
+mail	courrier	bureau_docs
+mail	enveloppe	bureau_docs
+mail	lettre	bureau_docs
+mail	timbre	bureau_docs
+makeup_kit	makeup	divers
+makeup_kit	trousse de maquillage	divers
+mandoline	mandoline cuisine	divers
+maps_home_work	bureau a domicile	sport_outdoor
+maps_home_work	bureau à domicile	sport_outdoor
+maps_home_work	home office	sport_outdoor
+maps_home_work	teletravail	sport_outdoor
+maps_home_work	télétravail	sport_outdoor
+marker_permanent	marqueur permanent	divers
+marker_permanent	sharpie	divers
+mattress	mattress	divers
+mayonnaise	mayo	divers
+measuring_cup	measuring cup	cuisine
+measuring_cup	tasse a mesurer	cuisine
+measuring_cup	tasse à mesurer	cuisine
+measuring_spoons	cuilleres doseuses	divers
+measuring_spoons	cuillères doseuses	divers
+meat	bacon	divers
+meat	boeuf	divers
+meat	bœuf	divers
+meat	jambon	divers
+meat	porc	divers
+meat	poulet	divers
+meat	saucisse	divers
+meat	steak	divers
+meat	viande	divers
+medal	medaille	sport_outdoor
+medal	medal	sport_outdoor
+medal	médaille	sport_outdoor
+media_console	media console	divers
+media_console	meuble multimedia	divers
+media_console	meuble multimédia	divers
+medical	bandage	divers
+medical	first aid	divers
+medical	pansement	divers
+medical	thermometre	divers
+medical	thermomètre	divers
+medical	trousse de premiers soins	divers
+medication	comprimes	divers
+medication	comprimés	divers
+medication	medicament	divers
+medication	medicaments	divers
+medication	médicament	divers
+medication	médicaments	divers
+medication	pharmacie	divers
+medication	pharmacy	divers
+medication	pillule	divers
+medication	vitamine	divers
+medication	vitamines	divers
+meeting_room	dining room	divers
+meeting_room	salle a manger	divers
+meeting_room	salle de reunion	divers
+meeting_room	salle de réunion	divers
+meeting_room	salle à manger	divers
+memory	carte mere	electronique
+memory	carte mère	electronique
+memory	cpu	electronique
+memory	memoire	electronique
+memory	motherboard	electronique
+memory	mémoire	electronique
+memory	processeur	electronique
+memory	ram	electronique
+menu_book	bande dessinee	bureau_docs
+menu_book	bande dessinée	bureau_docs
+menu_book	bd	bureau_docs
+menu_book	book	bureau_docs
+menu_book	books	bureau_docs
+menu_book	livre	bureau_docs
+menu_book	livres	bureau_docs
+menu_book	manga	bureau_docs
+menu_book	manuel	bureau_docs
+menu_book	roman	bureau_docs
+messenger_bag	messenger bag	divers
+messenger_bag	sac messager	divers
+metronome	metronome	divers
+metronome	métronome	divers
+microfiber_cloth	chiffon microfibre	electronique
+microfiber_cloth	microfiber	electronique
+microphone	micro	electronique
+microphone	micro USB	electronique
+microphone	micro chant	electronique
+microphone	microphone	electronique
+microwave	micro ondes	cuisine
+microwave	micro-ondes	cuisine
+microwave	microwave	cuisine
+milk_frother	milk frother	cuisine
+milk_frother	mousseur a lait	cuisine
+milk_frother	mousseur à lait	cuisine
+mirror	miroir de salle de bain	mobilier
+mirror	miroir mural	mobilier
+mirror	psyche	mobilier
+mirror	psyché	mobilier
+mirror_full	full length mirror	mobilier
+mirror_full	miroir en pied	mobilier
+mirror_full	psyché miroir	mobilier
+miter_saw	scie a onglet	outillage
+miter_saw	scie à onglet	outillage
+monitor	display	electronique
+monitor	ecran	electronique
+monitor	moniteur	electronique
+monitor	monitor	electronique
+monitor	écran	electronique
+monitor_arm	bras pour moniteur	electronique
+monitor_arm	monitor arm	electronique
+monitor_weight	balance salle de bain	electronique
+monitor_weight	pese personne digital	electronique
+monitor_weight	pèse-personne digital	electronique
+mop	balai a laver	divers
+mop	balai à laver	divers
+mop	vadrouille	divers
+mouse	mouse	electronique
+mouse	souris	electronique
+mouse	souris optique	electronique
+mouse	souris sans fil	electronique
+mouse	trackpad	electronique
+mouse_pad	mouse pad	electronique
+mouse_pad	tapis de souris	electronique
+movie	blu-ray	divers
+movie	bluray	divers
+movie	dvd	divers
+movie	film	divers
+movie	movie	divers
+mudroom	entree boue	divers
+mudroom	entrée boue	divers
+mudroom	mudroom	divers
+muffin_tin	moule a muffins	divers
+muffin_tin	moule à muffins	divers
+mulch	mulch	divers
+mulch	paillis	divers
+multimeter	multimeter	divers
+multimeter	multimetre	divers
+multimeter	multimètre	divers
+murphy_bed	lit escamotable	mobilier
+murphy_bed	murphy bed	mobilier
+museum	musee	divers
+museum	museum	divers
+museum	musée	divers
+music_note	music	divers
+music_note	musique	divers
+music_stand	music stand	divers
+music_stand	pupitre	divers
+mustard	mustard	divers
+nail_gun	cloueur	divers
+nail_gun	nail gun	divers
+nas_drive	serveur nas	divers
+network_switch	commutateur reseau	divers
+network_switch	commutateur réseau	divers
+network_switch	switch reseau	divers
+newspaper	journal quotidien	bureau_docs
+newspaper	newspaper	bureau_docs
+newspaper	presse	bureau_docs
+newspaper	quotidien	bureau_docs
+nfc	nfc	electronique
+nfc	puce nfc	electronique
+nightlife	concert	divers
+nightlife	soiree	divers
+nightlife	soirée	divers
+nightlife	spectacle	divers
+nightlight	lumiere de nuit	divers
+nightlight	lumière de nuit	divers
+nightlight	night light	divers
+nightstand	chevet	divers
+nightstand	nightstand	divers
+nightstand	table de chevet	divers
+nursery	chambre bebe	divers
+nursery	chambre bébé	divers
+nutrition	complement alimentaire	cuisine
+nutrition	complément alimentaire	cuisine
+nutrition	nutrition	cuisine
+nuts	amandes	cuisine
+nuts	cajou	cuisine
+nuts	noisettes	cuisine
+nuts	noix	cuisine
+nuts	nuts	cuisine
+oatmeal	flocons	divers
+oatmeal	oatmeal	divers
+obd_scanner	lecteur obd	electronique
+obd_scanner	obd scanner	electronique
+office_room	bureau piece	divers
+office_room	bureau pièce	divers
+oil	huile	divers
+oil	huile d olive	divers
+oil	huile d\	divers
+oil	huile de canola	divers
+oil	huile vegetale	divers
+oil	huile végétale	divers
+oil	vinaigre	divers
+oil_barrel	huile a moteur	divers
+oil_barrel	huile moteur	divers
+oil_barrel	huile à moteur	divers
+oil_barrel	motor oil	divers
+orbital_sander	ponceuse orbitale	divers
+orbital_sander	sander	divers
+other_houses	annexe	divers
+other_houses	dependance	divers
+other_houses	dépendance	divers
+other_houses	maison secondaire	divers
+ottoman	ottoman	divers
+ottoman	pouf	divers
+ottoman	repose pieds	divers
+ottoman	repose-pieds	divers
+oven	cuisiniere	cuisine
+oven	cuisinière	cuisine
+oven	four	cuisine
+oven	oven	cuisine
+oven	plaque de cuisson	cuisine
+oven_mitt	gant de four	cuisine
+oven_mitt	manique	cuisine
+oven_mitt	mitt	cuisine
+paddleboard	paddleboard	divers
+paddleboard	planche a pagaie	divers
+paddleboard	planche à pagaie	divers
+paint	paint	divers
+paint	peinture	divers
+paint	pinceau	divers
+paint	rouleau	divers
+paint	vernis	divers
+paint_brush	paint brush	divers
+paint_roller	paint roller	divers
+paint_roller	rouleau a peinture	divers
+paint_roller	rouleau à peinture	divers
+paint_set	ensemble de peinture	divers
+paint_set	paint set	divers
+paint_tray	bac a peinture	divers
+paint_tray	bac à peinture	divers
+pajamas	pajamas	divers
+pajamas	pyjama	divers
+palette	cadre	divers
+palette	deco	divers
+palette	decoration	divers
+palette	déco	divers
+palette	décoration	divers
+palette	poster	divers
+palette	tableau	divers
+pantry	cellier	divers
+pantry	garde manger	divers
+pantry	garde-manger	divers
+pantry	office cuisine	divers
+pantry	pantry	divers
+pantry_room	garde manger piece	divers
+pantry_room	garde-manger pièce	divers
+paper_clips	paper clips	divers
+paper_clips	trombones	divers
+paper_cutter	massicot	divers
+paper_cutter	paper cutter	divers
+paring_knife	couteau d office	divers
+paring_knife	couteau d\	divers
+park	espace vert	divers
+park	parc	divers
+park	park	divers
+passport	passeport	divers
+passport	passport	divers
+pasta	macaroni	divers
+pasta	nouilles	divers
+pasta	pasta	divers
+pasta	pates	divers
+pasta	penne	divers
+pasta	pâtes	divers
+pasta	spaghetti	divers
+pasta_sauce	sauce a pates	divers
+pasta_sauce	sauce à pâtes	divers
+pedal_bike	bicycle	sport_outdoor
+pedal_bike	bicyclette	sport_outdoor
+pedal_bike	bike	sport_outdoor
+pedal_bike	ebike	sport_outdoor
+pedal_bike	velo	sport_outdoor
+pedal_bike	velo electrique	sport_outdoor
+pedal_bike	vélo	sport_outdoor
+pedal_bike	vélo électrique	sport_outdoor
+peeler	econome	divers
+peeler	peeler	divers
+peeler	économe	divers
+pen	feutre	bureau_docs
+perfume	eau de toilette	divers
+perfume	perfume	divers
+pest_control	antiparasite	divers
+pest_control	insecticide	divers
+pest_control	pest control	divers
+pest_control	piege a souris	divers
+pest_control	piège à souris	divers
+pesto	pesto	divers
+pet_bed	lit pour chat	mobilier
+pet_bed	panier pour chien	mobilier
+pet_bed	pet bed	mobilier
+pet_carrier	cage de transport	transport
+pet_carrier	pet carrier	transport
+pet_carrier	transporteur animal	transport
+pet_food	nourriture pour chien	cuisine
+pet_food	pate pour chat	cuisine
+pet_food	pet food	cuisine
+pet_food	pâtée pour chat	cuisine
+pets	animal	divers
+pets	animaux	divers
+pets	aquarium	divers
+pets	cage	divers
+pets	chat	divers
+pets	chien	divers
+pets	croquette	divers
+pets	croquettes	divers
+pets	laisse	divers
+pets	litiere	divers
+pets	litière	divers
+pets	pet	divers
+pets	pets	divers
+phone	appareil telephonique	electronique
+phone	appareil téléphonique	electronique
+phone	telephone fixe	electronique
+phone	téléphone fixe	electronique
+phonelink	lien telephone	electronique
+phonelink	lien téléphone	electronique
+phonelink	synchronisation	electronique
+photo	cliche	divers
+photo	cliché	divers
+photo	photo imprimee	divers
+photo	photo imprimée	divers
+photo	tirage photo	divers
+piano	clavier musical	divers
+piano	orgue	divers
+piano	piano	divers
+piano	synthe	divers
+piano	synthetiseur	divers
+piano	synthétiseur	divers
+picture_frame	cadre photo	divers
+picture_frame	encadrement	divers
+picture_frame	picture frame	divers
+pie_dish	plat a tarte	divers
+pie_dish	plat à tarte	divers
+pillow	oreiller	sante_bebe
+pillow	pillow	sante_bebe
+pillow	traversin	sante_bebe
+pipe_wrench	cle a pipe	outillage
+pipe_wrench	clé à pipe	outillage
+pipe_wrench	pipe wrench	outillage
+plane_tool	plane	outillage
+plane_tool	rabot	outillage
+plant_stand	plant stand	sport_outdoor
+plant_stand	support a plantes	sport_outdoor
+plant_stand	support à plantes	sport_outdoor
+planter_box	jardiniere	sport_outdoor
+planter_box	jardinière	sport_outdoor
+planter_box	planter	sport_outdoor
+pliers	pince multiprise	outillage
+pliers	pinces	outillage
+pliers	pliers	outillage
+plumbing	pipe	divers
+plumbing	plomberie	divers
+plumbing	plumbing	divers
+plumbing	robinet	divers
+plumbing	tuyau	divers
+plunger	plunger	divers
+plunger	ventouse debouchage	divers
+plunger	ventouse débouchage	divers
+pool	lunettes de natation	divers
+pool	maillot de bain	divers
+pool	piscine	divers
+pool	pool	divers
+pork_meat	cotelette	divers
+pork_meat	côtelette	divers
+pork_meat	pork	divers
+poster_art	affiche murale	divers
+potted_plant	fleur	cuisine
+potted_plant	fleurs	cuisine
+potted_plant	flower	cuisine
+potted_plant	plant	cuisine
+potted_plant	plante	cuisine
+potted_plant	planteau	cuisine
+potted_plant	plantes	cuisine
+potted_plant	pot de fleur	cuisine
+power	adaptateur	divers
+power	alimentation	divers
+power	bloc d alimentation	divers
+power	bloc d\	divers
+power	psu	divers
+power_strip	barre d alimentation	divers
+power_strip	barre d\	divers
+power_strip	multiprise	divers
+power_strip	multiprise parafoudre	divers
+power_strip	power strip	divers
+precision	equipement professionnel	divers
+precision	machine industrielle	divers
+precision	équipement professionnel	divers
+print	imprimante	divers
+print	print	divers
+print	printer	divers
+privacy_screen	filtre de confidentialite	divers
+privacy_screen	filtre de confidentialité	divers
+propane_tank	bonbonne	divers
+propane_tank	gaz propane	divers
+propane_tank	propane	divers
+propane_tank	reservoir propane	divers
+propane_tank	réservoir propane	divers
+protein_powder	proteine en poudre	divers
+protein_powder	protéine en poudre	divers
+protein_powder	whey	divers
+pruning_shears	pruners	divers
+pruning_shears	secateur	divers
+pruning_shears	sécateur	divers
+pull_up_bar	barre de traction	divers
+pull_up_bar	pull up bar	divers
+pulse_oximeter	oxymetre	divers
+pulse_oximeter	oxymètre	divers
+punching_bag	punching bag	divers
+punching_bag	sac de frappe	divers
+purse	purse	divers
+purse	sac a main	divers
+purse	sac à main	divers
+push_pins	punaise	divers
+push_pins	push pins	divers
+puzzle_game	casse tete	divers
+puzzle_game	casse-tête	divers
+qr_code	barcode	divers
+qr_code	code barres	divers
+qr_code	code-barres	divers
+qr_code	qr code	divers
+queue_music	mix	divers
+queue_music	playlist	divers
+radio	autoradio	electronique
+radio	radio	electronique
+rain_boots	bottes de pluie	vetements
+rain_boots	rain boots	vetements
+rain_jacket	impermeable	vetements
+rain_jacket	imperméable	vetements
+rain_jacket	rain jacket	vetements
+raised_bed	carre potager	mobilier
+raised_bed	carré potager	mobilier
+rake	rake	divers
+ramen	ramen	divers
+ramen	soupe instantanee	divers
+ramen	soupe instantanée	divers
+ramen	soupe ramen	divers
+range_hood	hotte	divers
+range_hood	hotte de cuisine	divers
+range_hood	range hood	divers
+rasp	rape a bois	divers
+rasp	râpe à bois	divers
+rc_car	voiture telecommandee	transport
+rc_car	voiture télécommandée	transport
+reading_glasses	lunettes de lecture	vetements
+receipt	recu	bureau_docs
+receipt	reçu	bureau_docs
+receipt	ticket	bureau_docs
+recliner	fauteuil inclinable	divers
+recliner	lazy boy	divers
+recliner	recliner	divers
+recycle_bin	recycle bin	divers
+redeem	cadeau	divers
+redeem	coffret	divers
+redeem	gift	divers
+resistance_bands	bandes elastiques	divers
+resistance_bands	bandes élastiques	divers
+restaurant	batterie de cuisine	divers
+restaurant	cuisine equipement	divers
+ribbon	ribbon	divers
+ribbon	ruban	divers
+rice_bowl	bol de riz	cuisine
+rice_bowl	rice	cuisine
+rice_bowl	riz	cuisine
+rice_bowl	riz basmati	cuisine
+rice_bowl	riz jasmin	cuisine
+rice_cooker	cuiseur a riz	cuisine
+rice_cooker	cuiseur à riz	cuisine
+rice_cooker	rice cooker	cuisine
+rollerblades	patins a roues alignees	divers
+rollerblades	patins à roues alignées	divers
+rolling_pin	rolling pin	divers
+rolling_pin	rouleau a patisserie	divers
+rolling_pin	rouleau à pâtisserie	divers
+roof_box	coffre de toit	divers
+roof_box	roof box	divers
+roof_rack	galerie de toit	divers
+roof_rack	roof rack	divers
+roofing	toit	divers
+roofing	toiture	divers
+rooftop	rooftop	divers
+rooftop	toit terrasse	divers
+rooftop	toit-terrasse	divers
+room_divider	paravent	divers
+room_divider	separateur de piece	divers
+room_divider	séparateur de pièce	divers
+rope	corde	divers
+rope	rope	divers
+rotary_tool	dremel	outillage
+rotary_tool	outil multifonction	outillage
+rotary_tool	rotary tool	outillage
+router	access point	electronique
+router	modem	electronique
+router	point d acces	electronique
+router	point d\	electronique
+router	router	electronique
+router	routeur	electronique
+router_mesh	noeud mesh	electronique
+router_mesh	nœud mesh	electronique
+router_mesh	routeur mesh	electronique
+router_mesh	wifi mesh	electronique
+rowing	aviron	divers
+rowing	chaloupe a rames	divers
+rowing	chaloupe à rames	divers
+rowing	rame	divers
+rubber_band	elastique	divers
+rubber_band	rubber band	divers
+rubber_band	élastique	divers
+rug	carpet	divers
+rug	rug	divers
+rug	tapis	divers
+running_shoes	running shoes	vetements
+running_shoes	souliers de course	vetements
+safe	coffre	divers
+safe	coffre fort	divers
+safe	coffre-fort	divers
+safe	safe	divers
+safety_glasses	lunettes de securite	vetements
+safety_glasses	lunettes de sécurité	vetements
+sailing	derivieur	divers
+sailing	dériveur	divers
+sailing	planche a voile	divers
+sailing	planche à voile	divers
+sailing	voile	divers
+sandals_shoes	sandales	vetements
+sandpaper	papier sable	divers
+sandpaper	papier sablé	divers
+sandpaper	sandpaper	divers
+sandwich_press	appareil a panini	cuisine
+sandwich_press	appareil à panini	cuisine
+sandwich_press	sandwich press	cuisine
+sauce	ketchup	divers
+sauce	mayonnaise	divers
+sauce	moutarde	divers
+sauce	salsa	divers
+sauce	sauce	divers
+sauce	sauce tomate	divers
+sausage	saucisson	divers
+sausage	sausage	divers
+savings	argent	divers
+savings	encaisse	divers
+scaffolding	echafaudage	divers
+scaffolding	échafaudage	divers
+scale	balance	divers
+scale	balance de cuisine	divers
+scale	kitchen scale	divers
+scale	pese personne	divers
+scale	pèse-personne	divers
+scanner	numeriseur	electronique
+scanner	numériseur	electronique
+scanner	scanner	electronique
+scarf	cache nez	vetements
+scarf	cache-nez	vetements
+scarf	foulard	vetements
+scarf	scarf	vetements
+school	campus	divers
+school	college	divers
+school	collège	divers
+school	ecole	divers
+school	universite	divers
+school	université	divers
+school	école	divers
+science	echantillon	divers
+science	lab	divers
+science	laboratoire	divers
+science	échantillon	divers
+scissors	ciseaux de couture	divers
+scissors	ciseaux de cuisine	divers
+sd_card	carte memoire	transport
+sd_card	carte mémoire	transport
+sd_card	carte sd	transport
+sd_card	microsd	transport
+sd_card	sd card	transport
+sd_card_reader	lecteur de cartes sd	transport
+seafood	crevette	cuisine
+seafood	crevettes	cuisine
+seafood	fruits de mer	cuisine
+seafood	poisson	cuisine
+seafood	saumon	cuisine
+seafood	seafood	cuisine
+seafood	thon	cuisine
+security	alarme	divers
+security	camera de securite	divers
+security	caméra de sécurité	divers
+security	detecteur	divers
+security	détecteur	divers
+seed_packet	sachet de graines	divers
+seed_packet	seeds	divers
+seeds_food	chia	cuisine
+seeds_food	graines alimentaires	cuisine
+seeds_food	lin	cuisine
+seeds_food	sesame	cuisine
+seeds_food	sésame	cuisine
+self_improvement	meditation	divers
+self_improvement	méditation	divers
+self_improvement	yoga	divers
+sell	a vendre	divers
+sell	revente	divers
+sell	à vendre	divers
+server_closet	baie technique	electronique
+server_closet	local serveur	electronique
+set_meal	plat prepare	divers
+set_meal	plat préparé	divers
+set_meal	ready meal	divers
+set_meal	repas prepare	divers
+set_meal	repas préparé	divers
+sewing	couture	divers
+sewing	machine a coudre	divers
+sewing	machine à coudre	divers
+sewing	sewing machine	divers
+shampoo_bottle	shampoo	cuisine
+shaving_cream	creme a raser	divers
+shaving_cream	crème à raser	divers
+sheet_music	sheet music	divers
+sheet_set	draps	divers
+sheet_set	parure de lit	divers
+sheet_set	sheet set	divers
+shelves	bibliotheque meuble	divers
+shelves	bibliothèque meuble	divers
+shelves	etagere	divers
+shelves	etagères	divers
+shelves	rayonnage	divers
+shelves	shelf	divers
+shelves	shelves	divers
+shelves	étagère	divers
+shelves	étagères	divers
+shoe_rack	range chaussures	vetements
+shoe_rack	range-chaussures	vetements
+shoe_rack	shoe rack	vetements
+shoes	botte	vetements
+shoes	bottes	vetements
+shoes	chaussure	vetements
+shoes	chaussures	vetements
+shoes	espadrille	vetements
+shoes	running	vetements
+shoes	sandale	vetements
+shoes	sandals	vetements
+shoes	shoes	vetements
+shoes	sneakers	vetements
+shoes	soulier	vetements
+shoes	souliers	vetements
+shopping_bag	bag	divers
+shopping_bag	sac	divers
+shopping_bag	sac cabas	divers
+shopping_bag	sac de courses	divers
+shopping_bag	tote	divers
+shopping_basket	panier	divers
+shopping_basket	panier d epicerie	divers
+shopping_basket	panier d\	divers
+shopping_cart	a acheter	transport
+shopping_cart	achat	transport
+shopping_cart	liste d epicerie	transport
+shopping_cart	liste d\	transport
+shopping_cart	à acheter	transport
+shorts	short	divers
+shorts	shorts	divers
+shovel	beche	outillage
+shovel	bêche	outillage
+shovel	pelle	outillage
+shovel	pelle a neige	outillage
+shovel	pelle à neige	outillage
+shovel	shovel	outillage
+shower	cabine de douche	mobilier
+shower	douche	mobilier
+shower	shower	mobilier
+shower_curtain	rideau de douche	mobilier
+shower_curtain	shower curtain	mobilier
+shredder	dechiqueteuse	divers
+shredder	déchiqueteuse	divers
+shredder	shredder	divers
+shrimp	shrimp	divers
+side_table	bout de canape	mobilier
+side_table	bout de canapé	mobilier
+side_table	side table	mobilier
+sideboard	buffet bas	divers
+sideboard	enfilade	divers
+sideboard	sideboard	divers
+sim_card	carte sim	transport
+sim_card	esim	transport
+sim_card	sim	transport
+single_bed	lit simple	mobilier
+single_bed	twin bed	mobilier
+skateboarding	planche a roulettes	sport_outdoor
+skateboarding	planche à roulettes	sport_outdoor
+skateboarding	skateboard	sport_outdoor
+sketchbook	carnet de croquis	bureau_docs
+sketchbook	sketchbook	bureau_docs
+ski_boots	bottes de ski	vetements
+ski_boots	ski boots	vetements
+ski_poles	batons de ski	sport_outdoor
+ski_poles	bâtons de ski	sport_outdoor
+skillet	poele en fonte	sport_outdoor
+skillet	poêle en fonte	sport_outdoor
+skillet	skillet	sport_outdoor
+skirt	skirt	sport_outdoor
+sleeping_bag	duvet	sport_outdoor
+sleeping_bag	duvet de camping	sport_outdoor
+sleeping_bag	sac couchage	sport_outdoor
+sleeping_bag	sac de couchage	sport_outdoor
+sleeping_bag	sleeping bag	sport_outdoor
+sleeping_pad	matelas de sol	sport_outdoor
+sleeping_pad	sleeping pad	sport_outdoor
+slippers	pantoufles	divers
+slippers	slippers	divers
+smart_display	echo show	divers
+smart_display	ecran intelligent	divers
+smart_display	nest hub	divers
+smart_display	écran intelligent	divers
+smart_toy	jouet electronique	divers
+smart_toy	jouet électronique	divers
+smart_toy	robot jouet	divers
+smartphone	android	electronique
+smartphone	cellphone	electronique
+smartphone	cellulaire	electronique
+smartphone	iphone	electronique
+smartphone	smartphone	electronique
+smartphone	telephone	electronique
+smartphone	téléphone	electronique
+smartwatch	montre connectee	vetements
+smartwatch	montre connectée	vetements
+smoke_detector	avertiisseur	divers
+smoke_detector	avertisseur de fumee	divers
+smoke_detector	avertisseur de fumée	divers
+smoke_detector	detecteur de fumee	divers
+smoke_detector	détecteur de fumée	divers
+smoke_detector	smoke detector	divers
+snack	barres tendres	divers
+snack	chips	divers
+snack	collation	divers
+snack	cracker	divers
+snack	granola	divers
+snack	grignotine	divers
+snorkel	snorkel	divers
+snorkel	tuba	divers
+snowboarding	planche a neige	divers
+snowboarding	planche à neige	divers
+snowboarding	snowboard	divers
+snowshoes	raquettes a neige	vetements
+snowshoes	raquettes à neige	vetements
+soap	dentifrice	divers
+soap	deodorant	divers
+soap	déodorant	divers
+soap	hygiene	divers
+soap	hygiène	divers
+soap	savon	divers
+soap	shampoing	divers
+soap	shampooing	divers
+soap	soap	divers
+soccer_ball	ballon de soccer	divers
+socket_set	jeu de douilles	vetements
+socket_set	socket set	vetements
+socks	chaussettes	vetements
+socks	socks	vetements
+soda_can	canette	divers
+soup_kitchen	autocuiseur	cuisine
+soup_kitchen	cocotte	cuisine
+soup_kitchen	instant pot	cuisine
+soup_kitchen	mijoteuse	cuisine
+sous_vide	cuiseur sous vide	divers
+sous_vide	sous vide	divers
+soy_sauce	sauce soja	divers
+soy_sauce	sauce soya	divers
+soy_sauce	soy sauce	divers
+spa	beaute	divers
+spa	beauty	divers
+spa	beauté	divers
+spa	cosmetique	divers
+spa	cosmétique	divers
+spa	creme	divers
+spa	crème	divers
+spa	maquillage	divers
+spa	parfum	divers
+spare_tire	roue de secours	divers
+spare_tire	spare tire	divers
+sparkling_water	perrier	divers
+sparkling_water	sparkling water	divers
+spatula	maryse	divers
+spatula	spatula	divers
+spatula	spatule	divers
+speaker	barre de son	electronique
+speaker	enceinte	electronique
+speaker	haut parleur	electronique
+speaker	haut-parleur	electronique
+speaker	soundbar	electronique
+speaker	speaker	electronique
+speaker_group	enceintes	electronique
+speaker_group	home cinema	electronique
+speaker_group	home cinéma	electronique
+speaker_group	systeme audio	electronique
+speaker_group	système audio	electronique
+spice	assaisonnement	divers
+spice	epice	divers
+spice	epices	divers
+spice	epices melange	divers
+spice	herbes salees	divers
+spice	herbes salées	divers
+spice	poivre	divers
+spice	sel	divers
+spice	épice	divers
+spice	épices	divers
+spice	épices mélange	divers
+spice_rack	epicerie range	divers
+spice_rack	range epices	divers
+spice_rack	range-épices	divers
+spice_rack	spice rack	divers
+spice_rack	épicerie range	divers
+sponge	eponge	divers
+sponge	sponge	divers
+sponge	tampon a recurer	divers
+sponge	tampon à récurer	divers
+sponge	éponge	divers
+sports_bar	beer	divers
+sports_bar	biere	divers
+sports_bar	bière	divers
+sports_bar	cidre	divers
+sports_bar	pinte	divers
+sports_baseball	balle de baseball	divers
+sports_baseball	baseball	divers
+sports_baseball	batte	divers
+sports_basketball	basket	sport_outdoor
+sports_basketball	basketball	sport_outdoor
+sports_football	ballon de football	sport_outdoor
+sports_football	football americain	sport_outdoor
+sports_football	football américain	sport_outdoor
+sports_golf	baton de golf	divers
+sports_golf	bâton de golf	divers
+sports_golf	club de golf	divers
+sports_golf	golf	divers
+sports_gymnastics	gymnastique	divers
+sports_hockey	hockey	divers
+sports_hockey	patin	divers
+sports_hockey	patins	divers
+sports_hockey	stick de hockey	divers
+sports_martial_arts	arts martiaux	divers
+sports_martial_arts	judo	divers
+sports_martial_arts	karate	divers
+sports_martial_arts	karaté	divers
+sports_martial_arts	taekwondo	divers
+sports_soccer	ballon	divers
+sports_soccer	football	divers
+sports_soccer	soccer	divers
+sports_soccer	soccer ball	divers
+sports_tennis	badminton	divers
+sports_tennis	raquette	divers
+sports_tennis	tennis	divers
+sports_volleyball	ballon de volleyball	sport_outdoor
+sports_volleyball	volley	sport_outdoor
+sports_volleyball	volleyball	sport_outdoor
+sprinkler	gicleur	divers
+sprinkler	sprinkler	divers
+square_tool	carpenter square	outillage
+square_tool	equerre	outillage
+square_tool	équerre	outillage
+stain_remover	detachant	divers
+stain_remover	détachant	divers
+stain_remover	stain remover	divers
+stairs	escalier	divers
+stairs	escalier exterieur	divers
+stairs	escalier extérieur	divers
+stairs	stairs	divers
+stamp_collection	stamp collection	bureau_docs
+stamp_collection	timbres	bureau_docs
+stand_mixer	batteur sur socle	divers
+stand_mixer	kitchenaid	divers
+stand_mixer	stand mixer	divers
+staple_gun	agrafeuse de construction	divers
+staple_gun	staple gun	divers
+stapler	agrafeuse	divers
+stapler	brocheuse	divers
+stapler	stapler	divers
+steamer_basket	panier vapeur	divers
+steamer_basket	steamer	divers
+steamer_clothes	defroisseur	divers
+steamer_clothes	défroisseur	divers
+steamer_clothes	garment steamer	divers
+sticky_note	aide memoire	divers
+sticky_note	aide-mémoire	divers
+sticky_note	note	divers
+sticky_note	post it	divers
+sticky_note	post-it	divers
+sticky_notes	papillons adhesifs	divers
+sticky_notes	papillons adhésifs	divers
+storefront	boutique	divers
+storefront	commerce	divers
+storefront	kiosque	divers
+storefront	magasin	divers
+storefront	shop	divers
+storefront	store	divers
+straighten	level	divers
+straighten	metre	divers
+straighten	mètre	divers
+straighten	niveau	divers
+straighten	ruban a mesurer	divers
+straighten	ruban à mesurer	divers
+string_trimmer	weed eater	divers
+stroller	landau	divers
+stroller	poussette	divers
+stroller	stroller	divers
+stud_finder	detecteur de montants	divers
+stud_finder	détecteur de montants	divers
+stuffed_animal	stuffed animal	divers
+stuffed_animal	toutou	divers
+subway	metro	divers
+subway	métro	divers
+subway	subway	divers
+sugar	cassonade	divers
+sugar	sucre	divers
+sugar	sucre en poudre	divers
+sugar	sucre glace	divers
+sugar	sucre à glacer	divers
+sugar	sugar	divers
+sun_hat	chapeau de soleil	vetements
+sun_hat	sun hat	vetements
+sunglasses	lunettes de soleil	vetements
+sunglasses	sunglasses	vetements
+sunny	ensoleillement	divers
+sunny	parasol solaire	divers
+sunny	soleil	divers
+sunscreen	ecran solaire	divers
+sunscreen	sunscreen	divers
+sunscreen	écran solaire	divers
+super_glue	cyanoacrylate	divers
+super_glue	super glue	divers
+surfing	planche de surf	sport_outdoor
+surfing	surf	sport_outdoor
+surge_protector	parasurtenseur	divers
+surge_protector	surge protector	divers
+suspenders	bretelles	bureau_docs
+suspenders	suspenders	bureau_docs
+sweater_wool	chandail de laine	divers
+ta_bottle	bottle	cuisine
+ta_bottle	bouteille	cuisine
+ta_bowl	bowl	cuisine
+ta_outlet	outlet	divers
+ta_outlet	prise electrique	divers
+table_bar	bar	mobilier
+table_bar	comptoir	mobilier
+table_bar	ilot	mobilier
+table_bar	table haute	mobilier
+table_bar	îlot	mobilier
+table_restaurant	dining table	mobilier
+table_restaurant	table	mobilier
+table_restaurant	table a manger	mobilier
+table_restaurant	table à manger	mobilier
+tablet	ipad	electronique
+tablet	tablet	electronique
+tablet	tablette	electronique
+tackle_box	boite a peche	divers
+tackle_box	boîte à pêche	divers
+tackle_box	tackle box	divers
+takeout	commande	divers
+takeout	livraison repas	divers
+takeout	take away	divers
+takeout	takeout	divers
+tapas	amuse bouche	divers
+tapas	amuse-bouche	divers
+tapas	tapas	divers
+tape_measure	metre ruban	outillage
+tape_measure	mètre ruban	outillage
+tape_measure	tape measure	outillage
+tarpaulin	bache	divers
+tarpaulin	bâche	divers
+tarpaulin	tarp	divers
+tea	infusion	divers
+tea	sachet de the	divers
+tea	sachet de thé	divers
+tea	tea	divers
+tea	the	divers
+tea	thé	divers
+tea	tisane	divers
+tennis_racket	raquette de tennis	divers
+tent_peg	piquets de tente	sport_outdoor
+tent_peg	sardines de tente	sport_outdoor
+terrain	piste	divers
+terrain	sentier	divers
+terrain	trail	divers
+terrarium	terrarium	divers
+theater_comedy	comedie	divers
+theater_comedy	comédie	divers
+theater_comedy	theatre	divers
+theater_comedy	théâtre	divers
+theaters	cinema	divers
+theaters	cinéma	divers
+theaters	salle de cinema	divers
+theaters	salle de cinéma	divers
+thermometer_meat	thermometre a viande	divers
+thermometer_meat	thermomètre à viande	divers
+thermos	bouteille isotherme	divers
+thermos	gourde isotherme	divers
+thermos	mug isotherme	divers
+thermos	thermos	divers
+thermostat	chauffage	divers
+thermostat	heater	divers
+thermostat	radiateur	divers
+thermostat	thermostat	divers
+thunderbolt_cable	cable thunderbolt	outillage
+ticket_stub	billet	divers
+tie	tie	divers
+timer_kitchen	minuteur	divers
+timer_kitchen	timer cuisine	divers
+tire	jante	divers
+tire	pneu	divers
+tire	pneus	divers
+tire	roue	divers
+tire	tire	divers
+tire_inflator	gonfleur	divers
+tire_inflator	tire inflator	divers
+tissue_box	boite de mouchoirs	divers
+tissue_box	boîte de mouchoirs	divers
+toaster	grille pain	cuisine
+toaster	grille-pain	cuisine
+toaster	grille-pain 2 tranches	cuisine
+toaster	toaster	cuisine
+toboggan	luge	divers
+toboggan	toboggan	divers
+tofu	tofu	divers
+toilet_brush	brosse a toilette	mobilier
+toilet_brush	brosse à toilette	mobilier
+tongs	pinces de cuisine	divers
+tongs	tongs	divers
+toolbox	boite a outils	outillage
+toolbox	boîte à outils	outillage
+toolbox	coffre a outils	outillage
+toolbox	coffre à outils	outillage
+toolbox	toolbox	outillage
+toothbrush	brosse a dents	divers
+toothbrush	brosse à dents	divers
+toothbrush	toothbrush	divers
+torque_wrench	cle dynamometrique	outillage
+torque_wrench	clé dynamométrique	outillage
+tortilla	tortilla	divers
+tortilla	wrap	divers
+towel_bath	bath towel	mobilier
+towel_bath	serviette de bain	mobilier
+toy_car	toy car	transport
+toy_car	voiture jouet	transport
+toys	jouet	divers
+toys	jouets	divers
+toys	lego	divers
+toys	peluche	divers
+toys	poupee	divers
+toys	poupée	divers
+toys	toy	divers
+toys	toys	divers
+trail_map	carte de sentier	sport_outdoor
+trail_map	trail map	sport_outdoor
+trailer_hitch	attache remorque	divers
+trailer_hitch	hitch	divers
+train	billet de train	transport
+train	train	transport
+tram	metro leger	transport
+tram	métro léger	transport
+tram	tram	transport
+tram	tramway	transport
+trash_bags	sac a ordures	divers
+trash_bags	sac à ordures	divers
+trash_bags	sacs poubelle	divers
+trash_can_kitchen	kitchen trash	divers
+trash_can_kitchen	poubelle de cuisine	divers
+treadmill	treadmill	divers
+tripod	trepied	divers
+tripod	tripod	divers
+tripod	trépied	divers
+trophy	trophee	sport_outdoor
+trophy	trophy	sport_outdoor
+trophy	trophée	sport_outdoor
+turntable	platine vinyle	mobilier
+turntable	tourne disque	mobilier
+turntable	tourne-disque	mobilier
+tv	smart tv	electronique
+tv	tele	electronique
+tv	televiseur	electronique
+tv	television	electronique
+tv	tv	electronique
+tv	télé	electronique
+tv	téléviseur	electronique
+tv	télévision	electronique
+tv_stand	meuble tele	electronique
+tv_stand	meuble tv	electronique
+tv_stand	meuble télé	electronique
+tv_stand	tv stand	electronique
+tweezers	pince a epiler	divers
+tweezers	pince à épiler	divers
+two_wheeler	moto	divers
+two_wheeler	motocyclette	divers
+two_wheeler	motorcycle	divers
+two_wheeler	scooter	divers
+umbrella	parapluie	divers
+umbrella	parapluie pliable	divers
+umbrella	parasol	divers
+umbrella	umbrella	divers
+umbrella_stand	porte parapluie	divers
+umbrella_stand	porte-parapluie	divers
+underwear	sous vetements	divers
+underwear	sous-vêtements	divers
+underwear	underwear	divers
+ups_battery	onduleur	electronique
+ups_battery	ups	electronique
+usb	cle usb	electronique
+usb	clé usb	electronique
+usb	dongle	electronique
+usb	usb	electronique
+usb	usb stick	electronique
+usb_c_hub	hub USB-C	electronique
+usb_c_hub	hub usb c	electronique
+usb_hub	concentrateur usb	electronique
+utensil_holder	pot a ustensiles	cuisine
+utensil_holder	pot à ustensiles	cuisine
+utility_room	local technique	divers
+utility_room	utility room	divers
+vaccines	injection	divers
+vaccines	seringue	divers
+vaccines	vaccin	divers
+vaccines	vaccins	divers
+vacuum	aspirateur	divers
+vacuum	balai electrique	divers
+vacuum	balai électrique	divers
+vacuum	vacuum	divers
+vacuum_bags	sacs d aspirateur	divers
+vacuum_bags	sacs d\	divers
+vacuum_filter	filtre d aspirateur	divers
+vacuum_filter	filtre d\	divers
+vase	vase	divers
+vase	vase a fleurs	divers
+vase	vase à fleurs	divers
+vegetable	brocoli	mobilier
+vegetable	carotte	mobilier
+vegetable	legume	mobilier
+vegetable	legumes	mobilier
+vegetable	légume	mobilier
+vegetable	légumes	mobilier
+vegetable	oignon	mobilier
+vegetable	patate	mobilier
+vegetable	pomme de terre	mobilier
+vegetable	salade	mobilier
+vegetable	tomate	mobilier
+video_library	collection de films	bureau_docs
+video_library	videotheque	bureau_docs
+video_library	vidéothèque	bureau_docs
+videocam	camcorder	divers
+videocam	camera video	divers
+videocam	caméra vidéo	divers
+videocam	webcam	divers
+videogame_asset	cartouche	divers
+videogame_asset	cartouche de jeu	divers
+videogame_asset	jeu video	divers
+videogame_asset	jeu vidéo	divers
+villa	maison individuelle	divers
+villa	residence principale	divers
+villa	résidence principale	divers
+villa	villa	divers
+vinegar	vinegar	divers
+vinyl_record	disque vinyle	divers
+vise	etau	divers
+vise	vise	divers
+vise	étau	divers
+visibility	glasses	divers
+visibility	lentilles	divers
+visibility	lunettes	divers
+visibility	lunettes de vue	divers
+visibility	verres	divers
+vitamin	supplements	divers
+vitamin	suppléments	divers
+voltage_tester	testeur de tension	bureau_docs
+voltage_tester	voltage tester	bureau_docs
+volunteer	benevolat	divers
+volunteer	bénévolat	divers
+volunteer	don	divers
+vr_headset	casque vr	electronique
+vr_headset	meta quest	electronique
+waffle_iron	gaufrier	divers
+waffle_iron	waffle iron	divers
+walkie_talkie	talkie walkie	divers
+walkie_talkie	walkie talkie	divers
+wall_clock	horloge murale	divers
+wall_clock	wall clock	divers
+wall_sconce	applique murale	divers
+wall_sconce	sconce	divers
+wallet	porte monnaie	vetements
+wallet	porte-monnaie	vetements
+wallet	portefeuille	vetements
+wallet	wallet	vetements
+wallet_card	card holder	vetements
+wallet_card	etui cartes	vetements
+wallet_card	étui cartes	vetements
+wallet_leather	portefeuille en cuir	vetements
+wardrobe	armoire a vetements	mobilier
+wardrobe	armoire à vêtements	mobilier
+wardrobe	penderie armoire	mobilier
+wardrobe	wardrobe	mobilier
+warehouse	depot	divers
+warehouse	dépôt logistique	divers
+warehouse	entrepot	divers
+warehouse	entrepôt	divers
+warehouse	warehouse	divers
+wash	dryer	cuisine
+wash	lave linge	cuisine
+wash	lave-linge	cuisine
+wash	machine a laver	cuisine
+wash	machine à laver	cuisine
+wash	seche linge	cuisine
+wash	sèche-linge	cuisine
+wash	washer	cuisine
+wash	washing machine	cuisine
+washcloth	debarbouillette	cuisine
+washcloth	débarbouillette	cuisine
+washcloth	washcloth	cuisine
+watch	apple watch	vetements
+watch	montre	vetements
+watch	montre intelligente	vetements
+watch	smartwatch	vetements
+watch	watch	vetements
+watch_analog	montre analogique	vetements
+water	eau	divers
+water	eau embouteillee	divers
+water	eau embouteillée	divers
+water	water	divers
+water_filter	carafe filtrante	divers
+water_filter	filtre a eau	divers
+water_filter	filtre à eau	divers
+water_filter_outdoors	filtre a eau outdoor	mobilier
+water_filter_outdoors	filtre à eau outdoor	mobilier
+water_hose	boyau	divers
+water_hose	hose	divers
+water_hose	tuyau d arrosage	divers
+water_hose	tuyau d\	divers
+watering_can	watering can	divers
+wc	powder room	divers
+wc	salle de toilette	divers
+wc	toilette	divers
+wc	toilettes	divers
+wc	wc	divers
+webcam	camera web	electronique
+webcam	caméra web	electronique
+webcam_cover	cache webcam	electronique
+weekend	canape	divers
+weekend	canapé	divers
+weekend	causeuse	divers
+weekend	divan	divers
+weekend	loveseat	divers
+weekend	sofa	divers
+weight_bench	banc de musculation	sport_outdoor
+weight_bench	weight bench	sport_outdoor
+wheel_edger	coupe gazon bordure	divers
+wheelbarrow	brouette	divers
+wheelbarrow	wheelbarrow	divers
+wheelchair	fauteuil roulant	mobilier
+wheelchair	wheelchair	mobilier
+whisk	fouet	divers
+whisk	whisk	divers
+whiteboard	tableau blanc	divers
+whiteboard	whiteboard	divers
+widgets	composant	divers
+widgets	module	divers
+wifi	ethernet	electronique
+wifi	reseau	electronique
+wifi	réseau	electronique
+wifi	wi-fi	electronique
+wifi	wifi	electronique
+window	fenetre	mobilier
+window	fenêtre	mobilier
+window	vasistas	mobilier
+window	window	mobilier
+wine	bouteille de vin	cuisine
+wine	champagne	cuisine
+wine	vin	cuisine
+wine	wine	cuisine
+wine_rack	casier a vin	cuisine
+wine_rack	casier à vin	cuisine
+wine_rack	wine rack	cuisine
+winter_coat	manteau d hiver	vetements
+winter_coat	manteau d\	vetements
+winter_coat	parka	vetements
+wire_stripper	pince a denuder	divers
+wire_stripper	pince à dénuder	divers
+wok	wok	divers
+wood_glue	colle a bois	divers
+wood_glue	colle à bois	divers
+work	briefcase	divers
+work	mallette	divers
+work	porte documents	divers
+work	porte-documents	divers
+work_gloves	gants de travail	vetements
+work_gloves	work gloves	vetements
+workshop	atelier	divers
+workshop	atelier de travail	divers
+workshop	workshop	divers
+workshop_room	atelier piece	divers
+workshop_room	atelier pièce	divers
+workshop_room	workshop room	divers
+wrapping_paper	papier cadeau	divers
+wrapping_paper	wrapping paper	divers
+yard	backyard	divers
+yard	cour	divers
+yard	jardin	divers
+yard	terrain	divers
+yard	yard	divers
+yoga_mat	tapis de yoga	sport_outdoor
+yoga_mat	yoga mat	sport_outdoor
+yogurt_cup	yogourt nature	cuisine
+yogurt_cup	yogurt cup	cuisine

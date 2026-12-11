@@ -1,0 +1,29 @@
+{
+  "before_dict_entries": 4318,
+  "after_dict_entries": 3543,
+  "delta_entries": -775,
+  "before_distinct_normalized_forms": 3611,
+  "after_distinct_normalized_forms": 3534,
+  "delta_normalized_forms": -77,
+  "catalog_keys": 1212,
+  "keys_with_lexicon": 1212,
+  "keys_zero_lexicon": 0,
+  "c8_releve_raw": 900,
+  "c8_terms_still_exact": 652,
+  "c8_terms_covered_by_fold_on_same_key": 848,
+  "c8_exact_removed": 248,
+  "corrections_listed": 828,
+  "redundancy_removals": 788,
+  "semantic_removals": 18,
+  "bare_brand_removals": 14,
+  "association_corrections_extra": 8,
+  "commercial_keep_policy": [
+    "chargeur magsafe",
+    "manette xbox",
+    "manette playstation",
+    "manette switch",
+    "sac Osprey",
+    "sac Deuter",
+    "airpods max"
+  ]
+}

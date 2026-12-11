@@ -39,7 +39,6 @@ class InventoryCreationScreen extends StatefulWidget {
     this.existing,
     this.goodsController,
     this.stockController,
-    this.onCreateAction,
   });
 
   final InventoryTreeController controller;
@@ -48,9 +47,6 @@ class InventoryCreationScreen extends StatefulWidget {
   final InventoryNode? existing;
   final InventoryTreeController? goodsController;
   final InventoryTreeController? stockController;
-
-  /// Optional V4 hook: create an action for the existing goods node.
-  final Future<void> Function(InventoryNode node)? onCreateAction;
 
   @override
   State<InventoryCreationScreen> createState() =>
@@ -1836,24 +1832,6 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
                         ),
                         const SizedBox(height: _goodsLabelControlGap),
                         _buildObjectiveControl(),
-                        if (widget.existing != null &&
-                            widget.onCreateAction != null) ...[
-                          const SizedBox(height: 8),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton.icon(
-                              onPressed: _saving
-                                  ? null
-                                  : () => unawaited(
-                                        widget.onCreateAction!(
-                                          widget.existing!,
-                                        ),
-                                      ),
-                              icon: const Icon(Icons.flag_outlined, size: 18),
-                              label: const Text(AppStrings.createActionFromGoods),
-                            ),
-                          ),
-                        ],
                         const SizedBox(height: 12),
                         // L4 — Valorisation
                         Text(
