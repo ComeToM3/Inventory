@@ -94,6 +94,22 @@ L'arborescence est une infrastructure commune à Inventory ; Biens, Stock, À ac
 - Identifier les mécanismes temporaires et dettes techniques significatives, leur justification et leurs conditions de retrait. Ne pas laisser des solutions transitoires devenir permanentes par inertie.
 - Intégrer cette hygiène aux interventions concernées, sans lancer de nettoyage général, de renommage massif ou de réorganisation documentaire hors mandat. Adapter la formalisation à la maturité et aux besoins réels du projet.
 
+### 7.1 Convention de nommage des nouveaux rapports
+
+Pour éviter les collisions entre chantiers parallèles, tout **nouveau** rapport (et son dossier d’annexes éventuel) utilise une numérotation réservée **par domaine**, et non un compteur global partagé :
+
+- Format : `<cycle>-<domaine>-<nn>[-<correction|aud-nn>]-<objet-kebab>.md` (ex. `v4-rap-01-consolidation-rappels.md`, `v4-arb-01-compteurs-sous-lignes.md`, `v4-rap-01-aud-01-qualification-rappels.md`).
+- Domaines usuels : `arb` (arborescence / socle), `act` (actions / objectifs), `rap` (rappels / notifications), `ico` (icônes / lexique), `bak` (sauvegarde / données), `ux` (ergonomie / saisie), `ref` (référentiel / gouvernance).
+- Avant de créer un rapport, vérifier les fichiers existants du même `<cycle>-<domaine>-` pour attribuer le numéro suivant sans collision ; mentionner l’identifiant de mandat reçu dans l’en-tête du rapport.
+- Ne pas renommer rétroactivement les rapports historiques déjà créés sans autorisation explicite.
+
+### 7.2 Discipline opérationnelle (chantiers parallèles, preuves et transitoires)
+
+- **Avant toute modification ou build :** vérifier l’état réel du working tree (`git status`, `pubspec.yaml`, rapports récents du domaine, et `versionCode` installé sur l’appareil si une installation est prévue) afin de ne pas écraser ni casser un chantier parallèle.
+- **Contradictions documentaires :** lorsqu’une divergence est constatée entre un document directeur/blueprint, un contrat et le code, la signaler explicitement dans le rapport (ou la corriger si le document est directement affecté par le mandat) sans la contourner silencieusement.
+- **Preuves dans chaque rapport :** qualifier chaque vérification selon son niveau exact (*implémenté*, *compilé*, *testé*, *installé*, *observé visuellement*, *réceptionné*) ; ne jamais présenter un dump technique ou un test comme une observation visuelle sur appareil.
+- **Mécanismes transitoires / debug :** tout code temporaire ou aide de qualification (ex. hook debug, nettoyage legacy) doit indiquer sa condition de retrait dans le code et dans le rapport, et être retiré dès que la qualification ou la transition concernée est close.
+
 ## 8. Ergonomie, information et cohérence visuelle
 
 - Concevoir à partir des intentions, capacités et contraintes de l'utilisateur. Rechercher une utilisation naturelle, compréhensible, accessible et efficace.

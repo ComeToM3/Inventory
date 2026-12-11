@@ -62,6 +62,12 @@ Serial historique Motorola Moto G24 Power : `ZT322P23HJ` (à confirmer à chaque
 adb -s <identifiant_actif> install -r <chemin_apk_arm64>
 ```
 
+### Convention `versionCode` (décalage arm64)
+
+- `pubspec.yaml` porte le numéro logique `+6xxx` (ex. `2.0.0+6141`).
+- Les APK arm64 installés sur le Motorola de référence utilisent la série `8xxx` (`+2000`, héritée d’un split-per-abi antérieur).
+- Avant tout build destiné à l’appareil, vérifier le `versionCode` actuellement installé (`adb -s <id> shell dumpsys package io.github.cometom3.inventory | rg versionCode`) et passer `--build-number=<installé + 1>` à `flutter build apk --debug --target-platform android-arm64`.
+
 ## Reconnexion
 
 ```powershell
