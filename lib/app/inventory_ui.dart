@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../core/domain/inventory_models.dart';
 import '../core/domain/inventory_name.dart';
+import '../core/domain/permanent_roots.dart';
 import '../core/domain/stock_quantity.dart';
 import '../core/icons/inventory_icon_catalog.dart';
 import '../core/icons/inventory_icon_resolver.dart';
+import 'appearance/chromatic_harmony.dart';
 import 'app_strings.dart';
 import 'app_theme.dart';
 import 'inventory_compact_roulette.dart' show compactRouletteHeight;
@@ -48,7 +50,7 @@ class InventorySquareIconButton extends StatelessWidget {
                     size: 22,
                     color: selected
                         ? Colors.white
-                        : InventoryColors.petroleumDark,
+                        : InventoryColors.bodyText,
                   ),
                   child: DefaultTextStyle(
                     style: TextStyle(
@@ -56,7 +58,7 @@ class InventorySquareIconButton extends StatelessWidget {
                       fontSize: 18,
                       color: selected
                           ? Colors.white
-                          : InventoryColors.petroleumDark,
+                          : InventoryColors.bodyText,
                     ),
                     child: child,
                   ),
@@ -107,11 +109,11 @@ ButtonStyle inventoryGoodsOutlinedStyle({bool selected = false}) {
 /// Presentation-only title. Storage stays unchanged.
 String inventoryDisplayName(String name) => InventoryName.display(name);
 
-/// Tree title / icon color by nature (type + space for leaf specialties).
+/// Legacy title / icon / guide-accent colors (pre–V4-17 harmonies).
 ///
-/// Location and container keep one identity across Biens / Stock / À acheter /
-/// Actions. Item leaves diverge by space: bien, produit Stock, besoin À acheter.
-Color inventoryTitleColor(
+/// Kept for icons and liaison accents so glyph geometry and guide strokes
+/// stay visually unchanged while titles follow [ResolvedAppearanceColors].
+Color inventoryLegacyTitleColor(
   NodeType type, {
   InventorySpace space = InventorySpace.goods,
 }) {
@@ -129,8 +131,56 @@ Color inventoryTitleColor(
   };
 }
 
-Color inventoryTitleColorForNode(InventoryNode node) =>
-    inventoryTitleColor(node.type, space: node.space);
+Color inventoryLegacyTitleColorForNode(InventoryNode node) =>
+    inventoryLegacyTitleColor(node.type, space: node.space);
+
+/// Tree title color from the active chromatic harmony (role, not depth).
+Color inventoryTitleColor(
+  NodeType type, {
+  InventorySpace space = InventorySpace.goods,
+  ResolvedAppearanceColors? appearance,
+  bool isActionLeaf = false,
+  bool isPermanentRoot = false,
+  List<InventoryNode>? directChildren,
+}) {
+  final colors =
+      appearance ??
+      ResolvedAppearanceColors.resolve(
+        harmonyId: AppearanceDefaults.harmony,
+      );
+  if (isActionLeaf) return colors.title(ChromaticRole.action);
+  final role = switch (type) {
+    NodeType.item => ChromaticRole.goods,
+    NodeType.itemContainer => ChromaticRole.containingGoods,
+    NodeType.location => isPermanentRoot
+        ? ChromaticRole.inventory
+        : (directChildren != null &&
+              directChildren.any(
+                (child) =>
+                    child.type == NodeType.item ||
+                    child.type == NodeType.itemContainer,
+              )
+        ? ChromaticRole.materialContext
+        : ChromaticRole.intermediateLocation),
+  };
+  return colors.title(role);
+}
+
+Color inventoryTitleColorForNode(
+  InventoryNode node, {
+  ResolvedAppearanceColors? appearance,
+  List<InventoryNode>? directChildren,
+  bool isActionLeaf = false,
+}) {
+  return inventoryTitleColor(
+    node.type,
+    space: node.space,
+    appearance: appearance,
+    isActionLeaf: isActionLeaf,
+    isPermanentRoot: PermanentRoots.isPermanentId(node.id),
+    directChildren: directChildren,
+  );
+}
 
 IconData inventoryNodeIcon(NodeType type) =>
     InventoryIconCatalog.genericFor(type);
@@ -211,31 +261,38 @@ String inventorySubtreeTotalLabel(SubtreeFinancialTotal? total) {
   };
 }
 
-/// Sentimental rating 1–5 as a heart filled from bottom to top (UX-03).
+/// Sentimental rating 1–5 as one red graduated heart (V4-16).
+///
+/// Progressive bottom-up fill; four left-wall ticks for levels 2–5 (none for 1).
+/// Contour, fill and ticks share [InventoryColors.sentimentalHeart] — no white
+/// demarcation in the filled region; level 5 is a solid uniform heart.
 class SentimentalHeartIndicator extends StatelessWidget {
   const SentimentalHeartIndicator({
     super.key,
     required this.rating,
     this.size = 22,
+    this.color = InventoryColors.sentimentalHeart,
   });
 
   /// Stored sentimental value in `1…5`.
   final int rating;
   final double size;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final clamped = rating.clamp(1, 5);
+    final clamped = rating.clamp(0, 5);
     return Semantics(
-      label: AppStrings.sentimentalRating(clamped),
+      label: clamped == 0
+          ? AppStrings.sentimentalMode
+          : AppStrings.sentimentalRating(clamped),
       child: SizedBox(
         width: size,
         height: size,
         child: CustomPaint(
           painter: _SentimentalHeartPainter(
-            fillFraction: clamped / 5,
-            fillColor: InventoryColors.mintDeep,
-            strokeColor: InventoryColors.petroleum,
+            rating: clamped,
+            color: color,
           ),
         ),
       ),
@@ -245,60 +302,97 @@ class SentimentalHeartIndicator extends StatelessWidget {
 
 class _SentimentalHeartPainter extends CustomPainter {
   const _SentimentalHeartPainter({
-    required this.fillFraction,
-    required this.fillColor,
-    required this.strokeColor,
+    required this.rating,
+    required this.color,
   });
 
-  final double fillFraction;
-  final Color fillColor;
-  final Color strokeColor;
+  /// `0` = outline only; `1…5` = filled levels.
+  final int rating;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final path = _heartPath(size);
-    final fraction = fillFraction.clamp(0.0, 1.0);
-    // Clip a rising band then fill the heart — readable at ~20 dp.
-    canvas.save();
-    canvas.clipRect(
-      Rect.fromLTRB(0, size.height * (1 - fraction), size.width, size.height),
-    );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..style = PaintingStyle.fill
-        ..color = fillColor,
-    );
-    canvas.restore();
+    final level = rating.clamp(0, 5);
+    final fraction = level / 5.0;
+    final fillTop = size.height * (1 - fraction);
+
+    if (level > 0) {
+      canvas.save();
+      canvas.clipRect(
+        Rect.fromLTRB(0, fillTop, size.width, size.height),
+      );
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.fill
+          ..color = color,
+      );
+      canvas.restore();
+    }
+
     canvas.drawPath(
       path,
       Paint()
         ..style = PaintingStyle.stroke
-        // Match financial amount weight (~w600) via stroke, not glyph size.
-        ..strokeWidth = 2.2
+        ..strokeWidth = (size.shortestSide * 0.1).clamp(1.6, 2.4)
         ..strokeJoin = StrokeJoin.round
-        ..color = strokeColor,
+        ..color = color,
     );
+
+    // Graduations 2–5 on the left wall only; skip marks inside the fill.
+    if (level > 0 && level < 5) {
+      final tick = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (size.shortestSide * 0.07).clamp(1.2, 1.8)
+        ..strokeCap = StrokeCap.round
+        ..color = color;
+      final tickLen = size.width * 0.14;
+      for (var mark = 2; mark <= 5; mark++) {
+        final y = size.height * (1.0 - mark / 5.0);
+        if (y >= fillTop - 0.25) continue;
+        final leftX = _leftEdgeX(size, y);
+        if (leftX == null) continue;
+        canvas.drawLine(
+          Offset(leftX, y),
+          Offset(leftX + tickLen, y),
+          tick,
+        );
+      }
+    }
+  }
+
+  /// Leftmost sample of the heart outline near [y].
+  double? _leftEdgeX(Size size, double y) {
+    final metrics = _heartPath(size).computeMetrics();
+    if (metrics.isEmpty) return null;
+    final metric = metrics.first;
+    double? minX;
+    const step = 0.4;
+    for (var d = 0.0; d <= metric.length; d += step) {
+      final pos = metric.getTangentForOffset(d)?.position;
+      if (pos == null) continue;
+      if ((pos.dy - y).abs() > 0.9) continue;
+      minX = minX == null ? pos.dx : (pos.dx < minX ? pos.dx : minX);
+    }
+    return minX;
   }
 
   Path _heartPath(Size size) {
     final w = size.width;
     final h = size.height;
-    final path = Path()
+    return Path()
       ..moveTo(w * 0.5, h * 0.28)
       ..cubicTo(w * 0.5, h * 0.12, w * 0.28, h * 0.02, w * 0.12, h * 0.18)
       ..cubicTo(w * -0.02, h * 0.36, w * 0.08, h * 0.62, w * 0.5, h * 0.95)
       ..cubicTo(w * 0.92, h * 0.62, w * 1.02, h * 0.36, w * 0.88, h * 0.18)
       ..cubicTo(w * 0.72, h * 0.02, w * 0.5, h * 0.12, w * 0.5, h * 0.28)
       ..close();
-    return path;
   }
 
   @override
   bool shouldRepaint(covariant _SentimentalHeartPainter oldDelegate) =>
-      oldDelegate.fillFraction != fillFraction ||
-      oldDelegate.fillColor != fillColor ||
-      oldDelegate.strokeColor != strokeColor;
+      oldDelegate.rating != rating || oldDelegate.color != color;
 }
 
 class InventoryQuantityStepper extends StatelessWidget {
@@ -385,7 +479,7 @@ class InventoryStockLevelStepper extends StatelessWidget {
         InventorySquareIconButton(
           tooltip: AppStrings.decreaseQuantity,
           onPressed: enabled && lower != null ? () => onChanged(lower) : null,
-          child: const Icon(Icons.remove),
+          child: Icon(Icons.remove),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -459,7 +553,7 @@ class InventoryTypeChoiceCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.chevron_right,
                 color: InventoryColors.mutedText,
               ),
@@ -492,7 +586,7 @@ class InventoryFilterChip extends StatelessWidget {
       showCheckmark: false,
       selectedColor: InventoryColors.mint,
       labelStyle: TextStyle(
-        color: selected ? Colors.white : InventoryColors.petroleumDark,
+        color: selected ? InventoryColors.petroleum : InventoryColors.bodyText,
         fontWeight: FontWeight.w600,
       ),
       backgroundColor: InventoryColors.card,
@@ -535,7 +629,7 @@ class InventoryResultCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 16,
                         color: InventoryColors.petroleumDark,
@@ -544,7 +638,7 @@ class InventoryResultCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: InventoryColors.mutedText,
                         fontSize: 13,
                       ),
@@ -562,7 +656,7 @@ class InventoryResultCard extends StatelessWidget {
                         ),
                         child: Text(
                           badge!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: InventoryColors.petroleumDark,
                             fontWeight: FontWeight.w600,
                             fontSize: 12,
@@ -573,7 +667,7 @@ class InventoryResultCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: InventoryColors.mutedText),
+              Icon(Icons.chevron_right, color: InventoryColors.mutedText),
             ],
           ),
         ),

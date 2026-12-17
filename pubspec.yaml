@@ -1,7 +1,7 @@
 name: inventory
 description: Application personnelle d'inventaire local.
 publish_to: none
-version: 2.0.0+6142
+version: 2.0.0+6196
 
 environment:
   sdk: ^3.12.0
@@ -24,6 +24,7 @@ dependencies:
   package_info_plus: ^10.2.2
   path: ^1.9.1
   path_provider: ^2.1.6
+  shared_preferences: ^2.5.3
   timezone: ^0.10.1
 flutter:
   uses-material-design: true

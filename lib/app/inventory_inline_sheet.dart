@@ -129,19 +129,19 @@ class _InventoryInlineSheetState extends State<InventoryInlineSheet> {
           objective,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             color: InventoryColors.mutedText,
             fontSize: 13,
           ),
         ),
       if (hasPhoto)
-        const Icon(
+        Icon(
           Icons.image_outlined,
           size: 18,
           color: InventoryColors.petroleum,
         ),
       if (showDocs)
-        const Icon(
+        Icon(
           Icons.attach_file,
           size: 18,
           color: InventoryColors.petroleum,

@@ -160,13 +160,13 @@ class _InventorySearchScreenState extends State<InventorySearchScreen> {
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(24),
-                              borderSide: const BorderSide(
+                              borderSide: BorderSide(
                                 color: InventoryColors.outline,
                               ),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(24),
-                              borderSide: const BorderSide(
+                              borderSide: BorderSide(
                                 color: InventoryColors.mintDeep,
                                 width: 1.5,
                               ),
@@ -260,7 +260,7 @@ class _InventorySearchScreenState extends State<InventorySearchScreen> {
                                     AppStrings.chooseSearchBranch,
                                   ),
                                   subtitle: Text(branchLabel),
-                                  trailing: const Icon(Icons.chevron_right),
+                                  trailing: Icon(Icons.chevron_right),
                                   onTap: _pickingBranch
                                       ? null
                                       : () => unawaited(_chooseBranch()),
@@ -305,7 +305,7 @@ class _InventorySearchScreenState extends State<InventorySearchScreen> {
                                   AppStrings.searchResultCount(
                                     _controller.results.length,
                                   ),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: InventoryColors.mutedText,
                                     fontWeight: FontWeight.w600,
                                   ),

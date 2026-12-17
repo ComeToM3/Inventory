@@ -103,7 +103,7 @@ class _IconPickerBodyState extends State<_IconPickerBody> {
               ),
               subtitle: const Text(AppStrings.iconAutomaticHelp),
               trailing: widget.currentManualKey == null
-                  ? const Icon(Icons.check, color: InventoryColors.petroleum)
+                  ? Icon(Icons.check, color: InventoryColors.petroleum)
                   : null,
               onTap: () => Navigator.pop(context, ''),
             ),

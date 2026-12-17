@@ -71,7 +71,9 @@ class InventoryGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = color ?? IconTheme.of(context).color ?? Colors.black;
+    final tint = color ??
+        IconTheme.of(context).color ??
+        Theme.of(context).colorScheme.onSurface;
     return switch (spec) {
       InventoryFontIconSpec(:final data) => Icon(
         data,

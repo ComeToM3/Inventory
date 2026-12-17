@@ -12,15 +12,27 @@ abstract final class AppStrings {
   static const spaceToBuy = 'À acheter';
   static const spaceActions = 'Actions';
   static const actionsNeedGoods =
-      'Créez d’abord un emplacement ou un bien dans Biens, puis ajoutez une action ici.';
+      'Associez un bien existant ou créez-en un nouveau (+).';
   static const addAction = 'Ajouter une action';
+  static const createAction = 'Créer une action';
   static const actionTitleLabel = 'Intention';
   static const actionNotesLabel = 'Précisions';
   static const actionNotesHint =
       'Piste, condition, raison d’attendre, préparation…';
+  static const actionNotesPointHint = 'Précision…';
+  static const actionNotesAddPoint = 'Ajouter une précision';
+  static const actionNotesRemovePoint = 'Retirer cette précision';
   static const actionOriginManual = 'Manuel';
   static const actionOriginObjective = 'Objectif';
   static const actionTargetLabel = 'Élément associé';
+  static const actionNewGoodsLabel = 'Nouveau bien';
+  static const actionNewGoodsHint = 'Nom du bien';
+  static const actionBackToGoodsSelect = 'Revenir à la sélection';
+  static const actionGoodsNameMatches =
+      'Un bien portant ce nom existe déjà. Associez-le ou choisissez un nom distinct.';
+  static const actionAssociateExisting = 'Associer';
+  static const actionSisterTitleHint = 'Intention…';
+  static const quickAddGoods = 'Créer un bien';
 
   static String actionOriginLabel(ActionOrigin origin) => switch (origin) {
         ActionOrigin.manual => actionOriginManual,
@@ -61,11 +73,89 @@ abstract final class AppStrings {
   static const reminderSnooze = 'Reporter une fois';
   static const reminderHideSnooze = 'Masquer le report';
   static const reminderApplySnooze = 'Appliquer le report';
+  static const reminderSnoozeMinutesUnit = 'min';
+  static const reminderSnoozeTooLate =
+      'Ce report dépasserait la fin de la journée.';
+  static const reminderDesiredTime = 'Heure souhaitée';
   static const reminderRemove = 'Retirer le rappel';
   static const reminderSaveError = 'Impossible d’enregistrer ce rappel.';
   static const bellTitle = 'Rappels';
-  static const bellTooltip = 'Rappels pertinents';
+  static const bellTooltip = 'Rappels à échéance';
   static const bellEmpty = 'Aucun rappel ne demande actuellement votre attention.';
+  static const bellSectionToday = 'Aujourd’hui';
+  static const bellSectionPrevious = 'Rappels précédents';
+  static const bellSeen = 'Vu';
+  static const bellConsult = 'Consulter';
+
+  static String reminderIntervalDaysLabel(int days) =>
+      days == 1 ? '1 j' : '$days j';
+
+  /// Sub-line remaining delay before next due (V4-RAP-01).
+  /// Distinct from the configured interval (`N🔔` on the main line) and
+  /// explicitly preserves the distinction with bell relevance.
+  /// Used by Actions tree / fiche — not the transversal drawer (see
+  /// [reminderDrawerOccurrenceLabel], V4-RAP-01-C6).
+  static String reminderCountdownLabel({
+    required bool enabled,
+    required bool relevant,
+    required bool snoozed,
+    required DateTime? nextDue,
+    required DateTime now,
+  }) {
+    if (!enabled) return '$reminderConfigured désactivé';
+    if (nextDue == null) return '$reminderConfigured inactif';
+    final remaining = nextDue.difference(now);
+    final delay = _formatRemainingDelay(remaining);
+    if (snoozed) return 'Reporté · $delay';
+    if (relevant) return 'Pertinent · prochain $delay';
+    return 'Prochain $delay';
+  }
+
+  /// Drawer sub-line: occurrence age + delay until next due (V4-RAP-01-C6).
+  ///
+  /// [ageDays] is the calendar age of the due occurrence shown in the drawer
+  /// (0 = Aujourd’hui, 1 = Hier, 2 = Avant-hier, ≥3 = Échu). Age is
+  /// informational only — not a membership filter (V4-RAP-04-C2).
+  static String reminderDrawerOccurrenceLabel({
+    required int ageDays,
+    required bool enabled,
+    required bool snoozed,
+    required DateTime? nextDue,
+    required DateTime now,
+  }) {
+    if (!enabled) return '$reminderConfigured désactivé';
+    if (nextDue == null) return '$reminderConfigured inactif';
+    final ageWord = switch (ageDays) {
+      0 => 'Aujourd’hui',
+      1 => 'Hier',
+      2 => 'Avant-hier',
+      _ => 'Échu',
+    };
+    final remaining = nextDue.difference(now);
+    final delay = _formatRemainingDelay(remaining);
+    if (snoozed) return '$ageWord · reporté · $delay';
+    return '$ageWord · prochain $delay';
+  }
+
+  static String _formatRemainingDelay(Duration remaining) {
+    if (remaining.isNegative || remaining.inMinutes < 1) {
+      return 'imminent';
+    }
+    if (remaining.inHours < 1) {
+      final mins = remaining.inMinutes;
+      return 'dans $mins min';
+    }
+    if (remaining.inHours < 24) {
+      final hours = remaining.inHours;
+      final mins = remaining.inMinutes % 60;
+      if (mins == 0) return 'dans $hours h';
+      return 'dans ${hours}h${mins.toString().padLeft(2, '0')}';
+    }
+    final days = remaining.inDays;
+    final hours = remaining.inHours % 24;
+    if (hours == 0) return 'dans $days j';
+    return 'dans $days j $hours h';
+  }
 
   static String reminderConsultationLabel({
     required int days,
@@ -83,6 +173,124 @@ abstract final class AppStrings {
   static const search = 'Recherche';
   static const history = 'Historique';
   static const settings = 'Paramètres';
+  static const appearanceSection = 'Apparence';
+  static const remindersPresentationSection = 'Rappels';
+  static const remindersPresentationHelp =
+      'Inventory vous indique ici ce qui est disponible pour vous prévenir. '
+      'Un réglage favorable n’assure pas que vous verrez ou entendrez chaque '
+      'rappel : le téléphone et ses modes (silence, écran verrouillé, '
+      'économies d’énergie) restent déterminants.';
+  static const remindersStatusAvailable = 'Disponible';
+  static const remindersStatusLimited = 'Limité';
+  static const remindersStatusDisabled = 'Désactivé';
+  static const remindersStatusUnknown = 'À vérifier';
+  static const remindersStatusUnused = 'Non utilisée';
+  static const remindersCapNotifications = 'Notifications';
+  static const remindersCapNotificationsBenefit =
+      'Sans elles, Inventory ne peut pas afficher de rappel hors de l’application. '
+      'La cloche reste disponible dans Inventory.';
+  static const remindersCapNativeBanner = 'Bannière de notification';
+  static const remindersCapNativeBannerBenefit =
+      'Permet l’apparition en haut de l’écran à l’échéance, selon le téléphone.';
+  static const remindersCapSound = 'Son';
+  static const remindersCapSoundBenefit =
+      'Signale l’échéance même si l’écran est éteint, si le mode ne le bloque pas.';
+  static const remindersCapVibration = 'Vibration';
+  static const remindersCapVibrationBenefit =
+      'Complète le signal à l’échéance lorsque le téléphone le permet.';
+  static const remindersCapLockscreen = 'Écran verrouillé';
+  static const remindersCapLockscreenBenefit =
+      'Affiche le rappel sur l’écran de verrouillage. Ce réglage est souvent '
+      'global au téléphone : Inventory ne peut pas le lire automatiquement.';
+  static const remindersCapLockscreenAction = 'Voir le guide';
+  static const remindersCapLockscreenGuide =
+      'Dans les réglages Android, ouvrez Notifications (ou Écran de verrouillage) '
+      'et autorisez l’affichage des notifications sur l’écran verrouillé. '
+      'Puis utilisez « Essayer un rappel » pour vérifier.';
+  static const remindersCapPersistentBanner = 'Bannière persistante';
+  static const remindersCapPersistentBannerBenefit =
+      'Garde une présentation visible au-dessus des autres applications tant '
+      'qu’un rappel demande votre attention. Sans cette autorisation, les '
+      'notifications et la cloche restent le filet.';
+  static const remindersCapBackground = 'Fonctionnement en arrière-plan';
+  static const remindersCapBackgroundBenefit =
+      'Les économies d’énergie du téléphone peuvent retarder les rappels. '
+      'Inventory ne force aucune exemption ; vous pouvez ajuster le réglage '
+      'si des échéances manquent.';
+  static const remindersCapDnd = 'Ne pas déranger';
+  static const remindersCapDndBenefit =
+      'Lorsqu’il est actif, le son et la vibration peuvent être réduits ou '
+      'bloqués, même si les notifications sont autorisées.';
+  static const remindersCapFsi = 'Alerte plein écran système';
+  static const remindersCapFsiBenefit =
+      'Inventory n’utilise pas cette capacité pour les rappels. Les '
+      'notifications, la bannière persistante et la cloche suffisent.';
+  static const remindersCapExact = 'Horaires précis';
+  static const remindersCapExactBenefit =
+      'Lorsque le téléphone l’autorise, Inventory programme les échéances et '
+      'les reprises de report avec plus de précision. Sinon, il utilise '
+      'automatiquement la programmation approximative.';
+  static const remindersCapUsage = 'Transitions d’écran (optionnel)';
+  static const remindersCapUsageBenefit =
+      'Accès optionnel aux transitions d’écran / verrouillage déjà produites '
+      'par Android, sans enregistrer quelles applications vous utilisez. '
+      'Sert uniquement à mieux choisir le moment d’une restitution silencieuse '
+      'lorsqu’un rappel demande déjà votre attention.';
+  static const remindersOpenSettings = 'Ouvrir les réglages';
+  static const remindersOpenChannel = 'Réglages du canal Rappels';
+  static const remindersOverlayEnable = 'Autoriser la bannière persistante';
+  static const remindersExactEnable = 'Autoriser les horaires précis';
+  static const remindersUsageEnable = 'Autoriser les transitions d’écran';
+  static const remindersTrialTitle = 'Essayer un rappel';
+  static const remindersTrialHelp =
+      'Envoie une présentation d’essai avec les mêmes mécanismes que vos '
+      'rappels, sans créer de bien, d’action ni de rappel permanent.';
+  static const remindersTrialStart = 'Essayer maintenant';
+  static const remindersTrialDeferred =
+      'Essayer dans environ 1 minute';
+  static const remindersTrialDeferredHelp =
+      'Programmation réelle différée : verrouillez le téléphone ou quittez '
+      'Inventory avant l’échéance pour observer la présentation.';
+  static const remindersTrialStop = 'Retirer l’essai';
+  static const remindersTrialStarted =
+      'Essai envoyé. Vérifiez bannière, son, vibration ou écran verrouillé '
+      'selon votre situation. Ce n’est pas une garantie pour chaque rappel futur.';
+  static const remindersTrialDeferredStarted =
+      'Essai différé programmé. Vous pouvez verrouiller le téléphone ou '
+      'changer d’application ; la présentation partira à l’échéance.';
+  static const remindersTrialStopped = 'Présentation d’essai retirée.';
+  static const remindersDegradedNote =
+      'Si une capacité est limitée ou désactivée, Inventory conserve ce qui '
+      'reste disponible (notifications, cloche) sans perdre vos intentions.';
+  static const chromaticHarmony = 'Harmonie chromatique';
+  static const harmonyFamilyMusicales = 'Musicales';
+  static const harmonyFamilyMatieres = 'Matières';
+  static const harmonyFamilyNocturnes = 'Nocturnes';
+  static const harmonyFamilyElegance = 'Élégance';
+  static const harmonyMineral = 'Minéral';
+  static const harmonyJazz = 'Jazz';
+  static const harmonyFunk = 'Funk';
+  static const harmonySwing = 'Swing';
+  static const harmonyClassique = 'Classique';
+  static const harmonyGraphite = 'Graphite';
+  static const harmonyPigmentsNaturels = 'Pigments naturels';
+  static const harmonyEncreEtPapier = 'Encre et papier';
+  static const harmonyTitane = 'Titane';
+  static const harmonyPorcelaine = 'Porcelaine';
+  static const harmonyObsidienne = 'Obsidienne';
+  static const harmonyNocturne = 'Nocturne';
+  static const harmonyEclipse = 'Éclipse';
+  static const harmonyMidnightJazz = 'Midnight Jazz';
+  static const harmonyForetNocturne = 'Forêt nocturne';
+  static const harmonyAmbre = 'Ambre';
+  static const harmonyRosePoudre = 'Rose poudré';
+  static const harmonyAmethyste = 'Améthyste';
+  static const harmonyPivoine = 'Pivoine';
+  static const harmonyLavande = 'Lavande';
+  static const harmonyVelours = 'Velours';
+  static const chromaticPresence = 'Présence chromatique';
+  static const surfaceClarity = 'Clarté des surfaces';
+  static String percentLabel(int percent) => '$percent %';
   static const expandBranch = 'Afficher le contenu';
   static const collapseBranch = 'Masquer le contenu';
   static const itemObjective = 'Objectif';
@@ -241,6 +449,8 @@ abstract final class AppStrings {
   static const newItemContainerTitle = 'Nouveau bien';
   static const rootLocation = 'Emplacement principal';
   static const hierarchyPosition = 'Position';
+  static const nextHierarchyPosition = 'Position suivante';
+  static const previousHierarchyPosition = 'Position précédente';
   static const quickAddLocation = 'Créer un emplacement';
   static const createAndContinue = 'Enregistrer et ajouter un autre';
   static const setFinancialPrice = 'Renseigner un prix';
@@ -382,10 +592,22 @@ abstract final class AppStrings {
   static const deleteError = 'Impossible de supprimer cette fiche. Réessayez.';
   static const permanentRootProtected =
       'L’emplacement Inventaire ne peut pas être supprimé ni déplacé.';
+  static const systemLocationProtected =
+      'L’emplacement « À classer » est un emplacement système. '
+      'Il ne peut pas être renommé, déplacé, converti ni supprimé.';
   static const permanentRootRejectsSimpleItem =
       'Inventaire ne peut contenir directement que des emplacements '
       'ou des biens-contenants. Placez les biens simples dans un emplacement '
       'ou un contenant.';
+  static String duplicateGoodsName({String? locationLabel}) {
+    if (locationLabel == null || locationLabel.trim().isEmpty) {
+      return 'Un bien ou bien-contenant porte déjà ce nom. '
+          'Qualifiez le nom pour en créer un autre.';
+    }
+    return 'Un bien ou bien-contenant porte déjà ce nom '
+        '(emplacement : $locationLabel). '
+        'Qualifiez le nom pour en créer un autre, ou associez l’existant.';
+  }
   static const deleteHasChildren =
       'Cet élément contient encore d’autres éléments. '
       'Déplacez ou traitez d’abord son contenu, puis reprenez la suppression.';
@@ -633,8 +855,8 @@ abstract final class AppStrings {
   static const helpManageBody =
       'Ajoutez depuis le bouton + ou le + d’une ligne. '
       'Modifiez depuis le résumé. '
-      'Supprimez ou retirez un bien (avec motif) depuis l’écran de '
-      'modification. L’historique liste les biens retirés.';
+      'Supprimez ou retirez un bien (avec motif) en balayant la ligne '
+      'vers la droite. L’historique liste les biens retirés.';
   static const helpBackupTitle = 'Sauvegarde';
   static const helpBackupBody =
       'Dans Paramètres : exportez un fichier .invbackup, puis conservez-le '

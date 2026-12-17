@@ -219,6 +219,9 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
             AppStrings.quantityInvalid,
           InventoryErrorCode.permanentRootRejectsSimpleItem =>
             AppStrings.permanentRootRejectsSimpleItem,
+          InventoryErrorCode.duplicateGoodsName => AppStrings.duplicateGoodsName(
+              locationLabel: error.conflictLocationLabel,
+            ),
           InventoryErrorCode.parentRequired ||
           InventoryErrorCode.parentNotFound ||
           InventoryErrorCode.parentInactive ||
@@ -428,7 +431,6 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
               enabled: !_saving,
               showQuickAdd: true,
               onQuickAdd: _quickCreateLocation,
-              compactRoulette: true,
               onChanged: (next) => setState(() {
                 _destinationParent = next;
                 _errorMessage = null;

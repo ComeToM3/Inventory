@@ -110,6 +110,40 @@ Pour éviter les collisions entre chantiers parallèles, tout **nouveau** rappor
 - **Preuves dans chaque rapport :** qualifier chaque vérification selon son niveau exact (*implémenté*, *compilé*, *testé*, *installé*, *observé visuellement*, *réceptionné*) ; ne jamais présenter un dump technique ou un test comme une observation visuelle sur appareil.
 - **Mécanismes transitoires / debug :** tout code temporaire ou aide de qualification (ex. hook debug, nettoyage legacy) doit indiquer sa condition de retrait dans le code et dans le rapport, et être retiré dès que la qualification ou la transition concernée est close.
 
+### 7.3 Discipline Android et sobriété de qualification (impératif)
+
+Procédure détaillée : `docs/dev-adb.md`. Garde-fous exécutables : `tool/adb_inventory.py`. Diagnostic : `docs/rapport-v4/v4-ref-02-diagnostic-interactions-android-hors-inventory.md`.
+
+**Périmètre applicatif**
+
+- Sur l’appareil de qualification, **Inventory est la seule application autorisée** à être ouverte, consultée, manipulée, fermée ou modifiée par l’agent.
+- Package réel exclusif : `io.github.cometom3.inventory` (activité `.MainActivity`). **Interdiction** d’identifiants inventés ou supposés (ex. `com.inventory.app`).
+- **Interdiction** d’ouvrir, consulter, manipuler, fermer ou `force-stop` toute application étrangère, y compris « pour débloquer » l’écran.
+- Cibler l’appareil via `adb devices -l` (ou `-s` / `ANDROID_SERIAL`) — ne pas injecter sans identifiant d’appareil résolu.
+
+**Premier plan et injections**
+
+- Avant **chaque** injection (`input tap` / `swipe` / `keyevent` métier) : vérifier que Inventory est au premier plan (`mCurrentFocus` / équivalent).
+- Si le focus est perdu : **interrompre immédiatement** l’injection demandée (elle est **annulée**, même si Inventory est ensuite remis au premier plan). Remise au premier plan : `tool/adb_inventory.py ensure` (sans `force-stop`) ou `am start -W -n …MainActivity`. Redémarrage volontaire : `restart` / `launch`. Ne jamais récupérer le focus via une autre app.
+- Après une annulation ou une récupération de focus : **re-qualifier** l’écran courant avant tout nouveau geste.
+- Si le périmètre (appareil + package + premier plan) ne peut pas être garanti : **arrêter** l’intervention concernée et signaler le blocage — ne pas improviser.
+- Les contrôles de focus sont un **garde-fou opérationnel**, pas une isolation absolue des injections ADB.
+
+**Gestes système**
+
+- **Interdiction** de `KEYCODE_HOME` pendant une qualification Inventory.
+- `KEYCODE_BACK` seulement si un overlay **Inventory** doit être fermé et que le premier plan Inventory est confirmé ; sinon refusé. Une récupération de focus après BACK ne convertit pas l’échec en succès.
+- Préférer `ensure` (préservation d’état) à un redémarrage ; `restart` seulement si un cold start est voulu. Préférer `am start -W` à `monkey`.
+- Vérifier l’état d’interface utile (dump / sémantique) avant les interactions qui en dépendent (ex. attendre la fin de « Chargement… »).
+
+**Sobriété des moyens de preuve**
+
+- Privilégier l’analyse du code, les observations fonctionnelles ciblées, les journaux techniques pertinents et les mécanismes de qualification déjà en place.
+- Ne pas produire systématiquement captures, photos, vidéos ou extractions d’images ; les limiter aux cas où elles apportent une information nécessaire introuvable plus simplement.
+- **Aucun enregistrement vidéo** sans autorisation explicite de l’utilisateur.
+- Éviter les requalifications répétées, artefacts intermédiaires inutiles et enchaînements dont l’inefficacité est déjà constatée.
+- Ne pas substituer une accumulation de preuves techniques à la réception ergonomique physique de l’utilisateur.
+
 ## 8. Ergonomie, information et cohérence visuelle
 
 - Concevoir à partir des intentions, capacités et contraintes de l'utilisateur. Rechercher une utilisation naturelle, compréhensible, accessible et efficace.

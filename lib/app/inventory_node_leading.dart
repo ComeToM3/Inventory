@@ -5,28 +5,47 @@ import 'package:flutter/material.dart';
 import '../core/domain/inventory_models.dart';
 import '../core/media/goods_photo_store.dart';
 import 'app_theme.dart';
+import 'appearance/appearance_scope.dart';
 import 'inventory_glyph.dart';
 import 'inventory_ui.dart';
 
 /// Tree leading slot: type / chosen icon only (photos live on the info line).
 class InventoryNodeLeading extends StatelessWidget {
-  const InventoryNodeLeading({super.key, required this.node});
+  const InventoryNodeLeading({
+    super.key,
+    required this.node,
+    this.color,
+    this.directChildren,
+    this.isActionLeaf = false,
+  });
 
   final InventoryNode node;
+
+  /// When set, used as-is (must match the row title color).
+  final Color? color;
+
+  final List<InventoryNode>? directChildren;
+  final bool isActionLeaf;
 
   /// Slightly compact so parent→child indent can stay tight (C7 geometry).
   static const size = 18.0;
 
   @override
   Widget build(BuildContext context) {
+    final tint = color ??
+        inventoryTitleColorForNode(
+          node,
+          appearance: AppearanceScope.colorsOf(context),
+          directChildren: directChildren,
+          isActionLeaf: isActionLeaf,
+        );
     // Decorative: type is visible via glyph. Avoid semanticLabel merge into the
     // row content-desc (long-press OEM popups / ARCH-04-C3).
     return ExcludeSemantics(
       child: InventoryGlyph.forNode(
         node,
         size: size,
-        // Same chromatic family as the title (C7 — not uniform petroleum).
-        color: inventoryTitleColorForNode(node),
+        color: tint,
       ),
     );
   }

@@ -142,7 +142,7 @@ class _InventoryHistoryScreenState extends State<InventoryHistoryScreen> {
                 ),
                 title: Text(
                   inventoryDisplayName(item.name),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: InventoryColors.petroleumDark,
                   ),
@@ -152,9 +152,9 @@ class _InventoryHistoryScreenState extends State<InventoryHistoryScreen> {
                     item.withdrawalReason,
                     item.withdrawnAt,
                   ),
-                  style: const TextStyle(color: InventoryColors.mutedText),
+                  style: TextStyle(color: InventoryColors.mutedText),
                 ),
-                trailing: const Icon(
+                trailing: Icon(
                   Icons.chevron_right,
                   color: InventoryColors.mutedText,
                 ),

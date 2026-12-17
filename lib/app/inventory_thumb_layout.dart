@@ -41,6 +41,7 @@ class InventoryThumbBody extends StatelessWidget {
               final stableHeight = constraints.maxHeight + imeBottom;
               return SingleChildScrollView(
                 padding: padding,
+                physics: const ClampingScrollPhysics(),
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 child: ConstrainedBox(

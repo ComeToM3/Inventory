@@ -8,6 +8,7 @@ import '../core/domain/inventory_engine.dart';
 import '../core/domain/inventory_models.dart';
 import '../core/domain/permanent_roots.dart';
 import '../core/domain/reminder_models.dart';
+import '../core/domain/reminder_policy.dart';
 import '../core/reminders/reminder_scheduler.dart';
 import 'actions/action_creation_screen.dart';
 import 'actions/actions_tree_controller.dart';
@@ -77,8 +78,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   var _spaceIndex = 0;
   double? _swipeStartX;
 
-  /// V4-12: discreet AppBar pill — derived from bell relevance, not OS delivery.
-  var _bellHasRelevant = false;
+  /// V4-RAP-01-C3/C4: pastille = count of J0–J2 drawer occurrences (not OS delivery).
+  var _bellVisibleCount = 0;
+  var _bellDrawerOpen = false;
+  var _bellDrawerClosing = false;
+  List<BellReminderEntry> _bellDrawerEntries = const [];
+  final _bellDrawerKey = GlobalKey<BellRemindersDrawerState>();
+  final _bellButtonKey = GlobalKey();
+  final _bodyStackKey = GlobalKey();
+  double? _bellCenterX;
   Timer? _bellRelevanceTimer;
 
   bool get _isActions => _spaceIndex == _actionsTabIndex;
@@ -175,7 +183,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(_refreshBellIndicator());
+      unawaited(() async {
+        await widget.reminderScheduler?.applyPendingNativeInterventions();
+        await _refreshBellIndicator();
+        // V4-RAP-04-C3 / F: silent shade restore if attention still pending.
+        await widget.reminderScheduler?.restorePendingAttentionSilently();
+      }());
     }
   }
 
@@ -186,10 +199,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   Future<void> _refreshBellIndicator() async {
     final entries = await widget.engine.listBellReminders();
     if (!mounted) return;
-    final hasRelevant = entries.isNotEmpty;
-    if (hasRelevant != _bellHasRelevant) {
-      setState(() => _bellHasRelevant = hasRelevant);
-    }
+    setState(() {
+      _bellVisibleCount = entries.length;
+      if (_bellDrawerOpen) {
+        _bellDrawerEntries = List<BellReminderEntry>.of(entries);
+      }
+    });
     await _scheduleBellRelevanceWake();
   }
 
@@ -238,19 +253,68 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     await _treeKeys[_space]?.currentState?.openDetailFor(nodeId);
   }
 
-  Future<void> _openBell() async {
-    if (!mounted) return;
+  double? _measureBellCenterX() {
+    final bellCtx = _bellButtonKey.currentContext;
+    final bodyCtx = _bodyStackKey.currentContext;
+    if (bellCtx == null || bodyCtx == null) return null;
+    final bellBox = bellCtx.findRenderObject() as RenderBox?;
+    final bodyBox = bodyCtx.findRenderObject() as RenderBox?;
+    if (bellBox == null || bodyBox == null) return null;
+    if (!bellBox.hasSize || !bodyBox.hasSize) return null;
+    final global = bellBox.localToGlobal(bellBox.size.center(Offset.zero));
+    return bodyBox.globalToLocal(global).dx;
+  }
+
+  Future<void> _toggleBellDrawer() async {
+    if (_bellDrawerOpen || _bellDrawerClosing) {
+      await _closeBellDrawer();
+      return;
+    }
     final entries = await widget.engine.listBellReminders();
     if (!mounted) return;
-    final selected = await showBellRemindersSheet(context, entries: entries);
-    // Consultation does not clear relevance; refresh keeps the pill accurate.
+    setState(() {
+      _bellDrawerEntries = List<BellReminderEntry>.of(entries);
+      _bellVisibleCount = entries.length;
+      _bellCenterX = _measureBellCenterX();
+      _bellDrawerOpen = true;
+    });
+  }
+
+  Future<void> _closeBellDrawer() async {
+    if (!_bellDrawerOpen || _bellDrawerClosing) return;
+    _bellDrawerClosing = true;
+    _bellDrawerKey.currentState?.cancelPendingEdit();
+    await _bellDrawerKey.currentState?.closeAnimated();
+    if (!mounted) return;
+    setState(() {
+      _bellDrawerOpen = false;
+      _bellDrawerClosing = false;
+    });
     unawaited(_refreshBellIndicator());
-    if (selected == null || !mounted) return;
-    await _navigateToBellEntry(selected);
+    unawaited(_actionsController.reload());
+  }
+
+  /// Opens the existing Action fiche without browsing the Actions tree.
+  Future<void> _openActionFicheFromBell(BellReminderEntry entry) async {
+    final actionId = entry.actionId;
+    if (actionId == null) return;
+    try {
+      final action = await widget.engine.getAction(actionId);
+      final target = await widget.engine.getNode(action.targetNodeId);
+      if (!mounted) return;
+      setState(() => _spaceIndex = _actionsTabIndex);
+      _syncOverlayChrome();
+      await _startActionEdit(action, target);
+      unawaited(_refreshBellIndicator());
+    } on Object {
+      // Target missing — fall back to locate-in-tree navigation.
+      await _navigateToBellEntry(entry);
+    }
   }
 
   Future<void> _openReminderFromNotification(String reminderId) async {
     if (!mounted || reminderId.isEmpty) return;
+    if (_bellDrawerOpen) unawaited(_closeBellDrawer());
     // Demo / technical ids have no domain row.
     final reminder = await widget.engine.getReminder(reminderId);
     if (reminder == null || !mounted) return;
@@ -262,8 +326,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         break;
       }
     }
-    // Still navigate even if not currently bell-relevant (e.g. snoozed since
-    // notification fired) — consultation has no métier effect; locate target.
+    // Still navigate even if not currently in the attention set (e.g. snoozed
+    // since notification fired). Opening the fiche acknowledges when due (A).
     entry ??= await _bellEntryFallback(reminder);
     if (entry == null || !mounted) return;
     await _navigateToBellEntry(entry);
@@ -274,8 +338,26 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   ) async {
     final all = await widget.engine.listReminders();
     if (!all.any((r) => r.id == reminder.id)) return null;
+    final now = DateTime.now();
+    final occurrence =
+        ReminderPolicy.latestDueOccurrenceAt(
+          anchorAt: reminder.anchorAt,
+          intervalDays: reminder.intervalDays,
+          enabled: reminder.enabled,
+          effectivelySchedulable: true,
+          snoozeUntil: reminder.snoozeUntil,
+          now: now,
+          hour: reminder.reminderHour,
+          minute: reminder.reminderMinute,
+        ) ??
+        ReminderPolicy.firstDueAfterActivation(
+          anchorAt: reminder.anchorAt,
+          intervalDays: reminder.intervalDays,
+          hour: reminder.reminderHour,
+          minute: reminder.reminderMinute,
+        );
     // Rebuild presentation via listBellReminders path is unavailable when not
-    // relevant; resolve target labels directly.
+    // in the J0–J2 window; resolve target labels directly.
     if (reminder.actionId != null) {
       try {
         final action = await widget.engine.getAction(reminder.actionId!);
@@ -287,6 +369,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
           space: BellReminderEntry.spaceActions,
           actionId: action.id,
           nodeId: target.id,
+          actionOrigin: action.origin,
+          actionNotes: action.notes,
+          occurrenceDue: occurrence,
         );
       } on Object {
         return null;
@@ -300,6 +385,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         subtitle: AppStrings.labelForSpace(node.space),
         space: node.space.storageValue,
         nodeId: node.id,
+        occurrenceDue: occurrence,
       );
     } on Object {
       return null;
@@ -604,26 +690,40 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     }
   }
 
-  Future<void> _startActionCreation(InventoryNode contextNode) async {
+  /// FAB / free create — no préassociation (V4-ACT-06).
+  Future<void> _startActionCreationFree() async {
+    await _openActionCreationSheet();
+  }
+
+  /// Swipe Biens « Créer une action » — goods préassocié, titre vide.
+  Future<void> _startActionCreationForGoods(InventoryNode goods) async {
+    if (goods.type != NodeType.item && goods.type != NodeType.itemContainer) {
+      return;
+    }
+    await _openActionCreationSheet(fixedTarget: goods);
+  }
+
+  Future<void> _openActionCreationSheet({
+    InventoryNode? fixedTarget,
+    InventoryNode? contextNode,
+    bool includeContextAsTarget = false,
+  }) async {
+    if (_spaceIndex != _actionsTabIndex) {
+      setState(() => _spaceIndex = _actionsTabIndex);
+      await _actionsController.reloadActionsOnly();
+    }
     final nav = _actionsNavKey.currentState;
     if (nav == null) return;
     if (nav.canPop()) {
-      setState(() => _actionsFormParked = false);
-      return;
+      nav.popUntil((route) => route.isFirst);
     }
-    final isLocation = contextNode.type == NodeType.location ||
-        PermanentRoots.isPermanentId(contextNode.id);
-    final isContainer = contextNode.type == NodeType.itemContainer;
-    // Location / container: hierarchical picker (self + descendants for container).
-    // Simple item: fixed target.
     final pending = nav.push<Object?>(
       MaterialPageRoute(
         builder: (_) => ActionCreationScreen(
           controller: _actionsController,
-          contextNode: isLocation || isContainer ? contextNode : null,
-          fixedTarget:
-              !isLocation && !isContainer ? contextNode : null,
-          includeContextAsTarget: isContainer,
+          fixedTarget: fixedTarget,
+          contextNode: contextNode,
+          includeContextAsTarget: includeContextAsTarget,
         ),
       ),
     );
@@ -668,10 +768,20 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         ActionsTreeScreen(
           key: _actionsTreeKey,
           controller: _actionsController,
-          onOpenFullCreate: (node) => unawaited(_startActionCreation(node)),
           onOpenFullEdit: (action, target) =>
               unawaited(_startActionEdit(action, target)),
         ),
+        if (!_actionsFormsVisible)
+          Positioned(
+            right: 16,
+            bottom: 16,
+            child: FloatingActionButton(
+              heroTag: 'actions-fab-create',
+              tooltip: AppStrings.addAction,
+              onPressed: () => unawaited(_startActionCreationFree()),
+              child: const Icon(Icons.add),
+            ),
+          ),
         Offstage(
           offstage: !_actionsFormsVisible,
           child: TickerMode(
@@ -732,6 +842,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
             _startCreation(space: space, initialParent: node),
           ),
           onEditNode: (node) => unawaited(_startEdit(space: space, node: node)),
+          onCreateAction: space == InventorySpace.goods
+              ? (node) => unawaited(_startActionCreationForGoods(node))
+              : null,
           goodsController: _goodsController,
           stockController: _stockController,
         ),
@@ -760,9 +873,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: !_spaceHasOverlay,
+      canPop: !_spaceHasOverlay && !_bellDrawerOpen,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
+        if (_bellDrawerOpen) {
+          unawaited(_closeBellDrawer());
+          return;
+        }
         if (_isActions) {
           await _actionsNavKey.currentState?.maybePop();
         } else {
@@ -796,12 +913,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                 button: true,
                 label: AppStrings.bellTooltip,
                 child: IconButton(
+                  key: _bellButtonKey,
                   tooltip: null,
                   enableFeedback: true,
-                  onPressed: () => unawaited(_openBell()),
+                  onPressed: () => unawaited(_toggleBellDrawer()),
                   icon: Badge(
-                    isLabelVisible: _bellHasRelevant,
-                    smallSize: 8,
+                    isLabelVisible: _bellVisibleCount > 0,
+                    label: Text(
+                      '$_bellVisibleCount',
+                      style: const TextStyle(fontSize: 10),
+                    ),
                     backgroundColor: InventoryColors.titleAction,
                     child: const Icon(Icons.notifications_none_outlined),
                   ),
@@ -855,11 +976,47 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
               ),
           ],
         ),
-        body: IndexedStack(
-          index: _spaceIndex,
+        body: Stack(
+          key: _bodyStackKey,
           children: [
-            for (final space in _spaces) _buildSpaceBody(space),
-            _buildActionsBody(),
+            IndexedStack(
+              index: _spaceIndex,
+              children: [
+                for (final space in _spaces) _buildSpaceBody(space),
+                _buildActionsBody(),
+              ],
+            ),
+            if (_bellDrawerOpen) ...[
+              // Transparent hit target only — no scrim / blur (V4-RAP-01-C4).
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: () => unawaited(_closeBellDrawer()),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: BellRemindersDrawer(
+                  key: _bellDrawerKey,
+                  initialEntries: _bellDrawerEntries,
+                  engine: widget.engine,
+                  bellCenterX: _bellCenterX,
+                  onOpenAction: (entry) {
+                    unawaited(() async {
+                      await _closeBellDrawer();
+                      await _openActionFicheFromBell(entry);
+                    }());
+                  },
+                  onRemindersMutated: () async {
+                    await _actionsController.reload();
+                    await _refreshBellIndicator();
+                  },
+                ),
+              ),
+            ],
           ],
         ),
         // Space swipe lives on the nav bar so the tree can own horizontal row actions.

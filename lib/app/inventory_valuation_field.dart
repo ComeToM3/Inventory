@@ -4,7 +4,8 @@ import '../core/domain/inventory_models.dart';
 import 'app_strings.dart';
 import 'app_theme.dart';
 import 'inventory_compact_roulette.dart';
-import 'inventory_ui.dart' show InventorySquareIconButton;
+import 'inventory_ui.dart'
+    show InventorySquareIconButton, SentimentalHeartIndicator;
 
 enum InventoryValuationMode { none, financial, sentimental }
 
@@ -94,8 +95,12 @@ class _InventoryValuationFieldState extends State<InventoryValuationField> {
           onPressed: widget.enabled
               ? () => _toggle(InventoryValuationMode.sentimental)
               : null,
-          child: Icon(
-            sentimental ? Icons.favorite : Icons.favorite_border,
+          child: SentimentalHeartIndicator(
+            rating: sentimental ? 5 : 0,
+            size: 22,
+            color: sentimental
+                ? InventoryColors.sentimentalHeart
+                : InventoryColors.mutedText,
           ),
         ),
         const SizedBox(width: 10),
@@ -377,14 +382,15 @@ class _SentimentalHeartsState extends State<_SentimentalHearts> {
                     ),
                     tooltip: AppStrings.sentimentalRating(rating),
                     onPressed: widget.enabled ? () => _select(rating) : null,
-                    icon: Icon(
-                      selected != null && rating <= selected
-                          ? Icons.favorite
-                          : Icons.favorite_border,
+                    icon: SentimentalHeartIndicator(
+                      rating: selected != null && rating <= selected ? 5 : 0,
                       size: 22,
-                      color: widget.enabled
-                          ? InventoryColors.mintDeep
-                          : InventoryColors.mutedText,
+                      color: !widget.enabled
+                          ? InventoryColors.mutedText
+                          : selected != null && rating <= selected
+                              ? InventoryColors.sentimentalHeart
+                              : InventoryColors.sentimentalHeart
+                                  .withValues(alpha: 0.45),
                     ),
                   ),
                 ),

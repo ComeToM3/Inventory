@@ -26,6 +26,9 @@ class InventoryCompactRoulette extends StatefulWidget {
     this.viewportHeight = compactRouletteHeight,
     this.itemExtent = compactRouletteItemExtent,
     this.showChrome = true,
+    this.maskTopPeek = true,
+    this.dampenBallistic = false,
+    this.onScrollActivity,
   });
 
   final int itemCount;
@@ -44,6 +47,17 @@ class InventoryCompactRoulette extends StatefulWidget {
   final double itemExtent;
   /// When false (quick-add), no border / card fill — value matches tree price text.
   final bool showChrome;
+
+  /// When true (default), paint-masks the band above the centered selection
+  /// (previous peek). Position parental overlay (V4-14-C2) sets false.
+  final bool maskTopPeek;
+
+  /// When true, caps fling velocity so a flick advances few items (position
+  /// hierarchy — V4-14-C4). Other compact wheels keep the default ballistic feel.
+  final bool dampenBallistic;
+
+  /// `true` while the wheel is scrolling (V4-14-C5 continuous reveal).
+  final ValueChanged<bool>? onScrollActivity;
 
   @override
   State<InventoryCompactRoulette> createState() =>
@@ -90,6 +104,93 @@ class _InventoryCompactRouletteState extends State<InventoryCompactRoulette> {
     return index.clamp(0, widget.itemCount - 1);
   }
 
+  Widget _buildWheel(int count, bool chrome) {
+    final wheel = ListWheelScrollView.useDelegate(
+      controller: _controller,
+      itemExtent: widget.itemExtent,
+      // Flat wheel: avoids perspective lifting the selection.
+      diameterRatio: 4.0,
+      perspective: 0.001,
+      overAndUnderCenterOpacity: 0.65,
+      clipBehavior: Clip.none,
+      physics: widget.dampenBallistic
+          ? const _DampedFixedExtentScrollPhysics(
+              parent: ClampingScrollPhysics(),
+            )
+          : const FixedExtentScrollPhysics(
+              parent: BouncingScrollPhysics(
+                decelerationRate: ScrollDecelerationRate.normal,
+              ),
+            ),
+      onSelectedItemChanged: (index) {
+        if (_syncing) return;
+        widget.onSelectedIndexChanged(index);
+      },
+      childDelegate: ListWheelChildBuilderDelegate(
+        childCount: count,
+        builder: (context, index) {
+          if (index < 0 || index >= count) {
+            return const SizedBox.shrink();
+          }
+          final selected = index == _clampedIndex(widget.selectedIndex);
+          final custom = widget.itemBuilder;
+          if (custom != null) {
+            return SizedBox(
+              height: widget.itemExtent,
+              width: double.infinity,
+              child: custom(context, index, selected),
+            );
+          }
+          final bare = !chrome;
+          return Align(
+            alignment: Alignment.center,
+            child: Text(
+              widget.labelForIndex(index),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontWeight: selected
+                    ? (bare ? FontWeight.w600 : FontWeight.w700)
+                    : FontWeight.w500,
+                fontSize: selected
+                    ? (bare ? 14.0 : 15.0)
+                    : (bare ? 11.0 : 12.0),
+                height: 1.0,
+                color: selected
+                    ? InventoryColors.petroleumDark
+                    : InventoryColors.mutedText,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (!widget.maskTopPeek) return wheel;
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (bounds) {
+        // Opaque from the top of the selected row downward.
+        final selectedTop = bounds.height / 2 - widget.itemExtent / 2;
+        final t = bounds.height <= 0
+            ? 0.0
+            : (selectedTop / bounds.height).clamp(0.0, 1.0);
+        return LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: const [
+            Color(0x00000000),
+            Color(0x00000000),
+            Color(0xFFFFFFFF),
+            Color(0xFFFFFFFF),
+          ],
+          stops: [0.0, t, t, 1.0],
+        ).createShader(bounds);
+      },
+      child: wheel,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final count = widget.itemCount;
@@ -104,87 +205,18 @@ class _InventoryCompactRouletteState extends State<InventoryCompactRoulette> {
             ? const SizedBox.expand()
             : NotificationListener<ScrollNotification>(
                 // Keep wheel scroll local — do not drive the tree ScrollView.
-                onNotification: (notification) => true,
-                child: ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: (bounds) {
-                    // Opaque from the top of the selected row downward.
-                    final selectedTop =
-                        bounds.height / 2 - widget.itemExtent / 2;
-                    final t = bounds.height <= 0
-                        ? 0.0
-                        : (selectedTop / bounds.height).clamp(0.0, 1.0);
-                    return LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: const [
-                        Color(0x00000000),
-                        Color(0x00000000),
-                        Color(0xFFFFFFFF),
-                        Color(0xFFFFFFFF),
-                      ],
-                      stops: [0.0, t, t, 1.0],
-                    ).createShader(bounds);
-                  },
-                  child: ListWheelScrollView.useDelegate(
-                    controller: _controller,
-                    itemExtent: widget.itemExtent,
-                    // Flat wheel: avoids perspective lifting the selection.
-                    diameterRatio: 4.0,
-                    perspective: 0.001,
-                    overAndUnderCenterOpacity: 0.65,
-                    clipBehavior: Clip.none,
-                    physics: const FixedExtentScrollPhysics(
-                      parent: BouncingScrollPhysics(
-                        decelerationRate: ScrollDecelerationRate.normal,
-                      ),
-                    ),
-                    onSelectedItemChanged: (index) {
-                      if (_syncing) return;
-                      widget.onSelectedIndexChanged(index);
-                    },
-                    childDelegate: ListWheelChildBuilderDelegate(
-                      childCount: count,
-                      builder: (context, index) {
-                        if (index < 0 || index >= count) {
-                          return const SizedBox.shrink();
-                        }
-                        final selected =
-                            index == _clampedIndex(widget.selectedIndex);
-                        final custom = widget.itemBuilder;
-                        if (custom != null) {
-                          return SizedBox(
-                            height: widget.itemExtent,
-                            width: double.infinity,
-                            child: custom(context, index, selected),
-                          );
-                        }
-                        final bare = !chrome;
-                        return Align(
-                          alignment: Alignment.center,
-                          child: Text(
-                            widget.labelForIndex(index),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontWeight: selected
-                                  ? (bare ? FontWeight.w600 : FontWeight.w700)
-                                  : FontWeight.w500,
-                              fontSize: selected
-                                  ? (bare ? 14.0 : 15.0)
-                                  : (bare ? 11.0 : 12.0),
-                              height: 1.0,
-                              color: selected
-                                  ? InventoryColors.petroleumDark
-                                  : InventoryColors.mutedText,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
+                onNotification: (notification) {
+                  final activity = widget.onScrollActivity;
+                  if (activity != null) {
+                    if (notification is ScrollStartNotification) {
+                      activity(true);
+                    } else if (notification is ScrollEndNotification) {
+                      activity(false);
+                    }
+                  }
+                  return true;
+                },
+                child: _buildWheel(count, chrome),
               ),
       ),
     );
@@ -222,5 +254,27 @@ class _InventoryCompactRouletteState extends State<InventoryCompactRoulette> {
         ),
       ),
     );
+  }
+}
+
+/// Fixed-extent snap without multi-item ballistic coast (position hierarchy).
+///
+/// A fling’s coasting phase is forced to velocity 0 so the wheel settles on the
+/// nearest item after the drag, instead of skipping an entire DFS branch
+/// (V4-14-C4 — Inventaire → Garage in one flick).
+class _DampedFixedExtentScrollPhysics extends FixedExtentScrollPhysics {
+  const _DampedFixedExtentScrollPhysics({super.parent});
+
+  @override
+  _DampedFixedExtentScrollPhysics applyTo(ScrollPhysics? ancestor) {
+    return _DampedFixedExtentScrollPhysics(parent: buildParent(ancestor));
+  }
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    return super.createBallisticSimulation(position, 0);
   }
 }

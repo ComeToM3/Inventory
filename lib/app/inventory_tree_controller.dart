@@ -67,6 +67,9 @@ class InventoryTreeController extends ChangeNotifier {
   /// Direct children already loaded for [nodeId], if any.
   int? loadedChildCount(String nodeId) => _children[nodeId]?.length;
 
+  /// Cached sibling list for [nodeId] (null if not loaded yet).
+  List<InventoryNode>? cachedChildren(String nodeId) => _children[nodeId];
+
   /// Direct material child count when the sibling list is cached (V4-12).
   ///
   /// Independent of expansion: collapsed containers keep their count once
@@ -904,6 +907,15 @@ class InventoryTreeController extends ChangeNotifier {
     return node;
   });
 
+  /// V4-ACT-07 / §3.8 — clear unconsulted flag on first full-sheet open.
+  Future<InventoryNode> markSheetConsulted(String nodeId) =>
+      _trackOperation(() async {
+        final saved = await _engine.markNodeSheetConsulted(nodeId);
+        if (_disposed) return saved;
+        _applyConfirmedNode(saved);
+        return saved;
+      });
+
   Future<InventoryNode> createNodeAt({
     required String name,
     required NodeType type,
@@ -920,6 +932,7 @@ class InventoryTreeController extends ChangeNotifier {
     ItemObjective objective = ItemObjective.none,
     String? photoRelPath,
     String? iconKey,
+    bool awaitingSheetConsultation = false,
   }) => _trackOperation(() async {
     final node = await _engine.createNode(
       name: name,
@@ -938,6 +951,7 @@ class InventoryTreeController extends ChangeNotifier {
       objective: objective,
       photoRelPath: photoRelPath,
       iconKey: iconKey,
+      awaitingSheetConsultation: awaitingSheetConsultation,
     );
     _invalidateSubtreeTotals();
     await _refreshParent(parentId, expandParent: true);

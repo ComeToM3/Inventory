@@ -1,9 +1,20 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Camera capture only; gallery uses the system photo picker (no broad storage). -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- V4-RAP-04-C6: voluntary special access for contextual floating banner. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Declared for OEM / diagnostic visibility; Inventory does not post FSI (C8). -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- V4-RAP-04-C8: exact alarms when granted; automatic inexact fallback otherwise. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Optional coarse screen/keyguard transitions only — no app identities retained. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
@@ -61,6 +72,15 @@
             android:name=".reminders.ReminderAlarmReceiver"
             android:exported="false" />
         <receiver
+            android:name=".reminders.ReminderActionReceiver"
+            android:exported="false" />
+        <activity
+            android:name=".reminders.ReminderSnoozeActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/ReminderSnoozeDialogTheme"
+            android:taskAffinity="" />
+        <receiver
             android:name=".reminders.ReminderLifecycleReceiver"
             android:exported="false">
             <intent-filter>
@@ -70,6 +90,7 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
     </application>

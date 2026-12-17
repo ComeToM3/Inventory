@@ -1,13 +1,25 @@
 package io.github.cometom3.inventory
 
 import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import io.github.cometom3.inventory.reminders.ReminderAlarmController
+import io.github.cometom3.inventory.reminders.ReminderInterventionHandler
 import io.github.cometom3.inventory.reminders.ReminderMethodChannel
+import io.github.cometom3.inventory.reminders.ReminderPresentationOrchestrator
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
@@ -24,6 +36,63 @@ class MainActivity : FlutterActivity() {
     private var reminderEvents: MethodChannel? = null
     private var pendingReminderId: String? = null
     private var flutterReady = false
+    private var interventionReceiverRegistered = false
+
+    private val interventionReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(
+                context: Context?,
+                intent: Intent?,
+            ) {
+                if (intent?.action != ReminderInterventionHandler.ACTION_INTERVENTION_APPLIED) {
+                    return
+                }
+                val kind = intent.getStringExtra(ReminderInterventionHandler.EXTRA_KIND)
+                val reminderId =
+                    intent.getStringExtra(ReminderInterventionHandler.EXTRA_REMINDER_ID)
+                if (kind.isNullOrBlank() || reminderId.isNullOrBlank()) return
+                reminderEvents?.invokeMethod(
+                    "interventionApplied",
+                    mapOf("kind" to kind, "reminderId" to reminderId),
+                )
+            }
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Select the LaunchTheme for the mirrored harmony before the system splash
+        // is installed (Android 12+ reads splash attrs from the Activity theme).
+        setTheme(HarmonyLaunchCache.launchThemeRes(this))
+        installSplashScreen()
+        applyCachedLaunchChrome()
+        super.onCreate(savedInstanceState)
+    }
+
+    /**
+     * Paints the Activity window with the mirrored harmony dominant before Flutter
+     * draws — closes the gap after the system splash (V4-UX-03-C4).
+     */
+    private fun applyCachedLaunchChrome() {
+        val raw = HarmonyLaunchCache.dominantColor(this)
+        val dominant =
+            if (HarmonyLaunchCache.isValidArgb(raw)) {
+                raw
+            } else {
+                HarmonyLaunchCache.DEFAULT_DOMINANT
+            }
+        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+        window.statusBarColor = dominant
+        window.navigationBarColor = dominant
+        window.setBackgroundDrawable(ColorDrawable(dominant))
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        // Dominants are deep; keep light system icons for readability.
+        controller.isAppearanceLightStatusBars = false
+        controller.isAppearanceLightNavigationBars = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+            window.isStatusBarContrastEnforced = false
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -47,6 +116,7 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             }
+        registerInterventionReceiver()
         flutterReady = true
         captureReminderFromIntent(intent)?.let { emitReminderNavigation(it) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
@@ -265,9 +335,41 @@ class MainActivity : FlutterActivity() {
         captureReminderFromIntent(intent)?.let { emitReminderNavigation(it) }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Cloche covers attention inside Inventory — hide cross-app banner.
+        ReminderPresentationOrchestrator.onInventoryForegroundChanged(this, foreground = true)
+    }
+
+    override fun onPause() {
+        // Leaving Inventory: restore floating banner if attention remains.
+        ReminderPresentationOrchestrator.onInventoryForegroundChanged(this, foreground = false)
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        if (interventionReceiverRegistered) {
+            unregisterReceiver(interventionReceiver)
+            interventionReceiverRegistered = false
+        }
+        super.onDestroy()
+    }
+
+    private fun registerInterventionReceiver() {
+        if (interventionReceiverRegistered) return
+        val filter = IntentFilter(ReminderInterventionHandler.ACTION_INTERVENTION_APPLIED)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(interventionReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            registerReceiver(interventionReceiver, filter)
+        }
+        interventionReceiverRegistered = true
+    }
+
     private fun captureReminderFromIntent(intent: Intent?): String? {
         val id = intent?.getStringExtra("reminder_id")?.takeIf { it.isNotBlank() } ?: return null
-        if (id == ReminderAlarmController.DEMO_REMINDER_ID) return null
+        if (ReminderAlarmController.isNonMetierReminderId(id)) return null
         pendingReminderId = id
         return id
     }

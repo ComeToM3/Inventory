@@ -11,6 +11,10 @@ import '../core/domain/inventory_name.dart';
 import '../core/domain/permanent_roots.dart';
 import '../core/domain/reminder_models.dart';
 import '../core/domain/stock_quantity.dart';
+import '../core/domain/system_locations.dart';
+import 'appearance/appearance_scope.dart';
+import 'appearance/chromatic_harmony.dart';
+import 'appearance/tree_zone_surface.dart';
 import 'app_strings.dart';
 import 'app_theme.dart';
 import 'inventory_compact_roulette.dart';
@@ -118,6 +122,7 @@ class InventoryTreeScreen extends StatefulWidget {
     this.onAddRoot,
     this.onAddChild,
     this.onEditNode,
+    this.onCreateAction,
     this.goodsController,
     this.stockController,
   });
@@ -128,6 +133,9 @@ class InventoryTreeScreen extends StatefulWidget {
 
   /// When set, edit is handled by the parent (keeps bottom navigation visible).
   final ValueChanged<InventoryNode>? onEditNode;
+
+  /// V4-ACT-06: Biens trailing swipe « Créer une action » (does not change objective).
+  final ValueChanged<InventoryNode>? onCreateAction;
   final InventoryTreeController? goodsController;
   final InventoryTreeController? stockController;
 
@@ -621,6 +629,8 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
           InventoryErrorCode.nodeHasActions => AppStrings.nodeHasActionsError,
           InventoryErrorCode.permanentRootProtected =>
             AppStrings.permanentRootProtected,
+          InventoryErrorCode.systemLocationProtected =>
+            AppStrings.systemLocationProtected,
           InventoryErrorCode.nodeNotFound ||
           InventoryErrorCode.nodeInactive =>
             AppStrings.nodeUnavailable,
@@ -851,7 +861,7 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
   /// Sibling quick-add: any non-root node. Permanent Inventaire has no sibling.
   /// Goods: no new simple item under Inventaire (same-type sibling blocked).
   bool _quickEligible(InventoryNode node) {
-    if (PermanentRoots.isPermanentId(node.id) || node.parentId == null) {
+    if (SystemLocations.isProtectedId(node.id) || node.parentId == null) {
       return false;
     }
     if (widget.controller.space == InventorySpace.goods &&
@@ -991,7 +1001,11 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
         context,
         switch (error.code) {
           InventoryErrorCode.emptyName ||
-          InventoryErrorCode.nameTooLong => _quickAddError(error),
+          InventoryErrorCode.nameTooLong ||
+          InventoryErrorCode.duplicateGoodsName =>
+            _quickAddError(error),
+          InventoryErrorCode.systemLocationProtected =>
+            AppStrings.systemLocationProtected,
           InventoryErrorCode.nodeNotFound ||
           InventoryErrorCode.nodeInactive => AppStrings.nodeUnavailable,
           _ => AppStrings.saveError,
@@ -1143,6 +1157,8 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
             ? FinancialValuation(_quickCents)
             : null,
         objective: ItemObjective.none,
+        // V4-ACT-05 §3.8: création rapide sans fiche complète.
+        awaitingSheetConsultation: true,
       );
       if (!mounted) return;
       switch (placement) {
@@ -1201,6 +1217,9 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
         InventoryErrorCode.emptyName => AppStrings.nameRequired,
         InventoryErrorCode.nameTooLong =>
           AppStrings.nameTooLong(InventoryName.maxLength),
+        InventoryErrorCode.duplicateGoodsName => AppStrings.duplicateGoodsName(
+            locationLabel: error.conflictLocationLabel,
+          ),
         InventoryErrorCode.permanentRootRejectsSimpleItem =>
           AppStrings.permanentRootRejectsSimpleItem,
         _ => AppStrings.creationError,
@@ -1301,7 +1320,7 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
 
   /// Universal triple-tap: create a sibling of the same recorded type.
   Future<void> _onTripleTap(InventoryNode node) async {
-    if (PermanentRoots.isPermanentId(node.id)) return;
+    if (SystemLocations.isProtectedId(node.id)) return;
     final parentId = node.parentId;
     if (parentId == null) return;
     await _openQuickAdd(
@@ -1406,7 +1425,7 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
         final roots = controller.roots;
         if (roots == null) {
           if (controller.rootError) {
-            return _CenteredMessage(
+            return TreeEmptyMessage(
               message: AppStrings.inventoryReadError,
               action: TextButton(
                 onPressed: controller.loadRoots,
@@ -1441,7 +1460,7 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
           );
         }
         if (controller.rootError && roots.isEmpty) {
-          return _CenteredMessage(
+          return TreeEmptyMessage(
             message: AppStrings.inventoryReadError,
             action: TextButton(
               onPressed: controller.loadRoots,
@@ -1450,7 +1469,7 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
           );
         }
         if (roots.isEmpty) {
-          return _CenteredMessage(
+          return TreeEmptyMessage(
             message: AppStrings.emptyMessageForSpace(controller.space),
             action: widget.onAddRoot == null
                 ? null
@@ -1469,6 +1488,17 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
         ];
         controller.ensureSubtreeTotals(containerIds);
         controller.ensureDirectChildCounts(containerIds);
+        final appearance = AppearanceScope.colorsOf(context);
+        final zoneSpans = TreeZoneLayout.compute(
+          entries: [
+            for (final entry in entries) (node: entry.node, depth: entry.depth),
+          ],
+          roleFor: (node) => chromaticRoleFor(
+            node: node,
+            isActionLeaf: false,
+            directChildren: controller.cachedChildren(node.id),
+          ),
+        );
         final dragging = _dragging;
         final showRootDrop =
             dragging != null && dragging.type.canBeRoot && !_moving;
@@ -1561,9 +1591,7 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
                       quickGuide = _guideForDepth(quickDepth, quickFollowing);
                     }
                   }
-                  final rows = <Widget>[
-                    for (var index = 0; index < entries.length; index++) ...[
-                      () {
+                  Widget buildEntryRow(int index) {
                         final entry = entries[index];
                         final followingDepths = _followingDepthsForEntry(
                           entries: entries,
@@ -1648,6 +1676,15 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
                                           objective,
                                         ),
                                       )
+                                  : null,
+                          onSwipeCreateAction:
+                              swipeable &&
+                                      _swipeHasWithdraw(entry.node) &&
+                                      widget.onCreateAction != null
+                                  ? () {
+                                      _ix.closeSwipe();
+                                      widget.onCreateAction!(entry.node);
+                                    }
                                   : null,
                           onSwipeWithdraw:
                               swipeable && _swipeHasWithdraw(entry.node)
@@ -1740,35 +1777,22 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
                             );
                           },
                         );
-                      }(),
-                      if (entries[index].node.id == quickAfterId)
-                        _QuickAddRow(
-                          key: _quickKey,
-                          depth: quickDepth,
-                          guide: quickGuide ?? _guideForDepth(quickDepth, const []),
-                          type: quickType ?? NodeType.item,
-                          space: controller.space,
-                          priceColumnWidth: MediaQuery.textScalerOf(context)
-                              .scale(_priceColumnWidth),
-                          controller: _quickName,
-                          focusNode: _quickFocus,
-                          saving: _quickSaving,
-                          cents: _quickCents,
-                          onCentsChanged: (cents) {
-                            setState(() => _quickCents = cents);
-                          },
-                          onSubmit: () => unawaited(_submitQuickAdd()),
-                          onClose: _closeQuickAdd,
-                        ),
-                    ],
-                  ];
+                  }
+
                   // Scroll lock while drag is armed / swipe active. Inflated
                   // touchSlop must NOT wrap row swipes (ARCH-04-C3): it lived on
                   // this MediaQuery and forced HorizontalDrag to wait ~56 px,
                   // so slow finger swipes lost to LongPressDraggable.
                   final lockScroll =
                       dragging != null || _pressArmed || _rowSwipeActive;
-                  return Listener(
+                  final priceColW = MediaQuery.textScalerOf(context)
+                      .scale(_priceColumnWidth);
+                  return ChromaticMasterFill(
+                    master: appearance.surface(SurfaceZone.master),
+                    light: appearance.lightConvergence,
+                    priceColumnWidth: priceColW,
+                    trailingContentInset: padding.right,
+                    child: Listener(
                       behavior: HitTestBehavior.translucent,
                       onPointerDown: (_) => _armPressForDrag(),
                       onPointerUp: (_) {
@@ -1807,21 +1831,67 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
                             // ⇒ short trees centered, long trees scroll from top,
                             // scroll extent has no fake top spacer (V3-06-H).
                             child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                minHeight: math.max(
-                                  0.0,
-                                  stableViewport - padding.vertical,
+                                constraints: BoxConstraints(
+                                  minHeight: math.max(
+                                    0.0,
+                                    stableViewport - padding.vertical,
+                                  ),
                                 ),
-                              ),
-                              // Initial center once. Later child-height changes
-                              // keep that top so a short tree does not jump.
-                              child: TreeRestingAlign(
-                                allowRecenter: !_holdTreeAnchor,
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: rows,
+                                // Initial center once. Later child-height
+                                // changes keep that top so a short tree does
+                                // not jump.
+                                child: TreeRestingAlign(
+                                  allowRecenter: !_holdTreeAnchor,
+                                  child: TreeZoneSurfaceBody(
+                                    rowCount: entries.length,
+                                    spans: zoneSpans,
+                                    colors: appearance,
+                                    priceColumnWidth: priceColW,
+                                    rowBuilder: (index) {
+                                      final row = buildEntryRow(index);
+                                      if (entries[index].node.id !=
+                                          quickAfterId) {
+                                        return row;
+                                      }
+                                      // Quick sibling stays inside the measured
+                                      // entry so zone height includes it.
+                                      return Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          row,
+                                          _QuickAddRow(
+                                            key: _quickKey,
+                                            depth: quickDepth,
+                                            guide: quickGuide ??
+                                                _guideForDepth(
+                                                  quickDepth,
+                                                  const [],
+                                                ),
+                                            type: quickType ?? NodeType.item,
+                                            space: controller.space,
+                                            priceColumnWidth:
+                                                MediaQuery.textScalerOf(
+                                                        context)
+                                                    .scale(_priceColumnWidth),
+                                            controller: _quickName,
+                                            focusNode: _quickFocus,
+                                            saving: _quickSaving,
+                                            cents: _quickCents,
+                                            onCentsChanged: (cents) {
+                                              setState(
+                                                () => _quickCents = cents,
+                                              );
+                                            },
+                                            onSubmit: () =>
+                                                unawaited(_submitQuickAdd()),
+                                            onClose: _closeQuickAdd,
+                                          ),
+                                        ],
+                                      );
+                                    },
+                                  ),
                                 ),
                               ),
                             ),
@@ -1904,7 +1974,7 @@ class _RootDropTarget extends StatelessWidget {
               width: active ? 2 : 1,
             ),
           ),
-          child: const Text(
+          child: Text(
             AppStrings.dropToRoot,
             style: TextStyle(
               fontWeight: FontWeight.w600,
@@ -1939,6 +2009,7 @@ class _TreeItem extends StatefulWidget {
     this.onSwipeEnd,
     this.onSwipeRename,
     this.onSwipeObjective,
+    this.onSwipeCreateAction,
     this.onSwipeWithdraw,
     this.onSwipeDelete,
     this.onSwipeAcquire,
@@ -1990,6 +2061,7 @@ class _TreeItem extends StatefulWidget {
   final VoidCallback? onSwipeEnd;
   final VoidCallback? onSwipeRename;
   final ValueChanged<ItemObjective>? onSwipeObjective;
+  final VoidCallback? onSwipeCreateAction;
   final VoidCallback? onSwipeWithdraw;
   final VoidCallback? onSwipeDelete;
   final VoidCallback? onSwipeAcquire;
@@ -2079,6 +2151,7 @@ class _TreeItemState extends State<_TreeItem> {
     final onSwipeEnd = widget.onSwipeEnd;
     final onSwipeRename = widget.onSwipeRename;
     final onSwipeObjective = widget.onSwipeObjective;
+    final onSwipeCreateAction = widget.onSwipeCreateAction;
     final onSwipeWithdraw = widget.onSwipeWithdraw;
     final onSwipeDelete = widget.onSwipeDelete;
     final onSwipeAcquire = widget.onSwipeAcquire;
@@ -2148,6 +2221,16 @@ class _TreeItemState extends State<_TreeItem> {
     final textScaler = MediaQuery.textScalerOf(context);
     final priceColumnWidth = textScaler.scale(_priceColumnWidth);
     const actionColumnWidth = _actionColumnWidth;
+    final appearance = AppearanceScope.colorsOf(context);
+    final directChildren = controller.cachedChildren(node.id);
+    final titleColor = inventoryTitleColorForNode(
+      node,
+      appearance: appearance,
+      directChildren: directChildren,
+    );
+    final guideAccent = treeGuideAccentForTitle(
+      inventoryLegacyTitleColorForNode(node),
+    );
 
     final dragChild = Material(
       color: nestHighlight ? InventoryColors.mintSoft : Colors.transparent,
@@ -2232,15 +2315,19 @@ class _TreeItemState extends State<_TreeItem> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Shared gutter (same widget as Actions) — IntrinsicHeight +
-                  // stretch keep stems continuous across row height.
+                  // §3.8 / ACT-07: constant-left slot, then shared gutter.
+                  TreeUnconsultedIndicator(
+                    visible: node.awaitingSheetConsultation,
+                  ),
                   TreeHierarchyGutter(
                     depth: depth,
                     guide: guide,
-                    attachmentColor: treeGuideAccentForTitle(
-                      inventoryTitleColorForNode(node),
+                    attachmentColor: guideAccent,
+                    icon: InventoryNodeLeading(
+                      node: node,
+                      color: titleColor,
+                      directChildren: directChildren,
                     ),
-                    icon: InventoryNodeLeading(node: node),
                   ),
                   Expanded(
                     child: Padding(
@@ -2267,8 +2354,7 @@ class _TreeItemState extends State<_TreeItem> {
                                         style: TextStyle(
                                           fontWeight: FontWeight.w600,
                                           fontSize: titleFont,
-                                          color:
-                                              inventoryTitleColorForNode(node),
+                                          color: titleColor,
                                         ),
                                       ),
                                       if (titleChildCount != null)
@@ -2278,9 +2364,7 @@ class _TreeItemState extends State<_TreeItem> {
                                           style: TextStyle(
                                             fontWeight: FontWeight.w600,
                                             fontSize: titleFont,
-                                            color: inventoryTitleColorForNode(
-                                              node,
-                                            ),
+                                            color: titleColor,
                                           ),
                                         ),
                                       if (showQuantityOnLine)
@@ -2290,9 +2374,7 @@ class _TreeItemState extends State<_TreeItem> {
                                           style: TextStyle(
                                             fontWeight: FontWeight.w600,
                                             fontSize: titleFont,
-                                            color: inventoryTitleColorForNode(
-                                              node,
-                                            ),
+                                            color: titleColor,
                                           ),
                                         ),
                                     ],
@@ -2363,7 +2445,7 @@ class _TreeItemState extends State<_TreeItem> {
             final nesting = nestHighlight;
             final canDrag = enabled &&
                 widget.allowDrag &&
-                !PermanentRoots.isPermanentId(node.id);
+                !SystemLocations.isProtectedId(node.id);
             // Elevated touchSlop only around drag: ScrollView must not win the
             // arena before long-press. Kept off TreeSwipeRow (ARCH-04-C3).
             final gestureSettings = MediaQuery.gestureSettingsOf(context);
@@ -2453,7 +2535,7 @@ class _TreeItemState extends State<_TreeItem> {
                     // value stays in B, × replaces + in C — no value jump.
                     SizedBox(
                       width: priceColumnWidth + actionColumnWidth,
-                      height: 40,
+                      height: TreeHierarchy.minRowHeight,
                       child: Stack(
                         clipBehavior: Clip.none,
                         children: [
@@ -2552,7 +2634,7 @@ class _TreeItemState extends State<_TreeItem> {
                                           : null,
                                       child: Text(
                                         level.label,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontWeight: FontWeight.w700,
                                           fontSize: 12,
                                           color:
@@ -2590,7 +2672,7 @@ class _TreeItemState extends State<_TreeItem> {
                                         textAlign: TextAlign.center,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontWeight: FontWeight.w600,
                                           color:
                                               InventoryColors.petroleumDark,
@@ -2683,17 +2765,18 @@ class _TreeItemState extends State<_TreeItem> {
                         AppStrings.objectiveRepair,
                         Icons.build_outlined,
                       ),
-                      (
-                        ItemObjective.none,
-                        AppStrings.objectiveNone,
-                        Icons.block_outlined,
-                      ),
                     ])
                       TreeSwipeAction(
                         semanticsLabel: label,
                         icon: icon,
                         selected: node.objective == objective,
                         onPressed: () => onSwipeObjective(objective),
+                      ),
+                    if (onSwipeCreateAction != null)
+                      TreeSwipeAction(
+                        semanticsLabel: AppStrings.createAction,
+                        icon: Icons.flag_outlined,
+                        onPressed: onSwipeCreateAction,
                       ),
                   ],
                   if (onSwipeAcquire != null)
@@ -2733,6 +2816,7 @@ class _TreeItemState extends State<_TreeItem> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const TreeUnconsultedIndicator(visible: false),
                   SizedBox(
                     width: _secondaryLeadingWidth(depth),
                     child: IgnorePointer(
@@ -2742,7 +2826,7 @@ class _TreeItemState extends State<_TreeItem> {
                           connectorEndX: _branchConnectorEndX(depth),
                           iconRadius: InventoryNodeLeading.size / 2,
                           attachmentColor: treeGuideAccentForTitle(
-                            inventoryTitleColorForNode(node),
+                            inventoryLegacyTitleColorForNode(node),
                           ),
                         ),
                       ),
@@ -2783,7 +2867,7 @@ class _TreeItemState extends State<_TreeItem> {
                               child: TreeTrailingButton(
                                 semanticsLabel: AppStrings.edit,
                                 onPressed: onEdit,
-                                child: const Icon(
+                                child: Icon(
                                   Icons.edit_outlined,
                                   size: 18,
                                   color: InventoryColors.petroleum,
@@ -2832,52 +2916,6 @@ class _InsertIndicatorLine extends StatelessWidget {
   }
 }
 
-class _CenteredMessage extends StatelessWidget {
-  const _CenteredMessage({required this.message, this.action});
-
-  final String message;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final content = Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            if (action case final button?) ...[
-              const SizedBox(height: 16),
-              button,
-            ],
-          ],
-        );
-        if (constraints.maxHeight > 480) {
-          return Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              children: [
-                const Spacer(),
-                content,
-                const SizedBox(height: 48),
-              ],
-            ),
-          );
-        }
-        return Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: content,
-          ),
-        );
-      },
-    );
-  }
-}
 
 /// Compact check / cancel control for inline valuation edit (`✓ Valeur ×`).
 class _ValuationEditButton extends StatelessWidget {
@@ -3006,6 +3044,13 @@ class _QuickAddRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final priceScaled = priceColumnWidth;
+    final appearance = AppearanceScope.colorsOf(context);
+    final titleColor = inventoryTitleColor(
+      type,
+      space: space,
+      appearance: appearance,
+    );
+    final legacyColor = inventoryLegacyTitleColor(type, space: space);
     return Padding(
       // Match ordinary rows so branch axes stay continuous.
       padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -3013,12 +3058,11 @@ class _QuickAddRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const TreeUnconsultedIndicator(visible: false),
             TreeHierarchyGutter(
               depth: depth,
               guide: guide,
-              attachmentColor: treeGuideAccentForTitle(
-                inventoryTitleColor(type, space: space),
-              ),
+              attachmentColor: treeGuideAccentForTitle(legacyColor),
               icon: ListenableBuilder(
                 listenable: controller,
                 builder: (context, _) {
@@ -3027,7 +3071,7 @@ class _QuickAddRow extends StatelessWidget {
                     type: type,
                     manualKey: manualIconKey,
                     size: InventoryNodeLeading.size,
-                    color: inventoryTitleColor(type, space: space),
+                    color: titleColor,
                   );
                 },
               ),
@@ -3058,12 +3102,12 @@ class _QuickAddRow extends StatelessWidget {
                     enabled: !saving,
                     textInputAction: TextInputAction.done,
                     maxLength: InventoryName.maxLength,
-                    cursorColor: inventoryTitleColor(type, space: space),
+                    cursorColor: titleColor,
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 15,
                       height: 1.2,
-                      color: inventoryTitleColor(type, space: space),
+                      color: titleColor,
                     ),
                     decoration: InputDecoration(
                       isDense: true,
@@ -3073,8 +3117,7 @@ class _QuickAddRow extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                         fontSize: 15,
                         height: 1.2,
-                        color: inventoryTitleColor(type, space: space)
-                            .withValues(alpha: 0.35),
+                        color: titleColor.withValues(alpha: 0.35),
                       ),
                       counterText: '',
                       border: InputBorder.none,
@@ -3127,7 +3170,7 @@ class _QuickAddRow extends StatelessWidget {
                 child: TreeTrailingButton(
                   semanticsLabel: AppStrings.finishEntry,
                   onPressed: saving ? null : onClose,
-                  child: const Icon(
+                  child: Icon(
                     Icons.close,
                     size: 20,
                     color: InventoryColors.petroleum,

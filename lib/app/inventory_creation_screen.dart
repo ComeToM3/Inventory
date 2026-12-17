@@ -11,6 +11,7 @@ import '../core/domain/inventory_models.dart';
 import '../core/domain/inventory_name.dart';
 import '../core/domain/permanent_roots.dart';
 import '../core/domain/stock_quantity.dart';
+import '../core/domain/system_locations.dart';
 import '../core/media/goods_document_store.dart';
 import '../core/media/goods_photo_store.dart';
 import 'app_strings.dart';
@@ -108,6 +109,12 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
   bool get _isPermanentRoot =>
       _isEdit && PermanentRoots.isPermanentId(widget.existing!.id);
 
+  bool get _isSystemLocation =>
+      _isEdit && SystemLocations.isSystemId(widget.existing!.id);
+
+  /// Structural identity locked (Inventaire or « À classer »).
+  bool get _isProtectedLocation => _isPermanentRoot || _isSystemLocation;
+
   bool get _isStock => widget.controller.space == InventorySpace.stock;
 
   bool get _isToBuy => widget.controller.space == InventorySpace.toBuy;
@@ -179,7 +186,7 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
         controller: _nameController,
         focusNode: _nameFocus,
         autofocus: !_isEdit,
-        enabled: !_saving,
+        enabled: !_saving && !_isSystemLocation,
         keyboardType: TextInputType.text,
         textInputAction: TextInputAction.done,
         textCapitalization: TextCapitalization.sentences,
@@ -429,6 +436,8 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
     _initialItemKind = _itemKind;
     if (_isEdit) {
       _ready = false;
+      // §3.8 / ACT-07: first full-sheet open clears the indicator (even if cancelled).
+      unawaited(_clearAwaitingSheetConsultation());
       unawaited(_loadExisting());
     } else {
       if (_supportsItemKind) {
@@ -450,6 +459,16 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
     });
   }
 
+
+  Future<void> _clearAwaitingSheetConsultation() async {
+    final existing = widget.existing;
+    if (existing == null || !existing.awaitingSheetConsultation) return;
+    try {
+      await widget.controller.markSheetConsulted(existing.id);
+    } catch (_) {
+      // Non-blocking: consultation UI must still open.
+    }
+  }
 
   Future<void> _loadExisting() async {
     final existing = widget.existing!;
@@ -1213,6 +1232,13 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
       InventoryErrorCode.invalidStockUnit => AppStrings.stockReferenceInvalid,
       InventoryErrorCode.permanentRootRejectsSimpleItem =>
         AppStrings.permanentRootRejectsSimpleItem,
+      InventoryErrorCode.duplicateGoodsName => AppStrings.duplicateGoodsName(
+          locationLabel: error.conflictLocationLabel,
+        ),
+      InventoryErrorCode.systemLocationProtected =>
+        AppStrings.systemLocationProtected,
+      InventoryErrorCode.permanentRootProtected =>
+        AppStrings.permanentRootProtected,
       InventoryErrorCode.parentNotFound ||
       InventoryErrorCode.parentInactive ||
       InventoryErrorCode.parentCannotContain ||
@@ -1371,7 +1397,7 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
     final existing = widget.existing;
     if (existing == null ||
         _saving ||
-        _isPermanentRoot ||
+        _isProtectedLocation ||
         existing.space != InventorySpace.goods ||
         existing.type != NodeType.location) {
       return;
@@ -1423,6 +1449,11 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
         _errorMessage = switch (error.code) {
           InventoryErrorCode.permanentRootProtected =>
             AppStrings.permanentRootProtected,
+          InventoryErrorCode.systemLocationProtected =>
+            AppStrings.systemLocationProtected,
+          InventoryErrorCode.duplicateGoodsName => AppStrings.duplicateGoodsName(
+              locationLabel: error.conflictLocationLabel,
+            ),
           InventoryErrorCode.spaceMismatch ||
           InventoryErrorCode.invalidHierarchy =>
             AppStrings.convertToContainerError,
@@ -1434,164 +1465,6 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
       setState(() {
         _saving = false;
         _errorMessage = AppStrings.convertToContainerError;
-      });
-    }
-  }
-
-  Future<void> _delete() async {
-    final existing = widget.existing;
-    if (existing == null || _saving) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text(AppStrings.confirmDelete),
-        content: Text(
-          '${AppStrings.deleteConfirmation}\n\n'
-          '« ${inventoryDisplayName(existing.name)} »',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text(AppStrings.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Theme.of(context).colorScheme.onError,
-            ),
-            child: const Text(AppStrings.delete),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || confirmed != true) return;
-    setState(() => _saving = true);
-    try {
-      await widget.controller.deleteNodePermanently(existing.id);
-      if (!mounted) return;
-      Navigator.pop(context, 'deleted');
-    } on InventoryException catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _saving = false;
-        _errorMessage = switch (error.code) {
-          InventoryErrorCode.nodeHasChildren =>
-            AppStrings.cannotDeleteWithChildren,
-          InventoryErrorCode.nodeHasActions => AppStrings.nodeHasActionsError,
-          InventoryErrorCode.permanentRootProtected =>
-            AppStrings.permanentRootProtected,
-          InventoryErrorCode.nodeNotFound ||
-          InventoryErrorCode.nodeInactive => AppStrings.nodeUnavailable,
-          _ => AppStrings.deleteError,
-        };
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _saving = false;
-        _errorMessage = AppStrings.deleteError;
-      });
-    }
-  }
-
-  Future<WithdrawalReason?> _pickWithdrawalReason() {
-    return showDialog<WithdrawalReason>(
-      context: context,
-      builder: (context) {
-        WithdrawalReason? selected;
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: const Text(AppStrings.chooseWithdrawalReason),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final reason in WithdrawalReason.values)
-                    ListTile(
-                      title: Text(AppStrings.labelForWithdrawalReason(reason)),
-                      leading: Icon(
-                        selected == reason
-                            ? Icons.radio_button_checked
-                            : Icons.radio_button_off,
-                        color: selected == reason
-                            ? Theme.of(context).colorScheme.primary
-                            : Theme.of(context).colorScheme.outline,
-                      ),
-                      onTap: () => setDialogState(() => selected = reason),
-                    ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text(AppStrings.cancel),
-                ),
-                FilledButton(
-                  onPressed: selected == null
-                      ? null
-                      : () => Navigator.pop(context, selected),
-                  child: const Text(AppStrings.continueAction),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Future<void> _withdraw() async {
-    final existing = widget.existing;
-    if (existing == null || !_isItem || _saving) return;
-    final reason = await _pickWithdrawalReason();
-    if (!mounted || reason == null) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text(AppStrings.confirmWithdraw),
-        content: Text(
-          '${AppStrings.withdrawConfirmation}\n\n'
-          '« ${inventoryDisplayName(existing.name)} » · '
-          '${AppStrings.labelForWithdrawalReason(reason)}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text(AppStrings.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text(AppStrings.withdraw),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || confirmed != true) return;
-    setState(() => _saving = true);
-    try {
-      await widget.controller.withdrawItem(existing.id, reason);
-      if (!mounted) return;
-      Navigator.pop(context, 'withdrawn');
-    } on InventoryException catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _saving = false;
-        _errorMessage = switch (error.code) {
-          InventoryErrorCode.nodeHasChildren =>
-            AppStrings.cannotWithdrawWithChildren,
-          InventoryErrorCode.nodeHasActions => AppStrings.nodeHasActionsError,
-          InventoryErrorCode.requiresItem => AppStrings.withdrawNotAllowed,
-          InventoryErrorCode.nodeNotFound ||
-          InventoryErrorCode.nodeInactive => AppStrings.nodeUnavailable,
-          _ => AppStrings.withdrawError,
-        };
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _saving = false;
-        _errorMessage = AppStrings.withdrawError;
       });
     }
   }
@@ -1663,9 +1536,10 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
                             ),
                           ],
                         ),
-                        if (_isEdit && !_isPermanentRoot) ...[
-                          const SizedBox(height: 10),
-                          if (_isStockProduct)
+                        // V4-15: delete / withdraw live on tree LTR swipe only.
+                        if (_isEdit && !_isProtectedLocation) ...[
+                          if (_isStockProduct) ...[
+                            const SizedBox(height: 10),
                             InventoryActionBar(
                               actions: [
                                 InventoryBarAction(
@@ -1675,16 +1549,10 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
                                       ? null
                                       : () => unawaited(_openStockHistory()),
                                 ),
-                                InventoryBarAction(
-                                  label: AppStrings.delete,
-                                  style: InventoryActionStyle.destructive,
-                                  onPressed: _saving
-                                      ? null
-                                      : () => unawaited(_delete()),
-                                ),
                               ],
-                            )
-                          else if (_isToBuyNeed)
+                            ),
+                          ] else if (_isToBuyNeed) ...[
+                            const SizedBox(height: 10),
                             InventoryActionBar(
                               actions: [
                                 InventoryBarAction(
@@ -1701,48 +1569,26 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
                                       ? null
                                       : () => unawaited(_abandon()),
                                 ),
-                                InventoryBarAction(
-                                  label: AppStrings.delete,
-                                  style: InventoryActionStyle.destructive,
-                                  onPressed: _saving
-                                      ? null
-                                      : () => unawaited(_delete()),
-                                ),
                               ],
-                            )
-                          else
+                            ),
+                          ] else if (!_isStock &&
+                              !_isToBuy &&
+                              widget.existing?.type == NodeType.location) ...[
+                            const SizedBox(height: 10),
                             InventoryActionBar(
                               actions: [
-                                if (!_isStock &&
-                                    !_isToBuy &&
-                                    widget.existing?.type ==
-                                        NodeType.location)
-                                  InventoryBarAction(
-                                    label: AppStrings.convertToContainer,
-                                    style: InventoryActionStyle.outlined,
-                                    onPressed: _saving
-                                        ? null
-                                        : () => unawaited(
-                                              _convertLocationToContainer(),
-                                            ),
-                                  ),
-                                if (_isItem)
-                                  InventoryBarAction(
-                                    label: AppStrings.withdrawFromInventory,
-                                    style: InventoryActionStyle.outlined,
-                                    onPressed: _saving
-                                        ? null
-                                        : () => unawaited(_withdraw()),
-                                  ),
                                 InventoryBarAction(
-                                  label: AppStrings.delete,
-                                  style: InventoryActionStyle.destructive,
+                                  label: AppStrings.convertToContainer,
+                                  style: InventoryActionStyle.outlined,
                                   onPressed: _saving
                                       ? null
-                                      : () => unawaited(_delete()),
+                                      : () => unawaited(
+                                            _convertLocationToContainer(),
+                                          ),
                                 ),
                               ],
                             ),
+                          ],
                         ],
                       ],
                     ),
@@ -1773,7 +1619,7 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
                             ],
                           ],
                         ),
-                        if (!_isPermanentRoot) ...[
+                        if (!_isProtectedLocation) ...[
                           const SizedBox(height: 12),
                           // L2 — Position (roulette) + ajout aligné
                           Text(
@@ -1790,7 +1636,6 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
                             enabled: !_saving,
                             showQuickAdd: _supportsQuickLocation,
                             onQuickAdd: _quickCreateLocation,
-                            compactRoulette: true,
                             trailingWidth: _supportsItemKind
                                 ? _goodsTrailingWidth
                                 : null,
@@ -1865,7 +1710,7 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
                         ),
                         const SizedBox(height: _goodsLabelControlGap),
                         _buildGoodsNameField(),
-                        if (!_isPermanentRoot) ...[
+                        if (!_isProtectedLocation) ...[
                           const SizedBox(height: 12),
                           // Position — roulette Biens
                           Text(
@@ -1882,7 +1727,6 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
                             enabled: !_saving,
                             showQuickAdd: _supportsQuickLocation,
                             onQuickAdd: _quickCreateLocation,
-                            compactRoulette: true,
                             onChanged: (next) => setState(() {
                               _parent = next;
                               _errorMessage = null;
