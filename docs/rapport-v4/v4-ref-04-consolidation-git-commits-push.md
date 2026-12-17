@@ -45,6 +45,7 @@ Séparation par domaine, avec un commit d’intégration pour les surfaces commu
 | 4 | `73e49e4` | `feat(act-arb): consolidate Actions paths and hierarchy selectors` | Actions, selector, engine/backup/db, tests associés |
 | 5 | `c01d7b1` | `chore(v4): wire shared shell for RAP, UX and Actions consolidations` | Shell partagé + `tool/adb_inventory.py` + pubspec |
 | 6 | `7fa34f2` | `chore(git): ignore lab, proto and temporary qualification helpers` | `.gitignore` |
+| 7 | `4df7e2a` | `docs(v4): record Git consolidation commits and push (REF-04)` | Présent rapport |
 
 ---
 
@@ -77,7 +78,7 @@ Séparation par domaine, avec un commit d’intégration pour les surfaces commu
 |---|---|
 | Distant | `https://github.com/ComeToM3/Inventory.git` |
 | Branche | `main` → `origin/main` |
-| Plage poussée | `f9236ef..7fa34f2` |
+| Plages poussées | `f9236ef..7fa34f2` (livraisons) puis `7fa34f2..4df7e2a` (rapport) |
 | Résultat | **Succès** (`main -> main`) |
 
 ---
@@ -86,12 +87,12 @@ Séparation par domaine, avec un commit d’intégration pour les surfaces commu
 
 | Élément | Valeur |
 |---|---|
-| HEAD local | `7fa34f2` |
-| `origin/main` | `7fa34f2` |
+| HEAD local | `4df7e2a` |
+| `origin/main` | `4df7e2a` |
 | Ahead/behind | 0 / 0 |
-| Working tree produit | propre (hors rapport de consolidation ci-dessous) |
+| Working tree produit | propre |
 
-Le présent rapport est versionné dans un commit docs immédiat suivant le push des six livraisons.
+Le présent rapport est versionné dans le commit `4df7e2a`, immédiatement après le push des six livraisons.
 
 ---
 
