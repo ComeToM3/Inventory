@@ -20,8 +20,12 @@ const backupMinFormatVersion = 1;
 /// the file in the header, before restore.
 /// Schema 5 = schema 4 + `actions` (V4 intentions).
 /// Schema 6 = schema 5 + `reminders` (V4 transversal memory).
-/// Schema 7 = schema 6 + optional `notes` on actions (V4-05-C4). Imports accept 1–7.
-const backupDataSchemaVersion = 7;
+/// Schema 7 = schema 6 + optional `notes` on actions (V4-05-C4).
+/// Schema 8 = schema 7 + optional `reminder_hour` / `reminder_minute` on reminders (V4-RAP-01).
+/// Schema 9 = schema 8 + optional `awaiting_sheet_consultation` on nodes and actions (V4-ACT-05).
+/// Schema 10 = schema 9 + optional `acknowledged_occurrence_at` on reminders (V4-RAP-04-C2).
+/// Imports accept 1–10.
+const backupDataSchemaVersion = 10;
 const backupMinDataSchemaVersion = 1;
 const backupFileExtension = 'invbackup';
 const backupMimeType = 'application/octet-stream';

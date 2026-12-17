@@ -80,6 +80,9 @@ abstract final class BackupDataWriter {
               status: Value(_stringOr(node['status'], 'active')),
               withdrawalReason: Value(node['withdrawal_reason'] as String?),
               withdrawnAt: Value(node['withdrawn_at'] as String?),
+              awaitingSheetConsultation: Value(
+                _boolOr(node['awaiting_sheet_consultation'], false),
+              ),
               createdAt: node['created_at']! as String,
               updatedAt: node['updated_at']! as String,
             ),
@@ -172,6 +175,9 @@ abstract final class BackupDataWriter {
               title: row['title']! as String,
               origin: row['origin']! as String,
               notes: Value(notes),
+              awaitingSheetConsultation: Value(
+                _boolOr(row['awaiting_sheet_consultation'], false),
+              ),
               createdAt: row['created_at']! as String,
               updatedAt: row['updated_at']! as String,
             ),
@@ -195,6 +201,11 @@ abstract final class BackupDataWriter {
               enabled: enabled,
               anchorAt: row['anchor_at']! as String,
               snoozeUntil: Value(row['snooze_until'] as String?),
+              acknowledgedOccurrenceAt: Value(
+                row['acknowledged_occurrence_at'] as String?,
+              ),
+              reminderHour: Value((row['reminder_hour'] as int?) ?? 8),
+              reminderMinute: Value((row['reminder_minute'] as int?) ?? 0),
               createdAt: row['created_at']! as String,
               updatedAt: row['updated_at']! as String,
             ),
@@ -226,4 +237,11 @@ abstract final class BackupDataWriter {
 
   static String _stringOr(Object? value, String fallback) =>
       value is String && value.isNotEmpty ? value : fallback;
+
+  static bool _boolOr(Object? value, bool fallback) {
+    if (value is bool) return value;
+    if (value == 1 || value == '1') return true;
+    if (value == 0 || value == '0') return false;
+    return fallback;
+  }
 }

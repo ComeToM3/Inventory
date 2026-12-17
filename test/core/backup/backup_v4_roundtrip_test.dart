@@ -64,7 +64,7 @@ void main() {
       intervalDays: 30,
       enabled: true,
     );
-    await source.snoozeReminder(active.id, snoozeDays: 2);
+    await source.snoozeReminder(active.id, snoozeMinutes: 30);
     final paused = await source.configureActionReminder(
       repair.id,
       intervalDays: 14,
@@ -79,7 +79,7 @@ void main() {
     final bytes = await exporter.buildFileBytes();
     final decoded = BackupCodec.decodeAndVerify(bytes);
     expect(decoded.header.dataSchemaVersion, backupDataSchemaVersion);
-    expect(backupDataSchemaVersion, 7);
+    expect(backupDataSchemaVersion, 10);
 
     final target = InventoryEngine(
       targetDb,

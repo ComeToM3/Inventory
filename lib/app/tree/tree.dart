@@ -1,6 +1,7 @@
 /// Tree interaction subsystem (V3-ARCH-03 / Option C / V4-03-C3).
 library;
 
+export 'tree_empty_message.dart';
 export 'tree_geometry_policy.dart';
 export 'tree_gesture_policy.dart';
 export 'tree_hierarchy.dart';

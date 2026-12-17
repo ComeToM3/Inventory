@@ -1,7 +1,7 @@
 import 'package:flutter/gestures.dart';
 
 import '../../core/domain/inventory_models.dart';
-import '../../core/domain/permanent_roots.dart';
+import '../../core/domain/system_locations.dart';
 
 /// Isolated gesture timings and swipe eligibility (V3-ARCH-03 / ARCH-02 Option C).
 ///
@@ -34,7 +34,7 @@ abstract final class TreeGesturePolicy {
   static bool isLongPressHold(Duration held) => held >= longPress;
 
   static bool swipeEnabled(InventoryNode node) =>
-      !PermanentRoots.isPermanentId(node.id);
+      !SystemLocations.isProtectedId(node.id);
 
   static bool swipeHasWithdraw(InventoryNode node) =>
       node.space == InventorySpace.goods && node.type.isItem;

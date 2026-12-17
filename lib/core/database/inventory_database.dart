@@ -104,6 +104,11 @@ class Nodes extends Table {
 
   TextColumn get updatedAt => text()();
 
+  /// V4-ACT-05 / §3.8: true until the first full sheet open for this node.
+  /// Existing rows migrate to false (not arbitrarily "unconsulted").
+  BoolColumn get awaitingSheetConsultation =>
+      boolean().withDefault(const Constant(false))();
+
   @override
   Set<Column> get primaryKey => {id};
 
@@ -402,6 +407,10 @@ class InventoryActions extends Table {
 
   TextColumn get updatedAt => text()();
 
+  /// V4-ACT-05 / §3.8: true until the first full Action sheet open.
+  BoolColumn get awaitingSheetConsultation =>
+      boolean().withDefault(const Constant(false))();
+
   @override
   Set<Column> get primaryKey => {id};
 
@@ -438,6 +447,13 @@ class Reminders extends Table {
 
   TextColumn get snoozeUntil => text().nullable()();
 
+  /// Occurrence due instant last acknowledged (V4-RAP-04-C2); null = never.
+  TextColumn get acknowledgedOccurrenceAt => text().nullable()();
+
+  IntColumn get reminderHour => integer().withDefault(const Constant(8))();
+
+  IntColumn get reminderMinute => integer().withDefault(const Constant(0))();
+
   TextColumn get createdAt => text()();
 
   TextColumn get updatedAt => text()();
@@ -452,6 +468,8 @@ class Reminders extends Table {
     'FOREIGN KEY (action_id) REFERENCES actions (id) ON DELETE CASCADE',
     'CHECK ((node_id IS NULL) != (action_id IS NULL))',
     'CHECK (typeof(interval_days) = \'integer\' AND interval_days >= 1)',
+    'CHECK (typeof(reminder_hour) = \'integer\' AND reminder_hour BETWEEN 0 AND 23)',
+    'CHECK (typeof(reminder_minute) = \'integer\' AND reminder_minute BETWEEN 0 AND 59)',
   ];
 }
 
@@ -564,7 +582,7 @@ class InventoryDatabase extends _$InventoryDatabase {
   static const _verificationId = 1;
 
   @override
-  int get schemaVersion => 22;
+  int get schemaVersion => 25;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -587,6 +605,24 @@ class InventoryDatabase extends _$InventoryDatabase {
       // V4-05-C4: optional action notes / précisions.
       if (from < 22) {
         await m.addColumn(inventoryActions, inventoryActions.notes);
+      }
+      // V4-RAP-01: customizable desired reminder hour/minute (default 08:00).
+      if (from < 23) {
+        await m.addColumn(reminders, reminders.reminderHour);
+        await m.addColumn(reminders, reminders.reminderMinute);
+      }
+      // V4-ACT-05: fiche non consultée (default false — historical = consulted).
+      if (from < 24) {
+        await m.addColumn(nodes, nodes.awaitingSheetConsultation);
+        await m.addColumn(
+          inventoryActions,
+          inventoryActions.awaitingSheetConsultation,
+        );
+      }
+      // V4-RAP-04-C2: attention acknowledgement (null = never acknowledged).
+      // Legacy snooze_until values (day-based) are preserved until they expire.
+      if (from < 25) {
+        await m.addColumn(reminders, reminders.acknowledgedOccurrenceAt);
       }
     },
     beforeOpen: (_) async {

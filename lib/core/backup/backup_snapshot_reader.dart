@@ -159,6 +159,7 @@ class BackupSnapshotReader {
               'withdrawn_at': node.withdrawnAt,
               'created_at': node.createdAt,
               'updated_at': node.updatedAt,
+              'awaiting_sheet_consultation': node.awaitingSheetConsultation,
             },
         ],
         // Categories removed from live schema (V3-ARCH-04); keep empty arrays
@@ -227,6 +228,7 @@ class BackupSnapshotReader {
               'notes': row.notes,
               'created_at': row.createdAt,
               'updated_at': row.updatedAt,
+              'awaiting_sheet_consultation': row.awaitingSheetConsultation,
             },
         ],
         reminders: [
@@ -240,6 +242,9 @@ class BackupSnapshotReader {
               'enabled': row.enabled,
               'anchor_at': row.anchorAt,
               'snooze_until': row.snoozeUntil,
+              'acknowledged_occurrence_at': row.acknowledgedOccurrenceAt,
+              'reminder_hour': row.reminderHour,
+              'reminder_minute': row.reminderMinute,
               'created_at': row.createdAt,
               'updated_at': row.updatedAt,
             },

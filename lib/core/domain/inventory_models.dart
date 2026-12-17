@@ -157,6 +157,7 @@ class InventoryNode {
     required this.withdrawnAt,
     required this.createdAt,
     required this.updatedAt,
+    this.awaitingSheetConsultation = false,
   });
 
   final String id;
@@ -213,6 +214,9 @@ class InventoryNode {
   final DateTime? withdrawnAt;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// V4-ACT-05 §3.8 — pending first full-sheet consultation.
+  final bool awaitingSheetConsultation;
 
   bool get isActive => status == NodeStatus.active;
 

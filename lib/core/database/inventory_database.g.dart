@@ -635,6 +635,21 @@ class $NodesTable extends Nodes with TableInfo<$NodesTable, Node> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _awaitingSheetConsultationMeta =
+      const VerificationMeta('awaitingSheetConsultation');
+  @override
+  late final GeneratedColumn<bool> awaitingSheetConsultation =
+      GeneratedColumn<bool>(
+        'awaiting_sheet_consultation',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("awaiting_sheet_consultation" IN (0, 1))',
+        ),
+        defaultValue: const Constant(false),
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -665,6 +680,7 @@ class $NodesTable extends Nodes with TableInfo<$NodesTable, Node> {
     withdrawnAt,
     createdAt,
     updatedAt,
+    awaitingSheetConsultation,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -894,6 +910,15 @@ class $NodesTable extends Nodes with TableInfo<$NodesTable, Node> {
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('awaiting_sheet_consultation')) {
+      context.handle(
+        _awaitingSheetConsultationMeta,
+        awaitingSheetConsultation.isAcceptableOrUnknown(
+          data['awaiting_sheet_consultation']!,
+          _awaitingSheetConsultationMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1019,6 +1044,10 @@ class $NodesTable extends Nodes with TableInfo<$NodesTable, Node> {
         DriftSqlType.string,
         data['${effectivePrefix}updated_at'],
       )!,
+      awaitingSheetConsultation: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}awaiting_sheet_consultation'],
+      )!,
     );
   }
 
@@ -1085,6 +1114,10 @@ class Node extends DataClass implements Insertable<Node> {
   final String? withdrawnAt;
   final String createdAt;
   final String updatedAt;
+
+  /// V4-ACT-05 / §3.8: true until the first full sheet open for this node.
+  /// Existing rows migrate to false (not arbitrarily "unconsulted").
+  final bool awaitingSheetConsultation;
   const Node({
     required this.id,
     required this.inventoryId,
@@ -1114,6 +1147,7 @@ class Node extends DataClass implements Insertable<Node> {
     this.withdrawnAt,
     required this.createdAt,
     required this.updatedAt,
+    required this.awaitingSheetConsultation,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1182,6 +1216,9 @@ class Node extends DataClass implements Insertable<Node> {
     }
     map['created_at'] = Variable<String>(createdAt);
     map['updated_at'] = Variable<String>(updatedAt);
+    map['awaiting_sheet_consultation'] = Variable<bool>(
+      awaitingSheetConsultation,
+    );
     return map;
   }
 
@@ -1251,6 +1288,7 @@ class Node extends DataClass implements Insertable<Node> {
           : Value(withdrawnAt),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      awaitingSheetConsultation: Value(awaitingSheetConsultation),
     );
   }
 
@@ -1290,6 +1328,9 @@ class Node extends DataClass implements Insertable<Node> {
       withdrawnAt: serializer.fromJson<String?>(json['withdrawnAt']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
       updatedAt: serializer.fromJson<String>(json['updatedAt']),
+      awaitingSheetConsultation: serializer.fromJson<bool>(
+        json['awaitingSheetConsultation'],
+      ),
     );
   }
   @override
@@ -1324,6 +1365,9 @@ class Node extends DataClass implements Insertable<Node> {
       'withdrawnAt': serializer.toJson<String?>(withdrawnAt),
       'createdAt': serializer.toJson<String>(createdAt),
       'updatedAt': serializer.toJson<String>(updatedAt),
+      'awaitingSheetConsultation': serializer.toJson<bool>(
+        awaitingSheetConsultation,
+      ),
     };
   }
 
@@ -1356,6 +1400,7 @@ class Node extends DataClass implements Insertable<Node> {
     Value<String?> withdrawnAt = const Value.absent(),
     String? createdAt,
     String? updatedAt,
+    bool? awaitingSheetConsultation,
   }) => Node(
     id: id ?? this.id,
     inventoryId: inventoryId ?? this.inventoryId,
@@ -1401,6 +1446,8 @@ class Node extends DataClass implements Insertable<Node> {
     withdrawnAt: withdrawnAt.present ? withdrawnAt.value : this.withdrawnAt,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    awaitingSheetConsultation:
+        awaitingSheetConsultation ?? this.awaitingSheetConsultation,
   );
   Node copyWithCompanion(NodesCompanion data) {
     return Node(
@@ -1460,6 +1507,9 @@ class Node extends DataClass implements Insertable<Node> {
           : this.withdrawnAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      awaitingSheetConsultation: data.awaitingSheetConsultation.present
+          ? data.awaitingSheetConsultation.value
+          : this.awaitingSheetConsultation,
     );
   }
 
@@ -1493,7 +1543,8 @@ class Node extends DataClass implements Insertable<Node> {
           ..write('withdrawalReason: $withdrawalReason, ')
           ..write('withdrawnAt: $withdrawnAt, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('awaitingSheetConsultation: $awaitingSheetConsultation')
           ..write(')'))
         .toString();
   }
@@ -1528,6 +1579,7 @@ class Node extends DataClass implements Insertable<Node> {
     withdrawnAt,
     createdAt,
     updatedAt,
+    awaitingSheetConsultation,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -1560,7 +1612,8 @@ class Node extends DataClass implements Insertable<Node> {
           other.withdrawalReason == this.withdrawalReason &&
           other.withdrawnAt == this.withdrawnAt &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.awaitingSheetConsultation == this.awaitingSheetConsultation);
 }
 
 class NodesCompanion extends UpdateCompanion<Node> {
@@ -1592,6 +1645,7 @@ class NodesCompanion extends UpdateCompanion<Node> {
   final Value<String?> withdrawnAt;
   final Value<String> createdAt;
   final Value<String> updatedAt;
+  final Value<bool> awaitingSheetConsultation;
   final Value<int> rowid;
   const NodesCompanion({
     this.id = const Value.absent(),
@@ -1622,6 +1676,7 @@ class NodesCompanion extends UpdateCompanion<Node> {
     this.withdrawnAt = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.awaitingSheetConsultation = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   NodesCompanion.insert({
@@ -1653,6 +1708,7 @@ class NodesCompanion extends UpdateCompanion<Node> {
     this.withdrawnAt = const Value.absent(),
     required String createdAt,
     required String updatedAt,
+    this.awaitingSheetConsultation = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        inventoryId = Value(inventoryId),
@@ -1689,6 +1745,7 @@ class NodesCompanion extends UpdateCompanion<Node> {
     Expression<String>? withdrawnAt,
     Expression<String>? createdAt,
     Expression<String>? updatedAt,
+    Expression<bool>? awaitingSheetConsultation,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1722,6 +1779,8 @@ class NodesCompanion extends UpdateCompanion<Node> {
       if (withdrawnAt != null) 'withdrawn_at': withdrawnAt,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (awaitingSheetConsultation != null)
+        'awaiting_sheet_consultation': awaitingSheetConsultation,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1755,6 +1814,7 @@ class NodesCompanion extends UpdateCompanion<Node> {
     Value<String?>? withdrawnAt,
     Value<String>? createdAt,
     Value<String>? updatedAt,
+    Value<bool>? awaitingSheetConsultation,
     Value<int>? rowid,
   }) {
     return NodesCompanion(
@@ -1786,6 +1846,8 @@ class NodesCompanion extends UpdateCompanion<Node> {
       withdrawnAt: withdrawnAt ?? this.withdrawnAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      awaitingSheetConsultation:
+          awaitingSheetConsultation ?? this.awaitingSheetConsultation,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1877,6 +1939,11 @@ class NodesCompanion extends UpdateCompanion<Node> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<String>(updatedAt.value);
     }
+    if (awaitingSheetConsultation.present) {
+      map['awaiting_sheet_consultation'] = Variable<bool>(
+        awaitingSheetConsultation.value,
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1914,6 +1981,7 @@ class NodesCompanion extends UpdateCompanion<Node> {
           ..write('withdrawnAt: $withdrawnAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('awaitingSheetConsultation: $awaitingSheetConsultation, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2009,6 +2077,21 @@ class $InventoryActionsTable extends InventoryActions
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _awaitingSheetConsultationMeta =
+      const VerificationMeta('awaitingSheetConsultation');
+  @override
+  late final GeneratedColumn<bool> awaitingSheetConsultation =
+      GeneratedColumn<bool>(
+        'awaiting_sheet_consultation',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("awaiting_sheet_consultation" IN (0, 1))',
+        ),
+        defaultValue: const Constant(false),
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2019,6 +2102,7 @@ class $InventoryActionsTable extends InventoryActions
     notes,
     createdAt,
     updatedAt,
+    awaitingSheetConsultation,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2097,6 +2181,15 @@ class $InventoryActionsTable extends InventoryActions
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('awaiting_sheet_consultation')) {
+      context.handle(
+        _awaitingSheetConsultationMeta,
+        awaitingSheetConsultation.isAcceptableOrUnknown(
+          data['awaiting_sheet_consultation']!,
+          _awaitingSheetConsultationMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2138,6 +2231,10 @@ class $InventoryActionsTable extends InventoryActions
         DriftSqlType.string,
         data['${effectivePrefix}updated_at'],
       )!,
+      awaitingSheetConsultation: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}awaiting_sheet_consultation'],
+      )!,
     );
   }
 
@@ -2161,6 +2258,9 @@ class InventoryActionRow extends DataClass
   final String? notes;
   final String createdAt;
   final String updatedAt;
+
+  /// V4-ACT-05 / §3.8: true until the first full Action sheet open.
+  final bool awaitingSheetConsultation;
   const InventoryActionRow({
     required this.id,
     required this.inventoryId,
@@ -2170,6 +2270,7 @@ class InventoryActionRow extends DataClass
     this.notes,
     required this.createdAt,
     required this.updatedAt,
+    required this.awaitingSheetConsultation,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2184,6 +2285,9 @@ class InventoryActionRow extends DataClass
     }
     map['created_at'] = Variable<String>(createdAt);
     map['updated_at'] = Variable<String>(updatedAt);
+    map['awaiting_sheet_consultation'] = Variable<bool>(
+      awaitingSheetConsultation,
+    );
     return map;
   }
 
@@ -2199,6 +2303,7 @@ class InventoryActionRow extends DataClass
           : Value(notes),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      awaitingSheetConsultation: Value(awaitingSheetConsultation),
     );
   }
 
@@ -2216,6 +2321,9 @@ class InventoryActionRow extends DataClass
       notes: serializer.fromJson<String?>(json['notes']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
       updatedAt: serializer.fromJson<String>(json['updatedAt']),
+      awaitingSheetConsultation: serializer.fromJson<bool>(
+        json['awaitingSheetConsultation'],
+      ),
     );
   }
   @override
@@ -2230,6 +2338,9 @@ class InventoryActionRow extends DataClass
       'notes': serializer.toJson<String?>(notes),
       'createdAt': serializer.toJson<String>(createdAt),
       'updatedAt': serializer.toJson<String>(updatedAt),
+      'awaitingSheetConsultation': serializer.toJson<bool>(
+        awaitingSheetConsultation,
+      ),
     };
   }
 
@@ -2242,6 +2353,7 @@ class InventoryActionRow extends DataClass
     Value<String?> notes = const Value.absent(),
     String? createdAt,
     String? updatedAt,
+    bool? awaitingSheetConsultation,
   }) => InventoryActionRow(
     id: id ?? this.id,
     inventoryId: inventoryId ?? this.inventoryId,
@@ -2251,6 +2363,8 @@ class InventoryActionRow extends DataClass
     notes: notes.present ? notes.value : this.notes,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    awaitingSheetConsultation:
+        awaitingSheetConsultation ?? this.awaitingSheetConsultation,
   );
   InventoryActionRow copyWithCompanion(InventoryActionsCompanion data) {
     return InventoryActionRow(
@@ -2266,6 +2380,9 @@ class InventoryActionRow extends DataClass
       notes: data.notes.present ? data.notes.value : this.notes,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      awaitingSheetConsultation: data.awaitingSheetConsultation.present
+          ? data.awaitingSheetConsultation.value
+          : this.awaitingSheetConsultation,
     );
   }
 
@@ -2279,7 +2396,8 @@ class InventoryActionRow extends DataClass
           ..write('origin: $origin, ')
           ..write('notes: $notes, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('awaitingSheetConsultation: $awaitingSheetConsultation')
           ..write(')'))
         .toString();
   }
@@ -2294,6 +2412,7 @@ class InventoryActionRow extends DataClass
     notes,
     createdAt,
     updatedAt,
+    awaitingSheetConsultation,
   );
   @override
   bool operator ==(Object other) =>
@@ -2306,7 +2425,8 @@ class InventoryActionRow extends DataClass
           other.origin == this.origin &&
           other.notes == this.notes &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.awaitingSheetConsultation == this.awaitingSheetConsultation);
 }
 
 class InventoryActionsCompanion extends UpdateCompanion<InventoryActionRow> {
@@ -2318,6 +2438,7 @@ class InventoryActionsCompanion extends UpdateCompanion<InventoryActionRow> {
   final Value<String?> notes;
   final Value<String> createdAt;
   final Value<String> updatedAt;
+  final Value<bool> awaitingSheetConsultation;
   final Value<int> rowid;
   const InventoryActionsCompanion({
     this.id = const Value.absent(),
@@ -2328,6 +2449,7 @@ class InventoryActionsCompanion extends UpdateCompanion<InventoryActionRow> {
     this.notes = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.awaitingSheetConsultation = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   InventoryActionsCompanion.insert({
@@ -2339,6 +2461,7 @@ class InventoryActionsCompanion extends UpdateCompanion<InventoryActionRow> {
     this.notes = const Value.absent(),
     required String createdAt,
     required String updatedAt,
+    this.awaitingSheetConsultation = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        inventoryId = Value(inventoryId),
@@ -2356,6 +2479,7 @@ class InventoryActionsCompanion extends UpdateCompanion<InventoryActionRow> {
     Expression<String>? notes,
     Expression<String>? createdAt,
     Expression<String>? updatedAt,
+    Expression<bool>? awaitingSheetConsultation,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2367,6 +2491,8 @@ class InventoryActionsCompanion extends UpdateCompanion<InventoryActionRow> {
       if (notes != null) 'notes': notes,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (awaitingSheetConsultation != null)
+        'awaiting_sheet_consultation': awaitingSheetConsultation,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2380,6 +2506,7 @@ class InventoryActionsCompanion extends UpdateCompanion<InventoryActionRow> {
     Value<String?>? notes,
     Value<String>? createdAt,
     Value<String>? updatedAt,
+    Value<bool>? awaitingSheetConsultation,
     Value<int>? rowid,
   }) {
     return InventoryActionsCompanion(
@@ -2391,6 +2518,8 @@ class InventoryActionsCompanion extends UpdateCompanion<InventoryActionRow> {
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      awaitingSheetConsultation:
+          awaitingSheetConsultation ?? this.awaitingSheetConsultation,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2422,6 +2551,11 @@ class InventoryActionsCompanion extends UpdateCompanion<InventoryActionRow> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<String>(updatedAt.value);
     }
+    if (awaitingSheetConsultation.present) {
+      map['awaiting_sheet_consultation'] = Variable<bool>(
+        awaitingSheetConsultation.value,
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2439,6 +2573,7 @@ class InventoryActionsCompanion extends UpdateCompanion<InventoryActionRow> {
           ..write('notes: $notes, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('awaitingSheetConsultation: $awaitingSheetConsultation, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2541,6 +2676,41 @@ class $RemindersTable extends Reminders
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _acknowledgedOccurrenceAtMeta =
+      const VerificationMeta('acknowledgedOccurrenceAt');
+  @override
+  late final GeneratedColumn<String> acknowledgedOccurrenceAt =
+      GeneratedColumn<String>(
+        'acknowledged_occurrence_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _reminderHourMeta = const VerificationMeta(
+    'reminderHour',
+  );
+  @override
+  late final GeneratedColumn<int> reminderHour = GeneratedColumn<int>(
+    'reminder_hour',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(8),
+  );
+  static const VerificationMeta _reminderMinuteMeta = const VerificationMeta(
+    'reminderMinute',
+  );
+  @override
+  late final GeneratedColumn<int> reminderMinute = GeneratedColumn<int>(
+    'reminder_minute',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -2573,6 +2743,9 @@ class $RemindersTable extends Reminders
     enabled,
     anchorAt,
     snoozeUntil,
+    acknowledgedOccurrenceAt,
+    reminderHour,
+    reminderMinute,
     createdAt,
     updatedAt,
   ];
@@ -2652,6 +2825,33 @@ class $RemindersTable extends Reminders
         ),
       );
     }
+    if (data.containsKey('acknowledged_occurrence_at')) {
+      context.handle(
+        _acknowledgedOccurrenceAtMeta,
+        acknowledgedOccurrenceAt.isAcceptableOrUnknown(
+          data['acknowledged_occurrence_at']!,
+          _acknowledgedOccurrenceAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reminder_hour')) {
+      context.handle(
+        _reminderHourMeta,
+        reminderHour.isAcceptableOrUnknown(
+          data['reminder_hour']!,
+          _reminderHourMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reminder_minute')) {
+      context.handle(
+        _reminderMinuteMeta,
+        reminderMinute.isAcceptableOrUnknown(
+          data['reminder_minute']!,
+          _reminderMinuteMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2709,6 +2909,18 @@ class $RemindersTable extends Reminders
         DriftSqlType.string,
         data['${effectivePrefix}snooze_until'],
       ),
+      acknowledgedOccurrenceAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}acknowledged_occurrence_at'],
+      ),
+      reminderHour: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reminder_hour'],
+      )!,
+      reminderMinute: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reminder_minute'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}created_at'],
@@ -2735,6 +2947,11 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
   final bool enabled;
   final String anchorAt;
   final String? snoozeUntil;
+
+  /// Occurrence due instant last acknowledged (V4-RAP-04-C2); null = never.
+  final String? acknowledgedOccurrenceAt;
+  final int reminderHour;
+  final int reminderMinute;
   final String createdAt;
   final String updatedAt;
   const ReminderRow({
@@ -2746,6 +2963,9 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
     required this.enabled,
     required this.anchorAt,
     this.snoozeUntil,
+    this.acknowledgedOccurrenceAt,
+    required this.reminderHour,
+    required this.reminderMinute,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -2766,6 +2986,13 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
     if (!nullToAbsent || snoozeUntil != null) {
       map['snooze_until'] = Variable<String>(snoozeUntil);
     }
+    if (!nullToAbsent || acknowledgedOccurrenceAt != null) {
+      map['acknowledged_occurrence_at'] = Variable<String>(
+        acknowledgedOccurrenceAt,
+      );
+    }
+    map['reminder_hour'] = Variable<int>(reminderHour);
+    map['reminder_minute'] = Variable<int>(reminderMinute);
     map['created_at'] = Variable<String>(createdAt);
     map['updated_at'] = Variable<String>(updatedAt);
     return map;
@@ -2787,6 +3014,11 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
       snoozeUntil: snoozeUntil == null && nullToAbsent
           ? const Value.absent()
           : Value(snoozeUntil),
+      acknowledgedOccurrenceAt: acknowledgedOccurrenceAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(acknowledgedOccurrenceAt),
+      reminderHour: Value(reminderHour),
+      reminderMinute: Value(reminderMinute),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -2806,6 +3038,11 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
       enabled: serializer.fromJson<bool>(json['enabled']),
       anchorAt: serializer.fromJson<String>(json['anchorAt']),
       snoozeUntil: serializer.fromJson<String?>(json['snoozeUntil']),
+      acknowledgedOccurrenceAt: serializer.fromJson<String?>(
+        json['acknowledgedOccurrenceAt'],
+      ),
+      reminderHour: serializer.fromJson<int>(json['reminderHour']),
+      reminderMinute: serializer.fromJson<int>(json['reminderMinute']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
       updatedAt: serializer.fromJson<String>(json['updatedAt']),
     );
@@ -2822,6 +3059,11 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
       'enabled': serializer.toJson<bool>(enabled),
       'anchorAt': serializer.toJson<String>(anchorAt),
       'snoozeUntil': serializer.toJson<String?>(snoozeUntil),
+      'acknowledgedOccurrenceAt': serializer.toJson<String?>(
+        acknowledgedOccurrenceAt,
+      ),
+      'reminderHour': serializer.toJson<int>(reminderHour),
+      'reminderMinute': serializer.toJson<int>(reminderMinute),
       'createdAt': serializer.toJson<String>(createdAt),
       'updatedAt': serializer.toJson<String>(updatedAt),
     };
@@ -2836,6 +3078,9 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
     bool? enabled,
     String? anchorAt,
     Value<String?> snoozeUntil = const Value.absent(),
+    Value<String?> acknowledgedOccurrenceAt = const Value.absent(),
+    int? reminderHour,
+    int? reminderMinute,
     String? createdAt,
     String? updatedAt,
   }) => ReminderRow(
@@ -2847,6 +3092,11 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
     enabled: enabled ?? this.enabled,
     anchorAt: anchorAt ?? this.anchorAt,
     snoozeUntil: snoozeUntil.present ? snoozeUntil.value : this.snoozeUntil,
+    acknowledgedOccurrenceAt: acknowledgedOccurrenceAt.present
+        ? acknowledgedOccurrenceAt.value
+        : this.acknowledgedOccurrenceAt,
+    reminderHour: reminderHour ?? this.reminderHour,
+    reminderMinute: reminderMinute ?? this.reminderMinute,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -2866,6 +3116,15 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
       snoozeUntil: data.snoozeUntil.present
           ? data.snoozeUntil.value
           : this.snoozeUntil,
+      acknowledgedOccurrenceAt: data.acknowledgedOccurrenceAt.present
+          ? data.acknowledgedOccurrenceAt.value
+          : this.acknowledgedOccurrenceAt,
+      reminderHour: data.reminderHour.present
+          ? data.reminderHour.value
+          : this.reminderHour,
+      reminderMinute: data.reminderMinute.present
+          ? data.reminderMinute.value
+          : this.reminderMinute,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -2882,6 +3141,9 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
           ..write('enabled: $enabled, ')
           ..write('anchorAt: $anchorAt, ')
           ..write('snoozeUntil: $snoozeUntil, ')
+          ..write('acknowledgedOccurrenceAt: $acknowledgedOccurrenceAt, ')
+          ..write('reminderHour: $reminderHour, ')
+          ..write('reminderMinute: $reminderMinute, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -2898,6 +3160,9 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
     enabled,
     anchorAt,
     snoozeUntil,
+    acknowledgedOccurrenceAt,
+    reminderHour,
+    reminderMinute,
     createdAt,
     updatedAt,
   );
@@ -2913,6 +3178,9 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
           other.enabled == this.enabled &&
           other.anchorAt == this.anchorAt &&
           other.snoozeUntil == this.snoozeUntil &&
+          other.acknowledgedOccurrenceAt == this.acknowledgedOccurrenceAt &&
+          other.reminderHour == this.reminderHour &&
+          other.reminderMinute == this.reminderMinute &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -2926,6 +3194,9 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
   final Value<bool> enabled;
   final Value<String> anchorAt;
   final Value<String?> snoozeUntil;
+  final Value<String?> acknowledgedOccurrenceAt;
+  final Value<int> reminderHour;
+  final Value<int> reminderMinute;
   final Value<String> createdAt;
   final Value<String> updatedAt;
   final Value<int> rowid;
@@ -2938,6 +3209,9 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
     this.enabled = const Value.absent(),
     this.anchorAt = const Value.absent(),
     this.snoozeUntil = const Value.absent(),
+    this.acknowledgedOccurrenceAt = const Value.absent(),
+    this.reminderHour = const Value.absent(),
+    this.reminderMinute = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2951,6 +3225,9 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
     required bool enabled,
     required String anchorAt,
     this.snoozeUntil = const Value.absent(),
+    this.acknowledgedOccurrenceAt = const Value.absent(),
+    this.reminderHour = const Value.absent(),
+    this.reminderMinute = const Value.absent(),
     required String createdAt,
     required String updatedAt,
     this.rowid = const Value.absent(),
@@ -2970,6 +3247,9 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
     Expression<bool>? enabled,
     Expression<String>? anchorAt,
     Expression<String>? snoozeUntil,
+    Expression<String>? acknowledgedOccurrenceAt,
+    Expression<int>? reminderHour,
+    Expression<int>? reminderMinute,
     Expression<String>? createdAt,
     Expression<String>? updatedAt,
     Expression<int>? rowid,
@@ -2983,6 +3263,10 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
       if (enabled != null) 'enabled': enabled,
       if (anchorAt != null) 'anchor_at': anchorAt,
       if (snoozeUntil != null) 'snooze_until': snoozeUntil,
+      if (acknowledgedOccurrenceAt != null)
+        'acknowledged_occurrence_at': acknowledgedOccurrenceAt,
+      if (reminderHour != null) 'reminder_hour': reminderHour,
+      if (reminderMinute != null) 'reminder_minute': reminderMinute,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -2998,6 +3282,9 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
     Value<bool>? enabled,
     Value<String>? anchorAt,
     Value<String?>? snoozeUntil,
+    Value<String?>? acknowledgedOccurrenceAt,
+    Value<int>? reminderHour,
+    Value<int>? reminderMinute,
     Value<String>? createdAt,
     Value<String>? updatedAt,
     Value<int>? rowid,
@@ -3011,6 +3298,10 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
       enabled: enabled ?? this.enabled,
       anchorAt: anchorAt ?? this.anchorAt,
       snoozeUntil: snoozeUntil ?? this.snoozeUntil,
+      acknowledgedOccurrenceAt:
+          acknowledgedOccurrenceAt ?? this.acknowledgedOccurrenceAt,
+      reminderHour: reminderHour ?? this.reminderHour,
+      reminderMinute: reminderMinute ?? this.reminderMinute,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -3044,6 +3335,17 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
     if (snoozeUntil.present) {
       map['snooze_until'] = Variable<String>(snoozeUntil.value);
     }
+    if (acknowledgedOccurrenceAt.present) {
+      map['acknowledged_occurrence_at'] = Variable<String>(
+        acknowledgedOccurrenceAt.value,
+      );
+    }
+    if (reminderHour.present) {
+      map['reminder_hour'] = Variable<int>(reminderHour.value);
+    }
+    if (reminderMinute.present) {
+      map['reminder_minute'] = Variable<int>(reminderMinute.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<String>(createdAt.value);
     }
@@ -3067,6 +3369,9 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
           ..write('enabled: $enabled, ')
           ..write('anchorAt: $anchorAt, ')
           ..write('snoozeUntil: $snoozeUntil, ')
+          ..write('acknowledgedOccurrenceAt: $acknowledgedOccurrenceAt, ')
+          ..write('reminderHour: $reminderHour, ')
+          ..write('reminderMinute: $reminderMinute, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -6461,6 +6766,7 @@ typedef $$NodesTableCreateCompanionBuilder =
       Value<String?> withdrawnAt,
       required String createdAt,
       required String updatedAt,
+      Value<bool> awaitingSheetConsultation,
       Value<int> rowid,
     });
 typedef $$NodesTableUpdateCompanionBuilder =
@@ -6493,6 +6799,7 @@ typedef $$NodesTableUpdateCompanionBuilder =
       Value<String?> withdrawnAt,
       Value<String> createdAt,
       Value<String> updatedAt,
+      Value<bool> awaitingSheetConsultation,
       Value<int> rowid,
     });
 
@@ -6659,6 +6966,11 @@ class $$NodesTableFilterComposer
 
   ColumnFilters<String> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get awaitingSheetConsultation => $composableBuilder(
+    column: $table.awaitingSheetConsultation,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6830,6 +7142,11 @@ class $$NodesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get awaitingSheetConsultation => $composableBuilder(
+    column: $table.awaitingSheetConsultation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$InventoriesTableOrderingComposer get inventoryId {
     final $$InventoriesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -6970,6 +7287,11 @@ class $$NodesTableAnnotationComposer
   GeneratedColumn<String> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
+  GeneratedColumn<bool> get awaitingSheetConsultation => $composableBuilder(
+    column: $table.awaitingSheetConsultation,
+    builder: (column) => column,
+  );
+
   $$InventoriesTableAnnotationComposer get inventoryId {
     final $$InventoriesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -7050,6 +7372,7 @@ class $$NodesTableTableManager
                 Value<String?> withdrawnAt = const Value.absent(),
                 Value<String> createdAt = const Value.absent(),
                 Value<String> updatedAt = const Value.absent(),
+                Value<bool> awaitingSheetConsultation = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => NodesCompanion(
                 id: id,
@@ -7080,6 +7403,7 @@ class $$NodesTableTableManager
                 withdrawnAt: withdrawnAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                awaitingSheetConsultation: awaitingSheetConsultation,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7112,6 +7436,7 @@ class $$NodesTableTableManager
                 Value<String?> withdrawnAt = const Value.absent(),
                 required String createdAt,
                 required String updatedAt,
+                Value<bool> awaitingSheetConsultation = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => NodesCompanion.insert(
                 id: id,
@@ -7142,6 +7467,7 @@ class $$NodesTableTableManager
                 withdrawnAt: withdrawnAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                awaitingSheetConsultation: awaitingSheetConsultation,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -7221,6 +7547,7 @@ typedef $$InventoryActionsTableCreateCompanionBuilder =
       Value<String?> notes,
       required String createdAt,
       required String updatedAt,
+      Value<bool> awaitingSheetConsultation,
       Value<int> rowid,
     });
 typedef $$InventoryActionsTableUpdateCompanionBuilder =
@@ -7233,6 +7560,7 @@ typedef $$InventoryActionsTableUpdateCompanionBuilder =
       Value<String?> notes,
       Value<String> createdAt,
       Value<String> updatedAt,
+      Value<bool> awaitingSheetConsultation,
       Value<int> rowid,
     });
 
@@ -7311,6 +7639,11 @@ class $$InventoryActionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get awaitingSheetConsultation => $composableBuilder(
+    column: $table.awaitingSheetConsultation,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$InventoriesTableFilterComposer get inventoryId {
     final $$InventoriesTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -7379,6 +7712,11 @@ class $$InventoryActionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get awaitingSheetConsultation => $composableBuilder(
+    column: $table.awaitingSheetConsultation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$InventoriesTableOrderingComposer get inventoryId {
     final $$InventoriesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -7434,6 +7772,11 @@ class $$InventoryActionsTableAnnotationComposer
 
   GeneratedColumn<String> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get awaitingSheetConsultation => $composableBuilder(
+    column: $table.awaitingSheetConsultation,
+    builder: (column) => column,
+  );
 
   $$InventoriesTableAnnotationComposer get inventoryId {
     final $$InventoriesTableAnnotationComposer composer = $composerBuilder(
@@ -7497,6 +7840,7 @@ class $$InventoryActionsTableTableManager
                 Value<String?> notes = const Value.absent(),
                 Value<String> createdAt = const Value.absent(),
                 Value<String> updatedAt = const Value.absent(),
+                Value<bool> awaitingSheetConsultation = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => InventoryActionsCompanion(
                 id: id,
@@ -7507,6 +7851,7 @@ class $$InventoryActionsTableTableManager
                 notes: notes,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                awaitingSheetConsultation: awaitingSheetConsultation,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7519,6 +7864,7 @@ class $$InventoryActionsTableTableManager
                 Value<String?> notes = const Value.absent(),
                 required String createdAt,
                 required String updatedAt,
+                Value<bool> awaitingSheetConsultation = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => InventoryActionsCompanion.insert(
                 id: id,
@@ -7529,6 +7875,7 @@ class $$InventoryActionsTableTableManager
                 notes: notes,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                awaitingSheetConsultation: awaitingSheetConsultation,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -7612,6 +7959,9 @@ typedef $$RemindersTableCreateCompanionBuilder =
       required bool enabled,
       required String anchorAt,
       Value<String?> snoozeUntil,
+      Value<String?> acknowledgedOccurrenceAt,
+      Value<int> reminderHour,
+      Value<int> reminderMinute,
       required String createdAt,
       required String updatedAt,
       Value<int> rowid,
@@ -7626,6 +7976,9 @@ typedef $$RemindersTableUpdateCompanionBuilder =
       Value<bool> enabled,
       Value<String> anchorAt,
       Value<String?> snoozeUntil,
+      Value<String?> acknowledgedOccurrenceAt,
+      Value<int> reminderHour,
+      Value<int> reminderMinute,
       Value<String> createdAt,
       Value<String> updatedAt,
       Value<int> rowid,
@@ -7694,6 +8047,21 @@ class $$RemindersTableFilterComposer
 
   ColumnFilters<String> get snoozeUntil => $composableBuilder(
     column: $table.snoozeUntil,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get acknowledgedOccurrenceAt => $composableBuilder(
+    column: $table.acknowledgedOccurrenceAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reminderHour => $composableBuilder(
+    column: $table.reminderHour,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reminderMinute => $composableBuilder(
+    column: $table.reminderMinute,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7775,6 +8143,21 @@ class $$RemindersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get acknowledgedOccurrenceAt => $composableBuilder(
+    column: $table.acknowledgedOccurrenceAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get reminderHour => $composableBuilder(
+    column: $table.reminderHour,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get reminderMinute => $composableBuilder(
+    column: $table.reminderMinute,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -7840,6 +8223,21 @@ class $$RemindersTableAnnotationComposer
 
   GeneratedColumn<String> get snoozeUntil => $composableBuilder(
     column: $table.snoozeUntil,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get acknowledgedOccurrenceAt => $composableBuilder(
+    column: $table.acknowledgedOccurrenceAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get reminderHour => $composableBuilder(
+    column: $table.reminderHour,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get reminderMinute => $composableBuilder(
+    column: $table.reminderMinute,
     builder: (column) => column,
   );
 
@@ -7909,6 +8307,9 @@ class $$RemindersTableTableManager
                 Value<bool> enabled = const Value.absent(),
                 Value<String> anchorAt = const Value.absent(),
                 Value<String?> snoozeUntil = const Value.absent(),
+                Value<String?> acknowledgedOccurrenceAt = const Value.absent(),
+                Value<int> reminderHour = const Value.absent(),
+                Value<int> reminderMinute = const Value.absent(),
                 Value<String> createdAt = const Value.absent(),
                 Value<String> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -7921,6 +8322,9 @@ class $$RemindersTableTableManager
                 enabled: enabled,
                 anchorAt: anchorAt,
                 snoozeUntil: snoozeUntil,
+                acknowledgedOccurrenceAt: acknowledgedOccurrenceAt,
+                reminderHour: reminderHour,
+                reminderMinute: reminderMinute,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -7935,6 +8339,9 @@ class $$RemindersTableTableManager
                 required bool enabled,
                 required String anchorAt,
                 Value<String?> snoozeUntil = const Value.absent(),
+                Value<String?> acknowledgedOccurrenceAt = const Value.absent(),
+                Value<int> reminderHour = const Value.absent(),
+                Value<int> reminderMinute = const Value.absent(),
                 required String createdAt,
                 required String updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -7947,6 +8354,9 @@ class $$RemindersTableTableManager
                 enabled: enabled,
                 anchorAt: anchorAt,
                 snoozeUntil: snoozeUntil,
+                acknowledgedOccurrenceAt: acknowledgedOccurrenceAt,
+                reminderHour: reminderHour,
+                reminderMinute: reminderMinute,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,

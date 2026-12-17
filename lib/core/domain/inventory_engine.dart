@@ -13,6 +13,7 @@ import 'purchase_models.dart';
 import 'reminder_models.dart';
 import 'reminder_policy.dart';
 import 'stock_quantity.dart';
+import 'system_locations.dart';
 import 'title_orthography.dart';
 import 'uuid_generator.dart';
 
@@ -105,8 +106,73 @@ class InventoryEngine {
               )
               ..orderBy(_bySiblingOrder))
             .get();
-    return rows.map(_toNode).toList();
+    final nodes = rows.map(_toNode).toList();
+    if (parentId != PermanentRoots.goodsId) return nodes;
+    // V4-ACT-03: hide empty « À classer » under Inventaire.
+    final visible = <InventoryNode>[];
+    for (final node in nodes) {
+      if (SystemLocations.isUnfiledGoodsId(node.id) &&
+          !await _hasActiveChildren(node.id)) {
+        continue;
+      }
+      visible.add(node);
+    }
+    return visible;
   });
+
+  /// Ensures the system « À classer » location under Inventaire (V4-ACT-03).
+  ///
+  /// Idempotent: stable id, fixed name, sibling order 0 when present.
+  Future<InventoryNode> ensureUnfiledGoodsLocation() =>
+      _run(_ensureUnfiledGoodsLocation);
+
+  /// Parent id for automatic goods creation without a chosen location (ACT-05).
+  Future<String> resolveAutomaticGoodsParentId() => _run(() async {
+    final location = await _ensureUnfiledGoodsLocation();
+    return location.id;
+  });
+
+  /// Active goods item / item_container whose uniqueness key matches [name].
+  Future<InventoryNode?> findGoodsNameConflict(
+    String name, {
+    String? excludingNodeId,
+  }) => _run(
+    () => _findGoodsNameConflict(name, excludingNodeId: excludingNodeId),
+  );
+
+  /// All active goods items / item_containers matching [name] (V4-ACT-05).
+  ///
+  /// Used by the future Action sheet to propose an explicit association or
+  /// refuse a duplicate. Never auto-associates. Historical twins are listed
+  /// without mutation.
+  Future<List<GoodsNameMatch>> listGoodsNameMatches(String name) =>
+      _run(() => _listGoodsNameMatches(name));
+
+  /// Clears [InventoryNode.awaitingSheetConsultation] permanently (V4-ACT-05 §3.8).
+  Future<InventoryNode> markNodeSheetConsulted(String nodeId) => _run(() async {
+    final row = await _requireNode(nodeId);
+    if (!row.awaitingSheetConsultation) return _toNode(row);
+    await _writeNode(
+      nodeId,
+      const NodesCompanion(awaitingSheetConsultation: Value(false)),
+    );
+    return _toNode(await _requireNode(nodeId));
+  });
+
+  /// Clears [InventoryAction.awaitingSheetConsultation] permanently.
+  Future<InventoryAction> markActionSheetConsulted(String actionId) =>
+      _run(() async {
+        final row = await _requireAction(actionId);
+        if (!row.awaitingSheetConsultation) return _toAction(row);
+        await (_db.update(
+          _db.inventoryActions,
+        )..where((a) => a.id.equals(actionId))).write(
+          const InventoryActionsCompanion(
+            awaitingSheetConsultation: Value(false),
+          ),
+        );
+        return _toAction(await _requireAction(actionId));
+      });
 
   /// Ancestors ordered from the root location to the direct parent.
   Future<List<InventoryNode>> getAncestors(String nodeId) => _run(() async {
@@ -345,6 +411,12 @@ class InventoryEngine {
         .get();
     final results = <InventorySearchResult>[];
     for (final row in rows) {
+      final id = row.read<String>('id');
+      // Hide empty system « À classer » from search (same rule as getChildren).
+      if (SystemLocations.isUnfiledGoodsId(id) &&
+          !await _hasActiveChildren(id)) {
+        continue;
+      }
       final path = row.readNullable<String>('full_path');
       if (path == null) {
         throw const InventoryException(InventoryErrorCode.invalidHierarchy);
@@ -356,7 +428,7 @@ class InventoryEngine {
       );
       results.add(
         InventorySearchResult(
-          nodeId: row.read<String>('id'),
+          nodeId: id,
           name: row.read<String>('name'),
           type: type,
           quantity: row.readNullable<int>('quantity'),
@@ -424,6 +496,7 @@ class InventoryEngine {
     ItemObjective objective = ItemObjective.none,
     String? photoRelPath,
     String? iconKey,
+    bool awaitingSheetConsultation = false,
   }) => _run(() async {
     final normalizedName = InventoryName.normalizeForStorage(name);
     final isStock = space == InventorySpace.stock;
@@ -519,6 +592,11 @@ class InventoryEngine {
       type: type,
       parentId: parentId,
     );
+    await _requireUniqueGoodsName(
+      space: space,
+      type: type,
+      name: normalizedName,
+    );
 
     final id = _generateId();
     final now = _timestamp();
@@ -562,6 +640,7 @@ class InventoryEngine {
               isGoodsItem ? _normalizeOptional(photoRelPath) : null,
             ),
             iconKey: Value(_normalizeOptional(iconKey)),
+            awaitingSheetConsultation: Value(awaitingSheetConsultation),
             createdAt: now,
             updatedAt: now,
           ),
@@ -724,6 +803,11 @@ class InventoryEngine {
         type: NodeType.item,
         parentId: destinationParentId,
       );
+      await _requireUniqueGoodsName(
+        space: InventorySpace.goods,
+        type: NodeType.item,
+        name: need.name,
+      );
       destinationNodeId = _generateId();
       final goodsOrder = await _nextSiblingOrder(
         inventoryId: inventoryId,
@@ -751,6 +835,7 @@ class InventoryEngine {
               targetPriceCents: const Value(null),
               siblingOrder: Value(goodsOrder),
               objective: Value(ItemObjective.none.storageValue),
+              awaitingSheetConsultation: const Value(true),
               createdAt: now,
               updatedAt: now,
             ),
@@ -796,6 +881,7 @@ class InventoryEngine {
                 desiredQuantity: const Value(null),
                 targetPriceCents: const Value(null),
                 siblingOrder: Value(stockOrder),
+                awaitingSheetConsultation: const Value(true),
                 createdAt: now,
                 updatedAt: now,
               ),
@@ -1259,6 +1345,11 @@ LIMIT ?
   /// Places the node at the end of the destination sibling list.
   Future<InventoryNode> moveNode(String nodeId, String? newParentId) =>
       _run(() async {
+        if (SystemLocations.isSystemId(nodeId)) {
+          throw const InventoryException(
+            InventoryErrorCode.systemLocationProtected,
+          );
+        }
         final node = await _requireNode(nodeId);
         _requireActive(node);
         final space = InventorySpace.parse(node.space);
@@ -1307,9 +1398,19 @@ LIMIT ?
         throw const InventoryException(InventoryErrorCode.spaceMismatch);
       }
     }
-    for (var i = 0; i < orderedIds.length; i++) {
+    // Pin « À classer » first under Inventaire when it is among siblings.
+    var order = List<String>.from(orderedIds);
+    if (space == InventorySpace.goods &&
+        parentId == PermanentRoots.goodsId &&
+        order.contains(SystemLocations.unfiledGoodsId)) {
+      order = [
+        SystemLocations.unfiledGoodsId,
+        ...order.where((id) => id != SystemLocations.unfiledGoodsId),
+      ];
+    }
+    for (var i = 0; i < order.length; i++) {
       await _writeNode(
-        orderedIds[i],
+        order[i],
         NodesCompanion(siblingOrder: Value(i)),
       );
     }
@@ -1441,11 +1542,23 @@ LIMIT ?
           InventoryErrorCode.permanentRootProtected,
         );
       }
+      if (SystemLocations.isSystemId(nodeId)) {
+        throw const InventoryException(
+          InventoryErrorCode.systemLocationProtected,
+        );
+      }
       final node = await _requireNode(nodeId);
       _requireActive(node);
       final normalizedName = InventoryName.normalizeForStorage(
         name,
         existingStored: node.name,
+      );
+      await _requireUniqueGoodsName(
+        space: InventorySpace.parse(node.space),
+        type: _nodeType(node),
+        name: normalizedName,
+        excludingNodeId: nodeId,
+        existingStoredName: node.name,
       );
       await _writeNode(
         nodeId,
@@ -1486,6 +1599,11 @@ LIMIT ?
             InventoryErrorCode.permanentRootProtected,
           );
         }
+        if (SystemLocations.isSystemId(nodeId)) {
+          throw const InventoryException(
+            InventoryErrorCode.systemLocationProtected,
+          );
+        }
         final node = await _requireNode(nodeId);
         _requireActive(node);
         if (InventorySpace.parse(node.space) != InventorySpace.goods) {
@@ -1494,6 +1612,13 @@ LIMIT ?
         if (_nodeType(node) != NodeType.location) {
           throw const InventoryException(InventoryErrorCode.invalidHierarchy);
         }
+        await _requireUniqueGoodsName(
+          space: InventorySpace.goods,
+          type: NodeType.itemContainer,
+          name: node.name,
+          excludingNodeId: nodeId,
+          existingStoredName: node.name,
+        );
         // Defaults for newly applicable item fields; leave valuation empty.
         await _writeNode(
           nodeId,
@@ -1510,6 +1635,11 @@ LIMIT ?
     if (target != NodeType.item && target != NodeType.itemContainer) {
       throw const InventoryException(InventoryErrorCode.requiresItem);
     }
+    if (SystemLocations.isSystemId(nodeId)) {
+      throw const InventoryException(
+        InventoryErrorCode.systemLocationProtected,
+      );
+    }
     final node = await _requireActiveItem(nodeId);
     final current = _nodeType(node);
     if (current == target) return;
@@ -1523,6 +1653,14 @@ LIMIT ?
         parentId: node.parentId ?? PermanentRoots.goodsId,
       );
     }
+    // Becoming an item/container can collide with an existing unique name.
+    await _requireUniqueGoodsName(
+      space: InventorySpace.parse(node.space),
+      type: target,
+      name: node.name,
+      excludingNodeId: nodeId,
+      existingStoredName: node.name,
+    );
     await _writeNode(
       nodeId,
       NodesCompanion(nodeType: Value(target.storageValue)),
@@ -1552,6 +1690,13 @@ LIMIT ?
     final normalizedName = InventoryName.normalizeForStorage(
       name,
       existingStored: node.name,
+    );
+    await _requireUniqueGoodsName(
+      space: space,
+      type: _nodeType(node),
+      name: normalizedName,
+      excludingNodeId: nodeId,
+      existingStoredName: node.name,
     );
     _validateQuantity(quantity);
     if (valuation != null) {
@@ -1602,6 +1747,11 @@ LIMIT ?
     if (PermanentRoots.isPermanentId(nodeId)) {
       throw const InventoryException(InventoryErrorCode.permanentRootProtected);
     }
+    if (SystemLocations.isSystemId(nodeId)) {
+      throw const InventoryException(
+        InventoryErrorCode.systemLocationProtected,
+      );
+    }
     final space = InventorySpace.parse(node.space);
     // Null destination = nest under the permanent root (sole true root).
     final resolvedParentId =
@@ -1642,6 +1792,209 @@ LIMIT ?
     );
   }
 
+  bool _isGoodsNameUniquenessSubject(InventorySpace space, NodeType type) =>
+      space == InventorySpace.goods &&
+      (type == NodeType.item || type == NodeType.itemContainer);
+
+  Future<bool> _hasActiveChildren(String parentId) async {
+    final row =
+        await (_db.select(_db.nodes)
+              ..where(
+                (node) =>
+                    node.parentId.equals(parentId) &
+                    node.status.equals(NodeStatus.active.storageValue),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    return row != null;
+  }
+
+  Future<InventoryNode?> _findGoodsNameConflict(
+    String name, {
+    String? excludingNodeId,
+  }) async {
+    final matches = await _listGoodsNameMatches(
+      name,
+      excludingNodeId: excludingNodeId,
+    );
+    return matches.isEmpty ? null : matches.first.node;
+  }
+
+  Future<List<GoodsNameMatch>> _listGoodsNameMatches(
+    String name, {
+    String? excludingNodeId,
+  }) async {
+    final key = InventoryName.uniquenessKey(name);
+    if (key.isEmpty) return const [];
+    final inventoryId = await _requireInventoryId();
+    final rows =
+        await (_db.select(_db.nodes)..where(
+              (node) =>
+                  node.inventoryId.equals(inventoryId) &
+                  node.space.equals(InventorySpace.goods.storageValue) &
+                  node.status.equals(NodeStatus.active.storageValue) &
+                  (node.nodeType.equals(NodeType.item.storageValue) |
+                      node.nodeType.equals(
+                        NodeType.itemContainer.storageValue,
+                      )),
+            ))
+            .get();
+    final matches = <GoodsNameMatch>[];
+    for (final row in rows) {
+      if (excludingNodeId != null && row.id == excludingNodeId) continue;
+      if (InventoryName.uniquenessKey(row.name) != key) continue;
+      final node = _toNode(row);
+      String? parentName;
+      final parentId = row.parentId;
+      if (parentId != null) {
+        final parent = await (_db.select(
+          _db.nodes,
+        )..where((n) => n.id.equals(parentId))).getSingleOrNull();
+        parentName = parent?.name;
+      }
+      final chain = await _validatedChain(row);
+      final pathLabels = chain.reversed.map((n) => n.name).toList();
+      matches.add(
+        GoodsNameMatch(
+          node: node,
+          parentName: parentName,
+          pathLabels: pathLabels,
+        ),
+      );
+    }
+    return matches;
+  }
+
+  /// Refuses a colliding goods / item_container name (V4-ACT-03).
+  ///
+  /// Historical duplicates: an already-unique subject may keep its name even
+  /// if twins exist. Entering the uniqueness set (e.g. location → container)
+  /// always checks. Changing toward another twin is refused.
+  Future<void> _requireUniqueGoodsName({
+    required InventorySpace space,
+    required NodeType type,
+    required String name,
+    String? excludingNodeId,
+    String? existingStoredName,
+  }) async {
+    if (!_isGoodsNameUniquenessSubject(space, type)) return;
+    if (excludingNodeId != null &&
+        existingStoredName != null &&
+        InventoryName.uniquenessKey(name) ==
+            InventoryName.uniquenessKey(existingStoredName)) {
+      final self = await _requireNode(excludingNodeId);
+      if (_isGoodsNameUniquenessSubject(
+        InventorySpace.parse(self.space),
+        _nodeType(self),
+      )) {
+        return;
+      }
+    }
+    final conflict = await _findGoodsNameConflict(
+      name,
+      excludingNodeId: excludingNodeId,
+    );
+    if (conflict == null) return;
+    String? locationLabel;
+    final parentId = conflict.parentId;
+    if (parentId != null) {
+      final parent = await (_db.select(
+        _db.nodes,
+      )..where((n) => n.id.equals(parentId))).getSingleOrNull();
+      locationLabel = parent?.name;
+    }
+    throw InventoryException(
+      InventoryErrorCode.duplicateGoodsName,
+      conflictNode: conflict,
+      conflictLocationLabel: locationLabel,
+    );
+  }
+
+  Future<InventoryNode> _ensureUnfiledGoodsLocation() async {
+    await _ensurePermanentRoot(InventorySpace.goods);
+    final existing = await (_db.select(
+      _db.nodes,
+    )..where((n) => n.id.equals(SystemLocations.unfiledGoodsId)))
+        .getSingleOrNull();
+    if (existing != null) {
+      // Keep system invariants without touching user children.
+      await _writeNode(
+        SystemLocations.unfiledGoodsId,
+        NodesCompanion(
+          inventoryId: Value(existing.inventoryId),
+          parentId: const Value(PermanentRoots.goodsId),
+          space: Value(InventorySpace.goods.storageValue),
+          name: const Value(SystemLocations.unfiledGoodsName),
+          nodeType: Value(NodeType.location.storageValue),
+          status: Value(NodeStatus.active.storageValue),
+          siblingOrder: const Value(0),
+          withdrawalReason: const Value(null),
+          withdrawnAt: const Value(null),
+        ),
+      );
+      await _bumpSiblingsAfterUnfiled();
+      return _toNode(await _requireNode(SystemLocations.unfiledGoodsId));
+    }
+    final inventoryId = await _requireInventoryId();
+    final now = _timestamp();
+    await _bumpSiblingsAfterUnfiled();
+    await _db
+        .into(_db.nodes)
+        .insert(
+          NodesCompanion.insert(
+            id: SystemLocations.unfiledGoodsId,
+            inventoryId: inventoryId,
+            parentId: const Value(PermanentRoots.goodsId),
+            space: Value(InventorySpace.goods.storageValue),
+            name: SystemLocations.unfiledGoodsName,
+            nodeType: NodeType.location.storageValue,
+            quantity: const Value(null),
+            condition: const Value(null),
+            valueMode: const Value(null),
+            financialValueCents: const Value(null),
+            sentimentalValue: const Value(null),
+            stockUnit: const Value(null),
+            stockReference: const Value(null),
+            desiredQuantity: const Value(null),
+            targetPriceCents: const Value(null),
+            siblingOrder: const Value(0),
+            objective: Value(ItemObjective.none.storageValue),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    return _toNode(await _requireNode(SystemLocations.unfiledGoodsId));
+  }
+
+  /// Ensures every Inventaire child other than « À classer » has order ≥ 1.
+  Future<void> _bumpSiblingsAfterUnfiled() async {
+    final inventoryId = await _requireInventoryId();
+    final siblings = await _activeSiblingRows(
+      inventoryId: inventoryId,
+      space: InventorySpace.goods,
+      parentId: PermanentRoots.goodsId,
+    );
+    var next = 1;
+    for (final row in siblings) {
+      if (row.id == SystemLocations.unfiledGoodsId) {
+        if (row.siblingOrder != 0) {
+          await _writeNode(
+            row.id,
+            const NodesCompanion(siblingOrder: Value(0)),
+          );
+        }
+        continue;
+      }
+      if (row.siblingOrder != next) {
+        await _writeNode(
+          row.id,
+          NodesCompanion(siblingOrder: Value(next)),
+        );
+      }
+      next += 1;
+    }
+  }
+
   /// Withdraws an empty item from the active inventory while keeping its
   /// reason and date as minimal history (D07).
   Future<InventoryNode> withdrawItem(
@@ -1677,6 +2030,11 @@ LIMIT ?
     final outcome = await _run(() async {
       if (PermanentRoots.isPermanentId(nodeId)) {
         throw const InventoryException(InventoryErrorCode.permanentRootProtected);
+      }
+      if (SystemLocations.isSystemId(nodeId)) {
+        throw const InventoryException(
+          InventoryErrorCode.systemLocationProtected,
+        );
       }
       final node = await _requireNode(nodeId);
       _requireActive(node);
@@ -1741,11 +2099,15 @@ LIMIT ?
   });
 
   /// Creates a manual (or objective-origin) action on an admissible goods node.
+  ///
+  /// [awaitingSheetConsultation] defaults to false (fiche Action presented).
+  /// Pass true for rapid / sister creations without a full sheet (V4-ACT-05 §3.8).
   Future<InventoryAction> createAction({
     required String targetNodeId,
     required String title,
     ActionOrigin origin = ActionOrigin.manual,
     String? notes,
+    bool awaitingSheetConsultation = false,
   }) => _run(() async {
     await _requireAdmissibleActionTarget(targetNodeId);
     if (origin != ActionOrigin.manual) {
@@ -1757,16 +2119,22 @@ LIMIT ?
       title: title,
       origin: origin,
       notes: notes,
+      awaitingSheetConsultation: awaitingSheetConsultation,
     );
   });
 
   /// Creates a goods context node and a manual action in one transaction.
+  ///
+  /// Prefer [createActionWithNewSimpleGoods] for the ACT-05 Action sheet path
+  /// (name-only item + optional parent → « À classer »).
   Future<({InventoryNode node, InventoryAction action})>
   createActionWithNewGoodsContext({
     required String contextName,
     required NodeType contextType,
     required String parentId,
     required String actionTitle,
+    bool goodsAwaitingSheetConsultation = true,
+    bool actionAwaitingSheetConsultation = false,
   }) => _run(() async {
     if (contextType != NodeType.location &&
         contextType != NodeType.item &&
@@ -1777,11 +2145,45 @@ LIMIT ?
       name: contextName,
       type: contextType,
       parentId: parentId,
+      awaitingSheetConsultation: goodsAwaitingSheetConsultation,
     );
     final action = await _insertAction(
       targetNodeId: node.id,
       title: actionTitle,
       origin: ActionOrigin.manual,
+      awaitingSheetConsultation: actionAwaitingSheetConsultation,
+    );
+    return (node: node, action: action);
+  });
+
+  /// Atomic Bien–Action create for a new simple goods item (V4-ACT-05).
+  ///
+  /// - [goodsName] alone creates the item (quantity default, no valuation).
+  /// - [parentId] null → [resolveAutomaticGoodsParentId] (« À classer »).
+  /// - Uniqueness: same rule as V4-ACT-03 (refuse duplicates).
+  /// - Goods pose §3.8; action does not when created via presented Action sheet.
+  Future<({InventoryNode node, InventoryAction action})>
+  createActionWithNewSimpleGoods({
+    required String goodsName,
+    String? parentId,
+    required String actionTitle,
+    String? actionNotes,
+    bool actionAwaitingSheetConsultation = false,
+  }) => _run(() async {
+    final resolvedParent =
+        parentId ?? (await _ensureUnfiledGoodsLocation()).id;
+    final node = await _createGoodsContextNode(
+      name: goodsName,
+      type: NodeType.item,
+      parentId: resolvedParent,
+      awaitingSheetConsultation: true,
+    );
+    final action = await _insertAction(
+      targetNodeId: node.id,
+      title: actionTitle,
+      origin: ActionOrigin.manual,
+      notes: actionNotes,
+      awaitingSheetConsultation: actionAwaitingSheetConsultation,
     );
     return (node: node, action: action);
   });
@@ -1856,6 +2258,7 @@ LIMIT ?
     required String name,
     required NodeType type,
     required String parentId,
+    bool awaitingSheetConsultation = false,
   }) async {
     final normalizedName = InventoryName.normalizeForStorage(name);
     final inventoryId = await _requireInventoryId();
@@ -1868,6 +2271,11 @@ LIMIT ?
       space: InventorySpace.goods,
       type: type,
       parentId: parentId,
+    );
+    await _requireUniqueGoodsName(
+      space: InventorySpace.goods,
+      type: type,
+      name: normalizedName,
     );
     final quantity = type.isItem ? defaultItemQuantity : null;
     final id = _generateId();
@@ -1898,6 +2306,7 @@ LIMIT ?
             targetPriceCents: const Value(null),
             siblingOrder: Value(siblingOrder),
             objective: Value(ItemObjective.none.storageValue),
+            awaitingSheetConsultation: Value(awaitingSheetConsultation),
             createdAt: now,
             updatedAt: now,
           ),
@@ -1976,6 +2385,8 @@ LIMIT ?
       targetNodeId: nodeId,
       title: _titleForObjective(objective),
       origin: origin,
+      // §3.8: objective → action without Action sheet presentation.
+      awaitingSheetConsultation: true,
     );
   }
 
@@ -1984,6 +2395,7 @@ LIMIT ?
     required String title,
     required ActionOrigin origin,
     String? notes,
+    bool awaitingSheetConsultation = false,
   }) async {
     final normalized = InventoryName.normalizeForStorage(title);
     final inventoryId = await _requireInventoryId();
@@ -2004,6 +2416,7 @@ LIMIT ?
             title: normalized,
             origin: origin.storageValue,
             notes: Value(normalizedNotes),
+            awaitingSheetConsultation: Value(awaitingSheetConsultation),
             createdAt: now,
             updatedAt: now,
           ),
@@ -2107,6 +2520,7 @@ LIMIT ?
     notes: row.notes,
     createdAt: DateTime.parse(row.createdAt),
     updatedAt: DateTime.parse(row.updatedAt),
+    awaitingSheetConsultation: row.awaitingSheetConsultation,
   );
 
   // --- Reminders (V4-04) ---------------------------------------------------
@@ -2143,10 +2557,11 @@ LIMIT ?
     return rows.map(_toReminder).toList(growable: false);
   });
 
-  /// Currently relevant reminders for the transversal bell (V4-05).
+  /// Due, unacknowledged attention entries for the transversal bell (V4-RAP-04-C2).
   ///
-  /// One entry per reminder. Does not use [ReminderPolicy.nextDue] as relevance
-  /// (that value is the next OS slot and may already be in the future).
+  /// One entry per reminder. No age ceiling (G). Does not use sticky
+  /// [ReminderPolicy.isBellRelevant]. Sorted: today first, then previous,
+  /// newest occurrence first within each group.
   Future<List<BellReminderEntry>> listBellReminders() => _run(() async {
     final inventoryId = await _requireInventoryId();
     final rows =
@@ -2159,19 +2574,49 @@ LIMIT ?
     for (final row in rows) {
       final reminder = _toReminder(row);
       final schedulable = await _isReminderEffectivelySchedulable(row.id);
-      if (!ReminderPolicy.isBellRelevant(
+      if (!ReminderPolicy.needsAttention(
+        anchorAt: reminder.anchorAt,
+        intervalDays: reminder.intervalDays,
+        enabled: reminder.enabled,
+        effectivelySchedulable: schedulable,
+        snoozeUntil: reminder.snoozeUntil,
+        acknowledgedOccurrenceAt: reminder.acknowledgedOccurrenceAt,
+        now: now,
+        hour: reminder.reminderHour,
+        minute: reminder.reminderMinute,
+      )) {
+        continue;
+      }
+      final occurrence = ReminderPolicy.latestDueOccurrenceAt(
         anchorAt: reminder.anchorAt,
         intervalDays: reminder.intervalDays,
         enabled: reminder.enabled,
         effectivelySchedulable: schedulable,
         snoozeUntil: reminder.snoozeUntil,
         now: now,
-      )) {
-        continue;
-      }
-      final entry = await _bellEntryFor(reminder);
+        hour: reminder.reminderHour,
+        minute: reminder.reminderMinute,
+      );
+      if (occurrence == null) continue;
+      final entry = await _bellEntryFor(reminder, occurrenceDue: occurrence);
       if (entry != null) out.add(entry);
     }
+    out.sort((a, b) {
+      final aToday =
+          ReminderPolicy.drawerOccurrenceAgeDays(
+            occurrenceDue: a.occurrenceDue,
+            now: now,
+          ) ==
+          0;
+      final bToday =
+          ReminderPolicy.drawerOccurrenceAgeDays(
+            occurrenceDue: b.occurrenceDue,
+            now: now,
+          ) ==
+          0;
+      if (aToday != bToday) return aToday ? -1 : 1;
+      return b.occurrenceDue.compareTo(a.occurrenceDue);
+    });
     return List.unmodifiable(out);
   });
 
@@ -2184,7 +2629,26 @@ LIMIT ?
               ..where((r) => r.id.equals(reminderId)))
             .getSingleOrNull();
     if (row == null) return null;
-    final entry = await _bellEntryFor(_toReminder(row));
+    final reminder = _toReminder(row);
+    final schedulable = await _isReminderEffectivelySchedulable(row.id);
+    final occurrence =
+        ReminderPolicy.latestDueOccurrenceAt(
+          anchorAt: reminder.anchorAt,
+          intervalDays: reminder.intervalDays,
+          enabled: reminder.enabled,
+          effectivelySchedulable: schedulable,
+          snoozeUntil: reminder.snoozeUntil,
+          now: _clock(),
+          hour: reminder.reminderHour,
+          minute: reminder.reminderMinute,
+        ) ??
+        ReminderPolicy.firstDueAfterActivation(
+          anchorAt: reminder.anchorAt,
+          intervalDays: reminder.intervalDays,
+          hour: reminder.reminderHour,
+          minute: reminder.reminderMinute,
+        );
+    final entry = await _bellEntryFor(reminder, occurrenceDue: occurrence);
     if (entry == null) return null;
     return ReminderNotificationPresentation(
       title: entry.title,
@@ -2192,9 +2656,10 @@ LIMIT ?
     );
   });
 
-  /// Earliest instant when a not-yet-relevant reminder may enter the bell.
+  /// Earliest instant when bell membership may change (enter attention / leave snooze).
   ///
   /// Used to refresh the AppBar pill without polling. Null when nothing pending.
+  /// Leave-by-age (former J3) is no longer a membership transition (V4-RAP-04-C2).
   Future<DateTime?> nextBellRelevanceTransitionAt() => _run(() async {
     final inventoryId = await _requireInventoryId();
     final rows =
@@ -2203,38 +2668,59 @@ LIMIT ?
             .get();
     final now = _clock();
     DateTime? soonest;
+    void consider(DateTime? candidate) {
+      if (candidate == null || !candidate.isAfter(now)) return;
+      if (soonest == null || candidate.isBefore(soonest!)) {
+        soonest = candidate;
+      }
+    }
+
     for (final row in rows) {
       final reminder = _toReminder(row);
       final schedulable = await _isReminderEffectivelySchedulable(row.id);
       if (!reminder.enabled || !schedulable) continue;
-      if (ReminderPolicy.isBellRelevant(
+
+      final snooze = reminder.snoozeUntil;
+      if (snooze != null && now.isBefore(snooze)) {
+        consider(snooze);
+        continue;
+      }
+
+      if (ReminderPolicy.needsAttention(
         anchorAt: reminder.anchorAt,
         intervalDays: reminder.intervalDays,
         enabled: reminder.enabled,
         effectivelySchedulable: schedulable,
         snoozeUntil: reminder.snoozeUntil,
+        acknowledgedOccurrenceAt: reminder.acknowledgedOccurrenceAt,
         now: now,
+        hour: reminder.reminderHour,
+        minute: reminder.reminderMinute,
       )) {
+        // Membership leaves only on acknowledge / snooze / disable / delete.
         continue;
       }
-      final snooze = reminder.snoozeUntil;
-      if (snooze != null && now.isBefore(snooze)) {
-        if (soonest == null || snooze.isBefore(soonest)) soonest = snooze;
-        continue;
-      }
-      final first = ReminderPolicy.firstDueAfterActivation(
-        anchorAt: reminder.anchorAt,
-        intervalDays: reminder.intervalDays,
+
+      consider(
+        ReminderPolicy.nextDue(
+          anchorAt: reminder.anchorAt,
+          intervalDays: reminder.intervalDays,
+          enabled: reminder.enabled,
+          effectivelySchedulable: schedulable,
+          snoozeUntil: reminder.snoozeUntil,
+          now: now,
+          hour: reminder.reminderHour,
+          minute: reminder.reminderMinute,
+        ),
       );
-      if (first.isAfter(now) &&
-          (soonest == null || first.isBefore(soonest))) {
-        soonest = first;
-      }
     }
     return soonest;
   });
 
-  Future<BellReminderEntry?> _bellEntryFor(InventoryReminder reminder) async {
+  Future<BellReminderEntry?> _bellEntryFor(
+    InventoryReminder reminder, {
+    required DateTime occurrenceDue,
+  }) async {
     if (reminder.actionId != null) {
       final action = await (_db.select(
         _db.inventoryActions,
@@ -2251,6 +2737,9 @@ LIMIT ?
         space: BellReminderEntry.spaceActions,
         actionId: action.id,
         nodeId: target.id,
+        actionOrigin: ActionOrigin.parse(action.origin),
+        actionNotes: action.notes,
+        occurrenceDue: occurrenceDue,
       );
     }
     final node = await (_db.select(
@@ -2268,6 +2757,7 @@ LIMIT ?
       },
       space: space.storageValue,
       nodeId: node.id,
+      occurrenceDue: occurrenceDue,
     );
   }
 
@@ -2316,6 +2806,8 @@ LIMIT ?
     String actionId, {
     int? intervalDays,
     bool? enabled,
+    int? reminderHour,
+    int? reminderMinute,
   }) async {
     final outcome = await _run(() async {
       await _requireAction(actionId);
@@ -2328,6 +2820,8 @@ LIMIT ?
           actionId: actionId,
           intervalDays: intervalDays ?? ReminderDefaults.initialIntervalDays,
           enabled: enabled ?? true,
+          reminderHour: reminderHour ?? ReminderDefaults.morningHour,
+          reminderMinute: reminderMinute ?? ReminderDefaults.morningMinute,
         );
         return (
           reminder: created,
@@ -2338,6 +2832,8 @@ LIMIT ?
         existing,
         intervalDays: intervalDays,
         enabled: enabled,
+        reminderHour: reminderHour,
+        reminderMinute: reminderMinute,
       );
       return (
         reminder: updated,
@@ -2406,23 +2902,24 @@ LIMIT ?
     return outcome.reminder;
   }
 
-  /// One-shot snooze; does not change [intervalDays] or [anchorAt].
+  /// One-shot same-day snooze in minutes; does not change [intervalDays] or [anchorAt].
+  ///
+  /// Refuses durations that would cross local midnight (V4-RAP-04-C1 §4.6).
+  /// Legacy day-based [InventoryReminder.snoozeUntil] values already stored are
+  /// left untouched until they expire — this API only writes new minute reports.
   Future<InventoryReminder> snoozeReminder(
     String reminderId, {
-    int snoozeDays = ReminderDefaults.initialSnoozeDays,
+    int snoozeMinutes = ReminderDefaults.initialSnoozeMinutes,
   }) async {
-    if (snoozeDays < 1) {
-      throw const InventoryException(InventoryErrorCode.invalidReminderInterval);
-    }
     final outcome = await _run(() async {
       final row = await _requireReminder(reminderId);
       _requireConfigurableReminder(row);
       if (!row.enabled) {
         throw const InventoryException(InventoryErrorCode.invalidReminderTarget);
       }
-      final until = ReminderPolicy.snoozeUntilFromDuration(
+      final until = ReminderPolicy.snoozeUntilFromMinutes(
         now: _clock(),
-        snoozeDays: snoozeDays,
+        snoozeMinutes: snoozeMinutes,
       );
       final now = _timestamp();
       await (_db.update(
@@ -2431,6 +2928,112 @@ LIMIT ?
         RemindersCompanion(
           snoozeUntil: Value(until.toIso8601String()),
           updatedAt: Value(now),
+        ),
+      );
+      final updated = _toReminder(await _requireReminder(reminderId));
+      return (
+        reminder: updated,
+        schedule: ReminderScheduleRequest(reconcileIds: [updated.id]),
+      );
+    });
+    await _emitReminderSchedule(outcome.schedule);
+    return outcome.reminder;
+  }
+
+  /// Acknowledges the current due attention for [reminderId] (Consulter / Vu).
+  ///
+  /// Does not change recurrence ([intervalDays], [anchorAt]) nor clear an
+  /// active snooze. No-op when there is no unacknowledged due occurrence.
+  Future<InventoryReminder> acknowledgeReminderAttention(
+    String reminderId,
+  ) async {
+    final outcome = await _run(() async {
+      final row = await _requireReminder(reminderId);
+      final reminder = _toReminder(row);
+      final schedulable = await _isReminderEffectivelySchedulable(reminderId);
+      final now = _clock();
+      final occurrence = ReminderPolicy.latestDueOccurrenceAt(
+        anchorAt: reminder.anchorAt,
+        intervalDays: reminder.intervalDays,
+        enabled: reminder.enabled,
+        effectivelySchedulable: schedulable,
+        snoozeUntil: reminder.snoozeUntil,
+        now: now,
+        hour: reminder.reminderHour,
+        minute: reminder.reminderMinute,
+      );
+      if (occurrence == null) {
+        return (
+          reminder: reminder,
+          schedule: const ReminderScheduleRequest(),
+        );
+      }
+      final ack = reminder.acknowledgedOccurrenceAt;
+      if (ack != null && !occurrence.isAfter(ack)) {
+        return (
+          reminder: reminder,
+          schedule: const ReminderScheduleRequest(),
+        );
+      }
+      final stamp = _timestamp();
+      await (_db.update(
+        _db.reminders,
+      )..where((r) => r.id.equals(reminderId))).write(
+        RemindersCompanion(
+          acknowledgedOccurrenceAt: Value(occurrence.toIso8601String()),
+          updatedAt: Value(stamp),
+        ),
+      );
+      final updated = _toReminder(await _requireReminder(reminderId));
+      return (
+        reminder: updated,
+        schedule: ReminderScheduleRequest(reconcileIds: [updated.id]),
+      );
+    });
+    await _emitReminderSchedule(outcome.schedule);
+    return outcome.reminder;
+  }
+
+  /// Acknowledges attention for the reminder attached to [actionId], if any.
+  Future<InventoryReminder?> acknowledgeReminderAttentionForAction(
+    String actionId,
+  ) async {
+    final reminder = await getReminderForAction(actionId);
+    if (reminder == null) return null;
+    return acknowledgeReminderAttention(reminder.id);
+  }
+
+  /// Applies an absolute same-day snooze written by a native notification action.
+  ///
+  /// Used when Flutter drains a pending intervention whose SQLite write failed.
+  /// Refuses overnight values; does not change [intervalDays] or [anchorAt].
+  Future<InventoryReminder> applyReminderSnoozeUntil(
+    String reminderId,
+    DateTime snoozeUntil,
+  ) async {
+    final outcome = await _run(() async {
+      final row = await _requireReminder(reminderId);
+      _requireConfigurableReminder(row);
+      if (!row.enabled) {
+        throw const InventoryException(InventoryErrorCode.invalidReminderTarget);
+      }
+      final now = _clock();
+      final localUntil =
+          snoozeUntil.isUtc ? snoozeUntil.toLocal() : snoozeUntil;
+      final localNow = now.isUtc ? now.toLocal() : now;
+      if (localUntil.year != localNow.year ||
+          localUntil.month != localNow.month ||
+          localUntil.day != localNow.day ||
+          !localUntil.isAfter(localNow)) {
+        throw const InventoryException(InventoryErrorCode.invalidReminderSnooze);
+      }
+      final stamp = _timestamp();
+      await (_db.update(
+        _db.reminders,
+      )..where((r) => r.id.equals(reminderId))).write(
+        RemindersCompanion(
+          snoozeUntil: Value(localUntil.toIso8601String()),
+          updatedAt: Value(stamp),
         ),
       );
       final updated = _toReminder(await _requireReminder(reminderId));
@@ -2458,6 +3061,24 @@ LIMIT ?
   Future<bool> isReminderEffectivelySchedulable(String reminderId) =>
       _run(() => _isReminderEffectivelySchedulable(reminderId));
 
+  /// Whether the reminder currently needs attention (due, unacknowledged, not snoozed).
+  Future<bool> reminderNeedsAttention(String reminderId) => _run(() async {
+    final row = await _requireReminder(reminderId);
+    final reminder = _toReminder(row);
+    final schedulable = await _isReminderEffectivelySchedulable(reminderId);
+    return ReminderPolicy.needsAttention(
+      anchorAt: reminder.anchorAt,
+      intervalDays: reminder.intervalDays,
+      enabled: reminder.enabled,
+      effectivelySchedulable: schedulable,
+      snoozeUntil: reminder.snoozeUntil,
+      acknowledgedOccurrenceAt: reminder.acknowledgedOccurrenceAt,
+      now: _clock(),
+      hour: reminder.reminderHour,
+      minute: reminder.reminderMinute,
+    );
+  });
+
   Future<DateTime?> nextDueForReminder(String reminderId) => _run(() async {
     final row = await _requireReminder(reminderId);
     final schedulable = await _isReminderEffectivelySchedulable(reminderId);
@@ -2470,6 +3091,8 @@ LIMIT ?
           ? null
           : DateTime.parse(row.snoozeUntil!),
       now: _clock(),
+      hour: row.reminderHour,
+      minute: row.reminderMinute,
     );
   });
 
@@ -2510,8 +3133,14 @@ LIMIT ?
     required String? actionId,
     required int intervalDays,
     required bool enabled,
+    int reminderHour = ReminderDefaults.morningHour,
+    int reminderMinute = ReminderDefaults.morningMinute,
   }) async {
-    if (intervalDays < 1) {
+    if (intervalDays < 1 ||
+        reminderHour < 0 ||
+        reminderHour > 23 ||
+        reminderMinute < 0 ||
+        reminderMinute > 59) {
       throw const InventoryException(InventoryErrorCode.invalidReminderInterval);
     }
     if ((nodeId == null) == (actionId == null)) {
@@ -2548,6 +3177,8 @@ LIMIT ?
             enabled: enabled,
             anchorAt: nowClock.toIso8601String(),
             snoozeUntil: const Value(null),
+            reminderHour: Value(reminderHour),
+            reminderMinute: Value(reminderMinute),
             createdAt: now,
             updatedAt: now,
           ),
@@ -2559,9 +3190,17 @@ LIMIT ?
     ReminderRow row, {
     int? intervalDays,
     bool? enabled,
+    int? reminderHour,
+    int? reminderMinute,
   }) async {
     final nextInterval = intervalDays ?? row.intervalDays;
-    if (nextInterval < 1) {
+    final nextHour = reminderHour ?? row.reminderHour;
+    final nextMinute = reminderMinute ?? row.reminderMinute;
+    if (nextInterval < 1 ||
+        nextHour < 0 ||
+        nextHour > 23 ||
+        nextMinute < 0 ||
+        nextMinute > 59) {
       throw const InventoryException(InventoryErrorCode.invalidReminderInterval);
     }
     final nextEnabled = enabled ?? row.enabled;
@@ -2569,6 +3208,7 @@ LIMIT ?
     final enabledChanged = nextEnabled != row.enabled;
     final reactivating = !row.enabled && nextEnabled;
     final deactivating = row.enabled && !nextEnabled;
+    // D4: changing only hour/minute preserves anchor_at (does not reset cycle).
     final resetAnchor = intervalChanged || reactivating;
     final nowClock = _clock();
     final now = _timestamp();
@@ -2578,10 +3218,15 @@ LIMIT ?
       RemindersCompanion(
         intervalDays: Value(nextInterval),
         enabled: Value(nextEnabled),
+        reminderHour: Value(nextHour),
+        reminderMinute: Value(nextMinute),
         anchorAt: resetAnchor
             ? Value(nowClock.toIso8601String())
             : const Value.absent(),
         snoozeUntil: (deactivating || resetAnchor)
+            ? const Value(null)
+            : const Value.absent(),
+        acknowledgedOccurrenceAt: (deactivating || resetAnchor)
             ? const Value(null)
             : const Value.absent(),
         updatedAt: Value(now),
@@ -2655,6 +3300,11 @@ LIMIT ?
     snoozeUntil: row.snoozeUntil == null
         ? null
         : DateTime.parse(row.snoozeUntil!),
+    acknowledgedOccurrenceAt: row.acknowledgedOccurrenceAt == null
+        ? null
+        : DateTime.parse(row.acknowledgedOccurrenceAt!),
+    reminderHour: row.reminderHour,
+    reminderMinute: row.reminderMinute,
     createdAt: DateTime.parse(row.createdAt),
     updatedAt: DateTime.parse(row.updatedAt),
   );
@@ -3179,6 +3829,7 @@ LIMIT ?
           : _parseDate(node.withdrawnAt!),
       createdAt: _parseDate(node.createdAt),
       updatedAt: _parseDate(node.updatedAt),
+      awaitingSheetConsultation: node.awaitingSheetConsultation,
     );
   }
 

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/domain/action_models.dart';
+import '../../core/domain/action_notes.dart';
 import '../../core/domain/inventory_exception.dart';
 import '../../core/domain/inventory_models.dart';
 import '../../core/domain/inventory_name.dart';
@@ -11,15 +12,17 @@ import '../../core/domain/reminder_models.dart';
 import '../app_strings.dart';
 import '../discard_changes_dialog.dart';
 import '../inventory_action_bar.dart';
-import '../inventory_compact_roulette.dart';
+import '../inventory_hierarchy_step_selector.dart';
 import '../inventory_ui.dart';
-import '../reminders/reminder_duration_control.dart';
+import '../reminders/reminder_desired_time_selector.dart';
+import 'action_notes_editor.dart';
 import 'actions_tree_controller.dart';
 
-/// Full creation / edit sheet for an action (V4-03-C4 / V4-05-C4).
+/// Full creation / edit sheet for an action (V4-03-C4 / V4-05-C4 / V4-ACT-06).
 ///
-/// Reuses form chrome ([InventoryActionBar], discard). Fields: target goods,
-/// intention title, optional précisions.
+/// Create: optional préassociation ([fixedTarget]); otherwise hierarchical
+/// selector (± locations for context) or `+` name mode for a new simple goods.
+/// Title starts empty for manual creates. Edit: associated goods immutable.
 class ActionCreationScreen extends StatefulWidget {
   const ActionCreationScreen({
     super.key,
@@ -28,20 +31,17 @@ class ActionCreationScreen extends StatefulWidget {
     this.existing,
     this.fixedTarget,
     this.includeContextAsTarget = false,
-  }) : assert(
-          existing != null || contextNode != null || fixedTarget != null,
-          'Need a context, fixed target, or existing action',
-        );
+  });
 
   final ActionsTreeController controller;
 
-  /// Location or container that scopes the hierarchical target roulette.
+  /// Optional scope for the hierarchical target selector (legacy / nested).
   final InventoryNode? contextNode;
 
-  /// When set, opens in edit mode (title only).
+  /// When set, opens in edit mode.
   final InventoryAction? existing;
 
-  /// When set (and [existing] null), target is fixed — e.g. `+` on a simple item.
+  /// When set (and [existing] null), goods are fixed (swipe Biens).
   final InventoryNode? fixedTarget;
 
   /// When [contextNode] is a container, include it as a selectable target.
@@ -53,23 +53,41 @@ class ActionCreationScreen extends StatefulWidget {
 
 class _ActionCreationScreenState extends State<ActionCreationScreen> {
   final _titleController = TextEditingController();
-  final _notesController = TextEditingController();
   final _titleFocus = FocusNode();
+  final _newGoodsController = TextEditingController();
+  final _newGoodsFocus = FocusNode();
+  final List<TextEditingController> _notePointControllers = [];
   var _saving = false;
   String? _error;
   List<ActionsTargetOption> _targets = const [];
   var _targetIndex = 0;
   var _loadingTargets = false;
   InventoryNode? _selectedTarget;
+  var _creatingNewGoods = false;
+  List<GoodsNameMatch> _nameMatches = const [];
   late final String _initialTitle;
   late final String _initialNotes;
   late final String? _initialTargetId;
   InventoryReminder? _reminder;
   var _reminderDays = ReminderDefaults.initialIntervalDays;
   var _initialReminderDays = ReminderDefaults.initialIntervalDays;
+  var _reminderHour = ReminderDefaults.morningHour;
+  var _initialReminderHour = ReminderDefaults.morningHour;
+  var _reminderMinute = ReminderDefaults.morningMinute;
+  var _initialReminderMinute = ReminderDefaults.morningMinute;
   var _reminderRemoved = false;
 
   bool get _isEdit => widget.existing != null;
+
+  bool get _canPickTarget =>
+      !_isEdit && widget.fixedTarget == null;
+
+  String? get _serializedNotes => ActionNotes.serialize(
+        _notePointControllers.map((c) => c.text),
+      );
+
+  static bool _isAdmissibleTarget(InventoryNode node) =>
+      node.type == NodeType.item || node.type == NodeType.itemContainer;
 
   @override
   void initState() {
@@ -80,15 +98,19 @@ class _ActionCreationScreenState extends State<ActionCreationScreen> {
       _initialNotes = existing.notes ?? '';
       _initialTargetId = existing.targetNodeId;
       _titleController.text = InventoryName.display(existing.title);
-      _notesController.text = _initialNotes;
+      _seedNotePoints(ActionNotes.parse(existing.notes));
       _selectedTarget = widget.controller.nodeById(existing.targetNodeId);
+      // §3.8 / ACT-07: first full-sheet open clears the indicator (even if cancelled).
+      unawaited(_clearAwaitingSheetConsultation());
+      // V4-RAP-04-C2 A: effective fiche open acknowledges current reminder attention.
+      unawaited(_acknowledgeReminderAttention(existing.id));
       unawaited(_loadReminder(existing.id));
     } else if (widget.fixedTarget != null) {
       _selectedTarget = widget.fixedTarget;
       _initialTargetId = widget.fixedTarget!.id;
-      _initialTitle = widget.fixedTarget!.name;
+      _initialTitle = '';
       _initialNotes = '';
-      _titleController.text = inventoryDisplayName(widget.fixedTarget!.name);
+      // V4-ACT-06: no title prefill with goods name.
     } else {
       _initialTitle = '';
       _initialNotes = '';
@@ -97,12 +119,55 @@ class _ActionCreationScreenState extends State<ActionCreationScreen> {
     }
   }
 
+  void _seedNotePoints(List<String> points) {
+    for (final point in points) {
+      _notePointControllers.add(TextEditingController(text: point));
+    }
+  }
+
+  void _addNotePoint() {
+    setState(() {
+      _notePointControllers.add(TextEditingController());
+    });
+  }
+
+  void _removeNotePointAt(int index) {
+    if (index < 0 || index >= _notePointControllers.length) return;
+    setState(() {
+      _notePointControllers.removeAt(index).dispose();
+    });
+  }
+
   @override
   void dispose() {
     _titleController.dispose();
-    _notesController.dispose();
     _titleFocus.dispose();
+    _newGoodsController.dispose();
+    _newGoodsFocus.dispose();
+    for (final controller in _notePointControllers) {
+      controller.dispose();
+    }
     super.dispose();
+  }
+
+  Future<void> _clearAwaitingSheetConsultation() async {
+    final existing = widget.existing;
+    if (existing == null || !existing.awaitingSheetConsultation) return;
+    try {
+      await widget.controller.markSheetConsulted(existing.id);
+    } catch (_) {
+      // Non-blocking: consultation UI must still open.
+    }
+  }
+
+  Future<void> _acknowledgeReminderAttention(String actionId) async {
+    try {
+      await widget.controller.engine.acknowledgeReminderAttentionForAction(
+        actionId,
+      );
+    } catch (_) {
+      // Non-blocking: fiche must still open.
+    }
   }
 
   Future<void> _loadReminder(String actionId) async {
@@ -114,6 +179,11 @@ class _ActionCreationScreenState extends State<ActionCreationScreen> {
       _reminderDays =
           reminder?.intervalDays ?? ReminderDefaults.initialIntervalDays;
       _initialReminderDays = _reminderDays;
+      _reminderHour = reminder?.reminderHour ?? ReminderDefaults.morningHour;
+      _initialReminderHour = _reminderHour;
+      _reminderMinute =
+          reminder?.reminderMinute ?? ReminderDefaults.morningMinute;
+      _initialReminderMinute = _reminderMinute;
       _reminderRemoved = false;
     });
   }
@@ -148,66 +218,128 @@ class _ActionCreationScreenState extends State<ActionCreationScreen> {
 
   bool get _dirty {
     final notesDirty =
-        _notesController.text.trim() != _initialNotes.trim();
+        (_serializedNotes ?? '') !=
+        (ActionNotes.serialize(ActionNotes.parse(_initialNotes)) ?? '');
     final reminderDirty = _reminderRemoved ||
-        (_reminder != null && _reminderDays != _initialReminderDays);
+        (_reminder != null &&
+            (_reminderDays != _initialReminderDays ||
+                _reminderHour != _initialReminderHour ||
+                _reminderMinute != _initialReminderMinute));
     if (_isEdit) {
       return _titleController.text.trim() !=
               InventoryName.display(_initialTitle).trim() ||
           notesDirty ||
           reminderDirty;
     }
-    final target = _selectedTarget;
-    if (target == null) {
-      return _titleController.text.trim().isNotEmpty || notesDirty;
+    if (_creatingNewGoods && _newGoodsController.text.trim().isNotEmpty) {
+      return true;
     }
-    if (target.id != _initialTargetId && _initialTargetId != null) return true;
-    return _titleController.text.trim().isNotEmpty || notesDirty;
+    if (_titleController.text.trim().isNotEmpty || notesDirty) return true;
+    if (_selectedTarget != null && _selectedTarget!.id != _initialTargetId) {
+      return true;
+    }
+    return false;
   }
 
   Future<void> _loadTargets() async {
-    final context = widget.contextNode;
-    if (context == null) return;
     setState(() => _loadingTargets = true);
-    final targets = await widget.controller.loadHierarchicalTargets(
-      context,
-      includeScope: widget.includeContextAsTarget,
-    );
+    final List<ActionsTargetOption> targets;
+    final context = widget.contextNode;
+    if (context != null) {
+      targets = await widget.controller.loadHierarchicalTargets(
+        context,
+        includeScope: widget.includeContextAsTarget,
+      );
+    } else {
+      targets = await widget.controller.loadAllAdmissibleGoodsTargets();
+    }
     if (!mounted) return;
     setState(() {
       _targets = targets;
       _loadingTargets = false;
-      if (targets.isNotEmpty) {
-        _targetIndex = 0;
-        _selectedTarget = targets.first.node;
-        if (_titleController.text.trim().isEmpty) {
-          _titleController.text =
-              inventoryDisplayName(targets.first.node.name);
-        }
+      _targetIndex = 0;
+      // Association not required at open (FAB). Selector shows first option;
+      // only an admissible goods selection sets the target.
+      if (targets.isEmpty) {
+        _selectedTarget = null;
+      } else {
+        final first = targets.first;
+        _selectedTarget =
+            _isAdmissibleTarget(first.node) ? first.node : null;
       }
     });
   }
 
-  void _onTargetChanged(int index) {
-    if (index < 0 || index >= _targets.length) return;
+  void _onTargetIdSelected(String id) {
+    final index = _targets.indexWhere((t) => t.node.id == id);
+    if (index < 0) return;
     final option = _targets[index];
     setState(() {
       _targetIndex = index;
-      _selectedTarget = option.node;
-      // Keep title in sync with target when user has not customized it yet.
-      final previous = index > 0 ? _targets[index - 1].node : null;
-      final next =
-          index + 1 < _targets.length ? _targets[index + 1].node : null;
-      final currentText = _titleController.text.trim();
-      final mirrorsPrevious = previous != null &&
-          currentText == inventoryDisplayName(previous.name);
-      final mirrorsEmpty = currentText.isEmpty;
-      final mirrorsNeighbor = next != null &&
-          currentText == inventoryDisplayName(next.name);
-      if (mirrorsEmpty || mirrorsPrevious || mirrorsNeighbor) {
-        _titleController.text = inventoryDisplayName(option.node.name);
+      _nameMatches = const [];
+      _error = null;
+      if (_isAdmissibleTarget(option.node)) {
+        _selectedTarget = option.node;
+      } else {
+        // Location / structural: browse only — association requires a goods.
+        _selectedTarget = null;
       }
     });
+  }
+
+  List<HierarchyStepOption> get _targetStepOptions => [
+        for (final t in _targets)
+          HierarchyStepOption(
+            id: t.node.id,
+            label: inventoryDisplayName(t.node.name),
+            depth: t.depth,
+            node: t.node,
+          ),
+      ];
+
+  Future<void> _enterNewGoodsMode() async {
+    setState(() {
+      _creatingNewGoods = true;
+      _nameMatches = const [];
+      _error = null;
+      _newGoodsController.clear();
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _newGoodsFocus.requestFocus();
+    });
+  }
+
+  void _exitNewGoodsMode() {
+    setState(() {
+      _creatingNewGoods = false;
+      _nameMatches = const [];
+      _error = null;
+      _newGoodsController.clear();
+    });
+  }
+
+  void _associateMatch(GoodsNameMatch match) {
+    setState(() {
+      _selectedTarget = match.node;
+      _creatingNewGoods = false;
+      _nameMatches = const [];
+      _error = null;
+      _newGoodsController.clear();
+      final index = _targets.indexWhere((t) => t.node.id == match.node.id);
+      if (index >= 0) _targetIndex = index;
+    });
+  }
+
+  Future<void> _refreshNameMatches() async {
+    final name = _newGoodsController.text.trim();
+    if (name.isEmpty) {
+      setState(() => _nameMatches = const []);
+      return;
+    }
+    final matches =
+        await widget.controller.engine.listGoodsNameMatches(name);
+    if (!mounted) return;
+    setState(() => _nameMatches = matches);
   }
 
   Future<void> _popIfAllowed() async {
@@ -230,29 +362,74 @@ class _ActionCreationScreenState extends State<ActionCreationScreen> {
       _error = null;
     });
     try {
-      final notes = _notesController.text;
+      final notes = _serializedNotes;
       if (existing != null) {
-        final clearNotes = notes.trim().isEmpty;
+        final clearNotes = notes == null;
         await widget.controller.updateAction(
           existing.id,
           title: title,
-          notes: clearNotes ? null : notes,
+          notes: notes,
           clearNotes: clearNotes,
         );
-        if (!_reminderRemoved &&
-            _reminder != null &&
-            _reminderDays != _initialReminderDays) {
-          await widget.controller.engine.configureActionReminder(
-            existing.id,
-            intervalDays: _reminderDays,
-          );
+        if (!_reminderRemoved && _reminder != null) {
+          final daysChanged = _reminderDays != _initialReminderDays;
+          final timeChanged =
+              _reminderHour != _initialReminderHour ||
+              _reminderMinute != _initialReminderMinute;
+          if (daysChanged || timeChanged) {
+            await widget.controller.engine.configureActionReminder(
+              existing.id,
+              intervalDays: daysChanged ? _reminderDays : null,
+              reminderHour: timeChanged ? _reminderHour : null,
+              reminderMinute: timeChanged ? _reminderMinute : null,
+            );
+          }
         }
         if (!mounted) return;
         Navigator.of(context).pop(true);
         return;
       }
+
+      if (title.trim().isEmpty) {
+        setState(() {
+          _saving = false;
+          _error = AppStrings.nameRequired;
+        });
+        return;
+      }
+
+      if (_creatingNewGoods) {
+        final goodsName = _newGoodsController.text.trim();
+        if (goodsName.isEmpty) {
+          setState(() {
+            _saving = false;
+            _error = AppStrings.nameRequired;
+          });
+          return;
+        }
+        final matches =
+            await widget.controller.engine.listGoodsNameMatches(goodsName);
+        if (!mounted) return;
+        if (matches.isNotEmpty) {
+          setState(() {
+            _saving = false;
+            _nameMatches = matches;
+            _error = AppStrings.actionGoodsNameMatches;
+          });
+          return;
+        }
+        await widget.controller.createActionWithNewSimpleGoods(
+          goodsName: goodsName,
+          actionTitle: title,
+          actionNotes: notes,
+        );
+        if (!mounted) return;
+        Navigator.of(context).pop(true);
+        return;
+      }
+
       final target = _selectedTarget;
-      if (target == null) {
+      if (target == null || !_isAdmissibleTarget(target)) {
         setState(() {
           _saving = false;
           _error = AppStrings.actionsNeedGoods;
@@ -262,7 +439,7 @@ class _ActionCreationScreenState extends State<ActionCreationScreen> {
       await widget.controller.createActionForGoods(
         target,
         title: title,
-        notes: notes.trim().isEmpty ? null : notes,
+        notes: notes,
       );
       if (!mounted) return;
       Navigator.of(context).pop(true);
@@ -285,15 +462,22 @@ class _ActionCreationScreenState extends State<ActionCreationScreen> {
         InventoryErrorCode.emptyName => AppStrings.nameRequired,
         InventoryErrorCode.nameTooLong =>
           AppStrings.nameTooLong(InventoryName.maxLength),
+        InventoryErrorCode.duplicateGoodsName =>
+          AppStrings.actionGoodsNameMatches,
         InventoryErrorCode.invalidActionTarget => AppStrings.actionSaveError,
         InventoryErrorCode.actionNotFound => AppStrings.actionUnavailable,
         _ => AppStrings.actionSaveError,
       };
 
+  String _matchLocationLabel(GoodsNameMatch match) {
+    final parent = match.parentName;
+    if (parent == null || parent.isEmpty) return match.node.name;
+    return '${inventoryDisplayName(match.node.name)} · ${inventoryDisplayName(parent)}';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final showTargetPicker =
-        !_isEdit && widget.fixedTarget == null && widget.contextNode != null;
+    final theme = Theme.of(context);
 
     return PopScope(
       canPop: false,
@@ -315,25 +499,58 @@ class _ActionCreationScreenState extends State<ActionCreationScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
-              if (widget.contextNode != null) ...[
-                Text(
-                  AppStrings.locationType,
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  inventoryDisplayName(widget.contextNode!.name),
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 20),
-              ],
-              if (showTargetPicker) ...[
+              if (_canPickTarget) ...[
                 Text(
                   AppStrings.actionTargetLabel,
-                  style: Theme.of(context).textTheme.labelLarge,
+                  style: theme.textTheme.labelLarge,
                 ),
                 const SizedBox(height: 8),
-                if (_loadingTargets)
+                if (_creatingNewGoods) ...[
+                  TextField(
+                    controller: _newGoodsController,
+                    focusNode: _newGoodsFocus,
+                    enabled: !_saving,
+                    textInputAction: TextInputAction.done,
+                    inputFormatters: [
+                      LengthLimitingTextInputFormatter(InventoryName.maxLength),
+                    ],
+                    decoration: const InputDecoration(
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                      labelText: AppStrings.actionNewGoodsLabel,
+                      hintText: AppStrings.actionNewGoodsHint,
+                    ),
+                    onChanged: (_) => unawaited(_refreshNameMatches()),
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: _saving ? null : _exitNewGoodsMode,
+                      child: const Text(AppStrings.actionBackToGoodsSelect),
+                    ),
+                  ),
+                  if (_nameMatches.isNotEmpty) ...[
+                    Text(
+                      AppStrings.actionGoodsNameMatches,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    for (final match in _nameMatches)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(_matchLocationLabel(match)),
+                        trailing: TextButton(
+                          onPressed: _saving
+                              ? null
+                              : () => _associateMatch(match),
+                          child: const Text(AppStrings.actionAssociateExisting),
+                        ),
+                      ),
+                  ],
+                ] else if (_loadingTargets)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 24),
                     child: Center(child: CircularProgressIndicator()),
@@ -341,38 +558,40 @@ class _ActionCreationScreenState extends State<ActionCreationScreen> {
                 else if (_targets.isEmpty)
                   Text(
                     AppStrings.actionsNeedGoods,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                    style: TextStyle(color: theme.colorScheme.error),
                   )
                 else
-                  SizedBox(
-                    height: 72,
-                    child: InventoryCompactRoulette(
-                      itemCount: _targets.length,
-                      selectedIndex: _targetIndex.clamp(0, _targets.length - 1),
-                      enabled: !_saving,
-                      semanticsLabel: AppStrings.actionTargetLabel,
-                      labelForIndex: (index) => _targets[index].pathLabel,
-                      onSelectedIndexChanged: _onTargetChanged,
-                    ),
+                  InventoryHierarchyStepSelector(
+                    options: _targetStepOptions,
+                    selectedId: _targets.isEmpty
+                        ? null
+                        : _targets[_targetIndex.clamp(0, _targets.length - 1)]
+                            .node
+                            .id,
+                    enabled: !_saving,
+                    showQuickAdd: true,
+                    quickAddSemanticsLabel: AppStrings.quickAddGoods,
+                    onQuickAdd: _enterNewGoodsMode,
+                    semanticsLabel: AppStrings.actionTargetLabel,
+                    emptySemanticsValue: AppStrings.actionsNeedGoods,
+                    onSelect: _onTargetIdSelected,
                   ),
                 const SizedBox(height: 20),
               ] else if (_selectedTarget != null) ...[
                 Text(
                   AppStrings.actionTargetLabel,
-                  style: Theme.of(context).textTheme.labelLarge,
+                  style: theme.textTheme.labelLarge,
                 ),
                 const SizedBox(height: 6),
                 Text(
                   inventoryDisplayName(_selectedTarget!.name),
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 20),
               ],
               Text(
                 AppStrings.actionTitleLabel,
-                style: Theme.of(context).textTheme.labelLarge,
+                style: theme.textTheme.labelLarge,
               ),
               const SizedBox(height: 8),
               TextField(
@@ -391,33 +610,41 @@ class _ActionCreationScreenState extends State<ActionCreationScreen> {
               const SizedBox(height: 20),
               Text(
                 AppStrings.actionNotesLabel,
-                style: Theme.of(context).textTheme.labelLarge,
+                style: theme.textTheme.labelLarge,
               ),
               const SizedBox(height: 8),
-              TextField(
-                controller: _notesController,
+              ActionNotesEditor(
+                controllers: _notePointControllers,
                 enabled: !_saving,
-                minLines: 3,
-                maxLines: 6,
-                textInputAction: TextInputAction.newline,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                  hintText: AppStrings.actionNotesHint,
-                  alignLabelWithHint: true,
-                ),
+                onAdd: _addNotePoint,
+                onRemoveAt: _removeNotePointAt,
               ),
               if (_reminder != null) ...[
                 const SizedBox(height: 20),
                 Text(
                   AppStrings.reminderFrequency,
-                  style: Theme.of(context).textTheme.labelLarge,
+                  style: theme.textTheme.labelLarge,
                 ),
                 const SizedBox(height: 8),
-                ReminderDurationControl(
+                ReminderIntervalDaysSelector(
                   days: _reminderDays,
+                  legacyDays: _initialReminderDays,
                   enabled: !_saving,
-                  onDaysChanged: (days) => setState(() => _reminderDays = days),
+                  onDaysChanged: (days) =>
+                      setState(() => _reminderDays = days),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  AppStrings.reminderDesiredTime,
+                  style: theme.textTheme.labelLarge,
+                ),
+                const SizedBox(height: 8),
+                ReminderDesiredTimeSelector(
+                  hour: _reminderHour,
+                  minute: _reminderMinute,
+                  enabled: !_saving,
+                  onHourChanged: (h) => setState(() => _reminderHour = h),
+                  onMinuteChanged: (m) => setState(() => _reminderMinute = m),
                 ),
                 const SizedBox(height: 8),
                 Align(
@@ -443,10 +670,7 @@ class _ActionCreationScreenState extends State<ActionCreationScreen> {
                   InventoryBarAction(
                     label: AppStrings.save,
                     icon: _saving ? Icons.add : Icons.check,
-                    onPressed: _saving ||
-                            (showTargetPicker && _targets.isEmpty)
-                        ? null
-                        : () => unawaited(_save()),
+                    onPressed: _saving ? null : () => unawaited(_save()),
                     style: InventoryActionStyle.filled,
                   ),
                 ],

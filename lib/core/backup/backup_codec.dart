@@ -550,6 +550,10 @@ abstract final class BackupCodec {
         'icon_key',
       });
       nodeOptional.clear();
+      // Schema 9 exports awaiting_sheet_consultation; older omit → default false.
+      if (dataSchemaVersion >= 9) {
+        nodeOptional.add('awaiting_sheet_consultation');
+      }
     }
 
     for (final row in nodes) {
@@ -644,24 +648,38 @@ abstract final class BackupCodec {
               'created_at',
               'updated_at',
             },
-            // Schema 7 exports `notes` (nullable). Older schemas omit it.
-            optional: const {'notes'},
+            // Schema 7+: notes; schema 9+: awaiting_sheet_consultation.
+            optional: dataSchemaVersion >= 9
+                ? const {'notes', 'awaiting_sheet_consultation'}
+                : const {'notes'},
           );
         }
       }
       if (dataSchemaVersion >= 6) {
-        _requireListOfMaps(payload['reminders'], const {
-          'id',
-          'inventory_id',
-          'node_id',
-          'action_id',
-          'interval_days',
-          'enabled',
-          'anchor_at',
-          'snooze_until',
-          'created_at',
-          'updated_at',
-        });
+        _requireListOfMaps(
+          payload['reminders'],
+          const {
+            'id',
+            'inventory_id',
+            'node_id',
+            'action_id',
+            'interval_days',
+            'enabled',
+            'anchor_at',
+            'snooze_until',
+            'created_at',
+            'updated_at',
+          },
+          optional: dataSchemaVersion >= 10
+              ? const {
+                  'reminder_hour',
+                  'reminder_minute',
+                  'acknowledged_occurrence_at',
+                }
+              : dataSchemaVersion >= 8
+              ? const {'reminder_hour', 'reminder_minute'}
+              : const {},
+        );
       }
       final media = payload['media_files'];
       if (media is! List) {
@@ -683,7 +701,11 @@ abstract final class BackupCodec {
     }
   }
 
-  static void _requireListOfMaps(Object? raw, Set<String> keys) {
+  static void _requireListOfMaps(
+    Object? raw,
+    Set<String> keys, {
+    Set<String> optional = const {},
+  }) {
     if (raw is! List) {
       throw const BackupException(BackupErrorCode.malformedPayload);
     }
@@ -691,7 +713,7 @@ abstract final class BackupCodec {
       if (row is! Map) {
         throw const BackupException(BackupErrorCode.malformedPayload);
       }
-      _requireKeys(row.cast<String, Object?>(), keys);
+      _requireKeys(row.cast<String, Object?>(), keys, optional: optional);
     }
   }
 

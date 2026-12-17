@@ -34,6 +34,7 @@ extension EngineFixtures on InventoryEngine {
     ItemObjective objective = ItemObjective.none,
     String? photoRelPath,
     String? iconKey,
+    bool awaitingSheetConsultation = false,
   }) async {
     final resolvedParent =
         parentId ?? (await ensurePermanentRoot(space: space)).id;
@@ -54,6 +55,7 @@ extension EngineFixtures on InventoryEngine {
       objective: objective,
       photoRelPath: photoRelPath,
       iconKey: iconKey,
+      awaitingSheetConsultation: awaitingSheetConsultation,
     );
   }
 }

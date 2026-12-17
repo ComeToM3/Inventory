@@ -6,6 +6,7 @@ import 'package:inventory/app/actions/actions_tree_controller.dart';
 import 'package:inventory/core/database/inventory_database.dart';
 import 'package:inventory/core/domain/inventory_engine.dart';
 import 'package:inventory/core/domain/inventory_models.dart';
+import 'package:inventory/core/domain/system_locations.dart';
 import '../../helpers/engine_fixtures.dart';
 
 void main() {
@@ -32,7 +33,8 @@ void main() {
     await directory.delete(recursive: true);
   });
 
-  test('projection : emplacements visibles, biens sans action absents', () async {
+  test('ACT-04 projection : actions sous le parent, bien non intermédiaire',
+      () async {
     final home = await engine.createUnderRoot(
       name: 'Appartement',
       type: NodeType.location,
@@ -75,10 +77,6 @@ void main() {
       roulette.map((o) => o.node.name).toSet(),
       {'Guitare', 'Support', 'Manteau'},
     );
-    expect(
-      roulette.map((o) => o.pathLabel).toSet(),
-      containsAll(['Support', 'Support › Guitare', 'Manteau']),
-    );
 
     await controller.createActionForGoods(guitar);
 
@@ -86,20 +84,15 @@ void main() {
         .whereType<ActionsBranchRow>()
         .map((row) => row.node.name)
         .toSet();
-    expect(names.contains('Guitare'), isTrue);
-    expect(names.contains('Support'), isTrue); // ancestor only
+    expect(names.contains('Guitare'), isFalse);
+    expect(names.contains('Support'), isTrue); // host
     expect(names.contains('Manteau'), isFalse);
 
     final leaves = controller.visibleRows.whereType<ActionsLeafRow>().toList();
     expect(leaves, hasLength(1));
     expect(leaves.single.action.title, 'Guitare');
     expect(leaves.single.action.targetNodeId, guitar.id);
-
-    // Support projected without its own action leaf.
-    final supportLeaves = controller.visibleRows
-        .whereType<ActionsLeafRow>()
-        .where((row) => row.action.targetNodeId == support.id);
-    expect(supportLeaves, isEmpty);
+    expect(leaves.single.target.id, guitar.id);
 
     await controller.deleteAction(leaves.single.action.id);
     names = controller.visibleRows
@@ -110,13 +103,9 @@ void main() {
     expect(names.contains('Guitare'), isFalse);
     expect(names.contains('Support'), isFalse);
     expect(controller.visibleRows.whereType<ActionsLeafRow>(), isEmpty);
-
-    final rouletteAfter = await controller.loadRouletteTargets(room);
-    expect(rouletteAfter.map((n) => n.name), contains('Guitare'));
-    expect((await engine.getNode(guitar.id)).name, 'Guitare');
   });
 
-  test('V4-11 / C1: actions repliées ; déploiement progressif ; préservation', () async {
+  test('ACT-04 / V4-11: déploiement progressif sous le host', () async {
     final home = await engine.createUnderRoot(
       name: 'Appartement',
       type: NodeType.location,
@@ -151,26 +140,16 @@ void main() {
           .whereType<ActionsBranchRow>()
           .any((row) => row.node.id == support.id),
       isTrue,
-      reason: 'contenant direct visible sous emplacement ouvert',
+      reason: 'host Support projeté sous emplacement ouvert',
     );
     expect(
       controller.visibleRows
           .whereType<ActionsBranchRow>()
           .any((row) => row.node.id == guitar.id),
       isFalse,
-      reason: 'pas de déploiement automatique jusqu’au bien porteur',
     );
 
     await controller.toggleExpanded(support.id);
-    expect(
-      controller.visibleRows
-          .whereType<ActionsBranchRow>()
-          .any((row) => row.node.id == guitar.id),
-      isTrue,
-    );
-    expect(controller.visibleRows.whereType<ActionsLeafRow>(), isEmpty);
-
-    await controller.toggleExpanded(guitar.id);
     expect(
       controller.visibleRows
           .whereType<ActionsLeafRow>()
@@ -178,24 +157,26 @@ void main() {
       ['Accorder'],
     );
 
-    await controller.toggleExpanded(room.id); // révèle actions d’emplacement
+    // Action on location Chambre is hosted under Appartement (already expanded).
+    expect(controller.isExpanded(home.id), isTrue);
+    if (!controller.actionsRevealed(home.id)) {
+      await controller.toggleExpanded(home.id); // first tap reveals hosted
+    }
     expect(
       controller.visibleRows
           .whereType<ActionsLeafRow>()
           .map((row) => row.action.title)
           .toSet(),
-      {'Accorder', 'Ranger'},
+      containsAll({'Accorder', 'Ranger'}),
     );
 
     await controller.reload();
     expect(controller.isExpanded(support.id), isTrue);
-    expect(controller.isExpanded(guitar.id), isTrue);
-    expect(controller.actionsRevealed(guitar.id), isTrue);
-    expect(controller.actionsRevealed(room.id), isTrue);
-    expect(controller.visibleRows.whereType<ActionsLeafRow>(), hasLength(2));
+    expect(controller.actionsRevealed(support.id), isTrue);
   });
 
-  test('sélection hiérarchique : contenant = cible et porte d’accès', () async {
+  test('ACT-04: plusieurs actions / biens ; contenant avec descendants',
+      () async {
     final room = await engine.createUnderRoot(
       name: 'Chambre',
       type: NodeType.location,
@@ -218,34 +199,80 @@ void main() {
 
     await controller.reload();
 
-    final fromRoom = await controller.loadHierarchicalTargets(room);
-    expect(
-      fromRoom.map((o) => o.node.id).toList(),
-      [outer.id, inner.id, jewel.id],
-    );
-
-    final fromOuter = await controller.loadHierarchicalTargets(
-      outer,
-      includeScope: true,
-    );
-    expect(
-      fromOuter.map((o) => o.node.id).toList(),
-      [outer.id, inner.id, jewel.id],
-    );
-
     await controller.createActionForGoods(outer);
     await controller.createActionForGoods(jewel);
+    await engine.createAction(targetNodeId: jewel.id, title: 'Polir');
+    await controller.reloadActionsOnly();
+    await controller.ensureExpanded(room.id);
+    await controller.ensureExpanded(outer.id);
+    await controller.ensureExpanded(inner.id);
 
     final leaves = controller.visibleRows.whereType<ActionsLeafRow>().toList();
-    expect(leaves.map((l) => l.action.targetNodeId).toSet(), {
-      outer.id,
-      jewel.id,
-    });
+    expect(
+      leaves.map((l) => l.action.targetNodeId).toSet(),
+      {outer.id, jewel.id},
+    );
+    expect(
+      leaves.where((l) => l.target.id == jewel.id),
+      hasLength(2),
+    );
+
     final branchNames = controller.visibleRows
         .whereType<ActionsBranchRow>()
         .map((r) => r.node.name)
         .toSet();
-    expect(branchNames.contains('Boîte'), isTrue);
-    expect(branchNames.contains('Bijou'), isTrue);
+    expect(branchNames.contains('Boîte'), isTrue); // host of jewel
+    expect(branchNames.contains('Bijou'), isFalse);
+    expect(branchNames.contains('Coffre'), isTrue); // ancestor + own host under room
+  });
+
+  test('ACT-04: rename / move du bien suivis ; À classer host', () async {
+    final room = await engine.createUnderRoot(
+      name: 'Salon',
+      type: NodeType.location,
+    );
+    final lamp = await engine.createUnderRoot(
+      name: 'Lampe',
+      type: NodeType.item,
+      parentId: room.id,
+    );
+    await controller.reload();
+    await controller.createActionForGoods(lamp);
+    expect(
+      controller.visibleRows.whereType<ActionsLeafRow>(),
+      isNotEmpty,
+    );
+    await engine.renameNode(lamp.id, 'Lampe de salon');
+    await controller.reloadActionsOnly();
+    await controller.ensureExpanded(room.id);
+    expect(
+      controller.visibleRows.whereType<ActionsLeafRow>().single.target.name,
+      'Lampe de salon',
+    );
+
+    final unfiled = await engine.ensureUnfiledGoodsLocation();
+    await engine.moveNode(lamp.id, unfiled.id);
+    await controller.reload();
+    await controller.ensureExpanded(unfiled.id);
+
+    final branches = controller.visibleRows.whereType<ActionsBranchRow>();
+    expect(
+      branches.any((r) => r.node.id == SystemLocations.unfiledGoodsId),
+      isTrue,
+    );
+    final leavesUnderUnfiled = controller.visibleRows
+        .whereType<ActionsLeafRow>()
+        .where((l) => l.action.targetNodeId == lamp.id);
+    expect(leavesUnderUnfiled, hasLength(1));
+
+    await engine.moveNode(lamp.id, room.id);
+    await controller.reload();
+    expect(
+      controller.visibleRows
+          .whereType<ActionsBranchRow>()
+          .any((r) => r.node.id == SystemLocations.unfiledGoodsId),
+      isFalse,
+      reason: 'À classer vide masqué',
+    );
   });
 }

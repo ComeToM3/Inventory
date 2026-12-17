@@ -1,11 +1,19 @@
 import 'inventory_exception.dart';
+import 'title_linguistics.dart';
 import 'title_orthography.dart';
 
 /// Name rules shared by storage writes and UI presentation.
 ///
 /// [normalizeForStorage] keeps the typed text. [display] is presentation only.
+/// [uniquenessKey] is comparison-only (V4-ACT-03 / R5).
 abstract final class InventoryName {
   static const maxLength = 80;
+
+  /// Comparison key for goods / item-container uniqueness in Biens.
+  ///
+  /// Reuses [TitleLinguistics.normalize] (case, accents, spacing). Does **not**
+  /// apply semantic expansion, synonyms, or approximate orthography.
+  static String uniquenessKey(String name) => TitleLinguistics.normalize(name);
 
   /// Corrects reliable misspellings when the lexicon is ready, then capitalizes
   /// each fully lowercase word. A word that already contains an uppercase

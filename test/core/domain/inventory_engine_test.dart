@@ -528,13 +528,13 @@ void main() {
     final office = await create('Bureau', NodeType.location, parent: home);
     final cabinet = await create('Armoire', NodeType.itemContainer, parent: office);
     final homeLamp = await create(
-      'Lampe',
+      'Lampe salon',
       NodeType.item,
       parent: cabinet,
       quantity: 3,
     );
     final workshopLamp = await create(
-      'Lampe',
+      'Lampe atelier',
       NodeType.item,
       parent: workshop,
     );
@@ -566,13 +566,13 @@ void main() {
     expect(first.quantity, 3);
     expect(
       first.path,
-      '${PermanentRoots.defaultName} → Maison → Bureau → Armoire → Lampe',
+      '${PermanentRoots.defaultName} → Maison → Bureau → Armoire → Lampe salon',
     );
     expect(
       lamps.results
           .singleWhere((result) => result.nodeId == workshopLamp.id)
           .path,
-      '${PermanentRoots.defaultName} → Atelier → Lampe',
+      '${PermanentRoots.defaultName} → Atelier → Lampe atelier',
     );
 
     final filtered = await engine.searchNodes(

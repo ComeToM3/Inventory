@@ -53,12 +53,18 @@ final class ActionsLeafRow extends ActionsTreeRow {
   final InventoryNode target;
 }
 
-/// Actions projection (V4-03-C2).
+/// One action leaf hosted under a branch (V4-ACT-04).
+typedef ActionsHostedLeaf = ({InventoryAction action, InventoryNode target});
+
+/// Actions projection (V4-03-C2, revised V4-ACT-04).
 ///
 /// Visibility ≠ roulette availability:
-/// - Locations are always projectable (creation entry points).
-/// - Items / containers appear only when they carry actions (or are ancestors
-///   required by a visible action path).
+/// - Locations are always projectable (creation entry points), subject to
+///   engine visibility (e.g. empty « À classer » hidden).
+/// - Action leaves hang under the **parent** of the associated goods node.
+/// - Goods appear as branches only when they host leaves or are ancestors /
+///   containers required by a visible path — not solely to carry their own
+///   actions.
 /// - Roulette always reads real Biens children, including goods not projected.
 class ActionsTreeController extends ChangeNotifier {
   ActionsTreeController(this._engine);
@@ -69,8 +75,9 @@ class ActionsTreeController extends ChangeNotifier {
 
   final _expanded = <String>{};
 
-  /// Nodes whose action leaves are shown. Distinct from [_expanded] so default
-  /// location browsing can stay open without unfolding intentions (V4-11).
+  /// Nodes whose hosted action leaves are shown. Distinct from [_expanded] so
+  /// default location browsing can stay open without unfolding intentions
+  /// (V4-11).
   final _actionsRevealed = <String>{};
   final _children = <String, List<InventoryNode>>{};
   final _childRequests = <String, Future<void>>{};
@@ -82,6 +89,7 @@ class ActionsTreeController extends ChangeNotifier {
   var _defaultsApplied = false;
   List<InventoryNode>? _roots;
   final _actionsByTarget = <String, List<InventoryAction>>{};
+  final _hostedByParent = <String, List<ActionsHostedLeaf>>{};
   final _nodesById = <String, InventoryNode>{};
   final _remindersByActionId = <String, InventoryReminder>{};
 
@@ -98,10 +106,16 @@ class ActionsTreeController extends ChangeNotifier {
   bool isLoadingChildren(String nodeId) => _childRequests.containsKey(nodeId);
 
   /// Direct material children (Biens), independent of Actions projection (V4-12).
-  int? directMaterialChildCount(String nodeId) => _children[nodeId]?.length;
+  ///
+  /// Same contract name as [InventoryTreeController.directChildCount] so the
+  /// four spaces share one counter API (V4-UX-04).
+  int? directChildCount(String nodeId) => _children[nodeId]?.length;
+
+  /// Cached material children for [nodeId] (null if not loaded yet).
+  List<InventoryNode>? cachedChildren(String nodeId) => _children[nodeId];
 
   /// Ensures material children are cached for title counters without expanding.
-  Future<void> ensureDirectMaterialChildCounts(
+  Future<void> ensureDirectChildCounts(
     Iterable<String> nodeIds,
   ) async {
     if (_disposed) return;
@@ -116,19 +130,28 @@ class ActionsTreeController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  /// Branch can reveal projected goods children and/or action leaves.
+  /// Branch can reveal projected goods children and/or hosted action leaves.
   bool hasExpandableContent(String nodeId) {
-    if ((_actionsByTarget[nodeId] ?? const []).isNotEmpty) return true;
+    if (hostedActions(nodeId).isNotEmpty) return true;
     return _projectedChildren(nodeId).isNotEmpty;
   }
 
   InventoryNode? nodeById(String id) => _nodesById[id];
 
+  /// Actions whose métier target is [targetNodeId] (association inchangée).
   List<InventoryAction> actionsFor(String targetNodeId) =>
       _actionsByTarget[targetNodeId] ?? const [];
 
+  /// Action leaves hosted under [hostId] (parent of associated goods).
+  List<ActionsHostedLeaf> hostedActions(String hostId) =>
+      _hostedByParent[hostId] ?? const [];
+
   InventoryReminder? reminderForAction(String actionId) =>
       _remindersByActionId[actionId];
+
+  /// Host branch id for a target goods node (V4-ACT-04).
+  static String hostIdForTarget(InventoryNode target) =>
+      target.parentId ?? target.id;
 
   /// Material targets under [scope], depth-first (V4-03-C5).
   ///
@@ -198,6 +221,39 @@ class ActionsTreeController extends ChangeNotifier {
     return [for (final option in options) option.node];
   }
 
+  /// Full Biens walk for FAB / free Action sheet (V4-ACT-06).
+  ///
+  /// Includes locations (context only) and admissible item / item_container
+  /// nodes. Depth mirrors the real tree so [InventoryHierarchyStepSelector]
+  /// can show parent + selection.
+  Future<List<ActionsTargetOption>> loadAllAdmissibleGoodsTargets() async {
+    final root =
+        await _engine.ensurePermanentRoot(space: InventorySpace.goods);
+    final out = <ActionsTargetOption>[];
+
+    Future<void> walk(String parentId, int depth, String prefix) async {
+      await _loadChildren(parentId, force: true);
+      if (_disposed) return;
+      for (final child in _children[parentId] ?? const <InventoryNode>[]) {
+        final isLocation = child.type == NodeType.location;
+        final isMaterial = child.type == NodeType.item ||
+            child.type == NodeType.itemContainer;
+        if (!isLocation && !isMaterial) continue;
+        final name = InventoryName.display(child.name);
+        final label = prefix.isEmpty ? name : '$prefix › $name';
+        out.add(
+          ActionsTargetOption(node: child, depth: depth, pathLabel: label),
+        );
+        if (child.type.canContain) {
+          await walk(child.id, depth + 1, label);
+        }
+      }
+    }
+
+    await walk(root.id, 0, '');
+    return out;
+  }
+
   List<ActionsTreeRow> get visibleRows {
     final roots = _roots;
     if (roots == null) return const [];
@@ -207,7 +263,7 @@ class ActionsTreeController extends ChangeNotifier {
       if (!_projectedIds.contains(node.id)) return;
       _nodesById[node.id] = node;
       final kids = _projectedChildren(node.id);
-      final leaves = _actionsByTarget[node.id] ?? const [];
+      final leaves = hostedActions(node.id);
       rows.add(
         ActionsBranchRow(
           node: node,
@@ -220,9 +276,13 @@ class ActionsTreeController extends ChangeNotifier {
         walk(child, depth + 1);
       }
       if (!_actionsRevealed.contains(node.id)) return;
-      for (final action in leaves) {
+      for (final leaf in leaves) {
         rows.add(
-          ActionsLeafRow(action: action, target: node, depth: depth + 1),
+          ActionsLeafRow(
+            action: leaf.action,
+            target: leaf.target,
+            depth: depth + 1,
+          ),
         );
       }
     }
@@ -327,9 +387,9 @@ class ActionsTreeController extends ChangeNotifier {
 
   Future<void> toggleExpanded(String nodeId) async {
     if (_expanded.contains(nodeId)) {
-      // Already open for browsing: first tap reveals folded actions if any.
+      // Already open for browsing: first tap reveals folded hosted actions.
       if (!_actionsRevealed.contains(nodeId) &&
-          (_actionsByTarget[nodeId] ?? const []).isNotEmpty) {
+          hostedActions(nodeId).isNotEmpty) {
         _actionsRevealed.add(nodeId);
         notifyListeners();
         return;
@@ -340,7 +400,7 @@ class ActionsTreeController extends ChangeNotifier {
       return;
     }
     _expanded.add(nodeId);
-    if ((_actionsByTarget[nodeId] ?? const []).isNotEmpty) {
+    if (hostedActions(nodeId).isNotEmpty) {
       _actionsRevealed.add(nodeId);
     }
     notifyListeners();
@@ -417,13 +477,44 @@ class ActionsTreeController extends ChangeNotifier {
         await _loadChildren(node.id);
       }
     }
+    _rebuildHostedIndex();
     _recomputeProjectedIds();
+  }
+
+  void _rebuildHostedIndex() {
+    _hostedByParent.clear();
+    for (final entry in _actionsByTarget.entries) {
+      final target = _nodesById[entry.key];
+      if (target == null) continue;
+      final hostId = hostIdForTarget(target);
+      final bucket = _hostedByParent.putIfAbsent(hostId, () => []);
+      for (final action in entry.value) {
+        bucket.add((action: action, target: target));
+      }
+    }
+    for (final hostId in _hostedByParent.keys.toList(growable: false)) {
+      final leaves = _hostedByParent[hostId]!;
+      final childOrder = <String, int>{};
+      final kids = _children[hostId];
+      if (kids != null) {
+        for (var i = 0; i < kids.length; i++) {
+          childOrder[kids[i].id] = i;
+        }
+      }
+      leaves.sort((a, b) {
+        final oa = childOrder[a.target.id] ?? 1 << 20;
+        final ob = childOrder[b.target.id] ?? 1 << 20;
+        if (oa != ob) return oa.compareTo(ob);
+        final byTitle = a.action.title.compareTo(b.action.title);
+        if (byTitle != 0) return byTitle;
+        return a.action.createdAt.compareTo(b.action.createdAt);
+      });
+    }
   }
 
   void _recomputeProjectedIds() {
     final next = <String>{};
 
-    // All locations currently known in the cached goods tree.
     void walkLocations(InventoryNode node) {
       if (node.type == NodeType.location ||
           PermanentRoots.isPermanentId(node.id)) {
@@ -438,10 +529,13 @@ class ActionsTreeController extends ChangeNotifier {
       walkLocations(root);
     }
 
-    // Action targets + ancestors required for faithful paths.
+    // Host of each action + ancestors — not the target solely for its actions.
     for (final targetId in _actionsByTarget.keys) {
-      next.add(targetId);
-      var current = _nodesById[targetId];
+      final target = _nodesById[targetId];
+      if (target == null) continue;
+      final hostId = hostIdForTarget(target);
+      next.add(hostId);
+      var current = _nodesById[hostId];
       while (current?.parentId != null) {
         next.add(current!.parentId!);
         current = _nodesById[current.parentId!];
@@ -459,25 +553,66 @@ class ActionsTreeController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  /// Creates an action. Default [title] is the goods stored name (C2).
+  /// Creates an action on an existing goods node (V4-ACT-06).
+  ///
+  /// [title] is required for manual sheet / sister paths (no silent goods-name
+  /// prefill). Legacy callers may omit it — falls back to the goods name.
   Future<InventoryAction> createActionForGoods(
     InventoryNode target, {
     String? title,
     String? notes,
+    bool awaitingSheetConsultation = false,
   }) async {
     final created = await _engine.createAction(
       targetNodeId: target.id,
       title: title ?? target.name,
       notes: notes,
+      awaitingSheetConsultation: awaitingSheetConsultation,
     );
-    final path = await _engine.getPath(target.id);
-    for (final node in path) {
-      await ensureExpanded(node.id);
-    }
+    await _revealHostForTarget(target);
     await reloadActionsOnly();
     _nodesById[target.id] = target;
     notifyListeners();
     return created;
+  }
+
+  /// Transactional simple goods + action (V4-ACT-05 / ACT-06 sheet + mode).
+  Future<({InventoryNode node, InventoryAction action})>
+  createActionWithNewSimpleGoods({
+    required String goodsName,
+    String? parentId,
+    required String actionTitle,
+    String? actionNotes,
+  }) async {
+    final created = await _engine.createActionWithNewSimpleGoods(
+      goodsName: goodsName,
+      parentId: parentId,
+      actionTitle: actionTitle,
+      actionNotes: actionNotes,
+    );
+    // Full reload: new goods + « À classer » may be absent from the prior tree.
+    await reload();
+    await _revealHostForTarget(created.node);
+    _nodesById[created.node.id] = created.node;
+    notifyListeners();
+    return created;
+  }
+
+  Future<void> _revealHostForTarget(InventoryNode target) async {
+    final hostId = hostIdForTarget(target);
+    final path = await _engine.getPath(target.id);
+    for (final node in path) {
+      if (node.id == target.id && target.parentId != null) continue;
+      await ensureExpanded(node.id);
+    }
+    await ensureExpanded(hostId);
+  }
+
+  /// V4-ACT-07 / §3.8 — clear unconsulted flag on first full Action sheet open.
+  Future<InventoryAction> markSheetConsulted(String actionId) async {
+    final saved = await _engine.markActionSheetConsulted(actionId);
+    await reloadActionsOnly();
+    return saved;
   }
 
   Future<InventoryAction> renameAction(String actionId, String title) async {
@@ -515,6 +650,7 @@ class ActionsTreeController extends ChangeNotifier {
     _children.clear();
     _childRequests.clear();
     _actionsByTarget.clear();
+    _hostedByParent.clear();
     _nodesById.clear();
     _projectedIds.clear();
     _remindersByActionId.clear();

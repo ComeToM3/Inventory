@@ -115,8 +115,10 @@ class TreeSwipeRow extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.hardEdge,
           children: [
+            // Transparent: hierarchical zone surfaces (V4-UX-01-C1) must show
+            // through swipeable rows. Panels keep their own chipFill chrome.
             ColoredBox(
-              color: InventoryColors.surface,
+              color: Colors.transparent,
               child: child,
             ),
             if (leadingWidth > 0)

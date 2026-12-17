@@ -100,12 +100,20 @@ void main() {
     expect(goodsChildren.single.quantity, 1);
     expect(goodsChildren.single.valuation, const FinancialValuation(100));
 
+    // Completing to Biens again would duplicate the goods name (V4-ACT-03).
+    // Remaining quantity goes to Stock instead.
+    final stockRoot = await engine.createNode(
+      name: 'Réserve',
+      type: NodeType.location,
+      space: InventorySpace.stock,
+      parentId: (await engine.stockRoot()).id,
+    );
     final complete = await engine.acquireNeed(
       need.id,
       quantity: 2,
-      destinationSpace: InventorySpace.goods,
-      destinationParentId: goodsRoot.id,
-      goodsValuation: null,
+      destinationSpace: InventorySpace.stock,
+      destinationParentId: stockRoot.id,
+      stockMode: StockAcquireMode.createNew,
     );
     expect(complete.status, NodeStatus.acquired);
     expect(complete.quantity, 0);
@@ -118,6 +126,49 @@ void main() {
     expect(events, hasLength(2));
     expect(events.every((e) => e.entry.type == PurchaseEventType.acquire), isTrue);
     expect(events.map((e) => e.entry.quantity), containsAll([1, 2]));
+  });
+
+  test('acquisition Biens refuse un doublon de nom (V4-ACT-03)', () async {
+    final buyRoot = await engine.createNode(
+      name: 'Magasin 2',
+      type: NodeType.location,
+      space: InventorySpace.toBuy,
+      parentId: (await engine.toBuyRoot()).id,
+    );
+    final need = await engine.createNode(
+      name: 'Vis',
+      type: NodeType.item,
+      space: InventorySpace.toBuy,
+      parentId: buyRoot.id,
+      quantity: 2,
+    );
+    final goodsRoot = await engine.createNode(
+      name: 'Atelier',
+      type: NodeType.location,
+      space: InventorySpace.goods,
+      parentId: (await engine.goodsRoot()).id,
+    );
+    await engine.acquireNeed(
+      need.id,
+      quantity: 1,
+      destinationSpace: InventorySpace.goods,
+      destinationParentId: goodsRoot.id,
+    );
+    await expectLater(
+      engine.acquireNeed(
+        need.id,
+        quantity: 1,
+        destinationSpace: InventorySpace.goods,
+        destinationParentId: goodsRoot.id,
+      ),
+      throwsA(
+        isA<InventoryException>().having(
+          (e) => e.code,
+          'code',
+          InventoryErrorCode.duplicateGoodsName,
+        ),
+      ),
+    );
   });
 
   test('acquisition Stock nouveau produit à niveau 1 sans fusion auto', () async {

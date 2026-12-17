@@ -157,6 +157,8 @@ abstract final class BackupPayload {
     node.putIfAbsent('objective', () => 'none');
     node.putIfAbsent('photo_rel_path', () => null);
     node.putIfAbsent('icon_key', () => null);
+    // V4-ACT-05: pre-schema-9 backups → historical = already consulted.
+    node.putIfAbsent('awaiting_sheet_consultation', () => false);
     return node;
   }
 
@@ -286,6 +288,11 @@ abstract final class BackupPayload {
       if (notes != null && notes is! String) {
         throw const BackupException(BackupErrorCode.invalidBusinessData);
       }
+      row.putIfAbsent('awaiting_sheet_consultation', () => false);
+      final awaiting = row['awaiting_sheet_consultation'];
+      if (awaiting is! bool && awaiting != 0 && awaiting != 1) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
       _requireNonEmptyString(row['created_at']);
       _requireNonEmptyString(row['updated_at']);
     }
@@ -329,6 +336,21 @@ abstract final class BackupPayload {
         throw const BackupException(BackupErrorCode.invalidBusinessData);
       }
       if (snooze is String && snooze.trim().isEmpty) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      final acknowledged = row['acknowledged_occurrence_at'];
+      if (acknowledged != null && acknowledged is! String) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      if (acknowledged is String && acknowledged.trim().isEmpty) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      final hour = row['reminder_hour'];
+      if (hour != null && (hour is! int || hour < 0 || hour > 23)) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      final minute = row['reminder_minute'];
+      if (minute != null && (minute is! int || minute < 0 || minute > 59)) {
         throw const BackupException(BackupErrorCode.invalidBusinessData);
       }
       _requireNonEmptyString(row['created_at']);
@@ -477,6 +499,13 @@ abstract final class BackupPayload {
     _optionalString(node['objective']);
     _optionalString(node['photo_rel_path']);
     _optionalString(node['icon_key']);
+    final awaiting = node['awaiting_sheet_consultation'];
+    if (awaiting != null &&
+        awaiting is! bool &&
+        awaiting != 0 &&
+        awaiting != 1) {
+      throw const BackupException(BackupErrorCode.invalidBusinessData);
+    }
 
     final isItem = _itemTypes.contains(type);
     final quantity = node['quantity'];

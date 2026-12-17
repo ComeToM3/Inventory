@@ -45,6 +45,7 @@ class InventoryAction {
     this.notes,
     required this.createdAt,
     required this.updatedAt,
+    this.awaitingSheetConsultation = false,
   });
 
   final String id;
@@ -52,13 +53,34 @@ class InventoryAction {
   final String title;
   final ActionOrigin origin;
 
-  /// Optional free-text précisions (V4-05-C4). Null or blank = absent.
+  /// Optional précisions (V4-05-C4 / V4-15-C1). Stored as newline-separated
+  /// points via [ActionNotes]; null or blank = absent.
   final String? notes;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// V4-ACT-05 §3.8 — pending first full Action sheet consultation.
+  final bool awaitingSheetConsultation;
 
   bool get hasNotes {
     final value = notes;
     return value != null && value.trim().isNotEmpty;
   }
+}
+
+/// Existing goods/item-container matching a uniqueness key (V4-ACT-05).
+class GoodsNameMatch {
+  const GoodsNameMatch({
+    required this.node,
+    required this.parentName,
+    required this.pathLabels,
+  });
+
+  final InventoryNode node;
+
+  /// Direct parent display name, or null when under a permanent root.
+  final String? parentName;
+
+  /// Path labels from permanent root to the node (inclusive), for UI.
+  final List<String> pathLabels;
 }

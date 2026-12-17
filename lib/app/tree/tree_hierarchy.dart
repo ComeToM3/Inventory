@@ -36,7 +36,9 @@ abstract final class TreeHierarchy {
 
   static const iconTextGap = 6.0;
   static const strokeWidth = 1.2;
-  static const strokeColor = Color(0xFF8A9695);
+
+  /// Filiation stroke — harmony-aware (nocturnal uses chrome.treeGuide).
+  static Color get strokeColor => InventoryColors.treeGuide;
 
   /// Zone B — financial / heart / stock level.
   static const priceColumnWidth = 56.0;
@@ -46,6 +48,10 @@ abstract final class TreeHierarchy {
 
   /// Zone C — `+` / edit / confirm (40 dp touch).
   static const actionColumnWidth = 40.0;
+
+  /// Minimum row height shared by Biens / Stock / À acheter / Actions so
+  /// title lines, trailing columns and guides share one density grammar.
+  static const minRowHeight = 40.0;
 
   /// Default item / action leaf title padding (Biens possessions, etc.).
   static const contentVerticalPadding = 6.0;
@@ -347,6 +353,46 @@ class TreeHierarchyGutter extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// V4-ACT-07 / §3.8 — reserved left slot for the unconsulted-sheet green dot.
+///
+/// Width is always allocated so appearance / disappearance does not shift
+/// indentation, guides, or Zone C. Horizontal position is constant across
+/// depths (left of [TreeHierarchyGutter]).
+class TreeUnconsultedIndicator extends StatelessWidget {
+  const TreeUnconsultedIndicator({
+    super.key,
+    required this.visible,
+  });
+
+  final bool visible;
+
+  /// Fixed column before hierarchy guides (constant across depths).
+  static const slotWidth = 8.0;
+
+  static const _radius = 2.5;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: slotWidth,
+      child: visible
+          ? Center(
+              child: ExcludeSemantics(
+                child: Container(
+                  width: _radius * 2,
+                  height: _radius * 2,
+                  decoration: BoxDecoration(
+                    color: InventoryColors.mintDeep,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            )
+          : null,
     );
   }
 }

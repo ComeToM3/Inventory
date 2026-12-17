@@ -512,7 +512,7 @@ Future<_SeedSummary> _buildDemo(
   // Report : attendre l’achat des cordes (~2 j).
   final cordesReminder = (await engine.listReminders())
       .firstWhere((r) => r.actionId == changerCordes.id);
-  await engine.snoozeReminder(cordesReminder.id, snoozeDays: 2);
+  await engine.snoozeReminder(cordesReminder.id, snoozeMinutes: 30);
 
   return _SeedSummary(
     stockLevels: {
