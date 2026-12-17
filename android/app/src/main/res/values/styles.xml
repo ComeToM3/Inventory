@@ -1,18 +1,122 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Theme applied to the Android Window while the process is starting when the OS's Dark Mode setting is off -->
+    <!-- Default = Minéral (inline — avoid LaunchTheme ↔ LaunchTheme.mineral cycle). -->
     <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
-        <!-- Show a splash screen on the activity. Automatically removed when
-             the Flutter engine draws its first frame -->
-        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:windowBackground">@drawable/launch_background_mineral</item>
+        <item name="android:statusBarColor">@color/splash_mineral</item>
+        <item name="android:navigationBarColor">@color/splash_mineral</item>
     </style>
-    <!-- Theme applied to the Android Window as soon as the process has started.
-         This theme determines the color of the Android Window while your
-         Flutter UI initializes, as well as behind your Flutter UI while its
-         running.
-
-         This Theme is only used starting with V2 of Flutter's Android embedding. -->
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
-        <item name="android:windowBackground">?android:colorBackground</item>
+        <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:statusBarColor">@color/splash_background</item>
+        <item name="android:navigationBarColor">@color/splash_background</item>
+    </style>
+    <style name="ReminderSnoozeDialogTheme" parent="@android:style/Theme.DeviceDefault.Light.Dialog">
+        <item name="android:windowCloseOnTouchOutside">true</item>
+    </style>
+    <style name="LaunchTheme.jazz" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background_jazz</item>
+        <item name="android:statusBarColor">@color/splash_jazz</item>
+        <item name="android:navigationBarColor">@color/splash_jazz</item>
+    </style>
+    <style name="LaunchTheme.funk" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background_funk</item>
+        <item name="android:statusBarColor">@color/splash_funk</item>
+        <item name="android:navigationBarColor">@color/splash_funk</item>
+    </style>
+    <style name="LaunchTheme.swing" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background_swing</item>
+        <item name="android:statusBarColor">@color/splash_swing</item>
+        <item name="android:navigationBarColor">@color/splash_swing</item>
+    </style>
+    <style name="LaunchTheme.classique" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background_classique</item>
+        <item name="android:statusBarColor">@color/splash_classique</item>
+        <item name="android:navigationBarColor">@color/splash_classique</item>
+    </style>
+    <style name="LaunchTheme.mineral" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background_mineral</item>
+        <item name="android:statusBarColor">@color/splash_mineral</item>
+        <item name="android:navigationBarColor">@color/splash_mineral</item>
+    </style>
+    <style name="LaunchTheme.graphite" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background_graphite</item>
+        <item name="android:statusBarColor">@color/splash_graphite</item>
+        <item name="android:navigationBarColor">@color/splash_graphite</item>
+    </style>
+    <style name="LaunchTheme.pigments_naturels" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background_pigments_naturels</item>
+        <item name="android:statusBarColor">@color/splash_pigments_naturels</item>
+        <item name="android:navigationBarColor">@color/splash_pigments_naturels</item>
+    </style>
+    <style name="LaunchTheme.encre_et_papier" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background_encre_et_papier</item>
+        <item name="android:statusBarColor">@color/splash_encre_et_papier</item>
+        <item name="android:navigationBarColor">@color/splash_encre_et_papier</item>
+    </style>
+    <style name="LaunchTheme.titane" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background_titane</item>
+        <item name="android:statusBarColor">@color/splash_titane</item>
+        <item name="android:navigationBarColor">@color/splash_titane</item>
+    </style>
+    <style name="LaunchTheme.porcelaine" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background_porcelaine</item>
+        <item name="android:statusBarColor">@color/splash_porcelaine</item>
+        <item name="android:navigationBarColor">@color/splash_porcelaine</item>
+    </style>
+    <style name="LaunchTheme.obsidienne" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background_obsidienne</item>
+        <item name="android:statusBarColor">@color/splash_obsidienne</item>
+        <item name="android:navigationBarColor">@color/splash_obsidienne</item>
+    </style>
+    <style name="LaunchTheme.nocturne" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background_nocturne</item>
+        <item name="android:statusBarColor">@color/splash_nocturne</item>
+        <item name="android:navigationBarColor">@color/splash_nocturne</item>
+    </style>
+    <style name="LaunchTheme.eclipse" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background_eclipse</item>
+        <item name="android:statusBarColor">@color/splash_eclipse</item>
+        <item name="android:navigationBarColor">@color/splash_eclipse</item>
+    </style>
+    <style name="LaunchTheme.midnight_jazz" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background_midnight_jazz</item>
+        <item name="android:statusBarColor">@color/splash_midnight_jazz</item>
+        <item name="android:navigationBarColor">@color/splash_midnight_jazz</item>
+    </style>
+    <style name="LaunchTheme.foret_nocturne" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background_foret_nocturne</item>
+        <item name="android:statusBarColor">@color/splash_foret_nocturne</item>
+        <item name="android:navigationBarColor">@color/splash_foret_nocturne</item>
+    </style>
+    <style name="LaunchTheme.ambre" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background_ambre</item>
+        <item name="android:statusBarColor">@color/splash_ambre</item>
+        <item name="android:navigationBarColor">@color/splash_ambre</item>
+    </style>
+    <style name="LaunchTheme.rose_poudre" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background_rose_poudre</item>
+        <item name="android:statusBarColor">@color/splash_rose_poudre</item>
+        <item name="android:navigationBarColor">@color/splash_rose_poudre</item>
+    </style>
+    <style name="LaunchTheme.amethyste" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background_amethyste</item>
+        <item name="android:statusBarColor">@color/splash_amethyste</item>
+        <item name="android:navigationBarColor">@color/splash_amethyste</item>
+    </style>
+    <style name="LaunchTheme.pivoine" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background_pivoine</item>
+        <item name="android:statusBarColor">@color/splash_pivoine</item>
+        <item name="android:navigationBarColor">@color/splash_pivoine</item>
+    </style>
+    <style name="LaunchTheme.lavande" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background_lavande</item>
+        <item name="android:statusBarColor">@color/splash_lavande</item>
+        <item name="android:navigationBarColor">@color/splash_lavande</item>
+    </style>
+    <style name="LaunchTheme.velours" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background_velours</item>
+        <item name="android:statusBarColor">@color/splash_velours</item>
+        <item name="android:navigationBarColor">@color/splash_velours</item>
     </style>
 </resources>

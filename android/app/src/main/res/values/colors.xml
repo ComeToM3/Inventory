@@ -1,5 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#0B3D3A</color>
-    <color name="splash_background">#0B3D3A</color>
+    <!-- Aligned with Minéral dominant (default harmony / splash fallback). -->
+    <color name="ic_launcher_background">#293E52</color>
+    <!-- Default / fallback launch = Minéral (AppearanceDefaults). -->
+    <color name="splash_background">#293E52</color>
+    <color name="splash_jazz">#34364D</color>
+    <color name="splash_funk">#38492C</color>
+    <color name="splash_swing">#533B30</color>
+    <color name="splash_classique">#2C4C3B</color>
+    <color name="splash_mineral">#293E52</color>
+    <color name="splash_graphite">#30363A</color>
+    <color name="splash_pigments_naturels">#41463E</color>
+    <color name="splash_encre_et_papier">#292F36</color>
+    <color name="splash_titane">#343D49</color>
+    <color name="splash_porcelaine">#45515D</color>
+    <color name="splash_obsidienne">#242629</color>
+    <color name="splash_nocturne">#151D30</color>
+    <color name="splash_eclipse">#161719</color>
+    <color name="splash_midnight_jazz">#241D30</color>
+    <color name="splash_foret_nocturne">#14261F</color>
+    <color name="splash_ambre">#2A201A</color>
+    <color name="splash_rose_poudre">#805363</color>
+    <color name="splash_amethyste">#59436F</color>
+    <color name="splash_pivoine">#873D59</color>
+    <color name="splash_lavande">#626183</color>
+    <color name="splash_velours">#352332</color>
 </resources>
