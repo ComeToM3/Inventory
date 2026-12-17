@@ -1,0 +1,35 @@
+2026-12-15T22:47:54.558+0000 overlay_show n=3
+2026-12-15T22:47:54.559+0000 overlay_result overlay_shown n=3
+2026-12-15T22:47:54.560+0000 present pid=5481 trigger=DUE ctx=INTERACTIVE force=NOTIF_PLUS_OVERLAY alert=true fsi=false overlayHint=true overlayShowing=true occasion=SCHEDULED_DUE/CERTAIN force_notif_plus_overlay occ=SCHEDULED_DUE/CERTAIN
+2026-12-15T22:47:57.457+0000 opened_settings_for_overlay_continuity
+2026-12-15T22:48:00.185+0000 overlay_hide
+2026-12-15T22:48:00.220+0000 overlay_show n=3
+2026-12-15T22:48:00.222+0000 overlay_result overlay_shown n=3
+2026-12-15T22:48:00.223+0000 present pid=5481 trigger=DUE ctx=INTERACTIVE force=NOTIF_PLUS_OVERLAY alert=true fsi=false overlayHint=true overlayShowing=true occasion=SCHEDULED_DUE/CERTAIN force_notif_plus_overlay occ=SCHEDULED_DUE/CERTAIN
+2026-12-15T22:48:07.500+0000 overlay_hide
+2026-12-15T22:48:07.521+0000 overlay_show n=3
+2026-12-15T22:48:07.523+0000 overlay_result overlay_shown n=3
+2026-12-15T22:48:07.525+0000 present pid=5481 trigger=CONTEXT_CHANGE ctx=INTERACTIVE force=NOTIF_PLUS_OVERLAY alert=false fsi=false overlayHint=true overlayShowing=true occasion=USER_PRESENT_OR_UNLOCK/PROBABLE force_notif_plus_overlay occ=USER_PRESENT_OR_UNLOCK/PROBABLE
+2026-12-15T22:48:08.682+0000 overlay_hide
+2026-12-15T22:48:08.702+0000 overlay_show n=2
+2026-12-15T22:48:08.702+0000 overlay_result overlay_shown n=2
+2026-12-15T22:48:08.703+0000 present pid=5481 trigger=SURFACE_LOST ctx=INTERACTIVE force=NOTIF_PLUS_OVERLAY alert=false fsi=false overlayHint=true overlayShowing=true occasion=CURRENTLY_INTERACTIVE_UNLOCKED/CERTAIN force_notif_plus_overlay occ=CURRENTLY_INTERACTIVE_UNLOCKED/CERTAIN
+2026-12-15T22:48:11.060+0000 overlay_hide
+2026-12-15T22:48:11.087+0000 overlay_show n=2
+2026-12-15T22:48:11.088+0000 overlay_result overlay_shown n=2
+2026-12-15T22:48:11.090+0000 present pid=5481 trigger=DUE ctx=INTERACTIVE force=NOTIF_PLUS_OVERLAY alert=true fsi=false overlayHint=true overlayShowing=true occasion=SCHEDULED_DUE/CERTAIN force_notif_plus_overlay occ=SCHEDULED_DUE/CERTAIN
+2026-12-15T22:48:14.879+0000 overlay_show n=2
+2026-12-15T22:48:14.881+0000 overlay_result overlay_shown n=2
+2026-12-15T22:48:14.882+0000 present pid=5689 trigger=DUE ctx=INTERACTIVE force=NOTIF_PLUS_OVERLAY alert=true fsi=false overlayHint=true overlayShowing=true occasion=SCHEDULED_DUE/CERTAIN force_notif_plus_overlay occ=SCHEDULED_DUE/CERTAIN
+2026-12-15T22:48:22.606+0000 present pid=5802 trigger=DUE ctx=INTERACTIVE force=NOTIF_PLUS_FSI alert=true fsi=true overlayHint=false overlayShowing=false occasion=SCHEDULED_DUE/CERTAIN force_notif_plus_fsi occ=SCHEDULED_DUE/CERTAIN
+2026-12-15T22:48:30.944+0000 overlay_show n=1
+2026-12-15T22:48:30.946+0000 overlay_result overlay_shown n=1
+2026-12-15T22:48:30.948+0000 present pid=5886 trigger=DUE ctx=INTERACTIVE force=NOTIF_PLUS_OVERLAY alert=true fsi=false overlayHint=true overlayShowing=true occasion=SCHEDULED_DUE/CERTAIN force_notif_plus_overlay occ=SCHEDULED_DUE/CERTAIN
+2026-12-15T22:48:32.375+0000 perception_armed pid=5886
+2026-12-15T22:48:34.094+0000 runtime_event android.intent.action.SCREEN_OFF
+2026-12-15T22:48:34.118+0000 overlay_hide
+2026-12-15T22:48:34.119+0000 present pid=5886 trigger=CONTEXT_CHANGE ctx=SCREEN_OFF force=NOTIF_PLUS_OVERLAY alert=false fsi=false overlayHint=false overlayShowing=false occasion=CURRENTLY_SCREEN_OFF/CERTAIN screen_off_sensory_at_due_only occ=CURRENTLY_SCREEN_OFF/CERTAIN
+2026-12-15T22:48:35.720+0000 runtime_event android.intent.action.SCREEN_ON
+2026-12-15T22:48:35.780+0000 overlay_show n=1
+2026-12-15T22:48:35.781+0000 overlay_result overlay_shown n=1
+2026-12-15T22:48:35.782+0000 present pid=5886 trigger=CONTEXT_CHANGE ctx=INTERACTIVE force=NOTIF_PLUS_OVERLAY alert=false fsi=false overlayHint=true overlayShowing=true occasion=SCREEN_BECAME_INTERACTIVE/CERTAIN force_notif_plus_overlay occ=SCREEN_BECAME_INTERACTIVE/CERTAIN

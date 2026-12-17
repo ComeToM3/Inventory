@@ -1,0 +1,12 @@
+=== FOCUS ===
+  mCurrentFocus=Window{34c57f7 u0 io.github.cometom3.inventorylab.rap03r01.debug/io.github.cometom3.inventorylab.rap03r01.LabMainActivity}
+  mFocusedApp=ActivityRecord{6d283f1 u0 io.github.cometom3.inventorylab.rap03r01.debug/io.github.cometom3.inventorylab.rap03r01.LabMainActivity t1114}
+=== LAB PROCESS ===
+18890
+=== LAB ACTIVITIES/EXPORTED ===
+Activity Resolver Table:
+  Non-Data Actions:
+      android.intent.action.MAIN:
+        7926a3d io.github.cometom3.inventorylab.rap03r01.debug/io.github.cometom3.inventorylab.rap03r01.LabMainActivity filter de40232
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"

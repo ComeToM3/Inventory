@@ -1,0 +1,5 @@
+2026-12-15T22:17:59.654+0000 alarm_due context=INTERACTIVE alert=true surface=FLOATING_UNIFIED
+2026-12-15T22:18:03.052+0000 alarm_due context=INTERACTIVE alert=true surface=FLOATING_UNIFIED
+2026-12-15T22:45:45.163+0000 force_mode=NOTIF_ONLY
+2026-12-15T22:45:45.397+0000 usage_consult access=true n=1 note=retained 1 coarse transitions; app identities discarded
+2026-12-15T22:45:45.515+0000 present pid=4521 trigger=DUE ctx=INTERACTIVE force=NOTIF_ONLY alert=true fsi=false overlayHint=false overlayShowing=false occasion=SCHEDULED_DUE/CERTAIN force_notif_only occ=SCHEDULED_DUE/CERTAIN

@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 360 370">
+
+  <defs>
+
+    <!-- Parent structurel -->
+    <linearGradient id="structural"
+        x1="0%" y1="0%"
+        x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#DADDDC"/>
+      <stop offset="11%" stop-color="#E0DED5"/>
+      <stop offset="100%" stop-color="#E0DED5"/>
+    </linearGradient>
+
+    <!-- Contexte matériel -->
+    <linearGradient id="context"
+        x1="0%" y1="0%"
+        x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E0DED5"/>
+      <stop offset="11%" stop-color="#ADC5B5"/>
+      <stop offset="100%" stop-color="#ADC5B5"/>
+    </linearGradient>
+
+    <!-- Contenant matériel -->
+    <linearGradient id="container"
+        x1="0%" y1="0%"
+        x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ADC5B5"/>
+      <stop offset="11%" stop-color="#C4CDDF"/>
+      <stop offset="100%" stop-color="#C4CDDF"/>
+    </linearGradient>
+
+    <!-- Contexte directement rattaché au maître -->
+    <linearGradient id="directContext"
+        x1="0%" y1="0%"
+        x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#DADDDC"/>
+      <stop offset="11%" stop-color="#ADC5B5"/>
+      <stop offset="100%" stop-color="#ADC5B5"/>
+    </linearGradient>
+
+    <!-- Lumière globale -->
+    <linearGradient id="light"
+        gradientUnits="userSpaceOnUse"
+        x1="0" y1="0"
+        x2="360" y2="0">
+      <stop offset="0%"
+          stop-color="#F7F8F6" stop-opacity="0"/>
+      <stop offset="51%"
+          stop-color="#F7F8F6" stop-opacity="0"/>
+      <stop offset="79%"
+          stop-color="#F7F8F6" stop-opacity="1"/>
+      <stop offset="100%"
+          stop-color="#F7F8F6" stop-opacity="1"/>
+    </linearGradient>
+
+  </defs>
+
+  <!-- 1. Fond maître -->
+  <rect x="0" y="0"
+        width="360" height="370"
+        fill="#DADDDC"/>
+
+  <!-- 2. Territoires composés en groupe -->
+  <g opacity="0.60">
+
+    <rect x="20" y="42"
+          width="340" height="242"
+          rx="9" fill="url(#structural)"/>
+
+    <rect x="38" y="74"
+          width="322" height="204"
+          rx="9" fill="url(#context)"/>
+
+    <rect x="56" y="106"
+          width="304" height="63"
+          rx="9" fill="url(#container)"/>
+
+    <rect x="56" y="172"
+          width="304" height="98"
+          rx="9" fill="url(#container)"/>
+
+    <rect x="20" y="286"
+          width="340" height="66"
+          rx="9" fill="url(#directContext)"/>
+
+  </g>
+
+  <!-- 3. Lumière appliquée après tous les territoires -->
+  <rect x="0" y="0"
+        width="360" height="370"
+        fill="url(#light)"/>
+
+  <!-- 4. Éléments fonctionnels au premier plan -->
+  <!-- Titres, icônes, traits, compteurs, valeurs et boutons -->
+
+</svg>

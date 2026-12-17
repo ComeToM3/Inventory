@@ -276,7 +276,7 @@ Ne pas engager de nouvelle chasse aux divergences hors ces orientations.
 4. **Vérifications techniques :** `flutter analyze` (fichiers touchés) ; `flutter test --concurrency=1` (socle ou sous-ensemble) ; tests ajoutés seulement pour contrats approuvés / régressions.  
 5. **Build APK arm64 debug** → dépôt typique sous `dist/android/…`.  
 6. **Installation :** `adb -s <id> install -r <apk>` — **jamais** `flutter install` (`docs/dev-adb.md`) ; préserver les données (`firstInstallTime`).  
-7. **Observation appareil** (Motorola de référence) pour gestes, clavier, notifications.  
+7. **Observation appareil** (Motorola de référence) pour gestes, clavier, notifications. Discipline interactive et sobriété des preuves : référentiel permanent **§7.3**, `docs/dev-adb.md` (qualification interactive), `tool/adb_inventory.py` (V4-REF-03).  
 8. **Rapport** dans `docs/rapport-vN/` + annexes `_vN-…/` ; mise à jour des pointeurs de référence affectés (`invetory-v4.md`, contrats, testing si contrat).  
 9. **Arrêt** — pas d’enchaînement automatique.
 

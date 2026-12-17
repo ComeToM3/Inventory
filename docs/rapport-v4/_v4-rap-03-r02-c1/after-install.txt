@@ -1,0 +1,21 @@
+=== LAB AFTER INSTALL ===
+package:/data/app/~~IEMYJ5hEY0BfjMtI0ZRv-g==/io.github.cometom3.inventorylab.rap03r01.debug-Jm6eESTLd-AVBqQqTOn13A==/base.apk
+    pkg=Package{7296e46 io.github.cometom3.inventorylab.rap03r01.debug}
+    versionCode=1 minSdk=24 targetSdk=35
+    versionName=0.2.0-lab-r02
+    installPermissionsFixed=true
+    requested permissions:
+      android.permission.POST_NOTIFICATIONS
+      android.permission.SCHEDULE_EXACT_ALARM
+      android.permission.USE_FULL_SCREEN_INTENT
+      android.permission.SYSTEM_ALERT_WINDOW
+      android.permission.PACKAGE_USAGE_STATS
+      android.permission.SYSTEM_ALERT_WINDOW: granted=false
+      android.permission.PACKAGE_USAGE_STATS: granted=false
+      android.permission.USE_FULL_SCREEN_INTENT: granted=true
+      android.permission.SCHEDULE_EXACT_ALARM: granted=false
+        android.permission.POST_NOTIFICATIONS: granted=false
+=== INVENTORY AFTER (unchanged expected) ===
+    versionCode=12174 minSdk=24 targetSdk=36
+    versionName=2.0.0
+    lastUpdateTime=2026-12-15 16:27:07

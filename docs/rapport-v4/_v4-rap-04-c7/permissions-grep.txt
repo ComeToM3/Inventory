@@ -1,0 +1,15 @@
+android.permission.POST_NOTIFICATIONS
+android.permission.SYSTEM_ALERT_WINDOW
+android.permission.USE_FULL_SCREEN_INTENT
+android.permission.SYSTEM_ALERT_WINDOW: granted=false
+android.permission.RECEIVE_BOOT_COMPLETED: granted=true
+android.permission.INTERNET: granted=true
+io.github.cometom3.inventory.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: granted=true
+android.permission.USE_FULL_SCREEN_INTENT: granted=true
+android.permission.VIBRATE: granted=true
+android.permission.POST_NOTIFICATIONS: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+android.permission.READ_MEDIA_VISUAL_USER_SELECTED: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+android.permission.READ_MEDIA_IMAGES: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+android.permission.CAMERA: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+android.permission.READ_MEDIA_AUDIO: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+android.permission.READ_MEDIA_VIDEO: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]

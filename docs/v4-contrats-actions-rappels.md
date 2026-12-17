@@ -1,7 +1,8 @@
 # Inventory V4 — Contrats actions et rappels
 
-**Statut :** spécification V4-02 — arbitrages objectifs §3.4 et rappels §4 **approuvés** ; Actions V4-03+C1–C5 ; rappels V4-04 + C1 + récurrence autonome C2 ; graduation Stock (fichier C2)  
+**Statut :** spécification V4-02 — arbitrages objectifs §3.4 et rappels §4 **approuvés** ; Actions V4-03+C1–C5 ; rappels V4-04 + C1 + récurrence autonome C2 ; graduation Stock (fichier C2) ; **parcours / projection / unicité / indicateur — V4-ACT-02 (approuvé conceptuellement, développement ultérieur)**  
 **Autorité fonctionnelle :** `docs/invetory-v4.md` (V4-00-C1)  
+**Formalisation récente :** `docs/rapport-v4/v4-act-02-formalisation-contrats-parcours-creation-projection.md` (base audit `v4-act-01`)  
 **Contraintes OS :** `docs/rapport-v4/v4-01-faisabilite-notifications-android.md`, adaptées ci-dessous §5  
 **Rapport Actions :** `docs/rapport-v4/v4-03-realisation-espace-actions.md`  
 **Correctifs :** `v4-03-c1` … `v4-03-c5-selection-hierarchique-actions.md`  
@@ -11,9 +12,18 @@
 **Graduation Stock (fichier C2) :** `docs/rapport-v4/v4-04-c2-graduation-stock-cinq-niveaux.md`  
 **Rapport contrats (historique) :** `docs/rapport-v4/v4-02-contrats-modele-actions-rappels.md`  
 **Référence après récurrence C2 :** schéma SQLite **21** · sauvegarde format 2 / données 6 · `2.0.0+4109`  
-**Référence après V4-07 :** schéma SQLite **22** · sauvegarde format 2 / données **7** · `2.0.0+6126`
+**Référence après V4-07 :** schéma SQLite **22** · sauvegarde format 2 / données **7** · `2.0.0+6126`  
+**Référence après V4-RAP-01 / C1–C6 :** schéma SQLite **23** (`reminder_hour` / `reminder_minute`, défaut 08:00) · sauvegarde format 2 / données **8** (imports 1–8) · roulette 1–90 j · contrôles ✓/roulette/× · bulle cloche J0–J2 · pastille = effectif · sous-ligne bulle = âge d’occurrence (Aujourd’hui / Hier / Avant-hier) + prochain · `2.0.0+6162`  
+**Consolidation contrats rappels contextuels :** `docs/rapport-v4/v4-rap-04-c1-consolidation-contrats-rappels-contextuels.md` (décisions A–G **approuvées** ; formalisées §4.6, §4.9–§4.11, §5.2, §10.1)  
+**Référence après V4-RAP-04-C2 (tranche 1 intégration) :** schéma SQLite **25** (`acknowledged_occurrence_at`) · sauvegarde format 2 / données **10** (imports 1–10) · cloche = dus non acquittés sans plafond d’âge · report minutes intra-journée · `2.0.0+6181` / arm64 `versionCode=12181` — rapport `docs/rapport-v4/v4-rap-04-c2-prise-connaissance-cloche-report-ponctuel.md`  
+**Référence après V4-RAP-04-C3 (perceptibilité notif) :** canal `inventory_reminders_v3` (HIGH, vibration, son défaut, lockscreen public) · ongoing jusqu’à intervention · alerte sensorielle à l’échéance / reprise de report seulement · `2.0.0+6183` / arm64 `versionCode=12183` — rapport `docs/rapport-v4/v4-rap-04-c3-perceptibilite-continuite-notifications-android.md`  
+**Référence après V4-RAP-04-C4 (actions notif) :** Consulter / Reporter / Vu sur notification · file durable + pont SQLite · `2.0.0+6185` / arm64 `versionCode=12185` — rapport `docs/rapport-v4/v4-rap-04-c4-intervention-utilisateur-notifications-android.md`  
+**Référence après V4-RAP-04-C5 (regroupement) :** groupe natif `inventory_attention` + summary · actions par enfant · `2.0.0+6187` / arm64 `versionCode=14187` — rapport `docs/rapport-v4/v4-rap-04-c5-regroupement-rappels-coherence-interventions.md`  
+**Référence après V4-RAP-04-C6 (présentation contextuelle) :** orchestrateur adaptatif · bannière overlay conditionnelle · FSI hint à l’échéance · `2.0.0+6188` / arm64 `versionCode=14188` — rapport `docs/rapport-v4/v4-rap-04-c6-presentation-contextuelle-adaptative-rappels.md`  
+**Référence après V4-RAP-04-C7 (diagnostic / config guidée) :** Paramètres Rappels · capacités détectées · essai non métier · `2.0.0+6189` / arm64 `versionCode=14189` — rapport `docs/rapport-v4/v4-rap-04-c7-configuration-guidee-diagnostic-rappels.md`  
+**Référence après V4-RAP-04-C8 (précision / continuité) :** alarme exacte + repli · restore silencieux process · UsageStats grossier optionnel · FSI non retenue · essai différé · `2.0.0+6192` / arm64 `versionCode=14191` — rapport `docs/rapport-v4/v4-rap-04-c8-precision-continuite-restitution-contextuelle.md`
 
-Ce document est la référence des contrats et du modèle pour V4-03, V4-04, V4-05 et V4-07. Il ne remplace pas le blueprint. Les décisions encore ouvertes sont marquées **OUVERT** ; les recommandations ne sont pas des exigences tant qu’elles ne sont pas reçues.
+Ce document est la référence des contrats et du modèle pour V4-03, V4-04, V4-05, V4-07, V4-RAP-04-C1/C2 et les évolutions Actions formalisées en V4-ACT-02. Il ne remplace pas le blueprint. Les décisions encore ouvertes sont marquées **OUVERT** ; les recommandations ne sont pas des exigences tant qu’elles ne sont pas reçues.
 
 ---
 
@@ -23,7 +33,9 @@ Ce document est la référence des contrats et du modèle pour V4-03, V4-04, V4-
 - Identité permanente des nœuds Biens = seule vérité matérielle.
 - Action ≠ rappel. Récurrence = mémoire, pas accomplissement.
 - Planification Android ≠ source de vérité.
-- Reconstruction propre de développement conservée ; pas de schéma modifié par ce document.
+- **Trois axes orthogonaux (V4-RAP-04-C1) :** **programmation** (grille / report / `enabled`) ⊥ **présentation** (surfaces OS / cloche) ⊥ **prise de connaissance** (acquittement de l’attention courante). Aucun axe ne se déduit silencieusement d’un autre.
+- Inventory ne supervise ni l’accomplissement de l’action ni l’usage du temps de l’utilisateur.
+- Reconstruction propre de développement conservée ; le présent document formalise des contrats — il n’applique pas à lui seul une migration de schéma.
 
 ---
 
@@ -35,7 +47,7 @@ Ce document est la référence des contrats et du modèle pour V4-03, V4-04, V4-
 | Identité `id`, `getPath`, rename / move | Réutiliser pour cibles et projection d’arbre |
 | `InventoryEngine` | Étendre : objectifs → action, garde-fous retrait / suppression ; pas y loger la planification OS |
 | `InventoryTreeController.revealNode` | Réutiliser pour navigation |
-| Création rapide, triple clic, balayages, sous-ligne | Réutiliser côté UI (mandats 03–05) |
+| Création rapide, triple clic, balayages, sous-ligne, sélecteur V4-17, gutter | Réutiliser ; spécialiser le contenu Actions (FAB, sœur, projection) selon V4-ACT-02 |
 | `ItemObjective` | Déclencheur de création ; n’est pas l’action |
 | Drift / backup | Étendre aux nouvelles tables métier ; exclure l’état AlarmManager |
 
@@ -57,7 +69,7 @@ Champs métier stricts :
 | `target_node_id` | Nœud Biens cible |
 | `title` | Intitulé libre |
 | `origin` | Provenance (manuel / objectif) — anti-doublon ; affichage sobre (V4-05-C4) |
-| `notes` | Précisions facultatives (texte libre) — fiche + sous-ligne (V4-05-C4) |
+| `notes` | Précisions facultatives — points newline-séparés (`ActionNotes`, V4-15-C1) ; saisie liste à puces ; restitution puces (fiche / sous-ligne / bulle) ; legacy mono-bloc = un point (V4-05-C4) |
 | `created_at` / `updated_at` | Techniques |
 
 Pas d’état Accompli / Abandonné, pas d’échéance, pas d’historique spécialisé, pas de gestion de tâches.
@@ -66,33 +78,62 @@ Pas d’état Accompli / Abandonné, pas d’échéance, pas d’historique spé
 
 ### 3.2 Arbre Actions — représentation dérivée (retenue)
 
-**Projection retenue (V4-03-C2) :** projection dérivée — **pas** une copie intégrale de Biens.
+**Projection (V4-03-C2, révisée V4-ACT-02) :** projection dérivée — **pas** une copie intégrale de Biens.
 
 | Notion | Règle |
 |---|---|
-| Visibilité projection | Emplacements (même sans action) ; biens / contenants **avec** action ; ancêtres nécessaires aux chemins visibles ; feuilles d’actions |
-| Hors projection | Biens / contenants **sans** action (restent disponibles en roulette) |
-| Roulette | Enfants matériels réels (bien / bien contenant) de l’emplacement, indépendamment de la projection |
-| Création rapide | Triple clic sur emplacement → **roulette seule** (pas de champ texte, pas de clavier) ; confirmation ⇒ action créée immédiatement |
-| Titre initial | Nom du bien sélectionné (référence de présentation) ; enrichissement ultérieur via fiche / crayon |
-| Retrait dernière action | Le bien disparaît de la projection s’il n’est plus requis ; l’emplacement reste ; le bien reste dans Biens et dans la roulette |
+| Accueil d’une feuille d’action | Parent matériel du bien associé (`parentId` du `target_node_id`) — **pas** le bien lui-même comme niveau intermédiaire uniquement pour porter ses actions |
+| Visibilité projection | Emplacements (même sans action), sous réserve de §3.7 pour l’emplacement technique ; **biens-contenants** nécessaires à la représentation de descendants projetés ; ancêtres de chemin ; feuilles d’actions |
+| Hors projection | Biens / biens-contenants qui n’apparaissent plus que pour porter leurs propres actions ; biens sans rôle de chemin ni de contenant requis |
+| Sous-ligne d’une feuille | Nom du bien associé **en tête** des informations existantes (origine, précisions, rappel) — mécanismes de sous-ligne préservés |
+| Association métier | `target_node_id` inchangé ; renommage / déplacement Biens suivis via l’identité |
+| Plusieurs actions / même bien | Plusieurs feuilles sous le **même** parent d’accueil ; sous-ligne = même nom de bien |
+| Retrait dernière action | Recalcul de projection ; le bien n’est plus requis pour le chemin ; l’emplacement d’accueil reste selon les règles d’emplacements |
 
-Pas de seconde table d’emplacements / biens. Renommage / déplacement Biens suivis via l’identité. Plusieurs actions par nœud possibles.
+Pas de seconde table d’emplacements / biens.
 
-Écarté : copie intégrale Biens ; dialogues / pages de création ; saisie d’intitulé pendant la création rapide.
+Écarté : copie intégrale Biens ; bien associé comme parent intermédiaire redondant ; saisie d’intitulé pendant la création rapide sœur.
 
 ### 3.3 Création
 
+#### Parcours retenus (V4-ACT-02)
+
 | Parcours | Contrat |
 |---|---|
-| Triple clic sur emplacement | Création rapide : roulette hiérarchique (biens et contenants, descendants inclus) ; confirmation ⇒ une seule action sur la cible choisie ; titre initial = nom du bien |
-| Bouton `+` sur emplacement / contenant | Création complète : fiche avec la même sélection hiérarchique (contenant = cible possible **et** accès aux descendants) |
-| Bouton `+` sur bien simple | Cible fixe = ce bien ; intention éditable |
-| Depuis Biens (fiche) | Identité connue ; création immédiate (titre = nom) ; bascule Actions |
-| Enrichissement | Appui moyen / sous-ligne / crayon / fiche — après création, sans bloquer la création rapide |
-| Contexte absent | Créer le nœud dans Biens d’abord |
+| FAB `+` (Actions) | Ouvre une fiche Action **sans** préassociation ; association à un bien **obligatoire** pour enregistrer ; pas d’emplacement propre à l’action ; pas de création d’emplacement depuis Actions |
+| Balayage gauche Biens (item / item_container) | Cran **Créer une action** (remplace **Aucun**) → ouvre la fiche Action avec le bien **préassocié** ; **ne modifie pas** l’objectif du bien |
+| Triple clic sur une **action** existante | Création rapide d’une action **sœur** (même `target_node_id`) ; pas de roulette ; pas de préremplissage du titre avec le nom du bien |
+| Objectifs Biens | Inchangé quant au déclenchement (§3.4) ; retrait d’objectif (**Aucun**) **uniquement** depuis la fiche Bien |
+| Enrichissement | Appui moyen / sous-ligne / crayon / fiche — après création |
 
-UI : roulette compacte + confirmation / annulation existantes. Pas de champ texte ni clavier en création rapide Actions.
+#### Association et création indirecte de bien (fiche Action)
+
+| Règle | Contrat |
+|---|---|
+| Sélecteur | `InventoryHierarchyStepSelector` (V4-17) — biens / biens-contenants admissibles |
+| Mode sélection | Contexte parental + bien ; commandes `+` · ↓ · ↑ |
+| Mode création | Le `+` remplace le sélecteur par un champ de saisie du **nom** ; retour au mode sélection sans perdre le reste de la fiche |
+| Suffisance | Le nom seul suffit à créer un **bien simple** |
+| Destination sans emplacement | Emplacement technique dédié (§3.7) |
+| Moment | Création du bien + association **à la validation** de la fiche Action (transaction) |
+| Lien | Toujours `target_node_id` (jamais par homonymie silencieuse) |
+| Édition | **Pas** de changement du bien associé |
+
+#### Titre d’intention
+
+- **Ne pas** préremplir le titre de l’action avec le nom du bien (parcours manuels : FAB, balayage Biens, création sœur, fiche).
+- Les titres issus d’objectifs (« Vendre » / « Donner » / « Réparer ») restent régis par §3.4.
+
+#### Retraits (redondances)
+
+- `+` de création arborescente sur les branches / chemins Actions.
+- Triple clic sur emplacement → roulette de biens.
+- Bouton « Ajouter une action » sur fiche Biens (déjà retiré V4-13).
+- Création d’emplacement depuis Actions.
+
+#### Doublon de nom à la saisie (fiche Action, mode création)
+
+Appliquer §3.6 : si un bien correspondant existe, présenter nom + emplacement et permettre l’**association explicite** ; pour créer un autre bien, l’utilisateur doit qualifier le nom.
 
 ### 3.4 Objectifs → actions
 
@@ -127,6 +168,74 @@ Appliquer la garde dans le domaine ; renforcer en SQLite par `ON DELETE RESTRICT
 
 Restauration : réimporter actions après nœuds ; refuser ou réparer si cible manquante (archive invalide).
 
+### 3.6 Unicité du nom des biens (espace Biens) — V4-ACT-02
+
+**Portée :** nœuds actifs de type **bien** et **bien-contenant** (`item` | `item_container`) dans `space = goods`. Indépendamment de l’emplacement. Les emplacements (`location`) ne sont **pas** soumis à cette règle tant qu’une décision contraire n’est pas prise (**OUVERT** — voir rapport V4-ACT-02).
+
+| Règle | Contrat |
+|---|---|
+| Création / renommage | Refuser tout nom produisant un doublon (comparaison via les mécanismes linguistiques / normalisation existants — `InventoryName` et recherche associés) |
+| Homonyme existant | Présenter le nom et l’emplacement du bien correspondant ; permettre une **association explicite** dans les parcours qui associent (fiche Action) ; ne jamais associer silencieusement |
+| Nouveau bien malgré proximité | L’utilisateur doit **qualifier** le nom (distinction volontaire) |
+| Parcours concernés | Fiche Biens, création rapide Biens, acquisition créant un bien, création indirecte depuis fiche Action, tout renommage Biens/contenants — et tout autre parcours créant ou renommant un bien/contenant Biens |
+| Doublons historiques | **Aucune** modification automatique des données existantes ; coexistence tolérée jusqu’à intervention utilisateur ; un enregistrement qui **ne change pas** le nom d’un doublon historique reste permis ; tout renommage ou création qui entretiendrait ou aggraverait un conflit est refusé |
+
+Hors portée : Stock, À acheter (besoins), titres d’actions.
+
+### 3.7 Emplacement technique des créations automatiques — V4-ACT-02
+
+Lorsqu’un **bien simple** est créé sans emplacement renseigné (création indirecte depuis fiche Action, et tout parcours ultérieur retenant la même destination), il est placé dans un **emplacement technique dédié** :
+
+| Propriété | Contrat |
+|---|---|
+| Position | Enfant direct de la racine permanente **Inventaire** |
+| Ordre | En **tête** des enfants d’Inventaire |
+| Visibilité | Visible **uniquement** lorsqu’il contient au moins un élément ; masqué s’il est vide |
+| Réapparition | Recréé / remontré automatiquement lors d’une nouvelle création qui en a besoin |
+| Contenu | Déplacement normal des biens qu’il contient ; règles de containment Biens **préservées** (bien simple sous emplacement = admissible) |
+| Indicateur §3.8 | **Non** applicable à cet emplacement (emplacement technique généré automatiquement) |
+| Libellé | **À classer** (V4-ACT-03 / R1) |
+| Identité | Id système stable et unique (`SystemLocations.unfiledGoodsId`) |
+| Protections | Renommage, suppression, déplacement et conversion de type **interdits** (V4-ACT-03 / R2) |
+
+Cet emplacement n’autorise pas de créer un bien simple **directement** sous Inventaire hors de ce dispositif.
+
+**Comparaison d’unicité (§3.6 / R5) :** clé = `InventoryName.uniquenessKey` (repli casse / accents / espaces via `TitleLinguistics.normalize`) — **sans** similarité sémantique, synonymes ni correction orthographique approximative. Forme enregistrée du titre préservée (`normalizeForStorage`).
+
+**Triple clic sœur (R3) :** formalisé — saisie inline du titre puis validation, héritage du bien associé ; **développement = V4-ACT-06**.
+
+### 3.8 Indicateur transversal de fiche non consultée — V4-ACT-02
+
+Mécanisme **commun** à Biens, Stock, À acheter et Actions.
+
+| Propriété | Contrat |
+|---|---|
+| Apparence | Petit point **vert**, complètement à gauche, **avant** les traits de branchement |
+| Géométrie | Position horizontale **constante** (indépendante de la profondeur) ; aucune perturbation de l’indentation, des branchements ou de la Zone C |
+| Pose | Nouveaux éléments créés **sans** présentation de leur fiche complète — y compris créations indirectes et créations rapides par triple clic |
+| Non-pose | Associations ou modifications d’éléments existants ; emplacements techniques générés automatiquement (§3.7) ; parcours où la fiche complète de l’élément a été présentée avant/pendant la création (ex. fiche Créer validée) |
+| Levée | Première ouverture de la **fiche complète** correspondante — même sans modification ; disparition **définitive** |
+| Non-levée | Sous-ligne seule, bulle cloche, renommage rapide, simple expansion |
+| Persistance | Conservé aux redémarrages, déplacements, exports et restaurations (schéma + backup) |
+
+#### Matrice des poseurs (parcours existants + retenus)
+
+| Parcours | Pose sur | Pose ? |
+|---|---|---|
+| Triple clic Biens / Stock / À acheter (création rapide sibling) | Nœud créé | **Oui** |
+| Fiche Créer / Enregistrer (Biens, Stock, À acheter, Action) | Élément créé via cette fiche | **Non** (fiche présentée) |
+| Fiche « + » continue (même formulaire) | Nœuds créés successivement | **Non** (même surface de fiche complète) |
+| `+` ligne → fiche création | Nœud | **Non** |
+| Sélecteur position `+` → fiche emplacement | Emplacement | **Non** |
+| Objectif → action | Action | **Oui** |
+| Acquisition → nouveau bien / produit Stock | Nœud destination créé | **Oui** |
+| Acquisition → liaison produit existant | — | **Non** |
+| FAB / balayage « Créer une action » → fiche Action | Action | **Non** (fiche présentée) |
+| Triple clic sœur sur action | Action sœur | **Oui** |
+| Création indirecte de bien à la validation fiche Action | Bien créé | **Oui** ; action : **Non** si fiche Action présentée |
+| Emplacement technique §3.7 | Emplacement | **Non** |
+| Bootstrap racines Inventaire | Racines | **Non** |
+
 ---
 
 ## 4. Rappels — contrat
@@ -148,10 +257,11 @@ Un **rappel** est une configuration de mémoire périodique, identité propre, c
 | `interval_days` | Fréquence en jours entiers ≥ 1 |
 | `enabled` | Activation volontaire |
 | `anchor_at` | Instant / date-heure locale interne du **début de cycle** courant (non exposé) |
-| `snooze_until` | Report ponctuel interne, nullable |
+| `snooze_until` | Report ponctuel : instant local absolu de reprise de présentation, nullable — **dans la journée civile du report** (V4-RAP-04-C1 §4.6) ; reports legacy (matinée + N jours) **conservés** jusqu’à échéance (V4-RAP-04-C2) |
+| `acknowledged_occurrence_at` | Instant de l’occurrence due acquittée (nullable) — V4-RAP-04-C2 ; pas une table d’historique d’occurrences |
 | `created_at` / `updated_at` | Techniques |
 
-**Non persisté comme vérité :** « suspendu Stock » (dérivé du niveau), identifiants AlarmManager, id de notification OS (dérivable de `id` de façon stable, ex. hash → int 32 bits).
+**Non persisté comme vérité :** « suspendu Stock » (dérivé du niveau), identifiants AlarmManager, id de notification OS (dérivable de `id` de façon stable, ex. hash → int 32 bits), choix technique FSI/overlay.
 
 `next_due` affiché ou planifié se **calcule** : à partir de `anchor_at`, `interval_days`, `snooze_until`, règle du matin, et état dérivé. On peut matérialiser un cache `next_due_at` recalculé à chaque mutation ; s’il existe, il doit être réécrit à chaque changement de règle (pas une seconde politique).
 
@@ -178,22 +288,28 @@ Soit `morning` = **08:00 heure locale** (constante produit ; livraison Android i
 1. À l’activation (création avec rappel actif, ou réactivation manuelle) : `anchor_at = maintenant` (ou date civile du jour) ; **première** échéance = premier `morning` strictement après `anchor_at + interval_days` (intervalle complet avant le premier avis).
 2. Tant que `enabled` et non suspendu dérivé : les échéances suivent la grille `échéance₀ + k × interval_days` au `morning`, sauf report.
 3. Modification de `interval_days` : nouvel `anchor_at = maintenant` ; recalcul comme une activation ; annuler l’ancienne planification.
-4. Désactivation volontaire : `enabled = false` ; clear `snooze_until` ; annuler OS.
+4. Désactivation volontaire : `enabled = false` ; clear `snooze_until` ; clear l’attention courante des surfaces ; annuler OS.
 5. Réactivation manuelle (actions et autres) : comme une nouvelle activation (nouvel intervalle complet).
-6. Fermer / ignorer la notification : **aucun** changement métier ; la chaîne OS doit déjà avoir programmé la suivante (§8).
-7. Pas de rattrapage en rafale : une seule notification courante ; si plusieurs échéances sont « passées » sans livraison, la prochaine planifiée est la **prochaine** case de la grille ≥ maintenant (ou ≥ fin de report), pas une file.
+6. Effacement manuel / ignore de la notification Android : **aucun** acquittement (§4.10, §4.11 F) ; la programmation de la prochaine case de grille reste celle déjà armée (§5 / §8) ; **pas** de réapparition immédiate en boucle ni de nouvelle alerte sensorielle du seul fait de cet effacement.
+7. Pas de rattrapage en rafale : une seule présentation d’attention courante par rappel ; si plusieurs cases de grille sont « passées » sans livraison OS, la prochaine planifiée est la **prochaine** case ≥ maintenant (ou ≥ fin de report), pas une file d’occurrences.
 
 Les retards Android ne modifient pas `interval_days` ni la grille métier. À la réconciliation (ouverture app), recalculer la prochaine case sans écrire une fréquence nouvelle.
 
-### 4.6 Report ponctuel — **APPROUVÉ**
+### 4.6 Report ponctuel — **APPROUVÉ (V4-RAP-04-C1)**
 
-- Ne change pas `interval_days` ni l’ancrage de récurrence (`anchor_at`).
-- Durée libre ; valeur initiale **1 jour** ; même mécanisme de sélection des durées que la fréquence (jours / semaines).
-- Pose `snooze_until` = premier `morning` strictement après `now + durée`.
-- Tant que `now < snooze_until`, pas de notification.
-- Si le report dépasse une case de la grille, cette case est **sautée** (pas de double avis / pas de rafale).
-- Après livraison ou à l’échéance de report atteinte et traitée : clear `snooze_until` ; la grille normale reprend (prochaine case ≥ maintenant).
-- Distinct de la désactivation (`enabled = false`) et d’un changement de fréquence.
+Remplace le contrat antérieur « durée en jours / semaines, défaut 1 j, `snooze_until` = prochain matin ».
+
+- **Exclusivement ponctuel** ; **exprimé en minutes** ; **limité à la journée civile en cours** (fuseau local).
+- Ne change **pas** `interval_days` ni `anchor_at` (récurrence permanente inchangée).
+- Durées rapides retenues : **5, 10, 15, 30, 60** minutes. Durée personnalisable en minutes **si** pertinente, pourvu qu’elle ne fasse **pas** passer `snooze_until` au **lendemain** civil.
+- **Interdit :** toute durée ou calcul qui place la reprise après minuit local du jour du report (pas de report « demain matin », pas de report multi-jours).
+- Pose `snooze_until` = `now + durée` (instant local), **borné** à la fin de la journée civile courante si besoin d’un plafond technique ; si la durée demandée franchirait minuit, **ne pas** l’offrir / **refuser** (pas de report tronqué silencieux vers le lendemain).
+- Tant que `now < snooze_until` : hors ensemble d’attention (pas de présentation OS d’attention, hors cloche d’attention).
+- À l’échéance du report : clear `snooze_until` ; **nouvelle présentation** de l’attention courante **autorisée**, y compris **alerte sensorielle**, car le report est une **intervention explicite** de l’utilisateur (distinct d’une relance automatique pour non-consultation — D2).
+- La grille permanente reprend indépendamment : le report ne saute pas les cases futures de récurrence autrement qu’en différant la **présentation** jusqu’à `snooze_until`.
+- Distinct de la désactivation (`enabled = false`), d’un changement de fréquence, de Consulter et de Vu.
+
+**Cohérence avec l’existant :** le panneau / contrôle de report actuel (jours / semaines, défaut 1 j, ancrage matin) **n’est plus conforme** à ce contrat ; la tranche d’intégration correspondante doit l’aligner (préservation du geste « Reporter », remplacement des durées et du calcul de `snooze_until`).
 
 ### 4.7 Suspension Stock (dérivée)
 
@@ -216,6 +332,57 @@ Pas de colonne `suspended` concurrente du niveau.
 
 Pas de transfert automatique vers un autre espace.
 
+### 4.9 Axes d’état — **APPROUVÉ (V4-RAP-04-C1)**
+
+| Axe | Signification | Ne signifie pas |
+|---|---|---|
+| **Programmation** | Grille de récurrence, `enabled`, `snooze_until`, heure souhaitée | Que l’utilisateur a pris connaissance ; qu’une surface OS est visible |
+| **Présentation** | Surfaces Android et cloche montrant l’attention courante | Acquittement ; réalisation de l’action |
+| **Prise de connaissance** | Acquittement de l’**attention courante** du rappel | Action accomplie ; report ; désactivation ; validation de productivité |
+
+| Événement | Programmation | Présentation | Prise de connaissance |
+|---|---|---|---|
+| Échéance de grille atteinte | Avance / réarme selon §4.5–§5 | Émet / adapte selon §4.11 | **Non** (entre en attention si non acquitté) |
+| Échéance de **report** atteinte | Clear `snooze_until` ; grille inchangée | Nouvelle présentation **avec** sensoriel autorisé | **Non** (sauf si déjà acquitté) |
+| Effacement manuel shade | Inchangée | Surface OS peut disparaître | **Non** (§4.11 F) |
+| **Consulter** (ouverture effective de la fiche) | Inchangée | Retrait des présentations associées | **Oui** — acquitte l’attention courante |
+| **Vu** | Inchangée | Retrait des présentations associées | **Oui** — acquitte l’attention courante |
+| **Reporter** | Pose `snooze_until` (§4.6) | Retrait jusqu’à reprise | Diffère la présentation ; **n’acquitte pas** |
+| Nouvelle case de grille ultérieure | Nouvelle alerte possible (D2) | Nouvelle présentation possible | Repasse **non acquitté** pour la nouvelle attention |
+
+**Retenu :** ne jamais déduire l’acquittement d’un dismiss, d’un timeout heads-up, d’une occasion contextuelle inférée, ni de la seule ouverture froide d’Inventory **sans** ouverture effective de la fiche concernée.
+
+### 4.10 Prise de connaissance et ensemble d’attention — **APPROUVÉ (V4-RAP-04-C1)**
+
+**Attention courante :** pour un rappel `enabled`, admissible, hors report actif, lorsqu’une occurrence de grille est due (`latestDueOccurrenceAt` ≤ now) et **non acquittée**.
+
+- **Une seule entrée d’attention par rappel** : pas d’accumulation d’occurrences successives non traitées (G).
+- **Consulter** et **Vu** acquittent l’attention courante et retirent les présentations associées (A).
+- **Consulter** = ouverture **effective** de la fiche de l’action concernée (navigation aboutie vers cette fiche). Aucune confirmation supplémentaire. Inventory ne vérifie pas que l’utilisateur « fait » l’action.
+- **Vu** = acquittement explicite depuis une surface de présentation (notification, cloche, ou contrôle dédié) sans exiger l’ouverture de fiche.
+- **Reporter** : §4.6 — diffère uniquement la présentation.
+- Désactivation, suppression du rappel / de l’action : fin d’attention et retrait des surfaces.
+- Une **nouvelle** occurrence de grille due après acquittement crée une **nouvelle** attention (non acquittée), pouvant à nouveau alerter (D2).
+
+### 4.11 Présentation contextuelle — **APPROUVÉ (V4-RAP-04-C1)** (comportements, pas technologies)
+
+Formalise les comportements attendus **indépendamment** des mécanismes Android retenus à l’intégration. **Aucune** priorité contractuelle entre FSI, overlay, heads-up, groupe natif ou autre mécanisme **autorisé**. **Aucun** choix de « mode » technique exposé à l’utilisateur.
+
+| Comportement | Exigence |
+|---|---|
+| Perceptibilité à l’échéance | À une échéance de grille **ou** de report (§4.6), tenter alerte sensorielle + présentation adaptées si les autorisations / réglages OS le permettent (D1) |
+| Flottant persistant | Lorsque les capacités Android le permettent, maintenir une présentation flottante de l’ensemble d’attention jusqu’à intervention (Consulter / Vu / Reporter / disable / delete) |
+| Adaptation aux états du téléphone | Adapter la forme de restitution (écran éteint, verrouillé, interactif) sans changer l’intention métier |
+| Continuité entre applications | Maintenir ou retrouver la présentation hors Inventory dans les limites OS ; filet = notifications + cloche |
+| Regroupement | Plusieurs rappels en attention → **ensemble** cohérent (pas d’empilement excessif d’identités distinctes sans agrégation) |
+| Transitions silencieuses | Écran on/off, verrouillage / déverrouillage, changement d’app : **pas** de nouvelle alerte sensorielle du seul fait de la transition (D2) |
+| Retrait après intervention | Consulter / Vu / Reporter / disable / delete retirent les présentations associées selon §4.9–§4.10 |
+| Effacement manuel Android (F) | ≠ acquittement ; intention reste en cloche et **admissible** à une restitution contextuelle **silencieuse** ultérieure ; **interdit** : re-poster immédiatement en boucle ; **interdit** : nouvelle alerte sensorielle du seul fait de l’effacement |
+| Dégradé | Permission refusée, canal abaissé, DND, lockscreen off, flottant indisponible → ne pas affirmer une perceptibilité non contrôlée ; cloche + configuration guidée (D5) restent le filet |
+| Sobriété | Sans rappel en attention, pas d’activité supplémentaire de perception contextuelle |
+
+La **sélection technique** (notifications ongoing/groupe, FSI, overlay, etc.) relève des mandats d’intégration Inventory, sous réserve des autorisations utilisateur et des restrictions Android.
+
 ---
 
 ## 5. Continuité sans ouverture d’Inventory (adaptation V4-01)
@@ -233,16 +400,16 @@ Donc l’hypothèse « une alarme ponctuelle morte après le premier tir » est 
 
 ### 5.2 Stratégie retenue (actualisée V4-04-C2 récurrence)
 
-1. Vérité métier = SQLite rappel (`enabled`, `interval_days`, `anchor_at`, `snooze_until`).
-2. Contrat temporel unique = `ReminderPolicy` (Dart) / `ReminderPolicyClock` (Kotlin) — matinées calendaires, pas `24h×N`.
-3. Planification OS = **une alarme inexacte par rappel actif** (`AlarmManager.setAndAllowWhileIdle`), armée et annulée depuis Dart via le canal natif `io.github.cometom3.inventory/reminders`.
-4. Récurrence autonome = `ReminderAlarmReceiver` affiche la notification puis calcule et arme la **prochaine** occurrence (même chemin pour tous les `interval_days`). **Aucun horizon fini** d’occurrences préplanifiées.
+1. Vérité métier = SQLite rappel (`enabled`, `interval_days`, `anchor_at`, `snooze_until`, état de prise de connaissance §4.10).
+2. Contrat temporel unique = `ReminderPolicy` (Dart) / `ReminderPolicyClock` (Kotlin) — matinées calendaires pour la **grille** ; `snooze_until` = instant absolu intra-journée (§4.6), pas `24h×N`.
+3. Planification OS = **une alarme par rappel actif**, armée et annulée depuis Dart via le canal natif `io.github.cometom3.inventory/reminders`.
+4. Récurrence autonome = `ReminderAlarmReceiver` présente l’attention puis calcule et arme la **prochaine** occurrence de grille (même chemin pour tous les `interval_days`). **Aucun horizon fini** d’occurrences préplanifiées.
 5. Projection technique = `SharedPreferences` `inventory_reminder_schedules` (liste JSON). Reconstructible ; invalidée à chaque réconciliation / cancel ; **pas** une seconde vérité métier.
 6. Mutations métier ⇒ réconciliation ciblée (cancel + upsert ou cancel seul). Boot / `TIME_SET` / `TIMEZONE_CHANGED` / `MY_PACKAGE_REPLACED` ⇒ `ReminderLifecycleReceiver` réarme depuis la projection (sans Flutter). Ouverture / restore ⇒ `reconcileAll` depuis SQLite.
 7. `flutter_local_notifications` n’est plus la source de récurrence métier (conservé pour nettoyage des schedules pré-C2). **Ne pas** utiliser `periodicallyShowWithDuration` ni des récurrences `matchDateTimeComponents` distinctes selon N.
-8. Pas d’alarme exacte ; pas de service permanent ; pas de demande d’exemption batterie.
+8. **Précision temporelle (E — V4-RAP-04-C1) :** la programmation **exacte** est une **capacité optionnelle** lorsque disponible et autorisée par l’utilisateur / l’OS, avec **repli automatique** vers la programmation **inexacte** si refus, révocation ou indisponibilité. Son adoption produit reste **hors chemin critique initial** d’intégration (socle = inexact + repli). Pas de service permanent ; pas de demande d’exemption batterie comme prérequis.
 
-Limites plateforme inchangées (Doze, permission, arrêt forcé, livraison inexacte). La mémoire métier survit ; la cloche aussi.
+Limites plateforme inchangées (Doze, permission, arrêt forcé, livraison approximative si inexact). La mémoire métier survit ; la cloche aussi.
 
 ---
 
@@ -295,6 +462,8 @@ reminders (
   node_id NULL,      -- Stock | À acheter (plus Biens en configuration courante)
   action_id NULL,    -- action
   interval_days, enabled, anchor_at, snooze_until,
+  acknowledged_occurrence_at NULL,  -- V4-RAP-04-C2
+  reminder_hour, reminder_minute,   -- V4-RAP-01
   created_at, updated_at,
   CHECK ( (node_id IS NULL) != (action_id IS NULL) ),
   UNIQUE (inventory_id, node_id) WHERE node_id IS NOT NULL,  -- si SQLite partial index
@@ -321,10 +490,10 @@ Si les index partiels Drift sont pénibles : unicité assurée par le domaine + 
 |---|---|
 | CRUD actions, origines objectif, garde-fous retrait | Domaine (extension `InventoryEngine` ou collaborateur `ActionRepository` appelé par le moteur sur les points d’intégrité) |
 | Projection arbre Actions | Couche app / requête domaine dédiée — pas une copie SQL de Biens |
-| Règles récurrence, report, schedulable | Module domaine `ReminderPolicy` (pur, testable) |
+| Règles récurrence, report, attention / acquittement, schedulable | Module domaine `ReminderPolicy` (+ règles d’attention §4.10 ; pur, testable) |
 | Persistance rappels | DAO Drift |
 | Planification Android + réconciliation | `ReminderScheduler` (infra) — **hors** moteur métier |
-| Notification affichée / cloche | Présentation ; lit le domaine |
+| Présentation OS / cloche | Présentation ; lit le domaine ; retire les surfaces après Consulter / Vu / Reporter (§4.9–§4.11) |
 | Navigation payload → espace + `revealNode` + sous-ligne | App (V4-05) |
 
 Un seul `ReminderScheduler` pour les quatre espaces.
@@ -361,31 +530,49 @@ V4-07 : consolidation livrée (`docs/rapport-v4/v4-07-sauvegarde-consolidation.m
 | Branches vides | Disparition naturelle |
 | Multiplicité rappels | **Approuvé** : un par cible (nœud ou action) |
 | Fréquence | **Approuvé** : défaut 7 j ; durée libre jours/semaines |
-| Report ponctuel | **Approuvé** : durée libre, défaut 1 j ; sans changer fréquence ni ancre |
+| Report ponctuel | **Approuvé V4-RAP-04-C1** : minutes, journée civile courante seulement ; presets 5/10/15/30/60 ; sans changer fréquence ni ancre ; sensoriel autorisé à la reprise |
+| Prise de connaissance / Consulter / Vu | **Approuvé V4-RAP-04-C1** — §4.9–§4.10 |
+| Présentation contextuelle | **Approuvé V4-RAP-04-C1** — §4.11 (comportements ; pas de modes techniques utilisateur) |
+| Exacte optionnelle | **Approuvé V4-RAP-04-C1** — §5.2·8 ; hors chemin critique initial |
 | Besoin acquis/abandonné | **Approuvé** : supprimer rappel + annuler OS |
-| Heure du matin | **Approuvé** : 08:00 locale |
-| Intégration UI | **Approuvé** : mécanismes arborescents existants ; pas de page/dialogue/grammaire nouveaux |
-| Contenu cloche / navigation | **Approuvé V4-05** — voir §10.1 |
+| Heure du matin | **Approuvé** : 08:00 locale (réglable rappel si déjà formalisé ailleurs) |
+| Intégration UI | **Approuvé** : mécanismes arborescents existants ; pas de page/dialogue/grammaire nouveaux pour la config permanente |
+| Contenu cloche / navigation | **Approuvé V4-05 / révisé V4-RAP-04-C1** — voir §10.1 |
 
-### 10.1 Cloche (V4-05)
+### 10.1 Cloche (V4-05 / V4-RAP-01-C3 / **révisée V4-RAP-04-C1**)
 
-Finalité : point d’accès transversal aux intentions **actuellement pertinentes**, pas une liste de tâches à acquitter. Pas d’historique, compteur d’occurrences manquées, classement complexe ni mécanisme de productivité.
+Finalité : point d’accès transversal aux rappels dont l’**attention courante** est due et **non acquittée** (§4.10), pas une liste de tâches à accomplir ni un historique général d’occurrences. Pas de compteur d’occurrences manquées OS, classement complexe ni mécanisme de productivité. La gestion permanente des rappels récurrents reste dans l’espace Actions.
 
-**Pertinence (un seul exemplaire par rappel) :**
+**Présentation (C3 / C4 / C6 — inchangée dans ses mécanismes) :** bulle ancrée à la cloche AppBar (allongement / rétraction) ; toggle cloche / clic extérieur / retour ; AppBar toujours accessible ; pas de × ni de voile/assombrissement ; hauteur adaptée au contenu (max demi-écran), Actions complètes à l’ouverture ; sous-lignes déployées. Sous-ligne temporelle : **informations temporelles utiles** (âge d’occurrence, prochain, etc.) — **sans** que l’ancienneté soit un critère d’**exclusion** (G). Fermeture sans validation involontaire d’une édition d’intervalle.
+
+**Visibilité tiroir / pastille (un seul exemplaire par rappel) — V4-RAP-04-C1 :**
 
 - `enabled` et effectivement admissible (action dont la cible Biens est active) ;
-- première échéance atteinte (`ReminderPolicy.firstDueAfterActivation` ≤ maintenant) ;
-- hors report ponctuel actif (`now < snooze_until` ⇒ masqué).
+- hors report ponctuel actif (`now < snooze_until` ⇒ masqué) ;
+- attention courante **non acquittée** (§4.10) — occurrence due calculée sur la grille (`latestDueOccurrenceAt` ≤ now) ;
+- **sans limite d’ancienneté** : J0–J2 **n’est plus** un critère d’exclusion (remplace `isDrawerOccurrenceVisible` comme filtre de membership) ;
+- **une seule entrée par rappel** : une nouvelle échéance **actualise** la ligne, sans empiler les occurrences ;
+- pastille AppBar = **nombre d’entrées** du tiroir (ensemble d’attention) ;
+- acquittement (Consulter / Vu), Reporter, désactivation ou suppression → retrait de l’entrée.
 
-Exclure : futurs non échus, suspendus, désactivés, cible absente.
+Cette membership est **métier** (grille + prise de connaissance) — **pas** une preuve de livraison OS d’une notification.
 
-**Ne pas** définir la pertinence par `nextDue` / `ReminderPolicy.nextDue` : après un tir OS, `nextDue` est déjà la **prochaine** occurrence future ; la replanification native ne retire pas le rappel de la cloche. La pertinence reste sticky jusqu’à report, réinitialisation d’intervalle, désactivation, suppression ou perte d’admissibilité. Contrat temporel unique : `ReminderPolicy` / `ReminderPolicyClock`.
+**Libellés / regroupement :** l’âge d’occurrence peut rester affiché (Aujourd’hui / Hier / …) à titre informatif ; les sections « J3+ exclus » du contrat V4-RAP-01-C3 sont **abrogées** pour la membership.
 
-**Consultation** (cloche ou notification Android) : aucun effet métier — pas d’acquittement, pas d’état lu/non lu, pas de report auto, pas de désactivation, pas de modification d’ancrage/fréquence. La récurrence OS continue indépendamment.
+**Pertinence sticky consultation Actions (`isBellRelevant`) :** distincte du tiroir. Conservée pour le libellé de consultation fiche / sous-ligne Actions tant qu’elle n’entre pas en contradiction avec §4.10 ; elle **ne peuple pas** le tiroir. L’alignement fin sticky ↔ attention acquittée relève de la tranche d’intégration (préservation du libellé utile sans double vérité).
 
-**Navigation :** payload = `reminder_id` (+ cible dérivée) → espace approprié, dépliage, localisation, sous-ligne consultable — sans ouverture systématique de fiche.
+**Ne pas** peupler le tiroir via `nextDue` / `ReminderPolicy.nextDue` seuls (souvent déjà futurs après replanification OS).
 
-API domaine : `InventoryEngine.listBellReminders()` → `BellReminderEntry` ; règle pure `ReminderPolicy.isBellRelevant`.
+**Consultation / navigation (A — V4-RAP-04-C1) :**
+
+- L’ouverture **effective** de la fiche Action concernée depuis la cloche, une notification (**Consulter**) ou une navigation équivalente **acquitte** l’attention courante et retire les présentations associées.
+- **Vu** (contrôle explicite) acquitte de même sans exiger la fiche.
+- Ni Consulter ni Vu ni Reporter ne modifient la récurrence permanente (`interval_days`, `anchor_at`).
+- L’effacement Android seul n’acquitte pas (F).
+
+**Navigation :** payload = `reminder_id` (+ cible dérivée) → espace approprié ; depuis le tiroir, accès direct fiche Action.
+
+API domaine (cible d’intégration) : `listBellReminders()` peuplé par le critère §10.1 révisé ; règles pures d’attention / acquittement ; `latestDueOccurrenceAt` conservé ; `isDrawerOccurrenceVisible` (J0–J2) **n’est plus** le filtre de membership (peut rester utilitaire d’affichage d’âge).
 
 ---
 
@@ -398,6 +585,7 @@ API domaine : `InventoryEngine.listBellReminders()` → `BellReminderEntry` ; r�
 | V4-05 | §10.1 ; payload `reminder_id` ; navigation contextuelle |
 | V4-07 | §9 |
 | V4-06 | Hors contrats ; suggestions de `interval_days` seulement |
+| V4-RAP-04 tranche 1+ | §4.6, §4.9–§4.11, §5.2·8, §10.1 révisé — réalisation progressive dans Inventory |
 
 Plan directeur : inchangé dans sa structure.
 
@@ -405,8 +593,10 @@ Plan directeur : inchangé dans sa structure.
 
 ## 12. Critères d’acceptation (futurs)
 
-**Métier (tests déterministes).** Action toujours liée ; projection suit rename/move ; pas de second nœud Biens ; objectif crée sans rappel et sans doublon d’origine ; changement / retrait d’objectif retire l’action d’origine si elle existe ; retrait manuel d’une action d’origine objectif conserve l’objectif sans recréation auto ; withdraw/delete refusés si actions dans le sous-arbre ; action sans rappel possible ; disable ≠ delete ; rappels nœud (legacy) non configurables ni planifiables (V4-05-C6) ; unicité rappel par action.
+**Métier (tests déterministes).** Action toujours liée ; projection sous le parent du bien (V4-ACT-02) suit rename/move ; pas de second nœud Biens pour l’action ; objectif crée sans rappel et sans doublon d’origine ; changement / retrait d’objectif (fiche) retire l’action d’origine si elle existe ; retrait manuel d’une action d’origine objectif conserve l’objectif sans recréation auto ; withdraw/delete refusés si actions dans le sous-arbre ; action sans rappel possible ; disable ≠ delete ; rappels nœud (legacy) non configurables ni planifiables (V4-05-C6) ; unicité rappel par action ; unicité des noms biens/contenants Biens (§3.6) ; indicateur fiche non consultée (§3.8) posé/levé selon matrice.
 
 **Technique planification.** Après fire simulé / doc plugin : une récurrence 7 j reprogramme sans Dart ; cancel après disable ; restore purge+rebuild.
 
-**Appareil (V4-04 / 07).** Permission ; livraison approximative matin ; J7 puis J14 sans ouverture (dans limites OS) ; navigation vers sous-ligne ; survie après reboot.
+**Appareil (V4-04 / 07 / RAP-04).** Permission ; livraison approximative matin (ou exacte si option autorisée) ; J7 puis J14 sans ouverture (dans limites OS) ; navigation vers fiche → acquittement (A) ; report minutes intra-journée ; survie après reboot ; dismiss shade ≠ Vu.
+
+**Rappels contextuels (V4-RAP-04-C1 — critères d’intégration).** Ensemble d’attention = dus non acquittés sans plafond J2 ; une entrée par rappel ; Consulter/Vu retirent surfaces ; Reporter 5–60 min sans lendemain ; transitions silencieuses ; pas de boucle après clear shade.

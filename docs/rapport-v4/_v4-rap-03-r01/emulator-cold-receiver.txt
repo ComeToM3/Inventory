@@ -1,0 +1,5 @@
+2026-12-15T22:17:09.029+0000 runtime_event android.intent.action.SCREEN_ON
+2026-12-15T22:17:09.101+0000 present trigger=CONTEXT_CHANGE ctx=INTERACTIVE alert=false interactive_fsi_candidate
+2026-12-15T22:17:09.199+0000 runtime_event android.intent.action.USER_PRESENT
+2026-12-15T22:17:09.248+0000 present trigger=CONTEXT_CHANGE ctx=INTERACTIVE alert=false interactive_fsi_candidate
+2026-12-15T22:17:14.334+0000 alarm_due context=INTERACTIVE alert=true surface=FLOATING_UNIFIED

@@ -1,0 +1,14 @@
+android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED:
+Action: "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"
+Action: "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"
+Action: "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"
+Action: "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"
+Action: "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"
+Action: "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"
+Action: "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"
+android.permission.SYSTEM_ALERT_WINDOW
+android.permission.SCHEDULE_EXACT_ALARM
+android.permission.PACKAGE_USAGE_STATS
+android.permission.SYSTEM_ALERT_WINDOW: granted=false
+android.permission.PACKAGE_USAGE_STATS: granted=false
+android.permission.SCHEDULE_EXACT_ALARM: granted=false

@@ -1,0 +1,2 @@
+=== INVENTORY PACKAGE UNCHANGED CHECK ===
+device 'ZT322P23HJ' not connected — available: ['emulator-5554']

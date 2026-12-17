@@ -1,0 +1,10 @@
+2026-12-15T22:48:00.223+0000 present pid=5481 trigger=DUE ctx=INTERACTIVE force=NOTIF_PLUS_OVERLAY alert=true fsi=false overlayHint=true overlayShowing=true occasion=SCHEDULED_DUE/CERTAIN force_notif_plus_overlay occ=SCHEDULED_DUE/CERTAIN
+2026-12-15T22:48:07.500+0000 overlay_hide
+2026-12-15T22:48:07.521+0000 overlay_show n=3
+2026-12-15T22:48:07.523+0000 overlay_result overlay_shown n=3
+2026-12-15T22:48:07.525+0000 present pid=5481 trigger=CONTEXT_CHANGE ctx=INTERACTIVE force=NOTIF_PLUS_OVERLAY alert=false fsi=false overlayHint=true overlayShowing=true occasion=USER_PRESENT_OR_UNLOCK/PROBABLE force_notif_plus_overlay occ=USER_PRESENT_OR_UNLOCK/PROBABLE
+2026-12-15T22:48:08.660+0000 seen id=e1
+2026-12-15T22:48:08.682+0000 overlay_hide
+2026-12-15T22:48:08.702+0000 overlay_show n=2
+2026-12-15T22:48:08.702+0000 overlay_result overlay_shown n=2
+2026-12-15T22:48:08.703+0000 present pid=5481 trigger=SURFACE_LOST ctx=INTERACTIVE force=NOTIF_PLUS_OVERLAY alert=false fsi=false overlayHint=true overlayShowing=true occasion=CURRENTLY_INTERACTIVE_UNLOCKED/CERTAIN force_notif_plus_overlay occ=CURRENTLY_INTERACTIVE_UNLOCKED/CERTAIN

@@ -1,0 +1,5 @@
+2026-12-15T22:47:54.435+0000 force_mode=NOTIF_PLUS_OVERLAY
+2026-12-15T22:47:54.493+0000 usage_consult access=true n=7 note=retained 7 coarse transitions; app identities discarded
+2026-12-15T22:47:54.558+0000 overlay_show n=3
+2026-12-15T22:47:54.559+0000 overlay_result overlay_shown n=3
+2026-12-15T22:47:54.560+0000 present pid=5481 trigger=DUE ctx=INTERACTIVE force=NOTIF_PLUS_OVERLAY alert=true fsi=false overlayHint=true overlayShowing=true occasion=SCHEDULED_DUE/CERTAIN force_notif_plus_overlay occ=SCHEDULED_DUE/CERTAIN

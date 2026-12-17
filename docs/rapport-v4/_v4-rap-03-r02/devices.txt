@@ -1,0 +1,4 @@
+List of devices attached
+ZT322P23HJ             device product:fogorow_gp model:moto_g24_power device:fogorow transport_id:3
+emulator-5554          device product:sdk_gphone64_x86_64 model:sdk_gphone64_x86_64 device:emu64xa transport_id:4
+

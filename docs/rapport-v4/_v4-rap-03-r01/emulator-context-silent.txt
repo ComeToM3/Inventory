@@ -1,0 +1,4 @@
+2026-12-15T22:15:53.918+0000 present trigger=DUE ctx=INTERACTIVE alert=true interactive_fsi_candidate
+2026-12-15T22:16:13.621+0000 alarm_due context=INTERACTIVE alert=true surface=FLOATING_UNIFIED
+2026-12-15T22:16:17.428+0000 alarm_due context=INTERACTIVE alert=true surface=FLOATING_UNIFIED
+2026-12-15T22:16:21.451+0000 present trigger=CONTEXT_CHANGE ctx=INTERACTIVE alert=false interactive_fsi_candidate

@@ -1,0 +1,12 @@
+2026-12-15T22:15:53.918+0000 present trigger=DUE ctx=INTERACTIVE alert=true interactive_fsi_candidate
+2026-12-15T22:16:13.621+0000 alarm_due context=INTERACTIVE alert=true surface=FLOATING_UNIFIED
+2026-12-15T22:16:17.428+0000 alarm_due context=INTERACTIVE alert=true surface=FLOATING_UNIFIED
+2026-12-15T22:16:21.451+0000 present trigger=CONTEXT_CHANGE ctx=INTERACTIVE alert=false interactive_fsi_candidate
+2026-12-15T22:17:02.648+0000 snapshot InstantSignals(interactive=true, keyguardLocked=false, phoneContext=INTERACTIVE, notificationsEnabled=true, interruptionFilter=1, ringerMode=2, canScheduleExactAlarms=false, canUseFullScreenIntent=true, canDrawOverlays=true, batteryOptimizationIgnored=false)
+2026-12-15T22:17:04.472+0000 usage retained 9 coarse transitions; app identities discarded n=9
+2026-12-15T22:17:07.487+0000 runtime_event android.intent.action.SCREEN_OFF
+2026-12-15T22:17:07.576+0000 present trigger=CONTEXT_CHANGE ctx=SCREEN_OFF alert=false screen_off_sensory_at_due_only
+2026-12-15T22:17:09.029+0000 runtime_event android.intent.action.SCREEN_ON
+2026-12-15T22:17:09.101+0000 present trigger=CONTEXT_CHANGE ctx=INTERACTIVE alert=false interactive_fsi_candidate
+2026-12-15T22:17:09.199+0000 runtime_event android.intent.action.USER_PRESENT
+2026-12-15T22:17:09.248+0000 present trigger=CONTEXT_CHANGE ctx=INTERACTIVE alert=false interactive_fsi_candidate

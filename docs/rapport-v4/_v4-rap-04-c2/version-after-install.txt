@@ -1,0 +1,5 @@
+versionCode=12181 minSdk=24 targetSdk=36
+versionName=2.0.0
+firstInstallTime=2026-11-25 23:22:32
+lastUpdateTime=2026-12-16 18:33:59
+RESULT=success action=version package=io.github.cometom3.inventory

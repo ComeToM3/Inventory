@@ -3,7 +3,8 @@
 **Statut :** Référence fonctionnelle et plan de réalisation **V4-00-C1** — en attente de réception utilisateur.  
 **Autorité :** ce document remplace les orientations incompatibles du plan V4-00. Le rapport `docs/rapport-v4/v4-00-plan-directeur-realisation.md` reste un historique ; il n’est plus la référence courante.  
 **Correctif :** `docs/rapport-v4/v4-00-c1-recentrage-fonctionnel-plan-directeur.md`  
-**Contrats / modèle :** `docs/v4-contrats-actions-rappels.md` (V4-02 — arbitrages objectifs et rappels §4 approuvés ; Actions V4-03+C1–C5 ; rappels V4-04)  
+**Contrats / modèle :** `docs/v4-contrats-actions-rappels.md` (V4-02 — arbitrages objectifs et rappels §4 approuvés ; Actions V4-03+C1–C5 ; rappels V4-04 ; **V4-ACT-02** parcours création / projection / unicité / indicateur)  
+**Formalisation V4-ACT-02 :** `docs/rapport-v4/v4-act-02-formalisation-contrats-parcours-creation-projection.md` (audit préalable `v4-act-01`)  
 **Prérequis :** `docs/Inventory-v3.md` (V3-FINAL-02).  
 **Référence applicative de départ :** `2.0.0+4098` · Motorola **6098** · schéma SQLite **18** · sauvegarde format **2** / données **4**.  
 **Référence après V4-03 :** `2.0.0+4099` · Motorola **6099** · schéma SQLite **19** · sauvegarde format **2** / données **5** — rapport `docs/rapport-v4/v4-03-realisation-espace-actions.md`.  
@@ -38,7 +39,24 @@
 **Correctif V4-12 :** `2.0.0+6138` · Motorola arm64 **8138** — `docs/rapport-v4/v4-12-compteurs-arborescents-harmonisation-sous-lignes.md`.  
 **Correctif V4-13 :** `2.0.0+6139` · Motorola arm64 **8139** — `docs/rapport-v4/v4-13-consolidation-objectifs-actions-fiches-biens.md`.  
 **V4-12 rappels (info / visibilité / pastille) :** `2.0.0+6141` · Motorola arm64 **8141** — `docs/rapport-v4/v4-12-consolidation-informationnelle-visuelle-fonctionnelle-rappels.md`.  
+**V4-RAP-01 rappels (décompte / roulette 1–90 j / heure) :** `2.0.0+6143` · arm64 **8143** (SQLite 23 / backup 8) — `docs/rapport-v4/v4-rap-01-consolidation-temporelle-ergonomique-rappels.md`.  
+**V4-RAP-01-C1 rappels (✓/× + liste cloche = Actions) :** `2.0.0+6145` · arm64 **8145** — `docs/rapport-v4/v4-rap-01-c1-harmonisation-ergonomique-restitution-actions-rappels.md`.  
+**V4-RAP-01-C2 rappels (ouverture haut + sous-lignes déployées) :** `2.0.0+6147` · arm64 **8147** — `docs/rapport-v4/v4-rap-01-c2-ouverture-superieure-consultation-immediate-rappels.md`.  
+**V4-RAP-01-C3 rappels (tiroir AppBar + filtre J0–J2 + pastille compte) :** `2.0.0+6150` · arm64 **8150** — `docs/rapport-v4/v4-rap-01-c3-tiroir-superieur-gestion-temporelle-occurrences-rappel.md`.  
+**V4-RAP-01-C4 rappels (bulle ancrée cloche + hauteur adaptative) :** `2.0.0+6154` · arm64 **8154** — `docs/rapport-v4/v4-rap-01-c4-bulle-ancrage-cloche-dimensionnement-adaptatif.md`.  
+**V4-RAP-01-C5 rappels (qualification cycle J0–J2 / matrice intervalles) :** qualification — aucune correction produit — `docs/rapport-v4/v4-rap-01-c5-qualification-cycle-visibilite-rappels-recurrents.md`.  
+**V4-RAP-01-C6 rappels (libellé âge occurrence dans la bulle) :** `2.0.0+6162` · arm64 **8162** — `docs/rapport-v4/v4-rap-01-c6-clarification-restitution-temporelle-occurrences-rappel.md`.  
+**V4-15-C1 Actions (précisions structurées + sélecteurs rappel fiche) :** `2.0.0+6165` · Motorola **10165** — `docs/rapport-v4/v4-15-c1-consolidation-saisie-precisions-selecteurs-rappel-fiches-actions.md`.  
+**V4-16 préparation validation physique (sauvegarde + inventaire vierge) :** `2.0.0+6166` · Motorola **12166** — `docs/rapport-v4/v4-16-preparation-validation-physique-conditions-reelles.md`.  
 **Correctif V4-14 :** `2.0.0+6142` · Motorola arm64 **8142** — `docs/rapport-v4/v4-14-harmonisation-roulettes-position-arborescentes.md`.  
+**Correctif V4-14-C1 :** `2.0.0+6144` · Motorola arm64 **8144** — `docs/rapport-v4/v4-14-c1-contexte-parental-defilement-roulettes-position.md` (réception tactile **non conforme**).  
+**Correctif V4-14-C2 :** `2.0.0+6146` · Motorola arm64 **8146** — `docs/rapport-v4/v4-14-c2-retablissement-tactile-roulettes-position.md` (réception tactile **non conforme**).  
+**Correctif V4-14-C3 :** `2.0.0+6148` · ému / Motorola **8148** — `docs/rapport-v4/v4-14-c3-diagnostic-differentiel-tactile-roulettes-position.md` (réception **non conforme** — parcours).  
+**Correctif V4-14-C4 :** `2.0.0+6149` · Motorola arm64 **8149** — `docs/rapport-v4/v4-14-c4-qualification-contenu-parcours-hierarchique-roulettes-position.md` (réception **non conforme** — fluidité).  
+**Correctif V4-14-C5 :** `2.0.0+6153` · Motorola arm64 **8153** — `docs/rapport-v4/v4-14-c5-consolidation-fluidite-continuite-defilement-roulettes-position.md` (réception **non conforme** — lag / double affichage).  
+**Correctif V4-14-C6 :** `2.0.0+6156` · Motorola arm64 **8156** — `docs/rapport-v4/v4-14-c6-simplification-restitution-fluidite-roulettes-position.md` (réception **non conforme**).  
+**V4-14-C7 (reconception défilement hiérarchique — analytique) :** `docs/rapport-v4/v4-14-c7-reconception-mecanisme-defilement-hierarchique.md` — en attente de validation.  
+**V4-REF-03 / C1 (discipline ADB / garde-fou) :** `docs/rapport-v4/v4-ref-03-consolidation-discipline-operationnelle-android-qualification.md` · `docs/rapport-v4/v4-ref-03-c1-garanties-garde-fou-operationnel-android.md` · référentiel §7.3 · `docs/dev-adb.md` · `tool/adb_inventory.py`.  
 **Vision V5 (non implémentée) :** `docs/Inventory-V5-Blueprint.md`.  
 **Frontière :** Partie I = décisions fonctionnelles. Partie II = stratégie de réalisation. Aucune implémentation n’est autorisée tant qu’un mandat de réalisation n’est pas ouvert.
 
@@ -81,7 +99,7 @@ Quatre espaces, barre inférieure :
 | À acheter | Ce dont j’ai besoin |
 | Actions | Intentions liées à des éléments de Biens |
 
-Une **cloche** dans la barre supérieure, depuis les quatre espaces, donne accès aux rappels qui demandent l’attention. Ce n’est pas un cinquième espace.
+Une **cloche** dans la barre supérieure, depuis les quatre espaces, ouvre un **tiroir** des occurrences de rappel arrivées à échéance et encore visibles (trois jours calendaires J0–J2). Ce n’est pas un cinquième espace ; la configuration récurrente se gère dans Actions.
 
 Les responsabilités et comportements V3 restent, sauf adaptation explicitement exigée ci-dessous.
 
@@ -131,38 +149,42 @@ Actions conserve la logique d’arbre.
 - Les actions sont les éléments terminaux.
 - Un emplacement peut porter directement des actions.
 
-Exemple :
+Exemple (projection V4-ACT-02) :
 
 ```text
-Biens : Appartement / Chambre / Armoire / Guitare
-Actions : Appartement / Chambre / Armoire / Guitare / Apprendre une chanson
-                                                     / Changer les cordes
-Actions : Appartement / Chambre / Faire le ménage
+Biens : Appartement / Chambre / Support de guitare / Guitare
+Actions : Appartement / Chambre / Support de guitare / Apprendre une chanson
+                                                   └─ sous-ligne : Guitare
+                                                 / Changer les cordes
+                                                   └─ sous-ligne : Guitare
 ```
 
-La terminologie et le modèle technique se fixent au mandat de conception. Cette représentation n’impose pas à elle seule une nouvelle catégorie de données.
+La terminologie et le modèle technique se fixent au mandat de conception. Cette représentation n’impose pas à elle seule une nouvelle catégorie de données. Détail contractuel : `docs/v4-contrats-actions-rappels.md` §3.2–3.8 · formalisation `docs/rapport-v4/v4-act-02-formalisation-contrats-parcours-creation-projection.md`.
 
 ### 5.2 Chemin matériel
 
-À la création d’une action, Inventory reproduit le chemin de l’élément de référence dans Actions.
+À la création d’une action, Inventory projette l’intention sous le **parent du bien associé**, pas sous le bien comme niveau intermédiaire redondant. Le nom du bien figure dans la sous-ligne. Les associations métier (`target_node_id`) restent la vérité.
 
-Les branches déjà présentes sont réutilisées. Les branches manquantes sont représentées automatiquement. L’utilisateur ne reconstruit pas la hiérarchie à la main.
+Les branches déjà présentes sont réutilisées. Les branches manquantes nécessaires au chemin d’accueil sont représentées automatiquement. L’utilisateur ne reconstruit pas la hiérarchie à la main.
 
-Actions n’est pas une copie intégrale de Biens. Projection (V4-03-C2) :
+Actions n’est pas une copie intégrale de Biens. Projection (V4-03-C2 révisée V4-ACT-02) :
 
-- emplacements visibles même sans action ;
-- biens / contenants visibles seulement s’ils ont une action (et ancêtres de chemin) ;
-- biens sans action absents de la projection mais disponibles dans la roulette.
+- emplacements visibles même sans action (sauf **À classer** vide — contrats §3.7 / V4-ACT-03) ;
+- biens-contenants projetés lorsqu’ils sont requis pour des descendants ;
+- le bien associé n’est plus projeté **uniquement** pour porter ses actions ;
+- sous-ligne d’action : nom du bien associé + informations déjà prévues.
 
 ### 5.3 Création
 
-**Depuis Actions.** Triple clic sur un **emplacement** → création rapide (roulette hiérarchique des biens / contenants, y compris descendants imbriqués ; confirmation immédiate ; une seule action ; titre initial = nom du bien ; pas de champ texte ni clavier). Un contenant est à la fois cible possible et porte d’accès à ses descendants. Le bouton `+` ouvre la **fiche de création complète** avec la même logique de sélection.
+**Depuis Actions.** Bouton `+` flottant → fiche complète **sans** préassociation ; association à un bien obligatoire à l’enregistrement ; création éventuelle d’un bien simple par le `+` du sélecteur (nom seul ; destination §3.7 si aucun emplacement). Triple clic sur une **action** existante → action sœur (même bien), sans préremplir le titre avec le nom du bien. Pas de `+` de ligne ni de roulette sur emplacement ; pas de création d’emplacement depuis Actions.
 
-**Enrichissement.** Après création : appui moyen, sous-ligne, crayon, fiche — pour préciser l’action. N’entrave pas la création rapide.
+**Enrichissement.** Après création : appui moyen, sous-ligne, crayon, fiche.
 
-**Depuis Biens.** Action liée à l’élément courant ; titre initial = nom ; bascule Actions.
+**Depuis Biens.** Balayage gauche → **Créer une action** (remplace Aucun) → fiche Action avec bien préassocié, sans modifier l’objectif. Retrait d’objectif (**Aucun**) depuis la fiche Bien uniquement. Les objectifs Vendre / Donner / Réparer restent sur le balayage et la fiche (§5.4).
 
-**Contexte manquant.** Créer d’abord dans Biens.
+**Titre.** Ne pas préremplir le titre d’une action manuelle avec le nom du bien.
+
+**Unicité des noms de biens** et **indicateur de fiche non consultée** : contrats §3.6 et §3.8.
 
 ### 5.4 Objectifs
 

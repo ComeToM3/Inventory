@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <int name="overlay_attach" value="6" />
+    <int name="usage_queries" value="6" />
+    <int name="due_presentations" value="5" />
+    <int name="alarm_fires" value="5" />
+    <int name="silent_refreshes" value="2" />
+    <int name="action_handled" value="1" />
+    <int name="overlay_detach" value="4" />
+</map>

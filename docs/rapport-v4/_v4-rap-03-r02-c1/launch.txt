@@ -1,0 +1,7 @@
+Starting: Intent { flg=0x8000 cmp=io.github.cometom3.inventorylab.rap03r01.debug/io.github.cometom3.inventorylab.rap03r01.LabMainActivity }
+Status: ok
+LaunchState: COLD
+Activity: io.github.cometom3.inventorylab.rap03r01.debug/io.github.cometom3.inventorylab.rap03r01.LabMainActivity
+TotalTime: 1731
+WaitTime: 1750
+Complete

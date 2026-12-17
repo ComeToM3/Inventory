@@ -1,0 +1,6 @@
+2026-12-15T22:48:11.088+0000 overlay_result overlay_shown n=2
+2026-12-15T22:48:11.090+0000 present pid=5481 trigger=DUE ctx=INTERACTIVE force=NOTIF_PLUS_OVERLAY alert=true fsi=false overlayHint=true overlayShowing=true occasion=SCHEDULED_DUE/CERTAIN force_notif_plus_overlay occ=SCHEDULED_DUE/CERTAIN
+2026-12-15T22:48:14.793+0000 usage_consult access=true n=9 note=retained 9 coarse transitions; app identities discarded
+2026-12-15T22:48:14.879+0000 overlay_show n=2
+2026-12-15T22:48:14.881+0000 overlay_result overlay_shown n=2
+2026-12-15T22:48:14.882+0000 present pid=5689 trigger=DUE ctx=INTERACTIVE force=NOTIF_PLUS_OVERLAY alert=true fsi=false overlayHint=true overlayShowing=true occasion=SCHEDULED_DUE/CERTAIN force_notif_plus_overlay occ=SCHEDULED_DUE/CERTAIN

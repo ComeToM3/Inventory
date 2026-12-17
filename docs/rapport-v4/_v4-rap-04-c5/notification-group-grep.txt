@@ -1,0 +1,4 @@
+NotificationRecord(0x0b767282: pkg=io.github.cometom3.inventory user=UserHandle{0} id=247033475 tag=ad6b783a-ced5-438a-b3a1-cb9d6cf2d715 importance=4 key=0|io.github.cometom3.inventory|247033475|ad6b783a-ced5-438a-b3a1-cb9d6cf2d715|10277: Notification(channel=inventory_reminders_v3 shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0xa color=0x00000000 category=reminder groupKey=inventory_attention sortKey=ad6b783a-ced5-438a-b3a1-cb9d6cf2d715 actions=3 vis=PUBLIC))
+groupKey=0|io.github.cometom3.inventory|g:inventory_attention
+inventory_attention_occurrence_epoch=Long (1797426000000)
+inventory_attention_reminder_id=String (ad6b783a-ced5-438a-b3a1-cb9d6cf2d715)

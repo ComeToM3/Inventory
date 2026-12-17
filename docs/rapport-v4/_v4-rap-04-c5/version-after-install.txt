@@ -1,0 +1,4 @@
+versionCode=14187 minSdk=24 targetSdk=36
+versionName=2.0.0
+lastUpdateTime=2026-12-16 19:35:15
+firstInstallTime=2026-11-25 23:22:32
