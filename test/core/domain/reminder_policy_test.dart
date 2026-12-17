@@ -96,33 +96,80 @@ void main() {
       );
     });
 
-    test('report saute les cases sans changer la grille', () {
-      final first = DateTime(2026, 3, 8, 8);
-      final snooze = ReminderPolicy.snoozeUntilFromDuration(
-        now: DateTime(2026, 3, 5, 9),
-        snoozeDays: 1,
+    test('report minutes : même jour, nextDue = snooze absolu, grille inchangée', () {
+      final now = DateTime(2026, 3, 5, 9);
+      final snooze = ReminderPolicy.snoozeUntilFromMinutes(
+        now: now,
+        snoozeMinutes: 30,
       );
-      expect(snooze, DateTime(2026, 3, 7, 8));
-      final next = ReminderPolicy.nextDueOnGrid(
-        firstDue: first,
+      expect(snooze, DateTime(2026, 3, 5, 9, 30));
+      expect(
+        ReminderPolicy.isSnoozeMinutesAllowed(now: now, snoozeMinutes: 30),
+        isTrue,
+      );
+      expect(
+        ReminderPolicy.isSnoozeMinutesAllowed(
+          now: DateTime(2026, 3, 5, 23, 30),
+          snoozeMinutes: 60,
+        ),
+        isFalse,
+      );
+      final next = ReminderPolicy.nextDue(
+        anchorAt: DateTime(2026, 2, 20, 10),
         intervalDays: 7,
-        from: DateTime(2026, 3, 5, 9),
+        enabled: true,
+        effectivelySchedulable: true,
         snoozeUntil: snooze,
+        now: now,
       );
-      expect(next, DateTime(2026, 3, 8, 8));
+      expect(next, snooze);
+      // Grid arithmetic ignores snooze (presentation deferral only).
+      expect(
+        ReminderPolicy.nextDueOnGrid(
+          firstDue: DateTime(2026, 3, 8, 8),
+          intervalDays: 7,
+          from: now,
+          snoozeUntil: snooze,
+        ),
+        DateTime(2026, 3, 8, 8),
+      );
     });
 
-    test('reports successifs : snooze ultérieur prime', () {
-      final first = DateTime(2026, 4, 1, 8);
-      final snooze = DateTime(2026, 4, 20, 8);
-      final next = ReminderPolicy.nextDueOnGrid(
-        firstDue: first,
-        intervalDays: 7,
-        from: DateTime(2026, 4, 10, 9),
-        snoozeUntil: snooze,
+    test('needsAttention : acquittement puis nouvelle occurrence', () {
+      final anchor = DateTime(2026, 2, 24, 10);
+      // firstDue = 2026-03-04 08:00
+      expect(
+        ReminderPolicy.needsAttention(
+          anchorAt: anchor,
+          intervalDays: 7,
+          enabled: true,
+          effectivelySchedulable: true,
+          now: DateTime(2026, 3, 4, 12),
+        ),
+        isTrue,
       );
-      // Grid after 10 avril → 15 avril, avant snooze 20 → avance à 22; snooze 20 ≤ 22 → 20.
-      expect(next, DateTime(2026, 4, 20, 8));
+      expect(
+        ReminderPolicy.needsAttention(
+          anchorAt: anchor,
+          intervalDays: 7,
+          enabled: true,
+          effectivelySchedulable: true,
+          acknowledgedOccurrenceAt: DateTime(2026, 3, 4, 8),
+          now: DateTime(2026, 3, 7, 12),
+        ),
+        isFalse,
+      );
+      expect(
+        ReminderPolicy.needsAttention(
+          anchorAt: anchor,
+          intervalDays: 7,
+          enabled: true,
+          effectivelySchedulable: true,
+          acknowledgedOccurrenceAt: DateTime(2026, 3, 4, 8),
+          now: DateTime(2026, 3, 11, 12),
+        ),
+        isTrue,
+      );
     });
 
     test('changement de fréquence via nouvel ancrage (firstDue)', () {
@@ -245,6 +292,185 @@ void main() {
         ),
         isFalse,
       );
+    });
+
+    test('latestDueOccurrenceAt / tiroir J0–J2 / distinct de sticky', () {
+      final anchor = DateTime(2026, 2, 24, 10);
+      // firstDue = 2026-03-04 08:00 (interval 7)
+      expect(
+        ReminderPolicy.latestDueOccurrenceAt(
+          anchorAt: anchor,
+          intervalDays: 7,
+          enabled: true,
+          effectivelySchedulable: true,
+          now: DateTime(2026, 3, 3, 12),
+        ),
+        isNull,
+      );
+      final due = ReminderPolicy.latestDueOccurrenceAt(
+        anchorAt: anchor,
+        intervalDays: 7,
+        enabled: true,
+        effectivelySchedulable: true,
+        now: DateTime(2026, 3, 4, 12),
+      );
+      expect(due, DateTime(2026, 3, 4, 8));
+      expect(
+        ReminderPolicy.isDrawerOccurrenceVisible(
+          occurrenceDue: due!,
+          now: DateTime(2026, 3, 4, 12),
+        ),
+        isTrue,
+      );
+      expect(
+        ReminderPolicy.drawerOccurrenceAgeDays(
+          occurrenceDue: due,
+          now: DateTime(2026, 3, 5, 9),
+        ),
+        1,
+      );
+      expect(
+        ReminderPolicy.drawerOccurrenceAgeDays(
+          occurrenceDue: due,
+          now: DateTime(2026, 3, 6, 9),
+        ),
+        2,
+      );
+      expect(
+        ReminderPolicy.isDrawerOccurrenceVisible(
+          occurrenceDue: due,
+          now: DateTime(2026, 3, 7, 9),
+        ),
+        isFalse,
+      );
+      // Sticky remains true on J3 while drawer hides the occurrence.
+      expect(
+        ReminderPolicy.isBellRelevant(
+          anchorAt: anchor,
+          intervalDays: 7,
+          enabled: true,
+          effectivelySchedulable: true,
+          now: DateTime(2026, 3, 7, 9),
+        ),
+        isTrue,
+      );
+    });
+
+    test('matrice C5 : continuité ≤3j / trou >3j / J0–J3 / une occurrence', () {
+      // firstDue fixed at 2026-03-04 08:00 for every interval via matching anchors.
+      DateTime anchorFor(int intervalDays) {
+        // afterInterval = March 3 10:00 → firstDue = March 4 08:00
+        // day + interval = March 3 ⇒ anchor day = March 3 - interval
+        final afterDay = DateTime(2026, 3, 3);
+        final anchorDay = afterDay.subtract(Duration(days: intervalDays));
+        return DateTime(
+          anchorDay.year,
+          anchorDay.month,
+          anchorDay.day,
+          10,
+        );
+      }
+
+      bool visible(int intervalDays, DateTime now) {
+        final occ = ReminderPolicy.latestDueOccurrenceAt(
+          anchorAt: anchorFor(intervalDays),
+          intervalDays: intervalDays,
+          enabled: true,
+          effectivelySchedulable: true,
+          now: now,
+        );
+        if (occ == null) return false;
+        return ReminderPolicy.isDrawerOccurrenceVisible(
+          occurrenceDue: occ,
+          now: now,
+        );
+      }
+
+      // Before first due: never.
+      for (final days in [1, 2, 3, 4, 7, 14, 30, 90]) {
+        expect(
+          visible(days, DateTime(2026, 3, 3, 12)),
+          isFalse,
+          reason: 'avant firstDue interval=$days',
+        );
+      }
+
+      // J0 / J1 / J2 / J3 on a 7-day cycle (next due March 11).
+      expect(visible(7, DateTime(2026, 3, 4, 12)), isTrue); // J0
+      expect(visible(7, DateTime(2026, 3, 5, 12)), isTrue); // J1
+      expect(visible(7, DateTime(2026, 3, 6, 12)), isTrue); // J2
+      expect(visible(7, DateTime(2026, 3, 7, 12)), isFalse); // J3
+      expect(visible(7, DateTime(2026, 3, 11, 12)), isTrue); // réapparition
+
+      // Continuity for 1–3 days after first due (sampled across two cycles).
+      for (final days in [1, 2, 3]) {
+        for (var offset = 0; offset <= 10; offset++) {
+          final now = DateTime(2026, 3, 4 + offset, 12);
+          expect(
+            visible(days, now),
+            isTrue,
+            reason: 'continuité interval=$days offset=$offset',
+          );
+        }
+      }
+
+      // Gaps for intervals > 3: visible exactly ages 0..2 after a due, then dark.
+      for (final days in [4, 7, 14, 30, 90]) {
+        final due = DateTime(2026, 3, 4, 8);
+        for (var age = 0; age <= days; age++) {
+          final now = due.add(Duration(days: age)).copyWith(hour: 12);
+          // Next due may land before age==days and renew visibility.
+          final occ = ReminderPolicy.latestDueOccurrenceAt(
+            anchorAt: anchorFor(days),
+            intervalDays: days,
+            enabled: true,
+            effectivelySchedulable: true,
+            now: now,
+          );
+          final ageOfLatest = occ == null
+              ? null
+              : ReminderPolicy.drawerOccurrenceAgeDays(
+                  occurrenceDue: occ,
+                  now: now,
+                );
+          final expectVisible =
+              ageOfLatest != null && ageOfLatest >= 0 && ageOfLatest <= 2;
+          expect(
+            visible(days, now),
+            expectVisible,
+            reason: 'interval=$days ageCursor=$age latestAge=$ageOfLatest',
+          );
+          if (age < days) {
+            // Between two dues, age of the March-4 occurrence grows until next.
+            if (age <= 2) {
+              expect(expectVisible, isTrue, reason: 'J$age interval=$days');
+            } else {
+              expect(expectVisible, isFalse, reason: 'trou J$age interval=$days');
+            }
+          }
+        }
+        // Explicit dark-day counts after first window, before second due.
+        final dark = <int>[];
+        for (var age = 3; age < days; age++) {
+          dark.add(age);
+          expect(
+            visible(days, DateTime(2026, 3, 4 + age, 12)),
+            isFalse,
+            reason: 'absent J$age interval=$days',
+          );
+        }
+        expect(dark.length, days - 3, reason: 'jours absents interval=$days');
+      }
+
+      // One line semantics: latest occurrence only (no multi-age duplicates).
+      final late = ReminderPolicy.latestDueOccurrenceAt(
+        anchorAt: anchorFor(1),
+        intervalDays: 1,
+        enabled: true,
+        effectivelySchedulable: true,
+        now: DateTime(2026, 3, 10, 12),
+      );
+      expect(late, DateTime(2026, 3, 10, 8));
     });
 
     test('notification id stable et positif', () {

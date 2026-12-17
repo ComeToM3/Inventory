@@ -1,21 +1,32 @@
 package io.github.cometom3.inventory.reminders
 
 import android.app.AlarmManager
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
 import android.os.Build
-import androidx.core.app.AlarmManagerCompat
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import java.time.LocalDateTime
 import java.time.ZoneId
 
 /**
- * Arms / cancels inexact while-idle alarms and shows reminder notifications.
+ * Arms / cancels alarms and shows reminder notifications.
  * One PendingIntent per active reminder (no finite occurrence horizon).
+ *
+ * V4-RAP-04-C3: HIGH channel with sound/vibration/lockscreen defaults at creation,
+ * ongoing presentation until métier intervention, sensory alert only on alarm fire
+ * (new due or snooze resume) — not on silent restore / reconcile refresh.
+ *
+ * V4-RAP-04-C5: children share [ReminderAttentionGroup.GROUP_KEY]; a summary
+ * aggregates the posted attention set (presentation only).
+ *
+ * V4-RAP-04-C8: exact-when-allowed scheduling with inexact fallback; no FSI.
  */
 class ReminderAlarmController(private val context: Context) {
     private val appContext = context.applicationContext
@@ -24,10 +35,11 @@ class ReminderAlarmController(private val context: Context) {
     fun ensureChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = appContext.getSystemService(NotificationManager::class.java) ?: return
-        // V4-12: heads-up requires HIGH. Existing installs already have the legacy
-        // DEFAULT channel frozen — create a new id and drop the obsolete one.
-        if (manager.getNotificationChannel(LEGACY_CHANNEL_ID) != null) {
-            manager.deleteNotificationChannel(LEGACY_CHANNEL_ID)
+        // Retire frozen predecessors so new installs and upgrades use v3 defaults.
+        for (legacyId in LEGACY_CHANNEL_IDS) {
+            if (manager.getNotificationChannel(legacyId) != null) {
+                manager.deleteNotificationChannel(legacyId)
+            }
         }
         if (manager.getNotificationChannel(CHANNEL_ID) != null) return
         manager.createNotificationChannel(
@@ -37,15 +49,59 @@ class ReminderAlarmController(private val context: Context) {
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
                 description = CHANNEL_DESCRIPTION
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 220, 120, 220)
+                enableLights(false)
+                setShowBadge(true)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                setSound(
+                    Settings.System.DEFAULT_NOTIFICATION_URI,
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build(),
+                )
+                // Default bypassDnd=false — respect user system preferences.
             },
         )
     }
 
-    fun upsertAndSchedule(entry: ReminderScheduleEntry) {
+    fun upsertAndSchedule(
+        entry: ReminderScheduleEntry,
+        presentSilently: Boolean = false,
+    ) {
         ensureChannel()
         cancelAlarm(entry.notificationId)
-        store.upsert(entry)
-        scheduleAlarm(entry)
+        val normalized = entry.copy(channelId = normalizeChannelId(entry.channelId))
+        store.upsert(normalized)
+        scheduleAlarm(normalized)
+        if (presentSilently) {
+            val zone = ZoneId.systemDefault()
+            val withOccurrence =
+                normalized.withCurrentAttentionOccurrence(LocalDateTime.now(zone), zone)
+            store.upsert(withOccurrence)
+            presentSilently(withOccurrence)
+        }
+    }
+
+    /**
+     * Restores shade presentation without sensory alert (continuity after clear /
+     * reconcile while attention remains unacknowledged — contrat F / C3).
+     */
+    fun presentSilently(
+        entry: ReminderScheduleEntry,
+        orchestrate: Boolean = true,
+    ) {
+        ensureChannel()
+        val zone = ZoneId.systemDefault()
+        val withOccurrence = entry.withCurrentAttentionOccurrence(LocalDateTime.now(zone), zone)
+        store.upsert(withOccurrence)
+        showNotification(
+            withOccurrence,
+            alertSensory = false,
+            useFullScreenIntent = false,
+            orchestrate = orchestrate,
+        )
     }
 
     fun cancelReminder(reminderId: String) {
@@ -55,6 +111,11 @@ class ReminderAlarmController(private val context: Context) {
         cancelAlarm(existing.notificationId)
         NotificationManagerCompat.from(appContext)
             .cancel(existing.tag, existing.notificationId)
+        ReminderAttentionGroup.refreshSummary(appContext, CHANNEL_ID)
+        ReminderPresentationOrchestrator.sync(
+            appContext,
+            PresentationTrigger.ATTENTION_CHANGED,
+        )
     }
 
     fun cancelNotificationId(notificationId: Int) {
@@ -62,6 +123,11 @@ class ReminderAlarmController(private val context: Context) {
         store.removeByNotificationId(notificationId)
         cancelAlarm(notificationId)
         NotificationManagerCompat.from(appContext).cancel(existing?.tag, notificationId)
+        ReminderAttentionGroup.refreshSummary(appContext, CHANNEL_ID)
+        ReminderPresentationOrchestrator.sync(
+            appContext,
+            PresentationTrigger.ATTENTION_CHANGED,
+        )
     }
 
     fun cancelAll() {
@@ -71,6 +137,164 @@ class ReminderAlarmController(private val context: Context) {
             cancelAlarm(entry.notificationId)
             NotificationManagerCompat.from(appContext).cancel(entry.tag, entry.notificationId)
         }
+        ReminderAttentionGroup.cancelSummary(appContext)
+        ReminderOverlayBanner.hide(appContext)
+        ReminderContextWatch.unregister(appContext)
+    }
+
+    /**
+     * Removes one shade child after Vu / Reporter without dropping the schedule row.
+     * Caller should clear [ReminderScheduleEntry.attentionOccurrenceEpochMillis] then
+     * [ReminderPresentationOrchestrator.sync] so membership matches SQLite.
+     */
+    fun dismissAttentionPresentation(
+        entry: ReminderScheduleEntry,
+        syncSurfaces: Boolean = true,
+    ) {
+        NotificationManagerCompat.from(appContext).cancel(entry.tag, entry.notificationId)
+        ReminderAttentionGroup.refreshSummary(appContext, CHANNEL_ID)
+        if (syncSurfaces) {
+            ReminderPresentationOrchestrator.sync(
+                appContext,
+                PresentationTrigger.ATTENTION_CHANGED,
+            )
+        }
+    }
+
+    fun refreshAttentionGroupSummary() {
+        ReminderAttentionGroup.refreshSummary(appContext, CHANNEL_ID)
+    }
+
+    /** Snapshot of currently posted attention children (for later contextual surfaces). */
+    fun listActiveAttentionPresentations(): List<ReminderAttentionGroup.ChildSnapshot> =
+        ReminderAttentionGroup.listActiveChildren(appContext)
+
+    /**
+     * Immediate non-métier presentation trial (V4-RAP-04-C7).
+     * Uses the same notification / group / orchestrator path as real attention.
+     */
+    fun startPresentationTrial(): Map<String, Any?> {
+        ensureChannel()
+        cancelReminder(TRIAL_REMINDER_ID)
+        val zone = ZoneId.systemDefault()
+        val now = LocalDateTime.now(zone)
+        val nowEpoch = ReminderPolicyClock.toEpochMillis(now, zone)
+        val entry =
+            ReminderScheduleEntry(
+                reminderId = TRIAL_REMINDER_ID,
+                notificationId = TRIAL_NOTIFICATION_ID,
+                title = appContext.getString(
+                    io.github.cometom3.inventory.R.string.reminder_trial_title,
+                ),
+                body = appContext.getString(
+                    io.github.cometom3.inventory.R.string.reminder_trial_body,
+                ),
+                payload = "settings_presentation_trial=1",
+                channelId = CHANNEL_ID,
+                firstDueEpochMillis = nowEpoch,
+                intervalDays = 1,
+                morningHour = ReminderPolicyClock.DEFAULT_MORNING_HOUR,
+                morningMinute = ReminderPolicyClock.DEFAULT_MORNING_MINUTE,
+                snoozeUntilEpochMillis = null,
+                // Far future — trial is immediate show only, not a recurring métier alarm.
+                nextFireEpochMillis = nowEpoch + 86_400_000L * 365,
+                periodMillis = null,
+                tag = "settings-presentation-trial",
+                attentionOccurrenceEpochMillis = nowEpoch,
+            )
+        store.upsert(entry)
+        val signals = ReminderContextSignals.snapshot(appContext)
+        val caps = ReminderContextSignals.toCapabilities(signals)
+        val plan =
+            ReminderAdaptivePresenter.plan(
+                pending =
+                    listOf(
+                        AttentionItem(
+                            reminderId = entry.reminderId,
+                            title = entry.title,
+                            body = entry.body,
+                            notificationId = entry.notificationId,
+                            tag = entry.tag,
+                            attentionOccurrenceEpochMillis = entry.attentionOccurrenceEpochMillis,
+                        ),
+                    ),
+                context = signals.phoneContext,
+                caps = caps,
+                trigger = PresentationTrigger.DUE,
+                inventoryInForeground = ReminderPresentationOrchestrator.inventoryInForeground,
+            )
+        showNotification(
+            entry,
+            alertSensory = plan.alertSensory,
+            useFullScreenIntent = false,
+            orchestrate = true,
+            trigger = PresentationTrigger.DUE,
+        )
+        return mapOf(
+            "reminderId" to entry.reminderId,
+            "notificationId" to entry.notificationId,
+            "alertSensory" to plan.alertSensory,
+            "usedFullScreenIntentHint" to false,
+            "deferred" to false,
+            "planReason" to plan.reason,
+            "perceptionNotGuaranteed" to true,
+            "usedExactAlarm" to ReminderExactAlarmScheduler.lastScheduleUsedExact(appContext),
+        )
+    }
+
+    /**
+     * Deferred non-métier trial (V4-RAP-04-C8): arms a real alarm (~delay) so the
+     * user can lock the phone or leave Inventory before the presentation fires.
+     */
+    fun startDeferredPresentationTrial(delaySeconds: Int = 75): Map<String, Any?> {
+        ensureChannel()
+        cancelReminder(TRIAL_REMINDER_ID)
+        val zone = ZoneId.systemDefault()
+        val now = LocalDateTime.now(zone)
+        val nowEpoch = ReminderPolicyClock.toEpochMillis(now, zone)
+        val delayMs = delaySeconds.coerceIn(30, 300) * 1000L
+        val fireAt = nowEpoch + delayMs
+        val entry =
+            ReminderScheduleEntry(
+                reminderId = TRIAL_REMINDER_ID,
+                notificationId = TRIAL_NOTIFICATION_ID,
+                title = appContext.getString(
+                    io.github.cometom3.inventory.R.string.reminder_trial_title,
+                ),
+                body = appContext.getString(
+                    io.github.cometom3.inventory.R.string.reminder_trial_deferred_body,
+                ),
+                payload = "settings_presentation_trial=1",
+                channelId = CHANNEL_ID,
+                firstDueEpochMillis = fireAt,
+                intervalDays = 1,
+                morningHour = ReminderPolicyClock.DEFAULT_MORNING_HOUR,
+                morningMinute = ReminderPolicyClock.DEFAULT_MORNING_MINUTE,
+                snoozeUntilEpochMillis = null,
+                nextFireEpochMillis = fireAt,
+                periodMillis = null,
+                tag = "settings-presentation-trial",
+                attentionOccurrenceEpochMillis = null,
+            )
+        store.upsert(entry)
+        val usedExact = ReminderExactAlarmScheduler.arm(
+            appContext,
+            triggerAtEpochMillis = fireAt,
+            pending = pendingIntent(entry.notificationId),
+        )
+        return mapOf(
+            "reminderId" to entry.reminderId,
+            "notificationId" to entry.notificationId,
+            "deferred" to true,
+            "delaySeconds" to (delayMs / 1000L).toInt(),
+            "nextFireEpochMillis" to fireAt,
+            "usedExactAlarm" to usedExact,
+            "perceptionNotGuaranteed" to true,
+        )
+    }
+
+    fun cancelPresentationTrial() {
+        cancelReminder(TRIAL_REMINDER_ID)
     }
 
     fun rescheduleAllFromStore() {
@@ -79,9 +303,15 @@ class ReminderAlarmController(private val context: Context) {
         val now = LocalDateTime.now(zone)
         for (entry in store.list()) {
             val advanced = advanceAfterDelivery(entry, now, zone, delivered = false)
-            store.upsert(advanced)
-            scheduleAlarm(advanced)
+            // Preserve attention membership across boot / time change.
+            val withAttention =
+                advanced.copy(
+                    attentionOccurrenceEpochMillis = entry.attentionOccurrenceEpochMillis,
+                )
+            store.upsert(withAttention)
+            scheduleAlarm(withAttention)
         }
+        ReminderPresentationOrchestrator.restoreAfterProcessInterrupt(appContext)
     }
 
     /**
@@ -91,12 +321,52 @@ class ReminderAlarmController(private val context: Context) {
     fun onAlarmFired(notificationId: Int): Boolean {
         ensureChannel()
         val entry = store.getByNotificationId(notificationId) ?: return false
-        showNotification(entry)
         val zone = ZoneId.systemDefault()
         val now = LocalDateTime.now(zone)
-        val next = advanceAfterDelivery(entry, now, zone, delivered = true)
-        store.upsert(next)
-        scheduleAlarm(next)
+        val withOccurrence = entry.withCurrentAttentionOccurrence(now, zone)
+        store.upsert(withOccurrence)
+        val signals = ReminderContextSignals.snapshot(appContext)
+        val caps = ReminderContextSignals.toCapabilities(signals)
+        val duePlan =
+            ReminderAdaptivePresenter.plan(
+                pending =
+                    ReminderPresentationOrchestrator.attentionItems(appContext).ifEmpty {
+                        listOf(
+                            AttentionItem(
+                                reminderId = withOccurrence.reminderId,
+                                title = withOccurrence.title,
+                                body = withOccurrence.body,
+                                notificationId = withOccurrence.notificationId,
+                                tag = withOccurrence.tag,
+                                attentionOccurrenceEpochMillis =
+                                    withOccurrence.attentionOccurrenceEpochMillis,
+                            ),
+                        )
+                    },
+                context = signals.phoneContext,
+                caps = caps,
+                trigger = PresentationTrigger.DUE,
+                inventoryInForeground = ReminderPresentationOrchestrator.inventoryInForeground,
+            )
+        // Cancel+notify so a new due / snooze resume can alert even if an
+        // ongoing shade entry already exists for the same id (onlyAlertOnce).
+        NotificationManagerCompat.from(appContext)
+            .cancel(withOccurrence.tag, withOccurrence.notificationId)
+        showNotification(
+            withOccurrence,
+            alertSensory = duePlan.alertSensory,
+            useFullScreenIntent = duePlan.useFullScreenIntentHint,
+            orchestrate = true,
+            trigger = PresentationTrigger.DUE,
+        )
+        val next = advanceAfterDelivery(withOccurrence, now, zone, delivered = true)
+        // Keep attention token on the armed row so membership survives advance.
+        store.upsert(
+            next.copy(
+                attentionOccurrenceEpochMillis = withOccurrence.attentionOccurrenceEpochMillis,
+            ),
+        )
+        scheduleAlarm(next.copy(attentionOccurrenceEpochMillis = withOccurrence.attentionOccurrenceEpochMillis))
         return true
     }
 
@@ -133,15 +403,19 @@ class ReminderAlarmController(private val context: Context) {
             } else {
                 now
             }
+        // Prefer absolute snooze resume when still in the future (V4-RAP-04-C2).
         val nextLocal =
-            ReminderPolicyClock.nextDueOnGrid(
-                firstDue = firstDue,
-                intervalDays = entry.intervalDays,
-                from = from,
-                snoozeUntil = snooze,
-                hour = entry.morningHour,
-                minute = entry.morningMinute,
-            )
+            if (snooze != null && snooze.isAfter(from)) {
+                snooze
+            } else {
+                ReminderPolicyClock.nextDueOnGrid(
+                    firstDue = firstDue,
+                    intervalDays = entry.intervalDays,
+                    from = from,
+                    hour = entry.morningHour,
+                    minute = entry.morningMinute,
+                )
+            }
         val clearSnooze =
             snooze == null || !snooze.isAfter(now)
         return entry.copy(
@@ -151,13 +425,11 @@ class ReminderAlarmController(private val context: Context) {
     }
 
     private fun scheduleAlarm(entry: ReminderScheduleEntry) {
-        val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pending = pendingIntent(entry.notificationId)
-        AlarmManagerCompat.setAndAllowWhileIdle(
-            alarmManager,
-            AlarmManager.RTC_WAKEUP,
-            entry.nextFireEpochMillis,
-            pending,
+        ReminderExactAlarmScheduler.arm(
+            appContext,
+            triggerAtEpochMillis = entry.nextFireEpochMillis,
+            pending = pending,
         )
     }
 
@@ -179,27 +451,35 @@ class ReminderAlarmController(private val context: Context) {
         return PendingIntent.getBroadcast(appContext, notificationId, intent, flags)
     }
 
-    private fun showNotification(entry: ReminderScheduleEntry) {
-        val launch =
-            appContext.packageManager.getLaunchIntentForPackage(appContext.packageName)?.apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                putExtra("payload", entry.payload)
-                putExtra("reminder_id", entry.reminderId)
-            }
+    private fun showNotification(
+        entry: ReminderScheduleEntry,
+        alertSensory: Boolean,
+        useFullScreenIntent: Boolean = false,
+        orchestrate: Boolean = true,
+        trigger: PresentationTrigger = PresentationTrigger.CONTEXT_CHANGE,
+    ) {
         var piFlags = PendingIntent.FLAG_UPDATE_CURRENT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             piFlags = piFlags or PendingIntent.FLAG_IMMUTABLE
         }
-        val contentIntent =
-            if (launch != null) {
-                PendingIntent.getActivity(appContext, entry.notificationId, launch, piFlags)
-            } else {
-                null
+        val occurrence = entry.attentionOccurrenceEpochMillis ?: -1L
+        val launchIntent =
+            Intent(appContext, io.github.cometom3.inventory.MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra("payload", entry.payload)
+                putExtra("reminder_id", entry.reminderId)
             }
+        val contentIntent =
+            PendingIntent.getActivity(
+                appContext,
+                entry.notificationId,
+                launchIntent,
+                piFlags,
+            )
 
-        val channelId =
-            if (entry.channelId == LEGACY_CHANNEL_ID) CHANNEL_ID else entry.channelId
-        val notification =
+        val channelId = normalizeChannelId(entry.channelId)
+        val builder =
             NotificationCompat.Builder(appContext, channelId)
                 .setSmallIcon(appContext.applicationInfo.icon)
                 .setContentTitle(entry.title)
@@ -207,29 +487,167 @@ class ReminderAlarmController(private val context: Context) {
                 .setStyle(NotificationCompat.BigTextStyle().bigText(entry.body))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
-                .setAutoCancel(true)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                // Persist until Consulter / Vu / Reporter / disable / delete (C3).
+                .setOngoing(true)
+                .setAutoCancel(false)
                 .setContentIntent(contentIntent)
-                .setOnlyAlertOnce(true)
-                .build()
+                .setOnlyAlertOnce(!alertSensory)
+                .addAction(
+                    0,
+                    appContext.getString(io.github.cometom3.inventory.R.string.reminder_action_consult),
+                    actionPending(
+                        entry.notificationId,
+                        1,
+                        ReminderActionReceiver.ACTION_CONSULT,
+                        entry.reminderId,
+                        occurrence,
+                        piFlags,
+                    ),
+                )
+                .addAction(
+                    0,
+                    appContext.getString(io.github.cometom3.inventory.R.string.reminder_action_snooze),
+                    actionPending(
+                        entry.notificationId,
+                        2,
+                        ReminderActionReceiver.ACTION_SNOOZE_MENU,
+                        entry.reminderId,
+                        occurrence,
+                        piFlags,
+                    ),
+                )
+                .addAction(
+                    0,
+                    appContext.getString(io.github.cometom3.inventory.R.string.reminder_action_seen),
+                    actionPending(
+                        entry.notificationId,
+                        3,
+                        ReminderActionReceiver.ACTION_VU,
+                        entry.reminderId,
+                        occurrence,
+                        piFlags,
+                    ),
+                )
 
-        NotificationManagerCompat.from(appContext).notify(entry.tag, entry.notificationId, notification)
+        ReminderAttentionGroup.attachChildExtras(
+            builder,
+            reminderId = entry.reminderId,
+            occurrenceEpochMillis = entry.attentionOccurrenceEpochMillis,
+        )
+
+        if (alertSensory) {
+            builder.setDefaults(
+                NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_VIBRATE,
+            )
+        } else {
+            builder.setSilent(true)
+        }
+
+        // Full-screen intents are not used for Inventory reminders (C8).
+
+        NotificationManagerCompat.from(appContext)
+            .notify(entry.tag, entry.notificationId, builder.build())
+        ReminderAttentionGroup.refreshSummary(appContext, channelId)
+        if (orchestrate) {
+            ReminderPresentationOrchestrator.sync(
+                appContext,
+                trigger,
+                dueReminderId = entry.reminderId,
+                applyFsiOnDue = useFullScreenIntent,
+            )
+        }
+    }
+
+    private fun actionPending(
+        notificationId: Int,
+        actionSlot: Int,
+        action: String,
+        reminderId: String,
+        occurrenceEpochMillis: Long,
+        flags: Int,
+    ): PendingIntent {
+        val intent =
+            Intent(appContext, ReminderActionReceiver::class.java).apply {
+                this.action = action
+                putExtra(ReminderActionReceiver.EXTRA_REMINDER_ID, reminderId)
+                putExtra(ReminderActionReceiver.EXTRA_OCCURRENCE_EPOCH, occurrenceEpochMillis)
+                putExtra(EXTRA_NOTIFICATION_ID, notificationId)
+            }
+        val requestCode = notificationId xor (actionSlot * 9973)
+        return PendingIntent.getBroadcast(appContext, requestCode, intent, flags)
     }
 
     companion object {
-        /** V4-12 heads-up capable channel (IMPORTANCE_HIGH). */
-        const val CHANNEL_ID = "inventory_reminders_v2"
+        /** V4-RAP-04-C3: HIGH + vibration + default sound + lockscreen public. */
+        const val CHANNEL_ID = "inventory_reminders_v3"
 
-        /** Pre-V4-12 channel (IMPORTANCE_DEFAULT); deleted on ensureChannel. */
+        /** Pre-C3 channels (frozen settings) — deleted on [ensureChannel]. */
+        const val CHANNEL_ID_V2 = "inventory_reminders_v2"
         const val LEGACY_CHANNEL_ID = "inventory_reminders"
+
+        val LEGACY_CHANNEL_IDS = listOf(LEGACY_CHANNEL_ID, CHANNEL_ID_V2)
 
         const val CHANNEL_NAME = "Rappels"
         const val CHANNEL_DESCRIPTION =
-            "Rappels périodiques Inventory (livraison approximative)."
+            "Rappels périodiques Inventory (bannière, son et vibration selon réglages système)."
         const val ACTION_FIRE = "io.github.cometom3.inventory.reminders.ACTION_FIRE"
         const val EXTRA_NOTIFICATION_ID = "notification_id"
 
         /** Stable debug demo id (not derived from a business reminder UUID). */
         const val DEMO_NOTIFICATION_ID = 0x7157C201
         const val DEMO_REMINDER_ID = "dev-recurrence-demo"
+
+        /** Settings presentation trial — never written to SQLite métier (C7). */
+        const val TRIAL_NOTIFICATION_ID = 0x7157C301
+        const val TRIAL_REMINDER_ID = "settings-presentation-trial"
+
+        fun isNonMetierReminderId(reminderId: String): Boolean =
+            reminderId == DEMO_REMINDER_ID || reminderId == TRIAL_REMINDER_ID
+
+        fun normalizeChannelId(channelId: String): String =
+            if (channelId == LEGACY_CHANNEL_ID || channelId == CHANNEL_ID_V2) {
+                CHANNEL_ID
+            } else {
+                channelId
+            }
+    }
+}
+
+private fun ReminderScheduleEntry.withCurrentAttentionOccurrence(
+    now: LocalDateTime,
+    zone: ZoneId,
+): ReminderScheduleEntry {
+    if (periodMillis != null && periodMillis > 0L) {
+        return copy(attentionOccurrenceEpochMillis = ReminderPolicyClock.toEpochMillis(now, zone))
+    }
+    val snooze =
+        snoozeUntilEpochMillis?.let { ReminderPolicyClock.fromEpochMillis(it, zone) }
+    // After a snooze resume fire, snooze is cleared in advanceAfterDelivery; at
+    // show time the firing instant is the attention moment.
+    if (snooze != null && !snooze.isAfter(now) &&
+        kotlin.math.abs(nextFireEpochMillis - ReminderPolicyClock.toEpochMillis(snooze, zone)) < 2_000
+    ) {
+        return copy(attentionOccurrenceEpochMillis = snoozeUntilEpochMillis)
+    }
+    val firstDue = ReminderPolicyClock.fromEpochMillis(firstDueEpochMillis, zone)
+    if (firstDue.isAfter(now)) {
+        return copy(attentionOccurrenceEpochMillis = null)
+    }
+    var cursor = firstDue
+    while (true) {
+        val next =
+            ReminderPolicyClock.addCalendarDays(
+                cursor,
+                intervalDays,
+                morningHour,
+                morningMinute,
+            )
+        if (next.isAfter(now)) {
+            return copy(
+                attentionOccurrenceEpochMillis = ReminderPolicyClock.toEpochMillis(cursor, zone),
+            )
+        }
+        cursor = next
     }
 }

@@ -28,6 +28,8 @@ data class ReminderScheduleEntry(
      */
     val periodMillis: Long? = null,
     val tag: String? = null,
+    /** Due occurrence token posted with the shade entry (stale-action guard). */
+    val attentionOccurrenceEpochMillis: Long? = null,
 ) {
     fun toJson(): JSONObject =
         JSONObject()
@@ -45,6 +47,7 @@ data class ReminderScheduleEntry(
             .put("nextFireEpochMillis", nextFireEpochMillis)
             .put("periodMillis", periodMillis)
             .put("tag", tag)
+            .put("attentionOccurrenceEpochMillis", attentionOccurrenceEpochMillis)
 
     companion object {
         fun fromJson(json: JSONObject): ReminderScheduleEntry =
@@ -55,13 +58,9 @@ data class ReminderScheduleEntry(
                 body = json.optString("body", "Un rappel demande votre attention."),
                 payload = json.optString("payload", ""),
                 channelId =
-                    json.optString("channelId", ReminderAlarmController.CHANNEL_ID).let { id ->
-                        if (id == ReminderAlarmController.LEGACY_CHANNEL_ID) {
-                            ReminderAlarmController.CHANNEL_ID
-                        } else {
-                            id
-                        }
-                    },
+                    ReminderAlarmController.normalizeChannelId(
+                        json.optString("channelId", ReminderAlarmController.CHANNEL_ID),
+                    ),
                 firstDueEpochMillis = json.getLong("firstDueEpochMillis"),
                 intervalDays = json.optInt("intervalDays", 1),
                 morningHour = json.optInt("morningHour", ReminderPolicyClock.DEFAULT_MORNING_HOUR),
@@ -81,6 +80,12 @@ data class ReminderScheduleEntry(
                         json.getLong("periodMillis")
                     },
                 tag = if (json.isNull("tag")) null else json.optString("tag"),
+                attentionOccurrenceEpochMillis =
+                    if (json.isNull("attentionOccurrenceEpochMillis")) {
+                        null
+                    } else {
+                        json.getLong("attentionOccurrenceEpochMillis")
+                    },
             )
     }
 }

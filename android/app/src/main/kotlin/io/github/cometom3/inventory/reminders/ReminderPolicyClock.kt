@@ -4,10 +4,10 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 /**
- * Kotlin mirror of Dart [ReminderPolicy] temporal rules (V4-04-C2).
+ * Kotlin mirror of Dart [ReminderPolicy] temporal rules (V4-RAP-04-C2).
  *
- * Calendar mornings, not fixed 24h durations. Keep fixtures aligned with
- * `test/core/domain/reminder_policy_test.dart` / `reminder_policy_clock_test`.
+ * Calendar mornings for the recurrence grid; [snoozeUntil] is an absolute
+ * same-day resume instant that does not skip grid slots.
  */
 object ReminderPolicyClock {
     const val DEFAULT_MORNING_HOUR = 8
@@ -50,14 +50,8 @@ object ReminderPolicyClock {
         while (cursor.isBefore(threshold)) {
             cursor = addCalendarDays(cursor, intervalDays, hour, minute)
         }
-        if (snoozeUntil != null && cursor.isBefore(snoozeUntil)) {
-            while (cursor.isBefore(snoozeUntil)) {
-                cursor = addCalendarDays(cursor, intervalDays, hour, minute)
-            }
-            if (!snoozeUntil.isBefore(threshold) && !snoozeUntil.isAfter(cursor)) {
-                return snoozeUntil
-            }
-        }
+        // [snoozeUntil] ignored for grid arithmetic (presentation deferral is
+        // handled in [nextDue]).
         return cursor
     }
 
@@ -72,6 +66,9 @@ object ReminderPolicyClock {
         minute: Int = DEFAULT_MORNING_MINUTE,
     ): LocalDateTime? {
         if (!effectivelySchedulable || !enabled) return null
+        if (snoozeUntil != null && snoozeUntil.isAfter(now)) {
+            return snoozeUntil
+        }
         val first =
             firstDueAfterActivation(
                 anchorAt = anchorAt,
@@ -83,11 +80,50 @@ object ReminderPolicyClock {
             firstDue = first,
             intervalDays = intervalDays,
             from = now,
-            snoozeUntil = snoozeUntil,
             hour = hour,
             minute = minute,
         )
     }
+
+    /** Most recent grid due ≤ [now], or null if snoozed / not yet due / disabled. */
+    fun latestDueOccurrenceAt(
+        anchorAt: LocalDateTime,
+        intervalDays: Int,
+        enabled: Boolean,
+        effectivelySchedulable: Boolean,
+        snoozeUntil: LocalDateTime?,
+        now: LocalDateTime,
+        hour: Int = DEFAULT_MORNING_HOUR,
+        minute: Int = DEFAULT_MORNING_MINUTE,
+    ): LocalDateTime? {
+        if (!enabled || !effectivelySchedulable) return null
+        if (snoozeUntil != null && now.isBefore(snoozeUntil)) return null
+        val first =
+            firstDueAfterActivation(
+                anchorAt = anchorAt,
+                intervalDays = intervalDays,
+                hour = hour,
+                minute = minute,
+            )
+        if (first.isAfter(now)) return null
+        var cursor = first
+        while (true) {
+            val next = addCalendarDays(cursor, intervalDays, hour, minute)
+            if (next.isAfter(now)) return cursor
+            cursor = next
+        }
+    }
+
+    fun isSnoozeMinutesAllowed(
+        now: LocalDateTime,
+        snoozeMinutes: Int,
+    ): Boolean {
+        if (snoozeMinutes < 1) return false
+        val until = now.plusMinutes(snoozeMinutes.toLong())
+        return until.toLocalDate() == now.toLocalDate()
+    }
+
+    val snoozePresetMinutes: IntArray = intArrayOf(5, 10, 15, 30, 60)
 
     fun addCalendarDays(
         morning: LocalDateTime,

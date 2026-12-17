@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reminder_action_consult">Consulter</string>
+    <string name="reminder_action_snooze">Reporter</string>
+    <string name="reminder_action_seen">Vu</string>
+    <string name="reminder_snooze_title">Reporter une fois</string>
+    <string name="reminder_snooze_minutes">%d min</string>
+    <string name="reminder_snooze_too_late">Ce report dépasserait la fin de la journée.</string>
+    <string name="reminder_attention_group_title">%d rappels</string>
+    <string name="reminder_attention_group_more">… et %d de plus</string>
+    <string name="reminder_overlay_title">%d rappels Inventory</string>
+    <string name="reminder_trial_title">Essai Inventory</string>
+    <string name="reminder_trial_body">Ceci est un essai de présentation. Aucune action ni rappel n’a été créé.</string>
+    <string name="reminder_trial_deferred_body">Essai différé — verrouillez le téléphone ou changez d’application pour observer la présentation à l’échéance.</string>
+</resources>

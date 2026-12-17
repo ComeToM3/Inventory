@@ -226,10 +226,14 @@ void main() {
       title: 'Lire',
     );
     final reminder = await engine.configureActionReminder(action.id);
-    final snoozed = await engine.snoozeReminder(reminder.id, snoozeDays: 3);
+    final snoozed = await engine.snoozeReminder(reminder.id, snoozeMinutes: 15);
     expect(snoozed.intervalDays, reminder.intervalDays);
     expect(snoozed.anchorAt, reminder.anchorAt);
     expect(snoozed.snoozeUntil, isNotNull);
+    expect(
+      snoozed.snoozeUntil!.difference(DateTime(2026, 3, 5, 12)).inMinutes,
+      15,
+    );
   });
 
   test('intervalle invalide rejeté', () async {
@@ -327,7 +331,7 @@ void main() {
     expect(after?.intervalDays, reminder.intervalDays);
   });
 
-  test('cloche sticky : pastille pertinente après firstDue', () async {
+  test('tiroir C3 : futur exclu avant firstDue', () async {
     final item = await engine.createUnderRoot(
       name: 'Livre',
       type: NodeType.item,
@@ -337,11 +341,248 @@ void main() {
       targetNodeId: item.id,
       title: 'Lire',
     );
-    // clock = 2026-03-05 12:00 → firstDue for 7j = 2026-03-13 08:00 — not relevant yet.
+    // clock = 2026-03-05 12:00 → firstDue for 7j = 2026-03-13 08:00 — not due yet.
     await engine.configureActionReminder(action.id);
     expect(await engine.listBellReminders(), isEmpty);
     final next = await engine.nextBellRelevanceTransitionAt();
     expect(next, isNotNull);
     expect(next!.isAfter(DateTime(2026, 3, 5, 12)), isTrue);
+  });
+
+  test('tiroir C2 : attention non acquittée sans plafond d’âge, Vu, nouvelle occurrence', () async {
+    var now = DateTime(2026, 2, 24, 10);
+    final dir = await Directory.systemTemp.createTemp('inventory_bell_c2_');
+    final path = '${dir.path}${Platform.pathSeparator}inventory.sqlite';
+    final db = InventoryDatabase(NativeDatabase(File(path)));
+    final eng = InventoryEngine(
+      db,
+      clock: () => now,
+      onReminderSchedule: (_) async {},
+    );
+    addTearDown(() async {
+      await db.close();
+      await dir.delete(recursive: true);
+    });
+
+    await eng.goodsRoot();
+    final place = await eng.createUnderRoot(
+      name: 'Maison',
+      type: NodeType.location,
+    );
+    final item = await eng.createUnderRoot(
+      name: 'Outil',
+      type: NodeType.item,
+      parentId: place.id,
+    );
+    final action = await eng.createAction(
+      targetNodeId: item.id,
+      title: 'Entretenir',
+    );
+    // firstDue = 2026-03-04 08:00
+    final reminder = await eng.configureActionReminder(
+      action.id,
+      intervalDays: 7,
+    );
+
+    now = DateTime(2026, 3, 3, 12);
+    expect(await eng.listBellReminders(), isEmpty);
+
+    now = DateTime(2026, 3, 4, 12);
+    var list = await eng.listBellReminders();
+    expect(list, hasLength(1));
+    expect(list.single.occurrenceDue, DateTime(2026, 3, 4, 8));
+    expect(list.single.actionId, action.id);
+
+    now = DateTime(2026, 3, 5, 12);
+    list = await eng.listBellReminders();
+    expect(list, hasLength(1));
+    expect(list.single.occurrenceDue, DateTime(2026, 3, 4, 8));
+
+    // J3+ : toujours visible tant que non acquitté (G).
+    now = DateTime(2026, 3, 7, 12);
+    list = await eng.listBellReminders();
+    expect(list, hasLength(1));
+    expect(list.single.occurrenceDue, DateTime(2026, 3, 4, 8));
+
+    final acked = await eng.acknowledgeReminderAttention(reminder.id);
+    expect(acked.acknowledgedOccurrenceAt, DateTime(2026, 3, 4, 8));
+    expect(acked.intervalDays, 7);
+    expect(acked.anchorAt, reminder.anchorAt);
+    expect(await eng.listBellReminders(), isEmpty);
+
+    // Nouvelle échéance (March 11) → nouvelle attention, une seule ligne.
+    now = DateTime(2026, 3, 11, 12);
+    list = await eng.listBellReminders();
+    expect(list, hasLength(1));
+    expect(list.single.occurrenceDue, DateTime(2026, 3, 11, 8));
+    expect(list.single.reminder.id, reminder.id);
+
+    // Consulter via action : acquitte aussi.
+    await eng.acknowledgeReminderAttentionForAction(action.id);
+    expect(await eng.listBellReminders(), isEmpty);
+  });
+
+  test('report minutes refuse le lendemain ; legacy snooze_until conservé', () async {
+    // Anchor early so firstDue = 2026-03-04 08:00 is already past.
+    var now = DateTime(2026, 2, 24, 10);
+    final dir = await Directory.systemTemp.createTemp('inventory_snooze_c2_');
+    final path = '${dir.path}${Platform.pathSeparator}inventory.sqlite';
+    final db = InventoryDatabase(NativeDatabase(File(path)));
+    final eng = InventoryEngine(
+      db,
+      clock: () => now,
+      onReminderSchedule: (_) async {},
+    );
+    addTearDown(() async {
+      await db.close();
+      await dir.delete(recursive: true);
+    });
+    await eng.goodsRoot();
+    final place = await eng.createUnderRoot(
+      name: 'Maison',
+      type: NodeType.location,
+    );
+    final item = await eng.createUnderRoot(
+      name: 'Livre',
+      type: NodeType.item,
+      parentId: place.id,
+    );
+    final action = await eng.createAction(
+      targetNodeId: item.id,
+      title: 'Lire',
+    );
+    final reminder = await eng.configureActionReminder(
+      action.id,
+      intervalDays: 7,
+    );
+
+    now = DateTime(2026, 3, 5, 23, 30);
+    await expectLater(
+      eng.snoozeReminder(reminder.id, snoozeMinutes: 60),
+      throwsA(
+        isA<InventoryException>().having(
+          (e) => e.code,
+          'code',
+          InventoryErrorCode.invalidReminderSnooze,
+        ),
+      ),
+    );
+
+    // Legacy absolute snooze (ex-jours) remains until expiry — not rewritten.
+    now = DateTime(2026, 3, 5, 12);
+    final legacyUntil = DateTime(2026, 3, 8, 8);
+    await (db.update(db.reminders)..where((r) => r.id.equals(reminder.id)))
+        .write(
+      RemindersCompanion(
+        snoozeUntil: Value(legacyUntil.toIso8601String()),
+      ),
+    );
+    final loaded = await eng.getReminder(reminder.id);
+    expect(loaded?.snoozeUntil, legacyUntil);
+    expect(await eng.listBellReminders(), isEmpty);
+    now = DateTime(2026, 3, 8, 9);
+    expect(await eng.listBellReminders(), isNotEmpty);
+  });
+
+  test('applyReminderSnoozeUntil pose un report absolu même jour (C4)', () async {
+    final item = await engine.createUnderRoot(
+      name: 'Agenda',
+      type: NodeType.item,
+      parentId: home.id,
+    );
+    final action = await engine.createAction(
+      targetNodeId: item.id,
+      title: 'Préparer',
+    );
+    final reminder = await engine.configureActionReminder(action.id);
+    final until = DateTime(2026, 3, 5, 12, 45);
+    final snoozed = await engine.applyReminderSnoozeUntil(reminder.id, until);
+    expect(snoozed.snoozeUntil, until);
+    expect(snoozed.intervalDays, reminder.intervalDays);
+    expect(snoozed.anchorAt, reminder.anchorAt);
+
+    await expectLater(
+      engine.applyReminderSnoozeUntil(
+        reminder.id,
+        DateTime(2026, 3, 6, 8),
+      ),
+      throwsA(
+        isA<InventoryException>().having(
+          (e) => e.code,
+          'code',
+          InventoryErrorCode.invalidReminderSnooze,
+        ),
+      ),
+    );
+  });
+
+  test('reminderNeedsAttention suit acquittement et nouvelle échéance (C3)', () async {
+    var now = DateTime(2026, 2, 24, 10);
+    final dir = await Directory.systemTemp.createTemp('inventory_attn_c3_');
+    final path = '${dir.path}${Platform.pathSeparator}inventory.sqlite';
+    final db = InventoryDatabase(NativeDatabase(File(path)));
+    final eng = InventoryEngine(
+      db,
+      clock: () => now,
+      onReminderSchedule: (_) async {},
+    );
+    addTearDown(() async {
+      await db.close();
+      await dir.delete(recursive: true);
+    });
+    await eng.goodsRoot();
+    final place = await eng.createUnderRoot(
+      name: 'Maison',
+      type: NodeType.location,
+    );
+    final item = await eng.createUnderRoot(
+      name: 'Clé',
+      type: NodeType.item,
+      parentId: place.id,
+    );
+    final action = await eng.createAction(
+      targetNodeId: item.id,
+      title: 'Vérifier',
+    );
+    final reminder = await eng.configureActionReminder(
+      action.id,
+      intervalDays: 7,
+    );
+    now = DateTime(2026, 3, 4, 12);
+    expect(await eng.reminderNeedsAttention(reminder.id), isTrue);
+    await eng.acknowledgeReminderAttention(reminder.id);
+    expect(await eng.reminderNeedsAttention(reminder.id), isFalse);
+    now = DateTime(2026, 3, 11, 12);
+    expect(await eng.reminderNeedsAttention(reminder.id), isTrue);
+  });
+
+  test('heure personnalisée : défaut 08:00, conserve anchor_at si heure seule modifiée (V4-RAP-01)', () async {
+    final item = await engine.createUnderRoot(
+      name: 'Plante',
+      type: NodeType.item,
+      parentId: home.id,
+    );
+    final action = await engine.createAction(
+      targetNodeId: item.id,
+      title: 'Arroser',
+    );
+    final initial = await engine.configureActionReminder(action.id, intervalDays: 90);
+    expect(initial.intervalDays, 90);
+    expect(initial.reminderHour, 8);
+    expect(initial.reminderMinute, 0);
+
+    final updated = await engine.configureActionReminder(
+      action.id,
+      reminderHour: 19,
+      reminderMinute: 45,
+    );
+    expect(updated.reminderHour, 19);
+    expect(updated.reminderMinute, 45);
+    expect(updated.anchorAt, initial.anchorAt);
+    expect(updated.intervalDays, 90);
+
+    final nextDue = await engine.nextDueForReminder(updated.id);
+    expect(nextDue?.hour, 19);
+    expect(nextDue?.minute, 45);
   });
 }

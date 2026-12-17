@@ -1,3 +1,4 @@
+import 'action_models.dart';
 import 'inventory_exception.dart';
 
 /// Presentation unit for free duration (stored always as days).
@@ -23,6 +24,9 @@ class InventoryReminder {
     required this.enabled,
     required this.anchorAt,
     this.snoozeUntil,
+    this.acknowledgedOccurrenceAt,
+    this.reminderHour = ReminderDefaults.morningHour,
+    this.reminderMinute = ReminderDefaults.morningMinute,
     required this.createdAt,
     required this.updatedAt,
   }) : assert(
@@ -42,6 +46,14 @@ class InventoryReminder {
 
   /// One-shot deferral deadline (internal); null when no active snooze.
   final DateTime? snoozeUntil;
+
+  /// Last acknowledged due occurrence instant; null if never acknowledged.
+  final DateTime? acknowledgedOccurrenceAt;
+
+  /// Desired local wall-clock hour (0..23) and minute (0..59); default 08:00.
+  final int reminderHour;
+  final int reminderMinute;
+
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -64,17 +76,21 @@ class ReminderNotificationPresentation {
   final String body;
 }
 
-/// One currently relevant reminder for the transversal bell (V4-05).
+/// One due, unacknowledged attention entry in the transversal bell (V4-RAP-04-C2).
 ///
-/// Presentation only — opening this entry must not mutate reminder state.
+/// Opening the Action fiche or explicit Vu acknowledges attention. [occurrenceDue]
+/// is the calculated grid slot (not proof of OS notification delivery).
 class BellReminderEntry {
   const BellReminderEntry({
     required this.reminder,
     required this.title,
     required this.subtitle,
     required this.space,
+    required this.occurrenceDue,
     this.nodeId,
     this.actionId,
+    this.actionOrigin,
+    this.actionNotes,
   });
 
   /// Navigation token for the Actions tab (not an [InventorySpace] value).
@@ -88,14 +104,28 @@ class BellReminderEntry {
   final String space;
   final String? nodeId;
   final String? actionId;
+
+  /// Action origin when [space] is [spaceActions] (flag solid vs outlined).
+  final ActionOrigin? actionOrigin;
+
+  /// Optional précisions for the consultation sub-line (Actions only).
+  final String? actionNotes;
+
+  /// Latest calculated due ≤ now that still needs attention (unacknowledged).
+  final DateTime occurrenceDue;
 }
 
-/// Product constants for reminder UX and scheduling (approved V4-04 / V4-05-C5).
+/// Product constants for reminder UX and scheduling (approved V4-04 / V4-RAP-04-C1).
 abstract final class ReminderDefaults {
   static const int initialIntervalDays = 7;
-  static const int initialSnoozeDays = 1;
+  static const int minIntervalDays = 1;
+  static const int maxIntervalDays = 90;
   static const int morningHour = 8;
   static const int morningMinute = 0;
+
+  /// Same-day snooze presets (minutes) — V4-RAP-04-C1.
+  static const List<int> snoozePresetMinutes = [5, 10, 15, 30, 60];
+  static const int initialSnoozeMinutes = 15;
 
   /// Quick cycle on tree trailing tap (Stock-level style, V4-05-C5).
   static const List<int> quickCycleDays = [1, 3, 7, 14, 30];

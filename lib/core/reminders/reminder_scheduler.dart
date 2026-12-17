@@ -9,12 +9,16 @@ import '../domain/inventory_name.dart';
 import '../domain/reminder_models.dart';
 import '../domain/reminder_policy.dart';
 
-/// Android local reminder planning (V4-04-C2).
+/// Android local reminder planning (V4-04-C2 / V4-RAP-04-C3).
 ///
 /// Business truth remains SQLite via [InventoryEngine] / [ReminderPolicy].
 /// OS alarms are armed through a native one-alarm-per-reminder chain
 /// (`ReminderAlarmReceiver`) so every admissible interval recurs without a
 /// finite horizon and without requiring Flutter to be running.
+///
+/// V4-RAP-04-C3: when attention is still pending, reconcile may restore the
+/// shade entry **silently** (no sensory alert). Sensory alerts are produced
+/// only by the native alarm-fire path (new due or snooze resume).
 ///
 /// `flutter_local_notifications` is retained only for transitional cleanup of
 /// pre-C2 plugin schedules and optional permission UX parity.
@@ -33,8 +37,8 @@ class ReminderScheduler {
   }
 
   static const _channelName = 'io.github.cometom3.inventory/reminders';
-  /// V4-12: HIGH-importance channel (legacy `inventory_reminders` retired natively).
-  static const channelId = 'inventory_reminders_v2';
+  /// V4-RAP-04-C3: HIGH + vibration + default sound (v1/v2 channels retired natively).
+  static const channelId = 'inventory_reminders_v3';
 
   static const _eventsChannelName =
       'io.github.cometom3.inventory/reminder_events';
@@ -45,7 +49,8 @@ class ReminderScheduler {
   InventoryEngine? _engine;
   var _initialized = false;
 
-  /// Consultation-only: open tree for [reminderId] without métier mutation.
+  /// Opens the Action fiche for [reminderId]; acknowledgement is handled by
+  /// the fiche open path (V4-RAP-04-C2 A).
   void Function(String reminderId)? onOpenReminderFromNotification;
 
   void attachEngine(InventoryEngine engine) {
@@ -68,6 +73,10 @@ class ReminderScheduler {
   }
 
   Future<Object?> _onNativeEvent(MethodCall call) async {
+    if (call.method == 'interventionApplied') {
+      await applyPendingNativeInterventions();
+      return null;
+    }
     if (call.method != 'openedFromNotification') return null;
     final args = call.arguments;
     String? reminderId;
@@ -79,6 +88,74 @@ class ReminderScheduler {
     if (reminderId == null || reminderId.isEmpty) return null;
     onOpenReminderFromNotification?.call(reminderId);
     return null;
+  }
+
+  /// Drains durable native notification interventions into SQLite (if needed)
+  /// then reconciles OS schedules. Safe to call on every boot / live signal.
+  Future<void> applyPendingNativeInterventions() async {
+    final engine = _engine;
+    if (engine == null) return;
+    if (!Platform.isAndroid && !kDebugMode) return;
+    if (!_initialized) await initialize();
+    final raw =
+        await _channel.invokeMethod<List<Object?>>('drainPendingInterventions');
+    if (raw == null || raw.isEmpty) return;
+    final reconcile = <String>{};
+    for (final row in raw.whereType<Map>()) {
+      final kind = row['kind'] as String?;
+      final reminderId = row['reminderId'] as String?;
+      if (kind == null || reminderId == null || reminderId.isEmpty) continue;
+      final sqliteApplied = row['sqliteApplied'] == true;
+      try {
+        switch (kind) {
+          case 'vu':
+            // Skip re-ack when native SQLite bridge already applied, or when
+            // the drained occurrence is older than the stored acknowledgement.
+            if (!sqliteApplied) {
+              final occMs = row['occurrenceEpochMillis'];
+              final existing = await engine.getReminder(reminderId);
+              final ackAt = existing?.acknowledgedOccurrenceAt;
+              final drainedOcc = occMs is num
+                  ? DateTime.fromMillisecondsSinceEpoch(occMs.toInt())
+                  : null;
+              final already =
+                  ackAt != null &&
+                  drainedOcc != null &&
+                  !drainedOcc.isAfter(ackAt);
+              if (!already) {
+                await engine.acknowledgeReminderAttention(reminderId);
+              }
+            }
+            reconcile.add(reminderId);
+          case 'snooze':
+            if (!sqliteApplied) {
+              final untilMs = row['snoozeUntilEpochMillis'];
+              final minutes = row['snoozeMinutes'];
+              if (untilMs is num) {
+                await engine.applyReminderSnoozeUntil(
+                  reminderId,
+                  DateTime.fromMillisecondsSinceEpoch(untilMs.toInt()),
+                );
+              } else if (minutes is num) {
+                await engine.snoozeReminder(
+                  reminderId,
+                  snoozeMinutes: minutes.toInt(),
+                );
+              }
+            }
+            reconcile.add(reminderId);
+          case 'consult':
+            // Navigation / fiche open performs acknowledgement (C2 A).
+            break;
+        }
+      } catch (_) {
+        // Keep going; reconcile still refreshes OS projection from SQLite.
+        reconcile.add(reminderId);
+      }
+    }
+    for (final id in reconcile) {
+      await reconcileReminder(id);
+    }
   }
 
   /// Cold-start pending reminder from the Android launch intent (cleared once).
@@ -95,6 +172,104 @@ class ReminderScheduler {
     if (!_initialized) await initialize();
     final granted = await _channel.invokeMethod<bool>('requestPermission');
     return granted ?? false;
+  }
+
+  /// Snapshot of contextual presentation capabilities (V4-RAP-04-C6).
+  Future<Map<String, Object?>> presentationCapabilities() async {
+    if (!Platform.isAndroid) return const {};
+    if (!_initialized) await initialize();
+    final raw =
+        await _channel.invokeMethod<Map<Object?, Object?>>(
+          'getPresentationCapabilities',
+        );
+    if (raw == null) return const {};
+    return raw.map((key, value) => MapEntry(key.toString(), value));
+  }
+
+  Future<bool> openOverlaySettings() async {
+    if (!Platform.isAndroid) return false;
+    if (!_initialized) await initialize();
+    return await _channel.invokeMethod<bool>('openOverlaySettings') ?? false;
+  }
+
+  Future<bool> openFullScreenIntentSettings() async {
+    if (!Platform.isAndroid) return false;
+    if (!_initialized) await initialize();
+    return await _channel.invokeMethod<bool>('openFullScreenIntentSettings') ??
+        false;
+  }
+
+  Future<bool> openNotificationSettings() async {
+    if (!Platform.isAndroid) return false;
+    if (!_initialized) await initialize();
+    return await _channel.invokeMethod<bool>('openNotificationSettings') ??
+        false;
+  }
+
+  Future<bool> openChannelSettings() async {
+    if (!Platform.isAndroid) return false;
+    if (!_initialized) await initialize();
+    return await _channel.invokeMethod<bool>('openChannelSettings') ?? false;
+  }
+
+  Future<bool> openDndSettings() async {
+    if (!Platform.isAndroid) return false;
+    if (!_initialized) await initialize();
+    return await _channel.invokeMethod<bool>('openDndSettings') ?? false;
+  }
+
+  Future<bool> openBatterySettings() async {
+    if (!Platform.isAndroid) return false;
+    if (!_initialized) await initialize();
+    return await _channel.invokeMethod<bool>('openBatterySettings') ?? false;
+  }
+
+  /// Non-métier presentation trial (same native surfaces as real attention).
+  Future<Map<String, Object?>> startPresentationTrial() async {
+    if (!Platform.isAndroid) return const {};
+    if (!_initialized) await initialize();
+    await requestPermissionIfNeeded();
+    final raw =
+        await _channel.invokeMethod<Map<Object?, Object?>>(
+          'startPresentationTrial',
+        );
+    if (raw == null) return const {};
+    return raw.map((key, value) => MapEntry(key.toString(), value));
+  }
+
+  /// Deferred non-métier trial via a real alarm (exact when allowed).
+  Future<Map<String, Object?>> startDeferredPresentationTrial({
+    int delaySeconds = 75,
+  }) async {
+    if (!Platform.isAndroid) return const {};
+    if (!_initialized) await initialize();
+    await requestPermissionIfNeeded();
+    final raw =
+        await _channel.invokeMethod<Map<Object?, Object?>>(
+          'startDeferredPresentationTrial',
+          {'delaySeconds': delaySeconds},
+        );
+    if (raw == null) return const {};
+    return raw.map((key, value) => MapEntry(key.toString(), value));
+  }
+
+  Future<void> cancelPresentationTrial() async {
+    if (!Platform.isAndroid) return;
+    if (!_initialized) await initialize();
+    await _channel.invokeMethod<void>('cancelPresentationTrial');
+  }
+
+  Future<bool> openExactAlarmSettings() async {
+    if (!Platform.isAndroid) return false;
+    if (!_initialized) await initialize();
+    return await _channel.invokeMethod<bool>('openExactAlarmSettings') ?? false;
+  }
+
+  Future<bool> openUsageAccessSettings() async {
+    if (!Platform.isAndroid) return false;
+    if (!_initialized) await initialize();
+    return await _channel.invokeMethod<bool>('openUsageAccessSettings') ??
+        false;
   }
 
   Future<void> handle(ReminderScheduleRequest request) async {
@@ -217,12 +392,46 @@ class ReminderScheduler {
         .toList(growable: false);
   }
 
+  /// Silently restores shade entries for current attention (no sensory alert).
+  ///
+  /// Used on app resume after a manual clear (contrat F) without re-arming
+  /// alarms or producing a second heads-up.
+  Future<void> restorePendingAttentionSilently() async {
+    final engine = _engine;
+    if (engine == null) return;
+    if (!Platform.isAndroid && !kDebugMode) return;
+    if (!_initialized) await initialize();
+    final pending = await engine.listBellReminders();
+    for (final entry in pending) {
+      final next =
+          await engine.nextDueForReminder(entry.reminder.id) ??
+          entry.occurrenceDue;
+      final args = await _nativeEntryArgs(entry.reminder, next);
+      await _channel.invokeMethod<void>('presentSilently', args);
+    }
+  }
+
   Future<void> _scheduleFromPolicy(
     InventoryReminder reminder,
     DateTime nextDue,
   ) async {
     if (!Platform.isAndroid && !kDebugMode) return;
 
+    final engine = _engine;
+    final args = await _nativeEntryArgs(reminder, nextDue);
+    final presentSilently =
+        engine != null && await engine.reminderNeedsAttention(reminder.id);
+    await _channel.invokeMethod<void>('upsert', {
+      ...args,
+      // Continuity without sensory spam (C3 / contrat F).
+      'presentSilently': presentSilently,
+    });
+  }
+
+  Future<Map<String, Object?>> _nativeEntryArgs(
+    InventoryReminder reminder,
+    DateTime nextDue,
+  ) async {
     final engine = _engine;
     final presentation = engine == null
         ? null
@@ -237,13 +446,15 @@ class ReminderScheduler {
     final firstDue = ReminderPolicy.firstDueAfterActivation(
       anchorAt: reminder.anchorAt,
       intervalDays: reminder.intervalDays,
+      hour: reminder.reminderHour,
+      minute: reminder.reminderMinute,
     );
     final notifId = ReminderPolicy.notificationIdFor(reminder.id);
     final payload =
         'reminder_id=${reminder.id};target_kind=${reminder.targetKind.name};'
         'target_id=${reminder.targetId}';
 
-    await _channel.invokeMethod<void>('upsert', {
+    return {
       'reminderId': reminder.id,
       'notificationId': notifId,
       'title': title,
@@ -252,11 +463,11 @@ class ReminderScheduler {
       'channelId': channelId,
       'firstDueEpochMillis': firstDue.millisecondsSinceEpoch,
       'intervalDays': reminder.intervalDays,
-      'morningHour': ReminderDefaults.morningHour,
-      'morningMinute': ReminderDefaults.morningMinute,
+      'morningHour': reminder.reminderHour,
+      'morningMinute': reminder.reminderMinute,
       'snoozeUntilEpochMillis': reminder.snoozeUntil?.millisecondsSinceEpoch,
       'nextFireEpochMillis': nextDue.millisecondsSinceEpoch,
       'tag': reminder.id,
-    });
+    };
   }
 }

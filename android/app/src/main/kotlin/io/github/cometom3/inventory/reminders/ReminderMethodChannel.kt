@@ -1,8 +1,11 @@
 package io.github.cometom3.inventory.reminders
 
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import io.flutter.plugin.common.BinaryMessenger
@@ -67,10 +70,29 @@ class ReminderMethodChannel(
                         return@setMethodCallHandler
                     }
                     try {
-                        controller.upsertAndSchedule(parseEntry(args))
+                        val presentSilently = args["presentSilently"] as? Boolean ?: false
+                        controller.upsertAndSchedule(
+                            parseEntry(args),
+                            presentSilently = presentSilently,
+                        )
                         result.success(null)
                     } catch (error: Exception) {
                         result.error("UPSERT_FAILED", error.message, null)
+                    }
+                }
+
+                "presentSilently" -> {
+                    @Suppress("UNCHECKED_CAST")
+                    val args = call.arguments as? Map<String, Any?>
+                    if (args == null) {
+                        result.error("INVALID", "Map arguments required.", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        controller.presentSilently(parseEntry(args))
+                        result.success(null)
+                    } catch (error: Exception) {
+                        result.error("PRESENT_FAILED", error.message, null)
                     }
                 }
 
@@ -150,6 +172,162 @@ class ReminderMethodChannel(
                             )
                         },
                     )
+                }
+
+                "drainPendingInterventions" -> {
+                    val drained = ReminderPendingInterventions(context).drain()
+                    result.success(
+                        drained.map { entry ->
+                            mapOf(
+                                "kind" to entry.kind,
+                                "reminderId" to entry.reminderId,
+                                "occurrenceEpochMillis" to entry.occurrenceEpochMillis,
+                                "snoozeMinutes" to entry.snoozeMinutes,
+                                "snoozeUntilEpochMillis" to entry.snoozeUntilEpochMillis,
+                                "sqliteApplied" to entry.sqliteApplied,
+                                "createdAtEpochMillis" to entry.createdAtEpochMillis,
+                            )
+                        },
+                    )
+                }
+
+                // V4-RAP-04-C5: read-only snapshot for later contextual presentation.
+                "listActiveAttentionPresentations" -> {
+                    result.success(
+                        controller.listActiveAttentionPresentations().map { child ->
+                            mapOf(
+                                "reminderId" to child.reminderId,
+                                "notificationId" to child.notificationId,
+                                "tag" to child.tag,
+                                "title" to child.title,
+                                "body" to child.body,
+                                "attentionOccurrenceEpochMillis" to
+                                    child.attentionOccurrenceEpochMillis,
+                                "groupKey" to ReminderAttentionGroup.GROUP_KEY,
+                            )
+                        },
+                    )
+                }
+
+                "refreshAttentionGroupSummary" -> {
+                    controller.refreshAttentionGroupSummary()
+                    result.success(null)
+                }
+
+                "getPresentationCapabilities" -> {
+                    ReminderAlarmController(context).ensureChannel()
+                    result.success(ReminderDiagnostics.snapshot(context))
+                }
+
+                "openOverlaySettings" -> {
+                    val act = activity
+                    if (act == null) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        act.startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:${act.packageName}"),
+                            ),
+                        )
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
+                }
+
+                "openFullScreenIntentSettings" -> {
+                    val act = activity
+                    if (act == null) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                            act.startActivity(
+                                Intent(
+                                    Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                    Uri.parse("package:${act.packageName}"),
+                                ),
+                            )
+                        } else {
+                            result.success(ReminderDiagnostics.openAppNotificationSettings(act))
+                            return@setMethodCallHandler
+                        }
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
+                }
+
+                "openNotificationSettings" -> {
+                    val act = activity ?: context
+                    result.success(ReminderDiagnostics.openAppNotificationSettings(act))
+                }
+
+                "openChannelSettings" -> {
+                    val act = activity ?: context
+                    ReminderAlarmController(context).ensureChannel()
+                    result.success(ReminderDiagnostics.openChannelSettings(act))
+                }
+
+                "openDndSettings" -> {
+                    val act = activity ?: context
+                    result.success(ReminderDiagnostics.openDndSettings(act))
+                }
+
+                "openBatterySettings" -> {
+                    val act = activity ?: context
+                    result.success(ReminderDiagnostics.openBatterySettings(act))
+                }
+
+                "startPresentationTrial" -> {
+                    try {
+                        ReminderAlarmController(context).ensureChannel()
+                        result.success(ReminderAlarmController(context).startPresentationTrial())
+                    } catch (error: Exception) {
+                        result.error("TRIAL_FAILED", error.message, null)
+                    }
+                }
+
+                "startDeferredPresentationTrial" -> {
+                    try {
+                        val delay =
+                            (call.argument<Number>("delaySeconds")?.toInt() ?: 75)
+                        ReminderAlarmController(context).ensureChannel()
+                        result.success(
+                            ReminderAlarmController(context)
+                                .startDeferredPresentationTrial(delay),
+                        )
+                    } catch (error: Exception) {
+                        result.error("TRIAL_FAILED", error.message, null)
+                    }
+                }
+
+                "cancelPresentationTrial" -> {
+                    ReminderAlarmController(context).cancelPresentationTrial()
+                    result.success(null)
+                }
+
+                "openExactAlarmSettings" -> {
+                    val act = activity ?: context
+                    result.success(ReminderExactAlarmScheduler.openExactAlarmSettings(act))
+                }
+
+                "openUsageAccessSettings" -> {
+                    val act = activity ?: context
+                    result.success(ReminderDiagnostics.openUsageAccessSettings(act))
+                }
+
+                "syncPresentationSurfaces" -> {
+                    ReminderPresentationOrchestrator.sync(
+                        context,
+                        PresentationTrigger.CONTEXT_CHANGE,
+                        runtimeAction = "flutter_request",
+                    )
+                    result.success(ReminderPresentationOrchestrator.lastPlanReason)
                 }
 
                 else -> result.notImplemented()

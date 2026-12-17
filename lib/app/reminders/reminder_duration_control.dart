@@ -47,13 +47,13 @@ class ReminderDurationControl extends StatelessWidget {
                     onDaysChanged(next < minDays ? minDays : next);
                   }
                 : null,
-            child: const Icon(Icons.remove, size: 18),
+            child: Icon(Icons.remove, size: 18),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
             child: Text(
               '${display.value}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 15,
                 height: 1.0,
