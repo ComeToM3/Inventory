@@ -44,6 +44,14 @@ android/key.properties
 __pycache__/
 *.pyc
 
+# Experimental labs, large local corpora, and one-off qualification helpers
+/lab/
+/proto/
+tmp_parse_fails.py
+tool/_assemble_*.py
+tool/_gen_*.py
+tool/_qualify_*.py
+
 # Operating system and diagnostic files
 .DS_Store
 Thumbs.db
