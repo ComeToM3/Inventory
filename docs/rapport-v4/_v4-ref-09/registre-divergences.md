@@ -360,3 +360,19 @@ Les entrées ci-dessus (V4-REF-09) sont conservées telles quelles. Ce compléme
 ### Condition d’environnement (hors produit)
 
 **E-01.** Sur l’appareil de référence, Inventory est en **restriction d’arrière-plan** (`RUN_ANY_IN_BACKGROUND: ignore`, réglage batterie « Restreint ») et l’**alarme exacte est refusée**. Ce réglage relève du propriétaire de l’appareil, et sa modification passe par les Paramètres Android, hors du périmètre autorisé. Il conditionne toute qualification de la délivrance des notifications. Le référentiel ne prévoit pas de comportement applicatif pour ce cas ; ce n’est pas une divergence.
+
+---
+
+## Suivi V4-REF-10 (17 décembre 2026)
+
+**Rapport :** [`v4-ref-10-securisation-perennisation-patrimoine.md`](../v4-ref-10-securisation-perennisation-patrimoine.md)
+
+Les entrées V4-REF-09 et C1 ci-dessus restent l’état initial de référence. Ce suivi ne porte que sur les divergences hors produit traitées par V4-REF-10.
+
+| ID | Traitement | État après REF-10 | Limite restante |
+|---|---|---|---|
+| D09-31 | `docs/dev-adb.md` actualisé : `versionCode = flutter.versionCode`, sans décalage propre au projet. APK universel : `N`. Découpage par ABI : `N+1000/+2000/+4000`. La règle « `+2000` / 8xxx » ne valait que pour l’APK arm64 découpé. Contrôles du code produit et installé, empreinte `base.apk` et `firstInstallTime`. Aucune nouvelle convention | **Levée (documentaire)** | Procédure non rejouée sur l’appareil (intervention interdite par le mandat) |
+| D09-32 | `inventory_database_test` : 21 → 25 (DON-01, SAU-01). `inventory_creation_test` : `awaitingSheetConsultation` transmis. Suite : 253 réussis, 4 ignorés (ARCH-05), 0 échec | **Levée pour `test/`** | `integration_test/dev17_android_smoke_test.dart` est obsolète par construction (parcours V1 remplacés). Il n’a pas été actualisé ; mandat dédié et appareil requis (`docs/testing.md` §8) |
+| D09-33 | Sorties de qualification redirigées vers `build/qualification/`. Promotion explicite par `INVENTORY_PROMOTE_QUALIFICATION=1` (`docs/testing.md` §7). Empreintes de `docs/` identiques avant et après la suite complète, hors documents volontairement modifiés | **Levée** | Les outils historiques C7, C8 et C9 réécrivent aussi `lib/core/icons/` : à ne pas relancer hors mandat |
+
+Restent ouverts sans changement : les qualifications physiques (groupe B, D09-07, D09-08, D09-10 à D09-19), D09-34, la condition E-01, les divergences applicatives et les arbitrages.

@@ -27,6 +27,10 @@
 - (b) disponibilité de l’appareil pour les observations sans écriture restantes ;
 - (c) notification réelle, et décision sur E-01.
 
+### 0 bis. Suivi V4-REF-10 (17 décembre 2026)
+
+L’intervention 2 a été **réalisée par V4-REF-10** ([rapport](../v4-ref-10-securisation-perennisation-patrimoine.md)) : références V4-REF-05 à 09-C1 versionnées et publiées, D09-31, D09-32 (`test/`) et D09-33 levées, et suite de tests fiable (0 échec). La préparation de l’intervention 3 (intégrité des rappels) figure au §16 de ce rapport. Ses prérequis du tableau ci-dessus sont **inchangés** : qualification physique de D09-04 et D09-34 avec une autorisation d’écriture, et condition E-01. Le tableau ci-dessus reste l’état approuvé à C1.
+
 ## 1. Décisions préalables du propriétaire
 
 Ces décisions conditionnent certaines interventions. Sans elles, l’intervention correspondante reste bloquée ou doit être limitée.

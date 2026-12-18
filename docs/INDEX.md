@@ -175,6 +175,8 @@ Références à mobiliser par le mandat suivant, sans qu’il soit engagé ici :
 
 **Livré (V4-REF-09-C1) :** [rapport](rapport-v4/v4-ref-09-c1-complement-qualification-physique-etat-initial.md), [preuves physiques](rapport-v4/_v4-ref-09/c1-preuves/journal-observations.md) ; compléments dans la matrice, le registre (D09-34, condition E-01) et la préparation (§0, ordre approuvé). Correspondance sources/appareil établie (14199) ; observation physique partielle (Biens) ; clôture de l’état initial non proposée.
 
+**Livré (V4-REF-10) :** [rapport](rapport-v4/v4-ref-10-securisation-perennisation-patrimoine.md). Patrimoine V4-REF-05 à 09-C1 versionné et publié ; principes de constitution progressive, d’autonomie des espaces et de complémentarité des parcours intégrés dans [Philosophy](inventory-documents-directeurs/Inventory-Philosophy.md) et [UX-Principles §2 ter](inventory-documents-directeurs/Inventory-UX-Principles.md) ; sorties de qualification isolées ([`testing.md`](testing.md) §7) ; procédure `versionCode` actualisée ([`dev-adb.md`](dev-adb.md)) ; suivi D09-31, D09-32 et D09-33 dans le [registre](rapport-v4/_v4-ref-09/registre-divergences.md). Aucune modification applicative ; aucune intervention sur l’appareil.
+
 ---
 
 ## 7. Correspondance des anciennes sections d’ingénierie
