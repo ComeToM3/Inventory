@@ -54,6 +54,13 @@ tool/_gen_*.py
 !tool/_gen_ref06_referentiel.py
 !tool/_gen_ref06c1_merge.py
 tool/_qualify_*.py
+# Historical UX qualification helpers kept for traceability (V4-REF-10-C1,
+# targeted exception to V4-REF-04; do not run, see docs/INDEX.md §4.3)
+!tool/_qualify_ux03_c3.py
+!tool/_qualify_ux03_c4.py
+!tool/_qualify_ux04.py
+!tool/_assemble_ux03_c3.py
+!tool/_gen_ux03_c3_palettes.py
 
 # Operating system and diagnostic files
 .DS_Store
