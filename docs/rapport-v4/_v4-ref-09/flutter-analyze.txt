@@ -1,0 +1,87 @@
+Resolving dependencies...
+Downloading packages...
+  _fe_analyzer_shared 100.0.0 (111.0.0 available)
+  analyzer 13.0.0 (14.7.0 available)
+  android_file_picker 2.2.1 (2.4.1 available)
+  build 4.0.7 (5.0.0 available)
+  build_config 1.3.3 (1.4.0 available)
+  build_runner 2.15.1 (2.17.1 available)
+  built_collection 5.1.2 (6.0.0 available)
+  built_value 8.13.0 (8.13.1 available)
+  cli_util 0.6.0 (0.6.2 available)
+  clock 1.1.2 (1.1.3 available)
+  code_assets 1.2.1 (2.2.0 available)
+  cross_file 0.3.5+5 (0.4.0 available)
+  dart_style 3.1.9 (3.1.14 available)
+  dbus 0.7.15 (0.8.1 available)
+  drift 2.35.4 (2.36.0 available)
+  drift_dev 2.35.3 (2.36.0 available)
+  file_picker 13.4.1 (13.6.3 available)
+  file_picker_darwin 2.5.2 (2.7.1 available)
+  file_picker_linux 2.0.5 (2.1.0 available)
+  file_picker_platform_interface 4.3.0 (4.5.0 available)
+  file_picker_web 4.2.2 (4.4.0 available)
+  file_selector_macos 0.9.5+1 (0.9.5+2 available)
+  flutter_local_notifications 18.0.1 (23.1.0 available)
+  flutter_local_notifications_linux 5.0.0 (9.0.0 available)
+  flutter_local_notifications_platform_interface 8.0.0 (13.0.0 available)
+  flutter_svg 2.5.1 (2.6.0 available)
+  hooks 2.0.2 (2.2.0 available)
+  http 1.6.0 (1.7.0 available)
+  http_parser 4.1.2 (4.1.3 available)
+  image_picker_ios 0.8.13+10 (0.8.13+16 available)
+  intl 0.20.2 (0.20.3 available)
+  jni 1.1.2 (1.2.1 available)
+  jni_flutter 1.0.4+1 (1.1.0 available)
+  matcher 0.12.19 (0.12.20 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  meta 1.18.0 (1.19.0 available)
+  native_toolchain_c 0.19.2 (0.19.6 available)
+  objective_c 9.5.0 (9.6.4 available)
+  package_config 2.2.0 (3.0.0 available)
+  petitparser 7.0.2 (7.3.0 available)
+  record_use 0.6.0 (1.1.1 available)
+  shared_preferences_foundation 2.5.7 (2.6.2 available)
+  source_gen 4.2.4 (4.3.1 available)
+  sqlite3 3.5.2 (3.9.3 available)
+  sqlparser 0.45.1 (0.46.0 available)
+  stack_trace 1.12.1 (1.12.2 available)
+  sync_http 0.3.1 (0.3.2 available)
+  test_api 0.7.11 (0.7.16 available)
+  timezone 0.10.1 (0.11.2 available)
+  vector_math 2.2.0 (2.4.4 available)
+  web 1.1.1 (1.1.2 available)
+  windows_file_picker 2.0.2 (2.2.0 available)
+  xml 7.0.1 (7.2.0 available)
+Got dependencies!
+53 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Analyzing Inventory...                                          
+
+  error - The method 'addInside' isn't defined for the type 'AppStrings'. Try correcting the name to the name of an existing method, or defining a method named 'addInside' - integration_test\dev17_android_smoke_test.dart:51:48 - undefined_method
+  error - The method 'addInside' isn't defined for the type 'AppStrings'. Try correcting the name to the name of an existing method, or defining a method named 'addInside' - integration_test\dev17_android_smoke_test.dart:61:48 - undefined_method
+  error - The method 'addInside' isn't defined for the type 'AppStrings'. Try correcting the name to the name of an existing method, or defining a method named 'addInside' - integration_test\dev17_android_smoke_test.dart:71:48 - undefined_method
+  error - The method 'addInside' isn't defined for the type 'AppStrings'. Try correcting the name to the name of an existing method, or defining a method named 'addInside' - integration_test\dev17_android_smoke_test.dart:86:48 - undefined_method
+   info - Use an initializing formal to assign a parameter to a field. Try using an initialing formal ('this._master') to initialize the field - lib\app\appearance\tree_zone_surface.dart:249:8 - prefer_initializing_formals
+   info - Use an initializing formal to assign a parameter to a field. Try using an initialing formal ('this._light') to initialize the field - lib\app\appearance\tree_zone_surface.dart:250:8 - prefer_initializing_formals
+   info - Use an initializing formal to assign a parameter to a field. Try using an initialing formal ('this._compositionWidth') to initialize the field - lib\app\appearance\tree_zone_surface.dart:251:8 - prefer_initializing_formals
+   info - Use an initializing formal to assign a parameter to a field. Try using an initialing formal ('this._lightFullX') to initialize the field - lib\app\appearance\tree_zone_surface.dart:252:8 - prefer_initializing_formals
+   info - Use an initializing formal to assign a parameter to a field. Try using an initialing formal ('this._spans') to initialize the field - lib\app\appearance\tree_zone_surface.dart:548:8 - prefer_initializing_formals
+   info - Use an initializing formal to assign a parameter to a field. Try using an initialing formal ('this._colors') to initialize the field - lib\app\appearance\tree_zone_surface.dart:549:8 - prefer_initializing_formals
+warning - Unnecessary cast. Try removing the cast - lib\core\backup\backup_payload.dart:315:20 - unnecessary_cast
+   info - Use an initializing formal to assign a parameter to a field. Try using an initialing formal ('this._onReminderSchedule') to initialize the field - lib\core\domain\inventory_engine.dart:49:8 - prefer_initializing_formals
+  error - '_ControlledEngine.createNode' ('Future<InventoryNode> Function({String? barcodeRef, String? condition, String? iconKey, required String name, ItemObjective objective, String? parentId, String? photoRelPath, String? purchaseDate, String? purchasePlace, int? purchasePriceCents, int? quantity, InventorySpace space, int? stockReference, int? targetPriceCents, required NodeType type, NodeValuation? valuation})') isn't a valid override of 'InventoryEngine.createNode' ('Future<InventoryNode> Function({bool awaitingSheetConsultation, String? barcodeRef, String? condition, String? iconKey, required String name, ItemObjective objective, String? parentId, String? photoRelPath, String? purchaseDate, String? purchasePlace, int? purchasePriceCents, int? quantity, InventorySpace space, int? stockReference, int? targetPriceCents, required NodeType type, NodeValuation? valuation})') - test\app\inventory_creation_test.dart:180:25 - invalid_override
+   info - The imported package 'path_provider_platform_interface' isn't a dependency of the importing package. Try adding a dependency for 'path_provider_platform_interface' in the 'pubspec.yaml' file - test\core\backup\backup_media_roundtrip_test.dart:15:8 - depend_on_referenced_packages
+   info - The imported package 'path_provider_platform_interface' isn't a dependency of the importing package. Try adding a dependency for 'path_provider_platform_interface' in the 'pubspec.yaml' file - test\core\backup\backup_restore_media_interrupt_test.dart:15:8 - depend_on_referenced_packages
+   info - Unnecessary use of string interpolation. Try replacing the string literal with the variable name - test\core\domain\inventory_engine_test.dart:1045:10 - unnecessary_string_interpolations
+warning - Unused import: 'package:inventory/core/domain/action_models.dart'. Try removing the import directive - test\core\domain\reminders_engine_test.dart:7:8 - unused_import
+warning - Unused import: 'package:inventory/core/domain/reminder_models.dart'. Try removing the import directive - test\core\domain\reminders_engine_test.dart:11:8 - unused_import
+   info - Don't invoke 'print' in production code. Try using a logging framework - tool\check_icon_resolver.dart:47:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - tool\check_icon_resolver.dart:52:3 - avoid_print
+   info - Dangling library doc comment. Add a 'library' directive after the library comment - tool\eval_title_linguistics.dart:2:1 - dangling_library_doc_comments
+warning - Unused import: 'dart:collection'. Try removing the import directive - tool\eval_title_orthography.dart:3:8 - unused_import
+warning - Unused import: 'dart:math'. Try removing the import directive - tool\eval_title_orthography.dart:6:8 - unused_import
+warning - The value of the local variable 'changed' isn't used. Try removing the variable or using it - tool\eval_title_orthography.dart:213:13 - unused_local_variable
+
+24 issues found. (ran in 21.4s)
+ANALYZE_EXIT=1

@@ -1,0 +1,8 @@
+00:09 +29 -1: loading C:/Users/ComeToM3/Dev/Inventory/test/app/inventory_creation_test.dart [E]                                                                                                        
+00:39 +95 ~4 -2: C:/Users/ComeToM3/Dev/Inventory/test/core/database/inventory_database_test.dart: schéma courant sans structures obsolètes [E]                                                         
+  Expected: <21>
+    Actual: <25>
+00:40 +96 ~4 -3: C:/Users/ComeToM3/Dev/Inventory/test/core/database/inventory_database_test.dart: upgrade depuis un ancien schéma recrée une base propre [E]                                           
+  Expected: <21>
+    Actual: <25>
+01:16 +248 ~4 -3: Some tests failed.                                                                                                                                                                   
