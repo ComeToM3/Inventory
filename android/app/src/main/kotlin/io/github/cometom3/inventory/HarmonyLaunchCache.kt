@@ -15,9 +15,39 @@ object HarmonyLaunchCache {
     private const val PREFS = "FlutterSharedPreferences"
     private const val KEY_HARMONY = "flutter.appearance.harmony"
     private const val KEY_DOMINANT = "flutter.appearance.harmony_dominant"
+    private const val KEY_CARD = "flutter.appearance.harmony_card"
+    private const val KEY_OUTLINE = "flutter.appearance.harmony_outline"
+    private const val KEY_BODY_TEXT = "flutter.appearance.harmony_body_text"
+    private const val KEY_MUTED_TEXT = "flutter.appearance.harmony_muted_text"
+    private const val KEY_ON_DOMINANT = "flutter.appearance.harmony_on_dominant"
+    private const val KEY_SELECTION_ACCENT = "flutter.appearance.harmony_selection_accent"
+    private const val KEY_CHIP_FILL = "flutter.appearance.harmony_chip_fill"
+    private const val KEY_IS_DARK = "flutter.appearance.harmony_is_dark"
 
     /** Minéral dominant — AppearanceDefaults fallback. */
     const val DEFAULT_DOMINANT: Int = 0xFF293E52.toInt()
+    private const val DEFAULT_CARD: Int = 0xFFFAFBFD.toInt()
+    private const val DEFAULT_OUTLINE: Int = 0xFFD4DCE4.toInt()
+    private const val DEFAULT_BODY_TEXT: Int = 0xFF1E293B.toInt()
+    private const val DEFAULT_MUTED_TEXT: Int = 0xFF5D6B7A.toInt()
+    private const val DEFAULT_ON_DOMINANT: Int = 0xFFFFFFFF.toInt()
+    private const val DEFAULT_SELECTION_ACCENT: Int = 0xFF6394B8.toInt()
+    private const val DEFAULT_CHIP_FILL: Int = 0xFFEBF0F5.toInt()
+
+    data class NativeChrome(
+        val dominant: Int,
+        val card: Int,
+        val outline: Int,
+        val bodyText: Int,
+        val mutedText: Int,
+        val onDominant: Int,
+        val selectionAccent: Int,
+        val chipFill: Int,
+        val isDark: Boolean,
+    ) {
+        val actionForeground: Int
+            get() = if (isDark) selectionAccent else dominant
+    }
 
     private val launchThemes: Map<String, Int> =
         mapOf(
@@ -44,18 +74,43 @@ object HarmonyLaunchCache {
             "velours" to R.style.LaunchTheme_velours,
         )
 
-    fun dominantColor(context: Context): Int {
+    fun dominantColor(context: Context): Int = readColor(context, KEY_DOMINANT, DEFAULT_DOMINANT)
+
+    fun chrome(context: Context): NativeChrome {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (!prefs.contains(KEY_DOMINANT)) {
-            return DEFAULT_DOMINANT
-        }
-        val raw = prefs.all[KEY_DOMINANT]
-        return when (raw) {
-            is Long -> raw.toInt()
-            is Int -> raw
-            is String -> raw.toLongOrNull()?.toInt() ?: DEFAULT_DOMINANT
-            else -> DEFAULT_DOMINANT
-        }
+        return NativeChrome(
+            dominant = readColor(prefs, KEY_DOMINANT, DEFAULT_DOMINANT),
+            card = readColor(prefs, KEY_CARD, DEFAULT_CARD),
+            outline = readColor(prefs, KEY_OUTLINE, DEFAULT_OUTLINE),
+            bodyText = readColor(prefs, KEY_BODY_TEXT, DEFAULT_BODY_TEXT),
+            mutedText = readColor(prefs, KEY_MUTED_TEXT, DEFAULT_MUTED_TEXT),
+            onDominant = readColor(prefs, KEY_ON_DOMINANT, DEFAULT_ON_DOMINANT),
+            selectionAccent = readColor(prefs, KEY_SELECTION_ACCENT, DEFAULT_SELECTION_ACCENT),
+            chipFill = readColor(prefs, KEY_CHIP_FILL, DEFAULT_CHIP_FILL),
+            isDark = prefs.getBoolean(KEY_IS_DARK, false),
+        )
+    }
+
+    private fun readColor(context: Context, key: String, fallback: Int): Int {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return readColor(prefs, key, fallback)
+    }
+
+    private fun readColor(
+        prefs: android.content.SharedPreferences,
+        key: String,
+        fallback: Int,
+    ): Int {
+        if (!prefs.contains(key)) return fallback
+        val raw = prefs.all[key]
+        val parsed =
+            when (raw) {
+                is Long -> raw.toInt()
+                is Int -> raw
+                is String -> raw.toLongOrNull()?.toInt() ?: fallback
+                else -> fallback
+            }
+        return if (isValidArgb(parsed)) parsed else fallback
     }
 
     fun harmonyId(context: Context): String {

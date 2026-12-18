@@ -6,7 +6,11 @@ import android.content.Intent
 import android.util.Log
 
 /**
- * Notification action callbacks (Consulter / Reporter trampoline / Vu).
+ * Notification action callbacks. Vu is handled here; Consulter and Reporter
+ * target their activity directly since V4-REF-12 (Android 12+ trampoline
+ * block). ACTION_CONSULT / ACTION_SNOOZE_MENU only serve notifications posted
+ * by an earlier build; remove them once no such notification can remain
+ * displayed (every attention is re-posted on alarm fire and on resume).
  * exported=false — only our app may send these intents.
  */
 class ReminderActionReceiver : BroadcastReceiver() {

@@ -496,26 +496,12 @@ class ReminderAlarmController(private val context: Context) {
                 .addAction(
                     0,
                     appContext.getString(io.github.cometom3.inventory.R.string.reminder_action_consult),
-                    actionPending(
-                        entry.notificationId,
-                        1,
-                        ReminderActionReceiver.ACTION_CONSULT,
-                        entry.reminderId,
-                        occurrence,
-                        piFlags,
-                    ),
+                    consultPending(entry, occurrence, piFlags),
                 )
                 .addAction(
                     0,
                     appContext.getString(io.github.cometom3.inventory.R.string.reminder_action_snooze),
-                    actionPending(
-                        entry.notificationId,
-                        2,
-                        ReminderActionReceiver.ACTION_SNOOZE_MENU,
-                        entry.reminderId,
-                        occurrence,
-                        piFlags,
-                    ),
+                    snoozeMenuPending(entry, occurrence, piFlags),
                 )
                 .addAction(
                     0,
@@ -574,9 +560,55 @@ class ReminderAlarmController(private val context: Context) {
                 putExtra(ReminderActionReceiver.EXTRA_OCCURRENCE_EPOCH, occurrenceEpochMillis)
                 putExtra(EXTRA_NOTIFICATION_ID, notificationId)
             }
-        val requestCode = notificationId xor (actionSlot * 9973)
-        return PendingIntent.getBroadcast(appContext, requestCode, intent, flags)
+        return PendingIntent.getBroadcast(appContext, actionRequestCode(notificationId, actionSlot), intent, flags)
     }
+
+    // Android 12+ blocks activity starts from a receiver reached through a
+    // notification (trampoline): activity actions must target the activity.
+    private fun consultPending(
+        entry: ReminderScheduleEntry,
+        occurrenceEpochMillis: Long,
+        flags: Int,
+    ): PendingIntent {
+        val intent =
+            Intent(appContext, io.github.cometom3.inventory.MainActivity::class.java).apply {
+                this.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(ReminderActionReceiver.EXTRA_REMINDER_ID, entry.reminderId)
+                putExtra(EXTRA_REMINDER_ACTION, ReminderPendingInterventions.Entry.KIND_CONSULT)
+                putExtra(ReminderActionReceiver.EXTRA_OCCURRENCE_EPOCH, occurrenceEpochMillis)
+            }
+        return PendingIntent.getActivity(
+            appContext,
+            actionRequestCode(entry.notificationId, 1),
+            intent,
+            flags,
+        )
+    }
+
+    private fun snoozeMenuPending(
+        entry: ReminderScheduleEntry,
+        occurrenceEpochMillis: Long,
+        flags: Int,
+    ): PendingIntent {
+        val intent =
+            Intent(appContext, ReminderSnoozeActivity::class.java).apply {
+                this.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                putExtra(ReminderActionReceiver.EXTRA_REMINDER_ID, entry.reminderId)
+                putExtra(ReminderActionReceiver.EXTRA_OCCURRENCE_EPOCH, occurrenceEpochMillis)
+            }
+        return PendingIntent.getActivity(
+            appContext,
+            actionRequestCode(entry.notificationId, 2),
+            intent,
+            flags,
+        )
+    }
+
+    private fun actionRequestCode(
+        notificationId: Int,
+        actionSlot: Int,
+    ): Int = notificationId xor (actionSlot * 9973)
 
     companion object {
         /** V4-RAP-04-C3: HIGH + vibration + default sound + lockscreen public. */
@@ -593,6 +625,7 @@ class ReminderAlarmController(private val context: Context) {
             "Rappels périodiques Inventory (bannière, son et vibration selon réglages système)."
         const val ACTION_FIRE = "io.github.cometom3.inventory.reminders.ACTION_FIRE"
         const val EXTRA_NOTIFICATION_ID = "notification_id"
+        const val EXTRA_REMINDER_ACTION = "reminder_action"
 
         /** Stable debug demo id (not derived from a business reminder UUID). */
         const val DEMO_NOTIFICATION_ID = 0x7157C201

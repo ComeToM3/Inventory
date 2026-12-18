@@ -2,8 +2,11 @@ package io.github.cometom3.inventory.reminders
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.PixelFormat
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.provider.Settings
 import android.util.TypedValue
@@ -14,6 +17,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import io.github.cometom3.inventory.HarmonyLaunchCache
 
 /**
  * Persistent top-of-screen attention banner (V4-RAP-04-C6).
@@ -44,14 +48,22 @@ object ReminderOverlayBanner {
         val wm = app.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         hide(app)
 
+        val chrome = HarmonyLaunchCache.chrome(app)
         val density = app.resources.displayMetrics.density
         fun dp(value: Int): Int = (value * density).toInt()
 
+        val panelBg =
+            GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 12f * density
+                setColor(chrome.card)
+                setStroke(dp(1), chrome.outline)
+            }
         val panel =
             LinearLayout(app).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(16), dp(14), dp(16), dp(12))
-                setBackgroundColor(0xF21C2430.toInt())
+                background = panelBg
                 elevation = 8f * density
             }
         panel.addView(
@@ -61,7 +73,7 @@ object ReminderOverlayBanner {
                         io.github.cometom3.inventory.R.string.reminder_overlay_title,
                         items.size,
                     )
-                setTextColor(0xFFFFFFFF.toInt())
+                setTextColor(chrome.bodyText)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 typeface = Typeface.DEFAULT_BOLD
             },
@@ -76,7 +88,7 @@ object ReminderOverlayBanner {
             row.addView(
                 TextView(app).apply {
                     text = item.title
-                    setTextColor(0xFFF5F7FA.toInt())
+                    setTextColor(chrome.bodyText)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
                 },
             )
@@ -84,7 +96,7 @@ object ReminderOverlayBanner {
                 row.addView(
                     TextView(app).apply {
                         text = item.body
-                        setTextColor(0xFFB8C0CC.toInt())
+                        setTextColor(chrome.mutedText)
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                         setPadding(0, dp(2), 0, dp(6))
                     },
@@ -100,6 +112,8 @@ object ReminderOverlayBanner {
                     app.getString(io.github.cometom3.inventory.R.string.reminder_action_consult),
                     item,
                     ReminderActionReceiver.ACTION_CONSULT,
+                    chrome,
+                    density,
                 ),
             )
             actions.addView(
@@ -108,6 +122,8 @@ object ReminderOverlayBanner {
                     app.getString(io.github.cometom3.inventory.R.string.reminder_action_snooze),
                     item,
                     ReminderActionReceiver.ACTION_SNOOZE_MENU,
+                    chrome,
+                    density,
                 ),
             )
             actions.addView(
@@ -116,6 +132,8 @@ object ReminderOverlayBanner {
                     app.getString(io.github.cometom3.inventory.R.string.reminder_action_seen),
                     item,
                     ReminderActionReceiver.ACTION_VU,
+                    chrome,
+                    density,
                 ),
             )
             row.addView(actions)
@@ -173,11 +191,34 @@ object ReminderOverlayBanner {
         label: String,
         item: AttentionItem,
         action: String,
+        chrome: HarmonyLaunchCache.NativeChrome,
+        density: Float,
     ): Button =
         Button(context).apply {
+            val dp = { v: Int -> (v * density).toInt() }
             text = label
-            textSize = 11f
+            textSize = 12f
             isAllCaps = false
+            setTextColor(chrome.bodyText)
+            val bg =
+                GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = 10f * density
+                    setColor(chrome.chipFill)
+                    setStroke(dp(1), chrome.outline)
+                }
+            val ripple =
+                ColorStateList.valueOf((chrome.selectionAccent and 0x00FFFFFF) or 0x33000000)
+            background = RippleDrawable(ripple, bg, null)
+            stateListAnimator = null
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            layoutParams =
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply {
+                    marginEnd = dp(8)
+                }
             setOnClickListener {
                 when (action) {
                     ReminderActionReceiver.ACTION_SNOOZE_MENU -> {

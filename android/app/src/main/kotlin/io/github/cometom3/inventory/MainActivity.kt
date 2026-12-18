@@ -16,9 +16,11 @@ import androidx.core.view.WindowInsetsControllerCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import io.github.cometom3.inventory.reminders.ReminderActionReceiver
 import io.github.cometom3.inventory.reminders.ReminderAlarmController
 import io.github.cometom3.inventory.reminders.ReminderInterventionHandler
 import io.github.cometom3.inventory.reminders.ReminderMethodChannel
+import io.github.cometom3.inventory.reminders.ReminderPendingInterventions
 import io.github.cometom3.inventory.reminders.ReminderPresentationOrchestrator
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -369,6 +371,16 @@ class MainActivity : FlutterActivity() {
 
     private fun captureReminderFromIntent(intent: Intent?): String? {
         val id = intent?.getStringExtra("reminder_id")?.takeIf { it.isNotBlank() } ?: return null
+        if (intent.getStringExtra(ReminderAlarmController.EXTRA_REMINDER_ACTION) ==
+            ReminderPendingInterventions.Entry.KIND_CONSULT
+        ) {
+            // Consumed once: a re-delivered intent must not re-apply Consulter.
+            intent.removeExtra(ReminderAlarmController.EXTRA_REMINDER_ACTION)
+            val occurrence =
+                intent.getLongExtra(ReminderActionReceiver.EXTRA_OCCURRENCE_EPOCH, -1L)
+                    .takeIf { it > 0L }
+            ReminderInterventionHandler.onConsultOpened(this, id, occurrence)
+        }
         if (ReminderAlarmController.isNonMetierReminderId(id)) return null
         pendingReminderId = id
         return id

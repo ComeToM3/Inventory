@@ -330,6 +330,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     // since notification fired). Opening the fiche acknowledges when due (A).
     entry ??= await _bellEntryFallback(reminder);
     if (entry == null || !mounted) return;
+    if (entry.space == BellReminderEntry.spaceActions &&
+        entry.actionId != null) {
+      final rootNav = Navigator.of(context, rootNavigator: true);
+      if (rootNav.canPop()) {
+        rootNav.pop();
+      }
+      _popAllSpacesToRoot();
+      await _openActionFicheFromBell(entry);
+      return;
+    }
     await _navigateToBellEntry(entry);
   }
 
@@ -392,26 +402,31 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     }
   }
 
+  /// Closes open forms in every space so a reminder target can be shown.
+  void _popAllSpacesToRoot() {
+    for (final space in _spaces) {
+      _parkedForms[space] = true;
+      final nav = _navKeys[space]?.currentState;
+      if (nav != null && nav.canPop()) {
+        nav.popUntil((route) => route.isFirst);
+      }
+      _parkedForms[space] = false;
+    }
+    _actionsFormParked = true;
+    final actionsNav = _actionsNavKey.currentState;
+    if (actionsNav != null && actionsNav.canPop()) {
+      actionsNav.popUntil((route) => route.isFirst);
+    }
+    _actionsFormParked = false;
+  }
+
   Future<void> _navigateToBellEntry(BellReminderEntry entry) async {
     final rootNav = Navigator.of(context, rootNavigator: true);
     if (rootNav.canPop()) {
       rootNav.pop();
     }
     if (entry.space == BellReminderEntry.spaceActions) {
-      for (final space in _spaces) {
-        _parkedForms[space] = true;
-        final nav = _navKeys[space]?.currentState;
-        if (nav != null && nav.canPop()) {
-          nav.popUntil((route) => route.isFirst);
-        }
-        _parkedForms[space] = false;
-      }
-      _actionsFormParked = true;
-      final actionsNav = _actionsNavKey.currentState;
-      if (actionsNav != null && actionsNav.canPop()) {
-        actionsNav.popUntil((route) => route.isFirst);
-      }
-      _actionsFormParked = false;
+      _popAllSpacesToRoot();
       setState(() => _spaceIndex = _actionsTabIndex);
       _syncOverlayChrome();
       final actionId = entry.actionId;
@@ -423,20 +438,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     final space = InventorySpace.parse(entry.space);
     final spaceIndex = _spaces.indexOf(space);
     if (spaceIndex < 0) return;
-    for (final s in _spaces) {
-      _parkedForms[s] = true;
-      final nav = _navKeys[s]?.currentState;
-      if (nav != null && nav.canPop()) {
-        nav.popUntil((route) => route.isFirst);
-      }
-      _parkedForms[s] = false;
-    }
-    _actionsFormParked = true;
-    final actionsNav = _actionsNavKey.currentState;
-    if (actionsNav != null && actionsNav.canPop()) {
-      actionsNav.popUntil((route) => route.isFirst);
-    }
-    _actionsFormParked = false;
+    _popAllSpacesToRoot();
     setState(() => _spaceIndex = spaceIndex);
     _syncOverlayChrome();
     final nodeId = entry.nodeId;

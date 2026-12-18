@@ -192,6 +192,40 @@ object ReminderInterventionHandler {
             return
         }
         val app = context.applicationContext
+        enqueueConsult(app, reminderId, occurrenceEpochMillis)
+        val launch =
+            Intent(app, io.github.cometom3.inventory.MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra("reminder_id", reminderId)
+            }
+        app.startActivity(launch)
+        Log.i(TAG, "consult reminderId=$reminderId")
+    }
+
+    /**
+     * Consulter delivered straight to MainActivity by the notification action
+     * (V4-REF-12). Opening the fiche, not this call, acknowledges.
+     */
+    fun onConsultOpened(
+        context: Context,
+        reminderId: String,
+        occurrenceEpochMillis: Long?,
+    ) {
+        if (ReminderAlarmController.isNonMetierReminderId(reminderId)) {
+            ReminderAlarmController(context).cancelReminder(reminderId)
+            Log.i(TAG, "consult non-métier dismissed reminderId=$reminderId")
+            return
+        }
+        enqueueConsult(context.applicationContext, reminderId, occurrenceEpochMillis)
+        Log.i(TAG, "consult opened reminderId=$reminderId")
+    }
+
+    private fun enqueueConsult(
+        app: Context,
+        reminderId: String,
+        occurrenceEpochMillis: Long?,
+    ) {
         ReminderPendingInterventions(app).enqueue(
             ReminderPendingInterventions.Entry(
                 kind = ReminderPendingInterventions.Entry.KIND_CONSULT,
@@ -203,15 +237,6 @@ object ReminderInterventionHandler {
                 createdAtEpochMillis = System.currentTimeMillis(),
             ),
         )
-        val launch =
-            Intent(app, io.github.cometom3.inventory.MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                    Intent.FLAG_ACTIVITY_SINGLE_TOP
-                putExtra("reminder_id", reminderId)
-                putExtra("reminder_action", ReminderPendingInterventions.Entry.KIND_CONSULT)
-            }
-        app.startActivity(launch)
-        Log.i(TAG, "consult reminderId=$reminderId")
     }
 
     private fun isStale(
