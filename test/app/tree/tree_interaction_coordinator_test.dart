@@ -100,7 +100,7 @@ void main() {
       final closed = ix.clearTransientUi();
       expect(closed, isFalse);
       expect(ix.quickParentId, 'parent');
-      expect(ix.draftNonEmpty, isTrue);
+      expect(ix.draftModified, isTrue);
       expect(ix.infoOpenId, isNull);
     });
 
@@ -115,7 +115,8 @@ void main() {
       expect(ix.clearTransientUi(), isTrue);
       expect(ix.quickOpen, isFalse);
 
-      ix.openQuickRename(nodeId: 'n1', type: NodeType.item);
+      ix.openQuickRename(nodeId: 'n1', type: NodeType.item, original: 'Nom');
+      ix.syncDraftFromText('Nom');
       expect(ix.clearTransientUi(), isTrue);
       expect(ix.quickOpen, isFalse);
     });
@@ -157,7 +158,7 @@ void main() {
       ix.syncDraftFromText('keep');
       expect(ix.canStartDrag(nodeAllowsDrag: true), isFalse);
       ix.onDragStarted('drag2');
-      expect(ix.draftNonEmpty, isTrue);
+      expect(ix.draftModified, isTrue);
       expect(ix.quickParentId, 'parent');
     });
 
@@ -222,13 +223,13 @@ void main() {
     test('closeAllForSpaceChange remet une session neuve', () {
       final ix = TreeInteractionCoordinator();
       ix.toggleInfo('a');
-      ix.openQuickRename(nodeId: 'r', type: NodeType.item);
+      ix.openQuickRename(nodeId: 'r', type: NodeType.item, original: 'R');
       ix.setPressArmed(true);
       ix.closeAllForSpaceChange();
       expect(ix.session.infoOpenId, isNull);
       expect(ix.quickOpen, isFalse);
       expect(ix.pressArmed, isFalse);
-      expect(ix.draftNonEmpty, isFalse);
+      expect(ix.draftModified, isFalse);
     });
 
     test('séquence de taps : même cible dans la fenêtre triple', () {
@@ -249,23 +250,84 @@ void main() {
           isTrue);
     });
 
-    test('rename draft : clearTransientUi ferme toujours le rename', () {
+    test('rename prérempli non modifié : jetable (D09-17)', () {
       final ix = TreeInteractionCoordinator();
-      ix.openQuickRename(nodeId: 'n1', type: NodeType.item);
-      expect(ix.draftNonEmpty, isTrue); // prérempli
-      expect(ix.clearTransientUi(), isTrue);
+      ix.openQuickRename(nodeId: 'n1', type: NodeType.item, original: 'Lampe');
+      ix.syncDraftFromText('Lampe');
+      expect(ix.draftModified, isFalse); // prérempli ≠ modification
+      expect(ix.quickDisposable, isTrue);
+      expect(ix.toggleInfo('n1'), isTrue);
       expect(ix.quickRenameOpen, isFalse);
+      expect(ix.infoOpenId, 'n1');
     });
 
-    test('documente : rename modifié n’est pas protégé comme create draft', () {
-      // Réserve ARCH-03 / ARCH-05 : le rename prérempli est traité comme
-      // fermable par clearTransientUi / swipe (pas de protection brouillon create).
+    test(
+        'rename : espaces de bord seuls ne constituent pas une modification ; '
+        'un nom entièrement effacé en est une (V4-REF-14)', () {
       final ix = TreeInteractionCoordinator();
-      ix.openQuickRename(nodeId: 'n1', type: NodeType.item);
-      ix.syncDraftFromText('Nom modifié');
+      ix.openQuickRename(nodeId: 'n1', type: NodeType.item, original: 'Lampe');
+      ix.syncDraftFromText('  Lampe ');
+      expect(ix.draftModified, isFalse);
+      ix.syncDraftFromText('');
+      expect(ix.draftModified, isTrue);
+      expect(ix.clearTransientUi(), isFalse);
+      expect(ix.quickRenameId, 'n1');
+    });
+
+    test('rename modifié protégé comme un brouillon de création (OUV-05)', () {
+      final ix = TreeInteractionCoordinator();
+      ix.openQuickRename(nodeId: 'n1', type: NodeType.item, original: 'Lampe');
+      ix.syncDraftFromText('Lampe de chevet');
+      expect(ix.draftModified, isTrue);
+      expect(ix.quickDraftBlocks, isTrue);
+      expect(ix.toggleInfo('n2'), isFalse);
+      expect(ix.canStartDrag(nodeAllowsDrag: true), isFalse);
+      expect(ix.clearTransientUi(), isFalse);
+      expect(ix.beginSwipe('s'), isFalse);
+      expect(ix.quickRenameId, 'n1');
+      expect(ix.openValuation(nodeId: 'v'), isFalse);
+      expect(ix.valuationEditing, isFalse);
+      expect(ix.openReminderEditor('r'), isFalse);
+      expect(ix.reminderEditing, isFalse);
+      expect(ix.quickRenameId, 'n1');
+      // Retour au nom d'origine : redevient jetable.
+      ix.syncDraftFromText('Lampe');
       expect(ix.quickDraftBlocks, isFalse);
-      expect(ix.canStartDrag(nodeAllowsDrag: true), isTrue);
       expect(ix.clearTransientUi(), isTrue);
+      expect(ix.quickOpen, isFalse);
+    });
+
+    test('brouillon de création refuse valorisation et éditeur de rappel', () {
+      final ix = TreeInteractionCoordinator();
+      ix.openQuickCreate(
+        parentId: 'p',
+        type: NodeType.item,
+        anchorId: 'a',
+        placement: TreeQuickPlacement.afterAnchor,
+      );
+      ix.syncDraftFromText('Nouveau');
+      expect(ix.openValuation(nodeId: 'v'), isFalse);
+      expect(ix.openReminderEditor('r'), isFalse);
+      expect(ix.quickParentId, 'p');
+      expect(ix.draftModified, isTrue);
+    });
+
+    test('éditeur de rappel ferme un champ non modifié', () {
+      final ix = TreeInteractionCoordinator();
+      ix.openQuickRename(nodeId: 'n1', type: NodeType.item, original: 'A');
+      expect(ix.openReminderEditor('r', isAction: true), isTrue);
+      expect(ix.quickOpen, isFalse);
+      expect(ix.reminderTargetId, 'r');
+    });
+
+    test('balayage et drag signalent la fermeture du champ jetable', () {
+      final ix = TreeInteractionCoordinator();
+      ix.openQuickRename(nodeId: 'n1', type: NodeType.item, original: 'A');
+      expect(ix.beginSwipe('s'), isTrue);
+      expect(ix.quickOpen, isFalse);
+      ix.closeSwipe();
+      ix.openQuickRename(nodeId: 'n1', type: NodeType.item, original: 'A');
+      expect(ix.onDragStarted('d'), isTrue);
       expect(ix.quickOpen, isFalse);
     });
   });

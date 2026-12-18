@@ -275,4 +275,99 @@ void main() {
       reason: 'À classer vide masqué',
     );
   });
+
+  test(
+      'D09-35 : reload actualise en place les niveaux chargés '
+      '(noms, nouveaux biens) sans replier ni raccourcir l’arbre', () async {
+    final home = await engine.createUnderRoot(
+      name: 'Maison',
+      type: NodeType.location,
+    );
+    final room = await engine.createUnderRoot(
+      name: 'Salon',
+      type: NodeType.location,
+      parentId: home.id,
+    );
+    final bike = await engine.createUnderRoot(
+      name: 'Vélo',
+      type: NodeType.item,
+      parentId: room.id,
+    );
+    await engine.createAction(targetNodeId: bike.id, title: 'Gonfler');
+    await controller.reload();
+    await controller.ensureExpanded(room.id);
+    final rowsBefore = controller.visibleRows.length;
+    expect(controller.isExpanded(room.id), isTrue);
+
+    await engine.renameNode(home.id, 'Logis');
+    final lamp = await engine.createUnderRoot(
+      name: 'Lampe',
+      type: NodeType.item,
+      parentId: room.id,
+    );
+    await engine.createAction(targetNodeId: lamp.id, title: 'Changer ampoule');
+
+    var minRows = rowsBefore;
+    var done = false;
+    final pending = controller.reload().whenComplete(() => done = true);
+    // Sample between the reload's own microtasks, then between timers.
+    var spins = 0;
+    while (!done) {
+      final length = controller.visibleRows.length;
+      if (length < minRows) minRows = length;
+      if (spins++ < 20000) {
+        await Future<void>.value();
+      } else {
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+    }
+    await pending;
+
+    expect(minRows, rowsBefore, reason: 'aucun arbre raccourci transitoire');
+    expect(controller.isExpanded(room.id), isTrue);
+    expect(controller.actionsRevealed(room.id), isTrue);
+    final branchNames = controller.visibleRows
+        .whereType<ActionsBranchRow>()
+        .map((r) => r.node.name)
+        .toSet();
+    expect(branchNames, contains('Logis'));
+    expect(branchNames, isNot(contains('Maison')));
+    expect(
+      controller.visibleRows
+          .whereType<ActionsLeafRow>()
+          .map((l) => l.action.title)
+          .toSet(),
+      containsAll(<String>['Gonfler', 'Changer ampoule']),
+    );
+  });
+
+  test('D09-16 : repli refusé seulement s’il masquerait les feuilles', () async {
+    final home = await engine.createUnderRoot(
+      name: 'Maison',
+      type: NodeType.location,
+    );
+    final room = await engine.createUnderRoot(
+      name: 'Salon',
+      type: NodeType.location,
+      parentId: home.id,
+    );
+    final bike = await engine.createUnderRoot(
+      name: 'Vélo',
+      type: NodeType.item,
+      parentId: room.id,
+    );
+    final other = await engine.createUnderRoot(
+      name: 'Cave',
+      type: NodeType.location,
+    );
+    await engine.createAction(targetNodeId: bike.id, title: 'Gonfler');
+    await controller.reload();
+    await controller.ensureExpanded(room.id);
+
+    expect(controller.hostsLeavesOf(room.id, bike.id), isTrue);
+    expect(controller.hostsLeavesOf(home.id, bike.id), isTrue);
+    expect(controller.hostsLeavesOf(other.id, bike.id), isFalse);
+    expect(controller.toggleCollapses(room.id), isTrue);
+    expect(controller.toggleCollapses(other.id), isTrue);
+  });
 }
