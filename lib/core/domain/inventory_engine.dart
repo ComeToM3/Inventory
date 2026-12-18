@@ -669,27 +669,36 @@ class InventoryEngine {
     String? condition,
     int? quantity,
     String? iconKey,
-  }) => _run(() async {
-    final node = await _requireNode(nodeId);
-    _requireActive(node);
-    final normalizedName = InventoryName.normalizeForStorage(
-      name,
-      existingStored: node.name,
-    );
-    if (quantity != null) {
-      // The outer transaction also rolls back this quantity if the text fails.
-      await updateQuantity(nodeId, quantity);
-    }
-    await _writeNode(
-      nodeId,
-      NodesCompanion(
-        name: Value(normalizedName),
-        condition: Value(_normalizeOptional(condition)),
-        iconKey: Value(_normalizeOptional(iconKey)),
-      ),
-    );
-    return _toNode(await _requireNode(nodeId));
-  });
+  }) async {
+    final outcome = await _run(() async {
+      final node = await _requireNode(nodeId);
+      _requireActive(node);
+      final normalizedName = InventoryName.normalizeForStorage(
+        name,
+        existingStored: node.name,
+      );
+      if (quantity != null) {
+        // The outer transaction also rolls back this quantity if the text fails.
+        await updateQuantity(nodeId, quantity);
+      }
+      await _writeNode(
+        nodeId,
+        NodesCompanion(
+          name: Value(normalizedName),
+          condition: Value(_normalizeOptional(condition)),
+          iconKey: Value(_normalizeOptional(iconKey)),
+        ),
+      );
+      return (
+        node: _toNode(await _requireNode(nodeId)),
+        schedule: normalizedName == node.name
+            ? null
+            : await _reconcileRemindersTargeting(nodeId),
+      );
+    });
+    await _emitReminderSchedule(outcome.schedule);
+    return outcome.node;
+  }
 
   Future<InventoryNode> updateQuantity(String nodeId, int quantity) =>
       _run(() async {
@@ -1329,16 +1338,27 @@ LIMIT ?
     String? condition,
     required int quantity,
     NodeValuation? valuation,
-  }) => _run(() async {
-    await _writeItemDetails(
-      nodeId,
-      name: name,
-      condition: condition,
-      quantity: quantity,
-      valuation: valuation,
-    );
-    return _toNode(await _requireNode(nodeId));
-  });
+  }) async {
+    final outcome = await _run(() async {
+      final before = await _requireNode(nodeId);
+      await _writeItemDetails(
+        nodeId,
+        name: name,
+        condition: condition,
+        quantity: quantity,
+        valuation: valuation,
+      );
+      final after = await _requireNode(nodeId);
+      return (
+        node: _toNode(after),
+        schedule: after.name == before.name
+            ? null
+            : await _reconcileRemindersTargeting(nodeId),
+      );
+    });
+    await _emitReminderSchedule(outcome.schedule);
+    return outcome.node;
+  }
 
   /// Moves [nodeId] with all its descendants by changing only its parent.
   /// A null [newParentId] is accepted only for a location becoming a root.
@@ -1473,58 +1493,74 @@ LIMIT ?
     ItemObjective? objective,
     String? photoRelPath,
     String? iconKey,
-  }) => _run(() async {
-    final before = await _requireNode(nodeId);
-    final previousObjective = InventorySpace.parse(before.space) ==
-                InventorySpace.goods &&
-            _nodeType(before).isItem
-        ? ItemObjective.parse(before.objective)
-        : ItemObjective.none;
-    if (itemKind != null) {
-      await _writeItemKind(nodeId, itemKind);
-    }
-    if (isItem) {
-      final nextObjective = objective ?? ItemObjective.none;
-      await _writeItemDetails(
-        nodeId,
-        name: name,
-        condition: condition,
-        quantity: quantity!,
-        valuation: valuation,
-        writeAdvanced: true,
-        barcodeRef: barcodeRef,
-        purchaseDate: purchaseDate,
-        purchasePriceCents: purchasePriceCents,
-        purchasePlace: purchasePlace,
-        objective: nextObjective,
-        photoRelPath: photoRelPath,
-        iconKey: iconKey,
-      );
-      if (InventorySpace.parse(before.space) == InventorySpace.goods &&
-          _nodeType(before).isItem) {
-        await _syncObjectiveActions(nodeId, previousObjective, nextObjective);
+  }) async {
+    final outcome = await _run(() async {
+      final before = await _requireNode(nodeId);
+      final previousObjective = InventorySpace.parse(before.space) ==
+                  InventorySpace.goods &&
+              _nodeType(before).isItem
+          ? ItemObjective.parse(before.objective)
+          : ItemObjective.none;
+      ReminderScheduleRequest? schedule;
+      if (itemKind != null) {
+        await _writeItemKind(nodeId, itemKind);
       }
-    } else {
-      final node = await _requireNode(nodeId);
-      _requireActive(node);
-      final normalizedName = InventoryName.normalizeForStorage(
-        name,
-        existingStored: node.name,
-      );
-      await _writeNode(
-        nodeId,
-        NodesCompanion(
-          name: Value(normalizedName),
-          condition: Value(_normalizeOptional(condition)),
-          iconKey: Value(_normalizeOptional(iconKey)),
-        ),
-      );
-    }
-    if (move) {
-      await _writeMove(nodeId, newParentId);
-    }
-    return _toNode(await _requireNode(nodeId));
-  });
+      if (isItem) {
+        final nextObjective = objective ?? ItemObjective.none;
+        await _writeItemDetails(
+          nodeId,
+          name: name,
+          condition: condition,
+          quantity: quantity!,
+          valuation: valuation,
+          writeAdvanced: true,
+          barcodeRef: barcodeRef,
+          purchaseDate: purchaseDate,
+          purchasePriceCents: purchasePriceCents,
+          purchasePlace: purchasePlace,
+          objective: nextObjective,
+          photoRelPath: photoRelPath,
+          iconKey: iconKey,
+        );
+        if (InventorySpace.parse(before.space) == InventorySpace.goods &&
+            _nodeType(before).isItem) {
+          schedule = await _syncObjectiveActions(
+            nodeId,
+            previousObjective,
+            nextObjective,
+          );
+        }
+      } else {
+        final node = await _requireNode(nodeId);
+        _requireActive(node);
+        final normalizedName = InventoryName.normalizeForStorage(
+          name,
+          existingStored: node.name,
+        );
+        await _writeNode(
+          nodeId,
+          NodesCompanion(
+            name: Value(normalizedName),
+            condition: Value(_normalizeOptional(condition)),
+            iconKey: Value(_normalizeOptional(iconKey)),
+          ),
+        );
+      }
+      if (move) {
+        await _writeMove(nodeId, newParentId);
+      }
+      final after = await _requireNode(nodeId);
+      if (after.name != before.name) {
+        schedule = _mergeSchedules(
+          schedule,
+          await _reconcileRemindersTargeting(nodeId),
+        );
+      }
+      return (node: _toNode(after), schedule: schedule);
+    });
+    await _emitReminderSchedule(outcome.schedule);
+    return outcome.node;
+  }
 
   /// Converts an active item between [NodeType.item] and
   /// [NodeType.itemContainer] without changing id, valuation or children.
@@ -1566,25 +1602,9 @@ LIMIT ?
       );
       final renamed = _toNode(await _requireNode(nodeId));
       // V4-12: refresh OS notification copy when this goods node is a reminder target.
-      final actionRows =
-          await (_db.select(_db.inventoryActions)
-                ..where((a) => a.targetNodeId.equals(nodeId)))
-              .get();
-      final reconcileIds = <String>[];
-      for (final action in actionRows) {
-        final reminder =
-            await (_db.select(_db.reminders)
-                  ..where((r) => r.actionId.equals(action.id)))
-                .getSingleOrNull();
-        if (reminder != null && reminder.enabled) {
-          reconcileIds.add(reminder.id);
-        }
-      }
       return (
         node: renamed,
-        schedule: reconcileIds.isEmpty
-            ? null
-            : ReminderScheduleRequest(reconcileIds: reconcileIds),
+        schedule: await _reconcileRemindersTargeting(nodeId),
       );
     });
     await _emitReminderSchedule(outcome.schedule);
@@ -2321,32 +2341,48 @@ LIMIT ?
   /// - Change of objective → update that action in place (notes / id / reminder
   ///   preserved); create only when none exists for the previous origin.
   /// - Manual actions are never touched.
-  Future<void> _syncObjectiveActions(
+  ///
+  /// Returns the OS schedule work for reminders removed by CASCADE (cancel) or
+  /// whose notification title changed (reconcile).
+  Future<ReminderScheduleRequest?> _syncObjectiveActions(
     String nodeId,
     ItemObjective previous,
     ItemObjective next,
   ) async {
-    if (previous == next) return;
+    if (previous == next) return null;
     final previousOrigin = ActionOrigin.forObjective(previous);
     final nextOrigin = ActionOrigin.forObjective(next);
 
     if (nextOrigin == null) {
-      if (previousOrigin != null) {
-        await (_db.delete(_db.inventoryActions)..where(
-              (row) =>
-                  row.targetNodeId.equals(nodeId) &
-                  row.origin.equals(previousOrigin.storageValue),
-            ))
-            .go();
-      }
-      return;
+      if (previousOrigin == null) return null;
+      final removed =
+          await (_db.select(_db.inventoryActions)..where(
+                (row) =>
+                    row.targetNodeId.equals(nodeId) &
+                    row.origin.equals(previousOrigin.storageValue),
+              ))
+              .get();
+      final cancelIds = [
+        for (final action in removed) ...await _reminderIdsForAction(action.id),
+      ];
+      await (_db.delete(_db.inventoryActions)..where(
+            (row) =>
+                row.targetNodeId.equals(nodeId) &
+                row.origin.equals(previousOrigin.storageValue),
+          ))
+          .go();
+      return cancelIds.isEmpty
+          ? null
+          : ReminderScheduleRequest(cancelIds: cancelIds);
     }
 
     if (previousOrigin != null) {
       final existing = await _findActionByOrigin(nodeId, previousOrigin);
       if (existing != null) {
+        final cancelIds = <String>[];
         final conflict = await _findActionByOrigin(nodeId, nextOrigin);
         if (conflict != null && conflict.id != existing.id) {
+          cancelIds.addAll(await _reminderIdsForAction(conflict.id));
           await (_db.delete(_db.inventoryActions)
                 ..where((row) => row.id.equals(conflict.id)))
               .go();
@@ -2366,11 +2402,62 @@ LIMIT ?
                 updatedAt: Value(now),
               ),
             );
-        return;
+        final reconcileIds = await _reminderIdsForAction(
+          existing.id,
+          enabledOnly: true,
+        );
+        return cancelIds.isEmpty && reconcileIds.isEmpty
+            ? null
+            : ReminderScheduleRequest(
+                reconcileIds: reconcileIds,
+                cancelIds: cancelIds,
+              );
       }
     }
 
     await _ensureObjectiveAction(nodeId, next);
+    return null;
+  }
+
+  Future<List<String>> _reminderIdsForAction(
+    String actionId, {
+    bool enabledOnly = false,
+  }) async {
+    final reminder = await (_db.select(
+      _db.reminders,
+    )..where((r) => r.actionId.equals(actionId))).getSingleOrNull();
+    if (reminder == null || (enabledOnly && !reminder.enabled)) return const [];
+    return [reminder.id];
+  }
+
+  /// Enabled reminders whose notification body shows [nodeId]'s name.
+  Future<ReminderScheduleRequest?> _reconcileRemindersTargeting(
+    String nodeId,
+  ) async {
+    final actionRows = await (_db.select(
+      _db.inventoryActions,
+    )..where((a) => a.targetNodeId.equals(nodeId))).get();
+    final reconcileIds = [
+      for (final action in actionRows)
+        ...await _reminderIdsForAction(action.id, enabledOnly: true),
+    ];
+    return reconcileIds.isEmpty
+        ? null
+        : ReminderScheduleRequest(reconcileIds: reconcileIds);
+  }
+
+  static ReminderScheduleRequest? _mergeSchedules(
+    ReminderScheduleRequest? a,
+    ReminderScheduleRequest? b,
+  ) {
+    if (a == null) return b;
+    if (b == null) return a;
+    return ReminderScheduleRequest(
+      reconcileIds: {...a.reconcileIds, ...b.reconcileIds}.toList(),
+      cancelIds: {...a.cancelIds, ...b.cancelIds}.toList(),
+      reconcileAll: a.reconcileAll || b.reconcileAll,
+      cancelAll: a.cancelAll || b.cancelAll,
+    );
   }
 
   Future<void> _ensureObjectiveAction(

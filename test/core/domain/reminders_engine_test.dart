@@ -585,4 +585,225 @@ void main() {
     expect(nextDue?.hour, 19);
     expect(nextDue?.minute, 45);
   });
+
+  group('V4-REF-11 — planification après mutation métier', () {
+    Future<InventoryNode> saveSheet(
+      InventoryNode item, {
+      String? name,
+      required ItemObjective objective,
+    }) => engine.updateAndOptionallyMove(
+      item.id,
+      name: name ?? item.name,
+      condition: item.condition,
+      quantity: item.quantity ?? 1,
+      valuation: item.valuation,
+      isItem: true,
+      newParentId: item.parentId,
+      move: false,
+      objective: objective,
+    );
+
+    Future<({InventoryNode item, InventoryAction action, InventoryReminder reminder})>
+    objectiveWithReminder(String name, ItemObjective objective) async {
+      final item = await engine.createUnderRoot(
+        name: name,
+        type: NodeType.item,
+        parentId: home.id,
+        objective: objective,
+      );
+      final action = (await engine.listActionsForTarget(item.id)).single;
+      final reminder = await engine.configureActionReminder(
+        action.id,
+        intervalDays: 3,
+        reminderHour: 19,
+        reminderMinute: 45,
+      );
+      return (item: item, action: action, reminder: reminder);
+    }
+
+    void expectSameTiming(InventoryReminder? after, InventoryReminder before) {
+      expect(after, isNotNull);
+      expect(after!.anchorAt, before.anchorAt);
+      expect(after.intervalDays, before.intervalDays);
+      expect(after.reminderHour, before.reminderHour);
+      expect(after.reminderMinute, before.reminderMinute);
+      expect(after.enabled, before.enabled);
+      expect(after.snoozeUntil, before.snoozeUntil);
+      expect(after.acknowledgedOccurrenceAt, before.acknowledgedOccurrenceAt);
+    }
+
+    test('D09-04 : objectif → Aucun annule le rappel de l’action retirée, '
+        'sans toucher aux rappels indépendants', () async {
+      final fixture = await objectiveWithReminder('Vélo', ItemObjective.repair);
+      final manual = await engine.createAction(
+        targetNodeId: fixture.item.id,
+        title: 'Gonfler les pneus',
+      );
+      final manualReminder = await engine.configureActionReminder(manual.id);
+      final other = await objectiveWithReminder('Lampe', ItemObjective.sell);
+      schedules.clear();
+
+      await saveSheet(fixture.item, objective: ItemObjective.none);
+
+      expect(await engine.getReminder(fixture.reminder.id), isNull);
+      final cancelled = schedules.expand((s) => s.cancelIds).toSet();
+      expect(cancelled, {fixture.reminder.id});
+      expect(
+        schedules.expand((s) => s.reconcileIds),
+        isNot(contains(manualReminder.id)),
+      );
+      expectSameTiming(
+        await engine.getReminder(manualReminder.id),
+        manualReminder,
+      );
+      expectSameTiming(
+        await engine.getReminder(other.reminder.id),
+        other.reminder,
+      );
+      expect(
+        (await engine.listActionsForTarget(fixture.item.id)).single.id,
+        manual.id,
+      );
+    });
+
+    test('D09-04 : action d’origine sans rappel retirée → aucune demande', () async {
+      final item = await engine.createUnderRoot(
+        name: 'Chaise',
+        type: NodeType.item,
+        parentId: home.id,
+        objective: ItemObjective.donate,
+      );
+      schedules.clear();
+      await saveSheet(item, objective: ItemObjective.none);
+      expect(await engine.listActionsForTarget(item.id), isEmpty);
+      expect(schedules, isEmpty);
+    });
+
+    test('D09-04 : conflit d’origine — l’action supprimée voit son rappel annulé, '
+        'l’action conservée est réconciliée', () async {
+      final fixture = await objectiveWithReminder('Table', ItemObjective.repair);
+      final conflict = await engine.createAction(
+        targetNodeId: fixture.item.id,
+        title: 'Vendre',
+        origin: ActionOrigin.objectiveSell,
+      );
+      final conflictReminder = await engine.configureActionReminder(conflict.id);
+      schedules.clear();
+
+      await saveSheet(fixture.item, objective: ItemObjective.sell);
+
+      expect(await engine.getReminder(conflictReminder.id), isNull);
+      expect(schedules.expand((s) => s.cancelIds), contains(conflictReminder.id));
+      expect(
+        schedules.expand((s) => s.reconcileIds),
+        contains(fixture.reminder.id),
+      );
+      final kept = (await engine.listActionsForTarget(fixture.item.id)).single;
+      expect(kept.id, fixture.action.id);
+      expect(kept.origin, ActionOrigin.objectiveSell);
+    });
+
+    test('D09-05 : changement d’objectif réconcilie le rappel conservé, '
+        'titre actualisé, échéance intacte', () async {
+      final fixture = await objectiveWithReminder('Guitare', ItemObjective.repair);
+      await engine.snoozeReminder(fixture.reminder.id, snoozeMinutes: 15);
+      final before = (await engine.getReminder(fixture.reminder.id))!;
+      final titleBefore =
+          (await engine.reminderNotificationPresentation(before.id))!.title;
+      schedules.clear();
+
+      await saveSheet(fixture.item, objective: ItemObjective.sell);
+
+      expect(
+        schedules.expand((s) => s.reconcileIds),
+        contains(fixture.reminder.id),
+      );
+      expect(schedules.expand((s) => s.cancelIds), isEmpty);
+      final updatedAction =
+          (await engine.listActionsForTarget(fixture.item.id)).single;
+      expect(updatedAction.id, fixture.action.id);
+      final titleAfter =
+          (await engine.reminderNotificationPresentation(before.id))!.title;
+      expect(titleAfter, updatedAction.title);
+      expect(titleAfter, isNot(titleBefore));
+      expectSameTiming(await engine.getReminder(before.id), before);
+    });
+
+    test('D09-06 : renommage inline et par fiche convergent '
+        '(même demande, même présentation, échéance intacte)', () async {
+      final inline = await objectiveWithReminder('Vélo', ItemObjective.repair);
+      final sheet = await objectiveWithReminder('Lampe', ItemObjective.repair);
+      final details = await objectiveWithReminder('Table', ItemObjective.repair);
+      final itemDetails = await objectiveWithReminder('Chaise', ItemObjective.repair);
+
+      schedules.clear();
+      await engine.renameNode(inline.item.id, 'Vélo cargo');
+      final inlineRequests = [...schedules];
+
+      schedules.clear();
+      await saveSheet(
+        sheet.item,
+        name: 'Lampe de bureau',
+        objective: ItemObjective.repair,
+      );
+      final sheetRequests = [...schedules];
+
+      schedules.clear();
+      await engine.updateDetails(details.item.id, name: 'Table basse');
+      final detailsRequests = [...schedules];
+
+      schedules.clear();
+      await engine.updateItemDetails(
+        itemDetails.item.id,
+        name: 'Chaise pliante',
+        quantity: 1,
+      );
+      final itemDetailsRequests = [...schedules];
+
+      for (final (requests, fixture, name) in [
+        (inlineRequests, inline, 'Vélo cargo'),
+        (sheetRequests, sheet, 'Lampe de bureau'),
+        (detailsRequests, details, 'Table basse'),
+        (itemDetailsRequests, itemDetails, 'Chaise pliante'),
+      ]) {
+        expect(requests, hasLength(1));
+        expect(requests.single.reconcileIds, [fixture.reminder.id]);
+        expect(requests.single.cancelIds, isEmpty);
+        expect(
+          (await engine.reminderNotificationPresentation(
+            fixture.reminder.id,
+          ))?.body,
+          name,
+        );
+        expectSameTiming(
+          await engine.getReminder(fixture.reminder.id),
+          fixture.reminder,
+        );
+      }
+    });
+
+    test('fiche enregistrée sans changement de nom ni d’objectif : '
+        'aucune demande de planification', () async {
+      final fixture = await objectiveWithReminder('Vélo', ItemObjective.repair);
+      schedules.clear();
+      await saveSheet(fixture.item, objective: ItemObjective.repair);
+      expect(schedules, isEmpty);
+      expectSameTiming(
+        await engine.getReminder(fixture.reminder.id),
+        fixture.reminder,
+      );
+    });
+
+    test('rappel désactivé : renommage sans replanification', () async {
+      final fixture = await objectiveWithReminder('Vélo', ItemObjective.repair);
+      await engine.setReminderEnabled(fixture.reminder.id, false);
+      schedules.clear();
+      await saveSheet(
+        fixture.item,
+        name: 'Vélo cargo',
+        objective: ItemObjective.repair,
+      );
+      expect(schedules, isEmpty);
+    });
+  });
 }
