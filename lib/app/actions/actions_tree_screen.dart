@@ -4,8 +4,6 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
-
 import '../../core/domain/action_models.dart';
 import '../../core/domain/inventory_engine.dart';
 import '../../core/domain/inventory_exception.dart';
@@ -50,6 +48,7 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
   final _scrollController = ScrollController();
   final _ix = TreeInteractionCoordinator();
   final _listKey = GlobalKey();
+  final _rowsKey = GlobalKey();
   var _reminderEditDays = ReminderDefaults.initialIntervalDays;
   var _reminderEditInitialDays = ReminderDefaults.initialIntervalDays;
   final _rowKeys = <String, GlobalKey>{};
@@ -62,6 +61,9 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
   /// Sister quick-create after this action leaf (V4-ACT-06).
   String? _sisterAfterActionId;
   String? _sisterTargetNodeId;
+
+  /// Goods node of the action being renamed (collapse protection, D09-16).
+  String? _renameTargetNodeId;
 
   /// Path segment temporarily shown as a normal branch (V4-08-C2).
   String? _pathRevealId;
@@ -79,6 +81,12 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
     if (!widget.controller.loading) {
       unawaited(widget.controller.reload());
     }
+    // D09-10: keep coordinator draft state in sync with inline text field.
+    _renameController.addListener(_syncDraft);
+  }
+
+  void _syncDraft() {
+    _ix.syncDraftFromText(_renameController.text);
   }
 
   @override
@@ -97,6 +105,7 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
     _ix.removeListener(_onChanged);
     _ix.dispose();
     _scrollController.dispose();
+    _renameController.removeListener(_syncDraft);
     _renameController.dispose();
     _renameFocus.dispose();
     super.dispose();
@@ -118,13 +127,49 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
     _pendingNavTimer?.cancel();
     _pendingNavTimer = null;
     _pathRevealId = null;
-    final closeQuick = _ix.clearTransientUi();
-    if (closeQuick) {
-      _sisterAfterActionId = null;
-      _sisterTargetNodeId = null;
-      _renameController.clear();
-    }
+    if (_ix.clearTransientUi()) _clearQuickHostState();
     if (mounted) setState(() {});
+  }
+
+  /// Modified draft: refuse the interaction, show and focus the field.
+  /// Unmodified field: close it so the interaction proceeds. Returns whether
+  /// the interaction must stop (TAC-09.4, D09-16/17).
+  bool _guardQuickDraft() {
+    if (_ix.quickDraftBlocks) {
+      _revealQuickField();
+      return true;
+    }
+    if (_ix.quickOpen) _closeQuick();
+    return false;
+  }
+
+  void _revealQuickField() {
+    final renameId = _ix.quickRenameId;
+    final key = renameId != null
+        ? _rowKeys[renameId]
+        : _rowKeys['sister-${_sisterAfterActionId ?? ''}'];
+    final ctx = key?.currentContext;
+    if (ctx != null) {
+      // Scroll only when the field is (partly) out of view.
+      for (final policy in const [
+        ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      ]) {
+        Scrollable.ensureVisible(ctx, alignmentPolicy: policy);
+      }
+    }
+    _renameFocus.requestFocus();
+  }
+
+  /// Whether toggling [node] would hide the open quick field (D09-16).
+  bool _toggleHidesQuick(InventoryNode node) {
+    if (!_ix.quickOpen) return false;
+    final targetId = _ix.quickRenameOpen
+        ? _renameTargetNodeId
+        : _sisterTargetNodeId;
+    if (targetId == null) return false;
+    return widget.controller.toggleCollapses(node.id) &&
+        widget.controller.hostsLeavesOf(node.id, targetId);
   }
 
   void _revealPathNode(InventoryNode node) {
@@ -136,12 +181,13 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
     );
   }
 
+  /// Recondenses the revealed segment; the touched row [keepId] keeps its Y so
+  /// the next taps of a sequence land on it.
   void _clearPathRevealUnless(String? keepId) {
-    if (_pathRevealId == null) return;
-    if (keepId != null && _pathRevealId == keepId) return;
-    final anchor = _pathRevealId!;
+    final revealed = _pathRevealId;
+    if (revealed == null || revealed == keepId) return;
     unawaited(
-      _rowAnchor.runKeeping(anchor, () async {
+      _rowAnchor.runKeeping(keepId ?? revealed, () async {
         if (!mounted) return;
         setState(() => _pathRevealId = null);
       }),
@@ -159,10 +205,8 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
   }
 
   void _onBranchMediumHold(InventoryNode node) {
-    if (_ix.quickCreateOpen && !_ix.draftNonEmpty) {
-      setState(_closeQuick);
-    }
     if (_ix.swipeNodeId != null) _ix.closeSwipe();
+    if (_guardQuickDraft()) return;
     unawaited(
       _rowAnchor.runKeeping(node.id, () async {
         _ix.toggleInfo(node.id);
@@ -174,9 +218,7 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
     if (held >= TreeGesturePolicy.longPress) return;
     if (held >= TreeGesturePolicy.mediumPress) {
       // Medium already handled by onMediumHold when wired; keep for safety.
-      if (_ix.quickCreateOpen && !_ix.draftNonEmpty) {
-        setState(_closeQuick);
-      }
+      if (_guardQuickDraft()) return;
       if (!_ix.infoOpenFor(node.id)) {
         await _rowAnchor.runKeeping(node.id, () async {
           _ix.toggleInfo(node.id);
@@ -189,9 +231,9 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
 
   void _onActionMediumHold(InventoryAction action) {
     // Open sub-line at threshold (during hold) — before OEM a11y bubbles (C7).
-    _clearPathRevealUnless(null);
+    _clearPathRevealUnless(action.id);
     if (_ix.swipeNodeId != null) _ix.closeSwipe();
-    if (_ix.quickCreateOpen) _closeQuick();
+    if (_guardQuickDraft()) return;
     unawaited(
       _rowAnchor.runKeeping(action.id, () async {
         _ix.toggleInfo(action.id);
@@ -201,13 +243,13 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
 
   Future<void> _onActionPress(InventoryAction action, Duration held) async {
     if (held >= TreeGesturePolicy.longPress) return;
-    _clearPathRevealUnless(null);
+    _clearPathRevealUnless(action.id);
     if (_ix.swipeNodeId != null) {
       _ix.closeSwipe();
     }
     if (held >= TreeGesturePolicy.mediumPress) {
       // Medium already handled by onMediumHold when wired; keep for safety.
-      if (_ix.quickCreateOpen) _closeQuick();
+      if (_guardQuickDraft()) return;
       if (!_ix.infoOpenFor(action.id)) {
         await _rowAnchor.runKeeping(action.id, () async {
           _ix.toggleInfo(action.id);
@@ -223,7 +265,7 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
       inTripleSequence: inTriple,
     );
     if (!_ix.sameTapTarget(action.id, now)) {
-      if (_ix.quickCreateOpen) _closeQuick();
+      if (_ix.quickDisposable) _closeQuick();
       _ix.beginTapSequence(action.id, now);
       return;
     }
@@ -236,6 +278,7 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
   Future<void> _openSisterQuickCreate(InventoryAction action) async {
     if (_ix.quickSaving) return;
     _ix.closeSwipe();
+    if (_guardQuickDraft()) return;
     _ix.closeInfo();
     _renameController.clear();
     _ix.openQuickCreate(
@@ -280,6 +323,8 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
 
   Future<void> _onShortTap(InventoryNode node) async {
     _clearPathRevealUnless(node.id);
+    // D09-13: tapping a branch closes any open leaf swipe panel.
+    if (_ix.swipeNodeId != null) _ix.closeSwipe();
     final now = DateTime.now();
     final inTriple = _ix.inTripleSequence(node.id, now);
     _ix.clearInfoUnlessInTripleSequence(
@@ -288,7 +333,7 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
     );
     if (!_ix.sameTapTarget(node.id, now)) {
       _cancelPendingNav();
-      if (_ix.quickCreateOpen) _closeQuick();
+      if (_ix.quickDisposable) _closeQuick();
       _ix.beginTapSequence(node.id, now);
       // Items hosting actions must expand too (not only canContain locations /
       // containers) — otherwise a collapse cannot be undone (C7).
@@ -300,6 +345,10 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
           if (_ix.pendingNavNodeId != node.id) return;
           if (_ix.tapNodeId != node.id || _ix.tapCount != 1) return;
           _ix.resetTapSequence();
+          // A modified draft is never hidden by a collapse (D09-16).
+          if (_toggleHidesQuick(node)) {
+            if (_guardQuickDraft()) return;
+          }
           unawaited(
             _rowAnchor.runKeeping(
               node.id,
@@ -333,7 +382,8 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
     }
     if (found == null) return;
     _ix.closeSwipe();
-    if (_ix.quickCreateOpen) _closeQuick();
+    // Unmodified entry already closed by clearTransientUi; a modified draft
+    // stays (consultation is not a cancellation — REF-12 reserve).
     _ix.openDetailInfo(actionId);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -351,8 +401,14 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
 
   void _closeQuick() {
     _ix.closeQuick();
+    _clearQuickHostState();
+  }
+
+  /// Host-side counterpart of a session quick close (text + sister anchor).
+  void _clearQuickHostState() {
     _sisterAfterActionId = null;
     _sisterTargetNodeId = null;
+    _renameTargetNodeId = null;
     _renameController.clear();
   }
 
@@ -400,9 +456,9 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
       };
 
   void _startReminderIntervalEdit(String actionId, int currentDays) {
-    _ix.closeQuick();
+    if (_guardQuickDraft()) return;
     _ix.closeInfo();
-    _ix.openReminderEditor(actionId, isAction: true);
+    if (!_ix.openReminderEditor(actionId, isAction: true)) return;
     setState(() {
       _reminderEditDays = currentDays;
       _reminderEditInitialDays = currentDays;
@@ -436,14 +492,42 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
   }
 
   Future<void> _commitRename(String actionId) async {
+    if (_ix.quickSaving) return;
     final title = _renameController.text;
-    _ix.closeQuick();
-    _renameController.clear();
+    final trimmed = title.trim();
+    if (trimmed.isEmpty) {
+      showInventoryMessage(context, AppStrings.nameRequired);
+      _renameFocus.requestFocus();
+      return;
+    }
+    // D09-12: skip redundant write when title is unchanged.
+    InventoryAction? existing;
+    for (final row in widget.controller.visibleRows) {
+      if (row is ActionsLeafRow && row.action.id == actionId) {
+        existing = row.action;
+        break;
+      }
+    }
+    if (existing != null && existing.title.trim() == trimmed) {
+      setState(_closeQuick);
+      return;
+    }
+    _ix.setQuickSaving(true);
     try {
       await widget.controller.renameAction(actionId, title);
+      if (!mounted) return;
+      setState(_closeQuick);
     } on InventoryException catch (error) {
       if (!mounted) return;
+      // D09-12: keep draft open and text intact on validation/save error.
+      _ix.setQuickSaving(false);
       showInventoryMessage(context, _renameError(error));
+      _renameFocus.requestFocus();
+    } catch (_) {
+      if (!mounted) return;
+      _ix.setQuickSaving(false);
+      showInventoryMessage(context, AppStrings.actionSaveError);
+      _renameFocus.requestFocus();
     }
   }
 
@@ -479,10 +563,7 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
       await widget.controller.deleteAction(actionId);
       if (!mounted) return;
       if (_ix.infoOpenId == actionId) _ix.closeInfo();
-      if (_ix.quickRenameId == actionId) {
-        _ix.closeQuick();
-        _renameController.clear();
-      }
+      if (_ix.quickRenameId == actionId) _closeQuick();
     } on InventoryException catch (_) {
       if (!mounted) return;
       showInventoryMessage(context, AppStrings.actionDeleteError);
@@ -491,9 +572,13 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
 
   void _startQuickRename(InventoryAction action) {
     _ix.closeSwipe();
-    _sisterAfterActionId = null;
-    _sisterTargetNodeId = null;
-    _ix.openQuickRename(nodeId: action.id, type: NodeType.item);
+    if (_guardQuickDraft()) return;
+    _ix.openQuickRename(
+      nodeId: action.id,
+      type: NodeType.item,
+      original: action.title,
+    );
+    _renameTargetNodeId = action.targetNodeId;
     _renameController.text = action.title;
     _renameController.selection = TextSelection(
       baseOffset: 0,
@@ -527,13 +612,8 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
 
   void _onSwipeDragStart(String actionId) {
     if (_ix.moving) return;
-    if (_ix.quickCreateOpen && !_ix.draftNonEmpty) {
-      _closeQuick();
-    } else if (_ix.quickRenameOpen) {
-      _ix.closeQuick();
-      _renameController.clear();
-    }
-    _ix.beginSwipe(actionId);
+    // D09-10: a modified draft stays; an unmodified field closes.
+    if (_ix.beginSwipe(actionId)) _clearQuickHostState();
   }
 
   void _onSwipeDragUpdate(String actionId, double dx) {
@@ -659,7 +739,7 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
                 key: _rowKeyFor(
                   'path-${nodes.map((n) => n.id).join('.')}',
                 ),
-                child: _ActionsPathRow(
+                child: TreePathRow(
                   nodes: nodes,
                   depth: depth,
                   guide: guide,
@@ -742,6 +822,7 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
                       depth: depth,
                       guide: guide,
                       renaming: renaming,
+                      renameSaving: _ix.quickSaving,
                       renameController: _renameController,
                       renameFocus: _renameFocus,
                       swipeOffset: _ix.swipeNodeId == action.id
@@ -770,8 +851,8 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
                       onCommitRename: () =>
                           unawaited(_commitRename(action.id)),
                       onCancelRename: () {
-                        _ix.closeQuick();
-                        _renameController.clear();
+                        if (_ix.quickSaving) return;
+                        setState(_closeQuick);
                       },
                       onSwipePointerDown: () =>
                           _onSwipePointerDown(action.id),
@@ -850,14 +931,19 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
                       stableViewport - padding.vertical,
                     ),
                   ),
-                  child: TreeRestingAlign(
-                    allowRecenter: !_holdTreeAnchor,
-                    child: TreeZoneSurfaceBody(
-                      rowCount: slots.length,
-                      spans: zoneSpans,
-                      colors: appearance,
-                      priceColumnWidth: priceColW,
-                      rowBuilder: buildSlot,
+                  child: TreeEmptySpaceTap(
+                    rowsKey: _rowsKey,
+                    onTapEmpty: clearTransientUi,
+                    child: TreeRestingAlign(
+                      allowRecenter: !_holdTreeAnchor,
+                      child: TreeZoneSurfaceBody(
+                        key: _rowsKey,
+                        rowCount: slots.length,
+                        spans: zoneSpans,
+                        colors: appearance,
+                        priceColumnWidth: priceColW,
+                        rowBuilder: buildSlot,
+                      ),
                     ),
                   ),
                 ),
@@ -914,73 +1000,53 @@ extension on ActionsTreeScreenState {
     // Hosting action leaves (V4-ACT-04) keeps the node on its own line.
     if (widget.controller.hostedActions(row.node.id).isNotEmpty) return false;
     if (row.node.id == _pathRevealId) return false;
+    // An open consultation keeps its row (never hidden by a refresh).
+    if (_ix.infoOpenFor(row.node.id)) return false;
     return true;
   }
 
-  bool _hasDirectChildRow(List<ActionsTreeRow> rows, int index) {
-    final depth = rows[index].depth;
-    final next = index + 1;
-    return next < rows.length && rows[next].depth == depth + 1;
-  }
-
-  /// Expanded location/container that already shows non-location material
-  /// children must leave the path and appear on its own line.
-  bool _mustStandAlone(ActionsBranchRow row, List<ActionsTreeRow> rows, int index) {
-    if (!widget.controller.isExpanded(row.node.id)) return false;
-    if (!_hasDirectChildRow(rows, index)) return false;
-    final depth = row.depth;
-    for (var i = index + 1; i < rows.length; i++) {
-      final next = rows[i];
-      if (next.depth <= depth) break;
-      if (next.depth != depth + 1) continue;
-      if (next is ActionsLeafRow) return true;
-      if (next is ActionsBranchRow) {
-        final child = next.node;
-        if (child.type == NodeType.item ||
-            child.type == NodeType.itemContainer) {
-          return true;
-        }
-        // Several location siblings under the same parent → parent stands alone.
-        for (var j = i + 1; j < rows.length; j++) {
-          final sib = rows[j];
-          if (sib.depth <= depth) break;
-          if (sib.depth == depth + 1) return true;
-        }
-      }
-      break;
-    }
-    return false;
-  }
-
-  bool _canJoinPath(ActionsBranchRow row, List<ActionsTreeRow> rows, int index) =>
-      _isPathEligible(row) && !_mustStandAlone(row, rows, index);
-
-  /// Collapse consecutive path-eligible branches into path rows.
-  /// Stand-alone expanded nodes keep their own line; ancestors may stay condensed.
+  /// Collapse consecutive path-eligible branches into path rows (shared
+  /// [TreePathCompaction]). Stand-alone expanded nodes keep their own line;
+  /// ancestors may stay condensed.
   List<_ActionsSlot> _condenseActionsSlots(List<ActionsTreeRow> rows) {
+    int depthOf(int index) => rows[index].depth;
+    final runs = TreePathCompaction.condense(
+      rowCount: rows.length,
+      depthOf: depthOf,
+      canJoin: (index) {
+        final row = rows[index];
+        return row is ActionsBranchRow &&
+            _isPathEligible(row) &&
+            !TreePathCompaction.mustStandAlone(
+              index: index,
+              rowCount: rows.length,
+              depthOf: depthOf,
+              isExpanded: (_) => widget.controller.isExpanded(row.node.id),
+              // Only an intermediate location continues a chain.
+              isPassThrough: (child) {
+                final next = rows[child];
+                return next is ActionsBranchRow &&
+                    next.node.type != NodeType.item &&
+                    next.node.type != NodeType.itemContainer;
+              },
+            );
+      },
+    );
     final slots = <_ActionsSlot>[];
-    var i = 0;
-    while (i < rows.length) {
-      final row = rows[i];
-      if (row is ActionsBranchRow && _canJoinPath(row, rows, i)) {
-        final chain = <InventoryNode>[row.node];
-        final depth0 = row.depth;
-        var j = i + 1;
-        while (j < rows.length) {
-          final next = rows[j];
-          if (next is! ActionsBranchRow) break;
-          if (!_canJoinPath(next, rows, j)) break;
-          if (next.depth != depth0 + chain.length) break;
-          chain.add(next.node);
-          j++;
-        }
-        if (chain.length >= 2) {
-          slots.add(_PathSlot(nodes: List.unmodifiable(chain), depth: depth0));
-          i = j;
-          continue;
-        }
+    for (final run in runs) {
+      if (run.isPath) {
+        slots.add(
+          _PathSlot(
+            nodes: List.unmodifiable([
+              for (var k = run.start; k < run.end; k++)
+                (rows[k] as ActionsBranchRow).node,
+            ]),
+            depth: rows[run.start].depth,
+          ),
+        );
+        continue;
       }
-
+      final row = rows[run.start];
       switch (row) {
         case ActionsBranchRow(:final node, :final depth):
           slots.add(_BranchSlot(node: node, depth: depth));
@@ -996,7 +1062,6 @@ extension on ActionsTreeScreenState {
             );
           }
       }
-      i++;
     }
     return slots;
   }
@@ -1132,152 +1197,13 @@ class _ActionsBranchRow extends StatelessWidget {
   }
 }
 
-/// Condensed ancestors as an interactive path: each segment can be revealed.
-class _ActionsPathRow extends StatelessWidget {
-  const _ActionsPathRow({
-    required this.nodes,
-    required this.depth,
-    required this.guide,
-    required this.childCountFor,
-    required this.directChildrenFor,
-    required this.onSegmentTap,
-  });
-
-  final List<InventoryNode> nodes;
-  final int depth;
-  final TreeHierarchyGuideData guide;
-  final int? Function(String nodeId) childCountFor;
-  final List<InventoryNode>? Function(String nodeId) directChildrenFor;
-  final ValueChanged<InventoryNode> onSegmentTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final deepest = nodes.last;
-    final appearance = AppearanceScope.colorsOf(context);
-    final pathLabel = nodes.map((n) {
-      final name = inventoryDisplayName(n.name);
-      final count =
-          n.type.canContain ? childCountFor(n.id) : null;
-      return count == null
-          ? name
-          : '$name ${AppStrings.contentCount(count)}';
-    }).join(' › ');
-    final segments = <Widget>[];
-    for (var i = 0; i < nodes.length; i++) {
-      final node = nodes[i];
-      if (i > 0) {
-        segments.add(
-          Text(
-            ' › ',
-            style: TextStyle(
-              fontWeight: FontWeight.w500,
-              fontSize: TreeHierarchy.titleFontSize,
-              color: InventoryColors.mutedText,
-            ),
-          ),
-        );
-      }
-      final count =
-          node.type.canContain ? childCountFor(node.id) : null;
-      final color = inventoryTitleColorForNode(
-        node,
-        appearance: appearance,
-        directChildren: directChildrenFor(node.id),
-      );
-      segments.add(
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => onSegmentTap(node),
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: inventoryDisplayName(node.name),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: TreeHierarchy.titleFontSize,
-                    color: color,
-                  ),
-                ),
-                if (count != null)
-                  TextSpan(
-                    text: ' ${AppStrings.contentCount(count)}',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: TreeHierarchy.titleFontSize,
-                      color: color,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    final body = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const TreeUnconsultedIndicator(visible: false),
-            TreeHierarchyGutter(
-              depth: depth,
-              guide: guide,
-              attachmentColor: treeGuideAccentForTitle(
-                inventoryLegacyTitleColorForNode(deepest),
-              ),
-              icon: InventoryNodeLeading(
-                node: deepest,
-                color: inventoryTitleColorForNode(
-                  deepest,
-                  appearance: appearance,
-                  directChildren: directChildrenFor(deepest.id),
-                ),
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: TreeHierarchy.contextVerticalPadding,
-                ),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: segments,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(
-              width: TreeHierarchy.actionColumnWidth,
-              height: TreeHierarchy.minRowHeight,
-            ),
-          ],
-        ),
-      ),
-    );
-
-    return Semantics(
-      container: true,
-      label: pathLabel,
-      excludeSemantics: true,
-      child: body,
-    );
-  }
-}
-
 class _ActionsLeafRow extends StatelessWidget {
   const _ActionsLeafRow({
     required this.action,
     required this.depth,
     required this.guide,
     required this.renaming,
+    required this.renameSaving,
     required this.renameController,
     required this.renameFocus,
     required this.swipeOffset,
@@ -1307,6 +1233,7 @@ class _ActionsLeafRow extends StatelessWidget {
   final int depth;
   final TreeHierarchyGuideData guide;
   final bool renaming;
+  final bool renameSaving;
   final TextEditingController renameController;
   final FocusNode renameFocus;
   final double swipeOffset;
@@ -1333,6 +1260,19 @@ class _ActionsLeafRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (renaming) {
+      // Rename replaces the row in place (same row as Biens rename).
+      return _ActionsQuickEntryRow(
+        depth: depth,
+        guide: guide,
+        icon: actionLeadingIcon(action.origin),
+        saving: renameSaving,
+        controller: renameController,
+        focusNode: renameFocus,
+        onSubmit: onCommitRename,
+        onClose: onCancelRename,
+      );
+    }
     final appearance = AppearanceScope.colorsOf(context);
     final titleColor = appearance.title(ChromaticRole.action);
     final titleStyle = TextStyle(
@@ -1348,8 +1288,8 @@ class _ActionsLeafRow extends StatelessWidget {
       label: inventoryDisplayName(action.title),
       excludeSemantics: true,
       child: TreeRowPressDetector(
-        onPress: renaming ? (_) {} : onPress,
-        onMediumHold: renaming ? null : onMediumHold,
+        onPress: onPress,
+        onMediumHold: onMediumHold,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: IntrinsicHeight(
@@ -1380,31 +1320,12 @@ class _ActionsLeafRow extends StatelessWidget {
                     ),
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: renaming
-                          ? TextField(
-                              controller: renameController,
-                              focusNode: renameFocus,
-                              autofocus: true,
-                              textInputAction: TextInputAction.done,
-                              style: titleStyle,
-                              decoration: const InputDecoration(
-                                isDense: true,
-                                border: InputBorder.none,
-                                contentPadding: EdgeInsets.zero,
-                              ),
-                              onSubmitted: (_) => onCommitRename(),
-                              inputFormatters: [
-                                LengthLimitingTextInputFormatter(
-                                  InventoryName.maxLength,
-                                ),
-                              ],
-                            )
-                          : Text(
-                              inventoryDisplayName(action.title),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: titleStyle,
-                            ),
+                      child: Text(
+                        inventoryDisplayName(action.title),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: titleStyle,
+                      ),
                     ),
                   ),
                 ),
@@ -1420,34 +1341,7 @@ class _ActionsLeafRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(child: pressBody),
-          if (renaming) ...[
-            SizedBox(
-              width: TreeHierarchy.actionColumnWidth,
-              height: TreeHierarchy.minRowHeight,
-              child: TreeTrailingButton(
-                semanticsLabel: AppStrings.cancel,
-                onPressed: onCancelRename,
-                child: Icon(
-                  Icons.close,
-                  size: 18,
-                  color: InventoryColors.petroleum,
-                ),
-              ),
-            ),
-            SizedBox(
-              width: TreeHierarchy.actionColumnWidth,
-              height: TreeHierarchy.minRowHeight,
-              child: TreeTrailingButton(
-                semanticsLabel: AppStrings.save,
-                onPressed: onCommitRename,
-                child: Icon(
-                  Icons.check,
-                  size: 18,
-                  color: InventoryColors.mintDeep,
-                ),
-              ),
-            ),
-          ] else if (reminderEditing && reminder != null) ...[
+          if (reminderEditing && reminder != null) ...[
             // ✓ left of bell slot, roulette in reminder column, × in Zone C
             // (same geometry as Biens valuation edit — V4-RAP-01-C1).
             ReminderIntervalEditTrailing(
@@ -1478,7 +1372,7 @@ class _ActionsLeafRow extends StatelessWidget {
       ),
     );
 
-    if (renaming || reminderEditing) return row;
+    if (reminderEditing) return row;
 
     final gestureSettings = MediaQuery.gestureSettingsOf(context);
     return MediaQuery(
@@ -1493,7 +1387,7 @@ class _ActionsLeafRow extends StatelessWidget {
         enabled: true,
         leading: [
           TreeSwipeAction(
-            semanticsLabel: AppStrings.edit,
+            semanticsLabel: AppStrings.rename,
             icon: Icons.edit_outlined,
             onPressed: onSwipeRename,
           ),
@@ -1681,85 +1575,62 @@ class _ActionsSisterCreateRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return _ActionsQuickEntryRow(
+      depth: depth,
+      guide: guide,
+      icon: actionLeadingIcon(ActionOrigin.manual),
+      saving: saving,
+      controller: controller,
+      focusNode: focusNode,
+      onSubmit: onConfirm,
+      onClose: onCancel,
+    );
+  }
+}
+
+/// Actions specialization of the shared inline entry row (D09-11): action
+/// title color and leading glyph, intention hint.
+class _ActionsQuickEntryRow extends StatelessWidget {
+  const _ActionsQuickEntryRow({
+    required this.depth,
+    required this.guide,
+    required this.icon,
+    required this.saving,
+    required this.controller,
+    required this.focusNode,
+    required this.onSubmit,
+    required this.onClose,
+  });
+
+  final int depth;
+  final TreeHierarchyGuideData guide;
+  final IconData icon;
+  final bool saving;
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final VoidCallback onSubmit;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
     final titleColor =
         AppearanceScope.colorsOf(context).title(ChromaticRole.action);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const TreeUnconsultedIndicator(visible: false),
-            TreeHierarchyGutter(
-              depth: depth,
-              guide: guide,
-              attachmentColor: treeGuideAccentForTitle(
-                InventoryColors.titleAction,
-              ),
-              icon: ExcludeSemantics(
-                child: Icon(
-                  Icons.flag_outlined,
-                  size: InventoryNodeLeading.size,
-                  color: titleColor,
-                ),
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: TreeHierarchy.contentVerticalPadding,
-                ),
-                child: TextField(
-                  controller: controller,
-                  focusNode: focusNode,
-                  enabled: !saving,
-                  autofocus: true,
-                  textInputAction: TextInputAction.done,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: TreeHierarchy.titleFontSize,
-                    color: titleColor,
-                  ),
-                  decoration: const InputDecoration(
-                    isDense: true,
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsets.zero,
-                    hintText: AppStrings.actionSisterTitleHint,
-                  ),
-                  onSubmitted: (_) => onConfirm(),
-                  inputFormatters: [
-                    LengthLimitingTextInputFormatter(InventoryName.maxLength),
-                  ],
-                ),
-              ),
-            ),
-            SizedBox(
-              width: TreeHierarchy.actionColumnWidth,
-              height: TreeHierarchy.minRowHeight,
-              child: TreeTrailingButton(
-                semanticsLabel: AppStrings.cancel,
-                onPressed: saving ? null : onCancel,
-                child: Icon(
-                  Icons.close,
-                  size: 18,
-                  color: InventoryColors.petroleum,
-                ),
-              ),
-            ),
-            SizedBox(
-              width: TreeHierarchy.actionColumnWidth,
-              height: TreeHierarchy.minRowHeight,
-              child: TreeTrailingButton(
-                semanticsLabel: AppStrings.addAction,
-                onPressed: saving ? null : onConfirm,
-                child: Icon(
-                  Icons.check,
-                  size: 18,
-                  color: InventoryColors.mintDeep,
-                ),
-              ),
-            ),
-          ],
+    return TreeQuickEntryRow(
+      depth: depth,
+      guide: guide,
+      titleColor: titleColor,
+      attachmentColor: treeGuideAccentForTitle(InventoryColors.titleAction),
+      hintText: AppStrings.actionSisterTitleHint,
+      controller: controller,
+      focusNode: focusNode,
+      saving: saving,
+      onSubmit: onSubmit,
+      onClose: onClose,
+      icon: ExcludeSemantics(
+        child: Icon(
+          icon,
+          size: InventoryNodeLeading.size,
+          color: titleColor,
         ),
       ),
     );

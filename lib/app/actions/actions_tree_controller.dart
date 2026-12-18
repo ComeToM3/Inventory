@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/domain/action_models.dart';
 import '../../core/domain/inventory_engine.dart';
+import '../../core/domain/inventory_exception.dart';
 import '../../core/domain/inventory_models.dart';
 import '../../core/domain/inventory_name.dart';
 import '../../core/domain/permanent_roots.dart';
@@ -319,14 +320,36 @@ class ActionsTreeController extends ChangeNotifier {
           await _engine.getRootLocations(space: InventorySpace.goods);
 
       if (_disposed) return;
-      _roots = roots;
-      _nodesById
-        ..clear()
-        ..addEntries(roots.map((n) => MapEntry(n.id, n)));
-      _children.clear();
-
-      for (final root in roots) {
-        await _loadChildren(root.id);
+      if (preserveExpansion) {
+        // Refresh loaded levels in place: clearing first let intermediate
+        // rebuilds show a shortened tree (scroll / draft rows lost, D09-35).
+        final loadedParents = _children.keys.toList(growable: false);
+        _roots = roots;
+        for (final root in roots) {
+          _nodesById[root.id] = root;
+        }
+        for (final parentId in loadedParents) {
+          try {
+            await _loadChildren(parentId, force: true);
+          } on InventoryException {
+            // Parent deleted meanwhile: its level is pruned below.
+            _children.remove(parentId);
+          }
+        }
+        for (final root in roots) {
+          await _loadChildren(root.id);
+        }
+        if (_disposed) return;
+        _pruneUnreachableNodes();
+      } else {
+        _roots = roots;
+        _nodesById
+          ..clear()
+          ..addEntries(roots.map((n) => MapEntry(n.id, n)));
+        _children.clear();
+        for (final root in roots) {
+          await _loadChildren(root.id);
+        }
       }
 
       if (!preserveExpansion) {
@@ -372,6 +395,22 @@ class ActionsTreeController extends ChangeNotifier {
     }
   }
 
+  /// Drops cached nodes / levels no longer reachable from the roots (deleted
+  /// or moved away). Action target paths are re-added by the projection.
+  void _pruneUnreachableNodes() {
+    final reachable = <String>{};
+    final queue = <String>[for (final root in _roots ?? const []) root.id];
+    while (queue.isNotEmpty) {
+      final id = queue.removeLast();
+      if (!reachable.add(id)) continue;
+      for (final child in _children[id] ?? const <InventoryNode>[]) {
+        queue.add(child.id);
+      }
+    }
+    _children.removeWhere((parentId, _) => !reachable.contains(parentId));
+    _nodesById.removeWhere((id, _) => !reachable.contains(id));
+  }
+
   Future<void> _expandLocationLayers(List<InventoryNode> roots) async {
     final queue = <InventoryNode>[
       for (final root in roots) ...(_children[root.id] ?? const []),
@@ -383,6 +422,25 @@ class ActionsTreeController extends ChangeNotifier {
       await _loadChildren(node.id);
       queue.addAll(_children[node.id] ?? const []);
     }
+  }
+
+  /// Whether [toggleExpanded] on [nodeId] would collapse it (not merely
+  /// reveal its folded hosted actions).
+  bool toggleCollapses(String nodeId) =>
+      _expanded.contains(nodeId) &&
+      (_actionsRevealed.contains(nodeId) || hostedActions(nodeId).isEmpty);
+
+  /// Whether [nodeId] is the host of the leaves of [targetId] or one of the
+  /// host's ancestors (collapsing it hides those leaves).
+  bool hostsLeavesOf(String nodeId, String targetId) {
+    final target = _nodesById[targetId];
+    if (target == null) return false;
+    String? current = hostIdForTarget(target);
+    while (current != null) {
+      if (current == nodeId) return true;
+      current = _nodesById[current]?.parentId;
+    }
+    return false;
   }
 
   Future<void> toggleExpanded(String nodeId) async {

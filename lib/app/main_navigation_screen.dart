@@ -74,6 +74,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   final _actionsNavKey = GlobalKey<NavigatorState>();
   var _actionsFormParked = false;
   /// When true, form routes stay mounted but the tree is shown (UX-03 §4).
+  /// Action whose edit fiche is the top Actions route, if any.
+  String? _topActionFicheId;
+
   final _parkedForms = <InventorySpace, bool>{};
   var _spaceIndex = 0;
   double? _swipeStartX;
@@ -304,7 +307,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       if (!mounted) return;
       setState(() => _spaceIndex = _actionsTabIndex);
       _syncOverlayChrome();
-      await _startActionEdit(action, target);
+      await _startActionEdit(action, target, keepOpenForms: true);
       unawaited(_refreshBellIndicator());
     } on Object {
       // Target missing — fall back to locate-in-tree navigation.
@@ -336,7 +339,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       if (rootNav.canPop()) {
         rootNav.pop();
       }
-      _popAllSpacesToRoot();
+      // REF-13 (réserve REF-12): preserve open forms/drafts in other spaces
+      // (IndexedStack keeps them intact while switching to Actions).
       await _openActionFicheFromBell(entry);
       return;
     }
@@ -596,7 +600,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         : initialParent?.id;
     _treeKeys[space]?.currentState?.settleAfterMutation(parentId: parentId);
     if (space == InventorySpace.goods) {
-      unawaited(_actionsController.reloadActionsOnly());
+      // D09-35: reload full Actions projection so newly created goods with
+      // objective and their structural branches/counters appear immediately.
+      unawaited(_actionsController.reload());
     }
     // Creation success is visible in the tree — no snackbar (V3-06-H).
   }
@@ -641,7 +647,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     }
     // Objective ↔ Actions sync runs in the engine on save; refresh projection.
     if (space == InventorySpace.goods) {
-      unawaited(_actionsController.reloadActionsOnly());
+      // D09-35: reload full Actions projection so newly created goods with
+      // objective and their structural branches/counters appear immediately.
+      unawaited(_actionsController.reload());
     }
     // Ordinary edit success is visible in the tree — no snackbar (V3-06-H).
     final message = switch (saved) {
@@ -671,9 +679,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       _actionsTreeKey.currentState?.clearTransientUi();
     }
     setState(() => _spaceIndex = index);
-    // Refresh action data without resetting consultation expansion (V4-11).
+    // Refresh goods levels and action data in place, keeping expansion
+    // (V4-11) — goods edited elsewhere must appear at once (D09-35).
     if (index == _actionsTabIndex) {
-      unawaited(_actionsController.reloadActionsOnly());
+      unawaited(_actionsController.reload());
     }
   }
 
@@ -688,7 +697,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     }
     setState(() => _spaceIndex = index);
     if (index == _actionsTabIndex) {
-      unawaited(_actionsController.reloadActionsOnly());
+      unawaited(_actionsController.reload());
     }
   }
 
@@ -737,15 +746,32 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     await _actionsController.reload();
   }
 
+  /// With [keepOpenForms] (bell / notification consultation), forms already
+  /// open in Actions stay underneath the fiche instead of being popped, and
+  /// the same fiche already on top is shown again rather than duplicated
+  /// (REF-12 reserve, V4-REF-13-C1).
   Future<void> _startActionEdit(
     InventoryAction action,
-    InventoryNode? target,
-  ) async {
+    InventoryNode? target, {
+    bool keepOpenForms = false,
+  }) async {
     final nav = _actionsNavKey.currentState;
     if (nav == null) return;
-    if (nav.canPop()) {
+    if (keepOpenForms && nav.canPop() && _topActionFicheId == action.id) {
+      setState(() => _actionsFormParked = false);
+      _syncOverlayChrome();
+      try {
+        await widget.engine.acknowledgeReminderAttentionForAction(action.id);
+      } on Object {
+        // Attention state is advisory; the fiche is already visible.
+      }
+      return;
+    }
+    if (!keepOpenForms && nav.canPop()) {
       nav.popUntil((route) => route.isFirst);
     }
+    final previousTopFiche = keepOpenForms ? _topActionFicheId : null;
+    _topActionFicheId = action.id;
     final pending = nav.push<Object?>(
       MaterialPageRoute(
         builder: (_) => ActionCreationScreen(
@@ -758,6 +784,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     setState(() => _actionsFormParked = false);
     _syncOverlayChrome();
     await pending;
+    if (_topActionFicheId == action.id) _topActionFicheId = previousTopFiche;
     _syncOverlayChrome();
     if (!mounted) return;
     await _actionsController.reload();

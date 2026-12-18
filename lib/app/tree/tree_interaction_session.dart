@@ -15,9 +15,10 @@ class TreeInteractionSession {
     this.quickAnchorId,
     this.quickPlacement,
     this.quickRenameId,
+    this.quickRenameOriginal,
     this.quickCents = 0,
     this.quickSaving = false,
-    this.draftNonEmpty = false,
+    this.draftModified = false,
     this.valuationNodeId,
     this.valuationCents = 0,
     this.valuationIsSentimental = false,
@@ -44,11 +45,16 @@ class TreeInteractionSession {
   final String? quickAnchorId;
   final TreeQuickPlacement? quickPlacement;
   final String? quickRenameId;
+
+  /// Name prefilled when the rename opened; a rename is modified only when the
+  /// trimmed text differs from it (V4-REF-13-C1, D09-17).
+  final String? quickRenameOriginal;
   final int quickCents;
   final bool quickSaving;
 
-  /// True when the quick field holds non-empty trimmed text (create or rename).
-  final bool draftNonEmpty;
+  /// True when the quick field holds a user modification: non-empty trimmed
+  /// text for a create, text differing from [quickRenameOriginal] for a rename.
+  final bool draftModified;
 
   final String? valuationNodeId;
   final int valuationCents;
@@ -76,6 +82,13 @@ class TreeInteractionSession {
   bool get quickOpen => quickParentId != null || quickRenameId != null;
   bool get quickCreateOpen => quickParentId != null;
   bool get quickRenameOpen => quickRenameId != null;
+
+  /// Quick field open with an unvalidated user modification: never closed
+  /// implicitly, never hidden (TAC-09.4).
+  bool get quickDraftProtected => quickOpen && draftModified;
+
+  /// Quick field open without modification: closed by any other interaction.
+  bool get quickDisposable => quickOpen && !draftModified;
   bool get valuationEditing => valuationNodeId != null;
   bool get reminderEditing => reminderTargetId != null;
   bool get isDragging => draggingId != null || pressArmed;
@@ -103,9 +116,10 @@ class TreeInteractionSession {
     bool clearQuickPlacement = false,
     String? quickRenameId,
     bool clearQuickRename = false,
+    String? quickRenameOriginal,
     int? quickCents,
     bool? quickSaving,
-    bool? draftNonEmpty,
+    bool? draftModified,
     String? valuationNodeId,
     bool clearValuation = false,
     int? valuationCents,
@@ -143,9 +157,12 @@ class TreeInteractionSession {
           : (quickPlacement ?? this.quickPlacement),
       quickRenameId:
           clearQuickRename ? null : (quickRenameId ?? this.quickRenameId),
+      quickRenameOriginal: clearQuickRename
+          ? null
+          : (quickRenameOriginal ?? this.quickRenameOriginal),
       quickCents: quickCents ?? this.quickCents,
       quickSaving: quickSaving ?? this.quickSaving,
-      draftNonEmpty: draftNonEmpty ?? this.draftNonEmpty,
+      draftModified: draftModified ?? this.draftModified,
       valuationNodeId:
           clearValuation ? null : (valuationNodeId ?? this.valuationNodeId),
       valuationCents: valuationCents ?? this.valuationCents,
@@ -178,7 +195,7 @@ class TreeInteractionSession {
         clearQuickRename: true,
         quickCents: 0,
         quickSaving: false,
-        draftNonEmpty: false,
+        draftModified: false,
       );
 
   TreeInteractionSession clearedSwipe() => copyWith(

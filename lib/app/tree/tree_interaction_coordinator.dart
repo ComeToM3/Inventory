@@ -20,9 +20,13 @@ class TreeInteractionCoordinator extends ChangeNotifier {
   bool get quickOpen => _session.quickOpen;
   bool get quickCreateOpen => _session.quickCreateOpen;
   bool get quickRenameOpen => _session.quickRenameOpen;
-  bool get draftNonEmpty => _session.draftNonEmpty;
-  bool get quickDraftBlocks =>
-      _session.quickCreateOpen && _session.draftNonEmpty;
+  bool get draftModified => _session.draftModified;
+
+  /// Unvalidated create or rename modification (TAC-09.4, V4-REF-13-C1).
+  bool get quickDraftBlocks => _session.quickDraftProtected;
+
+  /// Open quick field without modification (empty create, unchanged rename).
+  bool get quickDisposable => _session.quickDisposable;
   bool get blocksSpaceSwipe => _session.blocksSpaceSwipe;
   bool get infoOpen => _session.infoOpen;
   bool get valuationEditing => _session.valuationEditing;
@@ -42,6 +46,7 @@ class TreeInteractionCoordinator extends ChangeNotifier {
   String? get quickAnchorId => _session.quickAnchorId;
   TreeQuickPlacement? get quickPlacement => _session.quickPlacement;
   String? get quickRenameId => _session.quickRenameId;
+  String? get quickRenameOriginal => _session.quickRenameOriginal;
   int get quickCents => _session.quickCents;
   bool get quickSaving => _session.quickSaving;
   String? get valuationNodeId => _session.valuationNodeId;
@@ -69,20 +74,27 @@ class TreeInteractionCoordinator extends ChangeNotifier {
   // --- Draft sync (host owns TextEditingController) ------------------------
 
   void syncDraftFromText(String raw) {
-    final next = raw.trim().isNotEmpty;
-    if (next == _session.draftNonEmpty) return;
-    _session = _session.copyWith(draftNonEmpty: next);
+    if (!_session.quickOpen) return;
+    final text = raw.trim();
+    final bool next;
+    if (_session.quickRenameOpen) {
+      // Erasing the prefilled name is a real edit too.
+      next = text != (_session.quickRenameOriginal ?? '').trim();
+    } else {
+      next = text.isNotEmpty;
+    }
+    if (next == _session.draftModified) return;
+    _session = _session.copyWith(draftModified: next);
     notifyListeners();
   }
 
   // --- Transient clear (tap empty / space change) --------------------------
 
   /// Returns whether the quick field must be closed by the host (controllers).
-  /// Non-empty create draft is preserved; rename always closes.
+  /// A modified create or rename is preserved; an unmodified one closes.
   /// Valuation is left alone (host may manage it separately).
   bool clearTransientUi() {
-    final closeQuick = _session.quickRenameOpen ||
-        (_session.quickCreateOpen && !_session.draftNonEmpty);
+    final closeQuick = _session.quickDisposable;
     if (!_session.infoOpen &&
         !_session.swipeOpen &&
         !_session.reminderEditing &&
@@ -122,8 +134,8 @@ class TreeInteractionCoordinator extends ChangeNotifier {
 
   // --- Info strip ----------------------------------------------------------
 
-  /// Medium-press toggle. Blocks when a non-empty create draft is active.
-  /// Closes empty quick / rename; closes swipe.
+  /// Medium-press toggle. Blocks while a modified create/rename is active.
+  /// Closes an unmodified quick field; closes swipe.
   bool toggleInfo(String nodeId) {
     if (quickDraftBlocks) return false;
     var next = _session.clearedSwipe().clearedValuation().clearedReminder();
@@ -145,16 +157,17 @@ class TreeInteractionCoordinator extends ChangeNotifier {
   ///
   /// Exclusive with consultation info and swipe/valuation (V4-05-C1): the
   /// editor is a sub-line under the target, not a second concurrent sheet.
-  void openReminderEditor(String targetId, {bool isAction = false}) {
-    _session = _session
-        .clearedSwipe()
-        .clearedValuation()
-        .clearedInfo()
-        .copyWith(
-          reminderTargetId: targetId,
-          reminderTargetIsAction: isAction,
-        );
+  /// Refused while a modified quick field is active; closes an unmodified one.
+  bool openReminderEditor(String targetId, {bool isAction = false}) {
+    if (quickDraftBlocks) return false;
+    var next = _session.clearedSwipe().clearedValuation().clearedInfo();
+    if (next.quickOpen) next = next.clearedQuick();
+    _session = next.copyWith(
+      reminderTargetId: targetId,
+      reminderTargetIsAction: isAction,
+    );
     notifyListeners();
+    return true;
   }
 
   void closeReminderEditor() {
@@ -180,9 +193,9 @@ class TreeInteractionCoordinator extends ChangeNotifier {
 
   // --- Swipe ---------------------------------------------------------------
 
-  void beginSwipe(String nodeId) {
-    final closeQuick = _session.quickRenameOpen ||
-        (_session.quickCreateOpen && !_session.draftNonEmpty);
+  /// Returns whether the host must clear its quick text controller.
+  bool beginSwipe(String nodeId) {
+    final closeQuick = _session.quickDisposable;
     _session = _session
         .clearedInfo()
         .clearedValuation()
@@ -200,6 +213,7 @@ class TreeInteractionCoordinator extends ChangeNotifier {
           );
     }
     notifyListeners();
+    return closeQuick;
   }
 
   void updateSwipeOffset(double offset) {
@@ -252,14 +266,17 @@ class TreeInteractionCoordinator extends ChangeNotifier {
           quickPlacement: placement,
           quickCents: 0,
           quickSaving: false,
-          draftNonEmpty: false,
+          draftModified: false,
         );
     notifyListeners();
   }
 
+  /// [original] is the prefilled name: the rename is unmodified until the
+  /// text differs from it (D09-17).
   void openQuickRename({
     required String nodeId,
     required NodeType type,
+    required String original,
   }) {
     _session = _session
         .clearedInfo()
@@ -271,10 +288,11 @@ class TreeInteractionCoordinator extends ChangeNotifier {
           clearQuickAnchor: true,
           clearQuickPlacement: true,
           quickRenameId: nodeId,
+          quickRenameOriginal: original,
           quickType: type,
           quickCents: 0,
           quickSaving: false,
-          draftNonEmpty: true, // prefilled with existing name
+          draftModified: false,
         );
     notifyListeners();
   }
@@ -299,11 +317,13 @@ class TreeInteractionCoordinator extends ChangeNotifier {
 
   // --- Valuation -----------------------------------------------------------
 
-  void openValuation({
+  /// Refused while a modified quick field is active (D09-19).
+  bool openValuation({
     required String nodeId,
     int cents = 0,
     bool sentimental = false,
   }) {
+    if (quickDraftBlocks) return false;
     _session = _session
         .clearedInfo()
         .clearedSwipe()
@@ -316,6 +336,7 @@ class TreeInteractionCoordinator extends ChangeNotifier {
           valuationSaving: false,
         );
     notifyListeners();
+    return true;
   }
 
   void closeValuation() {
@@ -338,7 +359,7 @@ class TreeInteractionCoordinator extends ChangeNotifier {
 
   // --- Drag ----------------------------------------------------------------
 
-  /// Whether long-press drag may start. Non-empty create draft blocks drag
+  /// Whether long-press drag may start. A modified quick field blocks drag
   /// so the draft is not wiped involuntarily (V3-ARCH-02 risk / ARCH-03).
   bool canStartDrag({required bool nodeAllowsDrag}) {
     if (!nodeAllowsDrag) return false;
@@ -353,11 +374,11 @@ class TreeInteractionCoordinator extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Clears empty quick / rename; preserves non-empty create draft.
+  /// Clears an unmodified quick field; preserves a modified one.
   /// Closes info and swipe. Host should only call when [canStartDrag] was true.
-  void onDragStarted(String nodeId) {
-    final closeQuick = _session.quickRenameOpen ||
-        (_session.quickCreateOpen && !_session.draftNonEmpty);
+  /// Returns whether the host must clear its quick text controller.
+  bool onDragStarted(String nodeId) {
+    final closeQuick = _session.quickDisposable;
     var next = _session
         .clearedInfo()
         .clearedSwipe()
@@ -371,6 +392,7 @@ class TreeInteractionCoordinator extends ChangeNotifier {
     }
     _session = next;
     notifyListeners();
+    return closeQuick;
   }
 
   void onDragEnded() {

@@ -53,7 +53,7 @@ abstract final class AppStrings {
     final state = effective ? reminderEnabled : reminderDisabled;
     return '$reminderConfigured · $days $reminderUnitDays · $state · $reminderCycleHint';
   }
-  static const deleteActionTitle = 'Retirer cette action ?';
+  static const deleteActionTitle = 'Supprimer cette action ?';
   static const deleteActionBody =
       'L’intention sera supprimée. L’élément matériel est conservé.';
   static const actionSaveError = 'Impossible d’enregistrer cette action.';
@@ -562,7 +562,6 @@ abstract final class AppStrings {
   static const organizeReorderSuccess = 'Ordre mis à jour.';
   static const organizeReorderError = 'Impossible de modifier l’ordre.';
   static const withdrawFromInventory = 'Retirer de l’inventaire';
-  static const deleteNode = 'Supprimer la fiche';
   static const chooseWithdrawalReason = 'Motif du retrait';
   static const withdrawalReasonRequired = 'Choisissez un motif de retrait.';
   static const continueAction = 'Continuer';

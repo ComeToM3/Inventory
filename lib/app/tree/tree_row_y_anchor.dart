@@ -21,7 +21,8 @@ class TreeRowYAnchor {
   /// [id] when the node has no dedicated branch key yet.
   GlobalKey? keyFor(String id) {
     final direct = rowKeys[id];
-    if (direct != null) return direct;
+    // A node condensed into a path keeps its unmounted branch key.
+    if (direct?.currentContext != null) return direct;
     for (final entry in rowKeys.entries) {
       if (entry.key.startsWith('path-') && entry.key.contains(id)) {
         return entry.value;

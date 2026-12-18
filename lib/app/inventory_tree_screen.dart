@@ -89,28 +89,20 @@ _HierarchyGuideData _guideForDepth(
       drawDescentStem: drawDescentStem,
     );
 
-/// Depths of rows that visually follow [index], including an inline quick-add
-/// sibling inserted after [quickAfterId] when present.
-List<int> _followingDepthsForEntry({
-  required List<InventoryTreeEntry> entries,
+/// Depths of displayed rows (after path compaction) that visually follow
+/// [index], including an inline quick-add sibling inserted after [quickSlot]
+/// when present (`quickSlot < 0` otherwise).
+List<int> _followingDepthsForSlot({
+  required List<int> slotDepths,
   required int index,
-  String? quickAfterId,
-  int? quickDepth,
+  required int quickSlot,
+  required int quickDepth,
 }) {
   final following = <int>[];
-  final entry = entries[index];
-  if (quickAfterId != null &&
-      quickDepth != null &&
-      entry.node.id == quickAfterId) {
-    following.add(quickDepth);
-  }
-  for (var i = index + 1; i < entries.length; i++) {
-    following.add(entries[i].depth);
-    if (quickAfterId != null &&
-        quickDepth != null &&
-        entries[i].node.id == quickAfterId) {
-      following.add(quickDepth);
-    }
+  if (index == quickSlot) following.add(quickDepth);
+  for (var i = index + 1; i < slotDepths.length; i++) {
+    following.add(slotDepths[i]);
+    if (i == quickSlot) following.add(quickDepth);
   }
   return following;
 }
@@ -160,6 +152,7 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
   var _treeViewportShrunk = false;
   Timer? _pendingNavTimer;
   final _listKey = GlobalKey();
+  final _rowsKey = GlobalKey();
   final _rowKeys = <String, GlobalKey>{};
   late final _rowAnchor = TreeRowYAnchor(
     scrollController: _scrollController,
@@ -214,7 +207,7 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
 
   bool get _quickOpen => _ix.quickOpen;
 
-  bool get _quickDraft => _ix.quickOpen && _ix.draftNonEmpty;
+  bool get _quickDraft => _ix.quickDraftBlocks;
 
   /// Child-height changes must not recenter a short tree (V3-STAB-01).
   /// Keyboard resize keeps [_restingTreeViewport], so the slot stays put too.
@@ -223,6 +216,121 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
       );
 
   bool _infoOpen(String id) => _ix.infoOpenFor(id);
+
+  /// Path segment shown on its own line until an interaction elsewhere
+  /// (ARB-05.3, ARB-16.4).
+  String? _pathRevealId;
+
+  void _revealPathNode(InventoryNode node) {
+    if (_moving || _dragging != null) return;
+    _resetTapSequence();
+    _closeSwipe();
+    unawaited(
+      _runKeepingRowY(node.id, () async {
+        if (!mounted) return;
+        setState(() => _pathRevealId = node.id);
+      }),
+    );
+  }
+
+  /// Visible rows grouped into condensed paths (ARB-05, ARB-16). A row that
+  /// carries a transient state (consultation, swipe, valuation, rename,
+  /// reminder editor, quick field host, drag source) keeps its own line, so no
+  /// compaction hides work in progress (TAC-09.4).
+  List<TreePathRun> _condenseEntries(
+    List<InventoryTreeEntry> entries, {
+    required String? quickAfterId,
+  }) {
+    final controller = widget.controller;
+    int depthOf(int index) => entries[index].depth;
+    bool eligible(InventoryNode node) {
+      final id = node.id;
+      return node.type.canContain &&
+          id != _pathRevealId &&
+          !_infoOpen(id) &&
+          id != _swipeNodeId &&
+          id != _valuationNodeId &&
+          id != _quickRenameId &&
+          id != _quickAnchorId &&
+          id != _quickParentId &&
+          id != quickAfterId &&
+          id != _ix.reminderTargetId &&
+          id != _dragging?.id &&
+          !controller.isLoadingChildren(id) &&
+          !controller.hasChildError(id);
+    }
+
+    return TreePathCompaction.condense(
+      rowCount: entries.length,
+      depthOf: depthOf,
+      canJoin: (index) =>
+          eligible(entries[index].node) &&
+          !TreePathCompaction.mustStandAlone(
+            index: index,
+            rowCount: entries.length,
+            depthOf: depthOf,
+            isExpanded: (i) => controller.isExpanded(entries[i].node.id),
+            // Only an intermediate location continues a chain.
+            isPassThrough: (i) =>
+                entries[i].node.type == NodeType.location,
+          ),
+    );
+  }
+
+  /// Moves stay available into a condensed segment: nest only, same rules as
+  /// a stand-alone row (`canAcceptDrop`).
+  Widget _pathSegmentDropTarget(InventoryNode node, Widget segment) {
+    return DragTarget<InventoryNode>(
+      onWillAcceptWithDetails: (details) {
+        final dragged = details.data;
+        final accept = !_moving &&
+            dragged.id != node.id &&
+            dragged.parentId != node.id &&
+            widget.controller.canAcceptDrop(dragged: dragged, target: node);
+        if (accept) {
+          _setHoverTarget(node, root: false, kind: OrganizeDropKind.nest);
+        }
+        return accept;
+      },
+      onLeave: (_) => _onHoverLeave(node.id),
+      onAcceptWithDetails: (details) => unawaited(
+        _applyOrganizeDrop(
+          dragged: details.data,
+          target: node,
+          kind: OrganizeDropKind.nest,
+        ),
+      ),
+      builder: (context, candidates, _) => DecoratedBox(
+        decoration: BoxDecoration(
+          color: candidates.isEmpty ? null : InventoryColors.mintSoft,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: segment,
+      ),
+    );
+  }
+
+  void _onHoverLeave(String targetId) {
+    if (_hoverTargetId != targetId) return;
+    _expandTimer?.cancel();
+    setState(() {
+      _hoverTargetId = null;
+      _hoverKind = null;
+    });
+  }
+
+  /// Recondenses the revealed segment; the touched row [keepId] keeps its Y so
+  /// the next taps of a sequence land on it.
+  void _clearPathRevealUnless(String? keepId) {
+    final revealed = _pathRevealId;
+    if (revealed == null || revealed == keepId) return;
+    unawaited(
+      _runKeepingRowY(keepId ?? revealed, () async {
+        if (!mounted) return;
+        setState(() => _pathRevealId = null);
+      }),
+    );
+  }
 
   @override
   void initState() {
@@ -291,9 +399,11 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
     );
   }
 
-  /// Closes info / swipe; closes empty quick-add only (never wipe typed text).
+  /// Closes info / swipe; closes an unmodified quick field only (never wipe
+  /// typed text). Tap on empty tree space and space change (ARB-08, D09-18).
   void clearTransientUi() {
     if (!mounted) return;
+    _clearPathRevealUnless(null);
     _ix.syncDraftFromText(_quickName.text);
     final closeQuick = _ix.clearTransientUi();
     if (closeQuick) {
@@ -394,14 +504,11 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
     _pressArmTimer?.cancel();
     _pressArmTimer = null;
     _ix.syncDraftFromText(_quickName.text);
-    final closeQuick = _ix.quickRenameOpen ||
-        (_ix.quickCreateOpen && !_ix.draftNonEmpty);
-    if (closeQuick) {
+    _ix.resetTapSequence();
+    if (_ix.onDragStarted(node.id)) {
       _quickFocus.unfocus();
       _quickName.clear();
     }
-    _ix.resetTapSequence();
-    _ix.onDragStarted(node.id);
     setState(() {
       _dragging = node;
       _hoverTargetId = null;
@@ -431,14 +538,11 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
   void _onSwipeDragStart(InventoryNode node) {
     if (_moving || _dragging != null || !_swipeEnabled(node)) return;
     _ix.syncDraftFromText(_quickName.text);
-    final closeQuick = _ix.quickRenameOpen ||
-        (_ix.quickCreateOpen && !_ix.draftNonEmpty);
-    if (closeQuick) {
+    _ix.resetTapSequence();
+    if (_ix.beginSwipe(node.id)) {
       _quickFocus.unfocus();
       _quickName.clear();
     }
-    _ix.resetTapSequence();
-    _ix.beginSwipe(node.id);
   }
 
   void _onSwipeDragUpdate(InventoryNode node, double deltaDx) {
@@ -900,8 +1004,12 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
       await _revealAndFocusQuickField();
       return;
     }
-    // Another creation must not wipe a draft already on screen.
-    if (_quickDraft) return;
+    // Another creation must not wipe a draft already on screen: show it.
+    if (_quickDraft) {
+      _resetTapSequence();
+      await _revealAndFocusQuickField();
+      return;
+    }
     _resetTapSequence();
     _quickName.clear();
     // RestingTreeAlign already keeps the short-tree top stable. Do not also
@@ -931,28 +1039,50 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted || !_quickOpen) return;
     // Insertion may land on the following frame (parent expand / align).
-    if (_quickKey.currentContext == null) {
+    if (!_quickFieldLaidOut()) {
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted || !_quickOpen) return;
     }
-    final context = _quickKey.currentContext;
-    final box = context?.findRenderObject() as RenderBox?;
-    if (context == null ||
-        box == null ||
-        !box.hasSize ||
-        box.size.height < 1 ||
-        box.size.width < 1) {
-      _closeQuickAdd();
-      return;
+    if (!_quickFieldLaidOut()) {
+      // A hidden modified draft is shown again, never closed (TAC-09.4);
+      // an unmodified field stays disposable.
+      _ix.syncDraftFromText(_quickName.text);
+      if (!_quickDraft) {
+        _closeQuickAdd();
+        return;
+      }
+      await _revealQuickHost();
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || !_quickOpen) return;
+      if (!_quickFieldLaidOut()) {
+        await WidgetsBinding.instance.endOfFrame;
+        if (!mounted || !_quickOpen || !_quickFieldLaidOut()) return;
+      }
     }
     _ensureQuickFieldVisible();
     await WidgetsBinding.instance.endOfFrame;
-    if (!mounted || !_quickOpen) return;
-    if (_quickKey.currentContext == null) {
-      _closeQuickAdd();
-      return;
-    }
+    if (!mounted || !_quickOpen || _quickKey.currentContext == null) return;
     _quickFocus.requestFocus();
+  }
+
+  bool _quickFieldLaidOut() {
+    final box = _quickKey.currentContext?.findRenderObject() as RenderBox?;
+    return box != null &&
+        box.hasSize &&
+        box.size.height >= 1 &&
+        box.size.width >= 1;
+  }
+
+  /// Expands the branches that hide the quick field (renamed row or create
+  /// anchor and parent) without touching other expansion states.
+  Future<void> _revealQuickHost() async {
+    final controller = widget.controller;
+    final renameId = _quickRenameId;
+    final anchorId = renameId ?? _quickAnchorId;
+    if (anchorId != null) await controller.revealNode(anchorId);
+    final parentId = renameId == null ? _quickParentId : null;
+    final parent = parentId == null ? null : controller.findCachedNode(parentId);
+    if (parent != null) await controller.expandAndLoadChildren(parent);
   }
 
   void _closeQuickAdd() {
@@ -967,13 +1097,17 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
   /// the raw stored name. Same single-shot cycle as quick-add.
   void _openQuickRename(InventoryNode node) {
     if (_moving || _dragging != null || !_swipeEnabled(node)) return;
+    if (_quickDraft) {
+      unawaited(_revealAndFocusQuickField());
+      return;
+    }
     _quickName
       ..text = node.name
       ..selection = TextSelection(
         baseOffset: 0,
         extentOffset: node.name.length,
       );
-    _ix.openQuickRename(nodeId: node.id, type: node.type);
+    _ix.openQuickRename(nodeId: node.id, type: node.type, original: node.name);
     unawaited(_revealAndFocusQuickField());
   }
 
@@ -1027,6 +1161,12 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
   /// Opens the inline roulette. Never writes until [_confirmValuation].
   void _openValuation(InventoryNode node) {
     if (_moving || _dragging != null || !_valuationEditable(node)) return;
+    // D09-19: never silently destroy a modified quick draft (create or rename).
+    if (_quickDraft) {
+      unawaited(_revealAndFocusQuickField());
+      return;
+    }
+    if (_quickOpen) _closeQuickAdd();
     _ix.resetTapSequence();
     final valuation = node.valuation;
     if (valuation is SentimentalValuation) {
@@ -1225,23 +1365,33 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
         _ => AppStrings.creationError,
       };
 
+  /// Whether collapsing [node] would hide the open quick field: [node] is the
+  /// create parent, or an ancestor of it or of the renamed row (D09-16).
+  bool _collapseHidesQuick(InventoryNode node) {
+    if (!_quickOpen || !widget.controller.isExpanded(node.id)) return false;
+    final renameId = _quickRenameId;
+    var current = renameId != null
+        ? widget.controller.findCachedNode(renameId)?.parentId
+        : _quickParentId;
+    while (current != null) {
+      if (current == node.id) return true;
+      current = widget.controller.findCachedNode(current)?.parentId;
+    }
+    return false;
+  }
+
   Future<void> _toggleChildren(InventoryNode node) async {
     if (_moving || _dragging != null || !node.type.canContain) return;
-    // Collapsing the parent would drop the open field and its text.
-    if (_quickDraft &&
-        _quickParentId == node.id &&
-        widget.controller.isExpanded(node.id)) {
+    final hidesQuick = _collapseHidesQuick(node);
+    // A modified draft is never hidden: keep the branch open and show it.
+    if (hidesQuick && _quickDraft) {
+      await _revealAndFocusQuickField();
       return;
     }
     await _runKeepingRowY(node.id, () async {
       _ix.closeInfo();
       _ix.closeSwipe();
-      if (_quickParentId == node.id &&
-          widget.controller.isExpanded(node.id)) {
-        _quickFocus.unfocus();
-        _quickName.clear();
-        _ix.closeQuick();
-      }
+      if (hidesQuick) _closeQuickAdd();
       if (widget.controller.isExpanded(node.id)) {
         widget.controller.collapse(node);
         return;
@@ -1253,6 +1403,7 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
   /// Short tap / medium press on the row body. `+` and pencil stay apart.
   void _onRowPress(InventoryNode node, Duration held) {
     if (_moving || _dragging != null) return;
+    _clearPathRevealUnless(node.id);
     if (_swipeNodeId != null) {
       // Closing the strip must not consume the intended press: close then act.
       _closeSwipe();
@@ -1263,7 +1414,10 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
       // content — those only shape InventoryInlineSheet indicators. The
       // action-column pencil remains available even when indicators are empty.
       _ix.syncDraftFromText(_quickName.text);
-      if (_quickDraft) return;
+      if (_quickDraft) {
+        unawaited(_revealAndFocusQuickField());
+        return;
+      }
       if (_quickOpen) _closeQuickAdd();
       _toggleInfo(node.id);
       return;
@@ -1489,9 +1643,47 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
         controller.ensureSubtreeTotals(containerIds);
         controller.ensureDirectChildCounts(containerIds);
         final appearance = AppearanceScope.colorsOf(context);
-        final zoneSpans = TreeZoneLayout.compute(
+        String? quickAfterId;
+        var quickDepth = 0;
+        final quickParentId = _quickParentId;
+        final quickAnchorId = _quickAnchorId;
+        final quickType = _quickType;
+        if (quickParentId != null &&
+            quickAnchorId != null &&
+            controller.isExpanded(quickParentId)) {
+          final anchorIndex = entries.indexWhere(
+            (entry) => entry.node.id == quickAnchorId,
+          );
+          if (anchorIndex >= 0) {
+            final anchor = entries[anchorIndex];
+            // Sibling field: same depth as target. When the target is
+            // open, place the field after its visible subtree.
+            quickDepth = anchor.depth;
+            var visualIndex = anchorIndex;
+            for (var i = anchorIndex + 1; i < entries.length; i++) {
+              if (entries[i].depth <= anchor.depth) break;
+              visualIndex = i;
+            }
+            quickAfterId = entries[visualIndex].node.id;
+          }
+        }
+        final runs = _condenseEntries(entries, quickAfterId: quickAfterId);
+        final slotDepths = [
+          for (final run in runs) entries[run.start].depth,
+        ];
+        final slotLastIds = [
+          for (final run in runs) entries[run.end - 1].node.id,
+        ];
+        final quickSlot =
+            quickAfterId == null ? -1 : slotLastIds.indexOf(quickAfterId);
+        final zoneSpans = TreeZoneLayout.computeEntries(
           entries: [
-            for (final entry in entries) (node: entry.node, depth: entry.depth),
+            for (final run in runs)
+              TreeZoneLayoutEntry(
+                zoneNode: entries[run.end - 1].node,
+                depth: entries[run.start].depth,
+                nestBoost: run.length - 1,
+              ),
           ],
           roleFor: (node) => chromaticRoleFor(
             node: node,
@@ -1560,44 +1752,20 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
                   } else if (!shrunkNow) {
                     _treeViewportShrunk = false;
                   }
-                  String? quickAfterId;
-                  _HierarchyGuideData? quickGuide;
-                  var quickDepth = 0;
-                  final quickParentId = _quickParentId;
-                  final quickAnchorId = _quickAnchorId;
-                  final quickType = _quickType;
-                  if (quickParentId != null &&
-                      quickAnchorId != null &&
-                      controller.isExpanded(quickParentId)) {
-                    final anchorIndex = entries.indexWhere(
-                      (entry) => entry.node.id == quickAnchorId,
-                    );
-                    if (anchorIndex >= 0) {
-                      final anchor = entries[anchorIndex];
-                      // Sibling field: same depth as target. When the target is
-                      // open, place the field after its visible subtree.
-                      quickDepth = anchor.depth;
-                      var visualIndex = anchorIndex;
-                      for (var i = anchorIndex + 1; i < entries.length; i++) {
-                        if (entries[i].depth <= anchor.depth) break;
-                        visualIndex = i;
-                      }
-                      quickAfterId = entries[visualIndex].node.id;
-                      final quickFollowing = <int>[
-                        for (var i = visualIndex + 1; i < entries.length; i++)
-                          entries[i].depth,
-                      ];
-                      // Same geometry as a real sibling row (elbow + stems).
-                      quickGuide = _guideForDepth(quickDepth, quickFollowing);
-                    }
-                  }
+                  // Same geometry as a real sibling row (elbow + stems).
+                  final quickGuide = quickSlot < 0
+                      ? null
+                      : _guideForDepth(
+                          quickDepth,
+                          slotDepths.sublist(quickSlot + 1),
+                        );
                   Widget buildEntryRow(int index) {
-                        final entry = entries[index];
-                        final followingDepths = _followingDepthsForEntry(
-                          entries: entries,
+                        final entry = entries[runs[index].start];
+                        final followingDepths = _followingDepthsForSlot(
+                          slotDepths: slotDepths,
                           index: index,
-                          quickAfterId: quickAfterId,
-                          quickDepth: quickAfterId == null ? null : quickDepth,
+                          quickSlot: quickSlot,
+                          quickDepth: quickDepth,
                         );
                         final guide = _guideForDepth(
                           entry.depth,
@@ -1708,6 +1876,11 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
                                   _reminderEligible(entry.node)
                               ? () {
                                   _closeSwipe();
+                                  if (_quickDraft) {
+                                    unawaited(_revealAndFocusQuickField());
+                                    return;
+                                  }
+                                  if (_quickOpen) _closeQuickAdd();
                                   _ix.openReminderEditor(entry.node.id);
                                   setState(() {});
                                 }
@@ -1758,15 +1931,7 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
                             root: false,
                             kind: kind,
                           ),
-                          onHoverLeave: (targetId) {
-                            if (_hoverTargetId == targetId) {
-                              _expandTimer?.cancel();
-                              setState(() {
-                                _hoverTargetId = null;
-                                _hoverKind = null;
-                              });
-                            }
-                          },
+                          onHoverLeave: _onHoverLeave,
                           onAccept: (dragged, target, kind) {
                             unawaited(
                               _applyOrganizeDrop(
@@ -1777,6 +1942,35 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
                             );
                           },
                         );
+                  }
+
+                  Widget buildPathRow(int index, TreePathRun run) {
+                    final nodes = [
+                      for (var k = run.start; k < run.end; k++)
+                        entries[k].node,
+                    ];
+                    return KeyedSubtree(
+                      key: _rowKeyFor(
+                        'path-${nodes.map((n) => n.id).join('.')}',
+                      ),
+                      child: TreePathRow(
+                        nodes: nodes,
+                        depth: slotDepths[index],
+                        guide: _guideForDepth(
+                          slotDepths[index],
+                          _followingDepthsForSlot(
+                            slotDepths: slotDepths,
+                            index: index,
+                            quickSlot: quickSlot,
+                            quickDepth: quickDepth,
+                          ),
+                        ),
+                        childCountFor: controller.directChildCount,
+                        directChildrenFor: controller.cachedChildren,
+                        onSegmentTap: _revealPathNode,
+                        wrapSegment: _pathSegmentDropTarget,
+                      ),
+                    );
                   }
 
                   // Scroll lock while drag is armed / swipe active. Inflated
@@ -1840,57 +2034,65 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
                                 // Initial center once. Later child-height
                                 // changes keep that top so a short tree does
                                 // not jump.
-                                child: TreeRestingAlign(
-                                  allowRecenter: !_holdTreeAnchor,
-                                  child: TreeZoneSurfaceBody(
-                                    rowCount: entries.length,
-                                    spans: zoneSpans,
-                                    colors: appearance,
-                                    priceColumnWidth: priceColW,
-                                    rowBuilder: (index) {
-                                      final row = buildEntryRow(index);
-                                      if (entries[index].node.id !=
-                                          quickAfterId) {
-                                        return row;
-                                      }
-                                      // Quick sibling stays inside the measured
-                                      // entry so zone height includes it.
-                                      return Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          row,
-                                          _QuickAddRow(
-                                            key: _quickKey,
-                                            depth: quickDepth,
-                                            guide: quickGuide ??
-                                                _guideForDepth(
-                                                  quickDepth,
-                                                  const [],
-                                                ),
-                                            type: quickType ?? NodeType.item,
-                                            space: controller.space,
-                                            priceColumnWidth:
-                                                MediaQuery.textScalerOf(
-                                                        context)
-                                                    .scale(_priceColumnWidth),
-                                            controller: _quickName,
-                                            focusNode: _quickFocus,
-                                            saving: _quickSaving,
-                                            cents: _quickCents,
-                                            onCentsChanged: (cents) {
-                                              setState(
-                                                () => _quickCents = cents,
-                                              );
-                                            },
-                                            onSubmit: () =>
-                                                unawaited(_submitQuickAdd()),
-                                            onClose: _closeQuickAdd,
-                                          ),
-                                        ],
-                                      );
-                                    },
+                                child: TreeEmptySpaceTap(
+                                  rowsKey: _rowsKey,
+                                  onTapEmpty: clearTransientUi,
+                                  child: TreeRestingAlign(
+                                    allowRecenter: !_holdTreeAnchor,
+                                    child: TreeZoneSurfaceBody(
+                                      key: _rowsKey,
+                                      rowCount: runs.length,
+                                      spans: zoneSpans,
+                                      colors: appearance,
+                                      priceColumnWidth: priceColW,
+                                      rowBuilder: (index) {
+                                        final run = runs[index];
+                                        if (run.isPath) {
+                                          return buildPathRow(index, run);
+                                        }
+                                        final row = buildEntryRow(index);
+                                        if (index != quickSlot) return row;
+                                        // Quick sibling stays inside the
+                                        // measured entry so zone height
+                                        // includes it.
+                                        return Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            row,
+                                            _QuickAddRow(
+                                              key: _quickKey,
+                                              depth: quickDepth,
+                                              guide: quickGuide ??
+                                                  _guideForDepth(
+                                                    quickDepth,
+                                                    const [],
+                                                  ),
+                                              type:
+                                                  quickType ?? NodeType.item,
+                                              space: controller.space,
+                                              priceColumnWidth:
+                                                  MediaQuery.textScalerOf(
+                                                          context)
+                                                      .scale(_priceColumnWidth),
+                                              controller: _quickName,
+                                              focusNode: _quickFocus,
+                                              saving: _quickSaving,
+                                              cents: _quickCents,
+                                              onCentsChanged: (cents) {
+                                                setState(
+                                                  () => _quickCents = cents,
+                                                );
+                                              },
+                                              onSubmit: () =>
+                                                  unawaited(_submitQuickAdd()),
+                                              onClose: _closeQuickAdd,
+                                            ),
+                                          ],
+                                        );
+                                      },
+                                    ),
                                   ),
                                 ),
                               ),
@@ -2203,10 +2405,6 @@ class _TreeItemState extends State<_TreeItem> {
     final quantity = node.quantity ?? 1;
     final showQuantityOnLine =
         node.type.isItem && !node.isStockProduct && quantity > 1;
-    final space = controller.space;
-    final structural = node.type.canContain;
-    final toBuyIconOnly =
-        space == InventorySpace.toBuy && structural && expanded;
     final locationPad = isLocation
         ? TreeHierarchy.locationVerticalPadding(expanded: expanded)
         : TreeHierarchy.contentVerticalPadding;
@@ -2332,17 +2530,9 @@ class _TreeItemState extends State<_TreeItem> {
                   Expanded(
                     child: Padding(
                       padding: EdgeInsets.symmetric(vertical: locationPad),
-                      child: toBuyIconOnly
-                          ? (error
-                              ? const Text(
-                                  AppStrings.branchReadError,
-                                  style: TextStyle(
-                                    color: Colors.redAccent,
-                                    fontSize: 12,
-                                  ),
-                                )
-                              : const SizedBox.shrink())
-                          : Column(
+                      // Title, icon and (N) stay when a branch opens, in the
+                      // four spaces (ARB-06, D09-02).
+                      child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
@@ -2531,29 +2721,28 @@ class _TreeItemState extends State<_TreeItem> {
                               : null,
                         ),
                       ),
-                    // Zone B + C stay fixed. Edit mode: ✓ overlays left of B,
-                    // value stays in B, × replaces + in C — no value jump.
+                    // D09-15: place ✓ inside Row bounds so Flutter hit-testing
+                    // receives taps across its full touch target; Zone B + C
+                    // keep fixed width so the value never jumps.
+                    if (valuationEditing)
+                      SizedBox(
+                        width: actionColumnWidth,
+                        height: TreeHierarchy.minRowHeight,
+                        child: _ValuationEditButton(
+                          tooltip: AppStrings.save,
+                          icon: Icons.check,
+                          color: InventoryColors.mintDeep,
+                          onPressed: widget.valuationSaving
+                              ? null
+                              : widget.onValuationConfirm,
+                        ),
+                      ),
                     SizedBox(
                       width: priceColumnWidth + actionColumnWidth,
                       height: TreeHierarchy.minRowHeight,
                       child: Stack(
                         clipBehavior: Clip.none,
                         children: [
-                          if (valuationEditing)
-                            Positioned(
-                              left: -actionColumnWidth,
-                              width: actionColumnWidth,
-                              top: 0,
-                              bottom: 0,
-                              child: _ValuationEditButton(
-                                tooltip: AppStrings.save,
-                                icon: Icons.check,
-                                color: InventoryColors.mintDeep,
-                                onPressed: widget.valuationSaving
-                                    ? null
-                                    : widget.onValuationConfirm,
-                              ),
-                            ),
                           Positioned(
                             left: 0,
                             width: priceColumnWidth,
@@ -2735,7 +2924,7 @@ class _TreeItemState extends State<_TreeItem> {
                       onPressed: onSwipeWithdraw,
                     ),
                   TreeSwipeAction(
-                    semanticsLabel: AppStrings.deleteNode,
+                    semanticsLabel: AppStrings.delete,
                     icon: Icons.delete_outline,
                     onPressed: onSwipeDelete,
                   ),
@@ -3051,137 +3240,55 @@ class _QuickAddRow extends StatelessWidget {
       appearance: appearance,
     );
     final legacyColor = inventoryLegacyTitleColor(type, space: space);
-    return Padding(
-      // Match ordinary rows so branch axes stay continuous.
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const TreeUnconsultedIndicator(visible: false),
-            TreeHierarchyGutter(
-              depth: depth,
-              guide: guide,
-              attachmentColor: treeGuideAccentForTitle(legacyColor),
-              icon: ListenableBuilder(
-                listenable: controller,
-                builder: (context, _) {
-                  return InventoryGlyph.forName(
-                    name: controller.text,
-                    type: type,
-                    manualKey: manualIconKey,
-                    size: InventoryNodeLeading.size,
-                    color: titleColor,
-                  );
-                },
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Theme(
-                  data: Theme.of(context).copyWith(
-                    inputDecorationTheme: const InputDecorationTheme(
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      disabledBorder: InputBorder.none,
-                      errorBorder: InputBorder.none,
-                      focusedErrorBorder: InputBorder.none,
-                      filled: false,
-                      isDense: true,
-                      isCollapsed: true,
-                      contentPadding: EdgeInsets.zero,
-                      hoverColor: Colors.transparent,
-                      focusColor: Colors.transparent,
-                    ),
-                  ),
-                  child: TextField(
-                    controller: controller,
-                    focusNode: focusNode,
-                    enabled: !saving,
-                    textInputAction: TextInputAction.done,
-                    maxLength: InventoryName.maxLength,
-                    cursorColor: titleColor,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
-                      height: 1.2,
-                      color: titleColor,
-                    ),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      isCollapsed: true,
-                      hintText: AppStrings.nodeName,
-                      hintStyle: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
-                        height: 1.2,
-                        color: titleColor.withValues(alpha: 0.35),
-                      ),
-                      counterText: '',
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      disabledBorder: InputBorder.none,
-                      filled: false,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                    // Override default next-focus so Suivant cannot chain submits.
-                    onEditingComplete: () {},
-                    onSubmitted: (_) => onSubmit(),
-                  ),
-                ),
-              ),
-            ),
-            SizedBox(
-              width: priceScaled,
-              // Stretch fills the row height: tactile zone = whole price cell
-              // (not a centered 34 dp island). Visual type style unchanged.
-              // Fixed height: stretch+ListWheel under IntrinsicHeight stalled
-              // layout when the quick field opened in Biens (V3-STAB-01-C2).
-              child: _showFinancialRoulette
-                  ? Center(
-                      child: SizedBox(
-                        height: _rouletteHeight,
-                        width: double.infinity,
-                        child: InventoryCompactRoulette(
-                          itemCount: financialMaxStepIndex + 1,
-                          selectedIndex: (cents ~/ financialStepCents)
-                              .clamp(0, financialMaxStepIndex),
-                          enabled: !saving,
-                          showChrome: false,
-                          viewportHeight: _rouletteHeight,
-                          itemExtent: _rouletteItemExtent,
-                          semanticsLabel: AppStrings.financialMode,
-                          semanticsValue: AppStrings.listPrice(cents),
-                          labelForIndex: (index) =>
-                              AppStrings.listPrice(index * financialStepCents),
-                          onSelectedIndexChanged: (index) =>
-                              onCentsChanged(index * financialStepCents),
-                        ),
-                      ),
-                    )
-                  : null,
-            ),
-            SizedBox(
-              width: _actionColumnWidth,
-              child: Center(
-                child: TreeTrailingButton(
-                  semanticsLabel: AppStrings.finishEntry,
-                  onPressed: saving ? null : onClose,
-                  child: Icon(
-                    Icons.close,
-                    size: 20,
-                    color: InventoryColors.petroleum,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+    return TreeQuickEntryRow(
+      depth: depth,
+      guide: guide,
+      titleColor: titleColor,
+      attachmentColor: treeGuideAccentForTitle(legacyColor),
+      hintText: AppStrings.nodeName,
+      controller: controller,
+      focusNode: focusNode,
+      saving: saving,
+      onSubmit: onSubmit,
+      onClose: onClose,
+      icon: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) {
+          return InventoryGlyph.forName(
+            name: controller.text,
+            type: type,
+            manualKey: manualIconKey,
+            size: InventoryNodeLeading.size,
+            color: titleColor,
+          );
+        },
       ),
+      slotWidth: priceScaled,
+      // Fixed height: stretch+ListWheel under IntrinsicHeight stalled
+      // layout when the quick field opened in Biens (V3-STAB-01-C2).
+      slot: _showFinancialRoulette
+          ? Center(
+              child: SizedBox(
+                height: _rouletteHeight,
+                width: double.infinity,
+                child: InventoryCompactRoulette(
+                  itemCount: financialMaxStepIndex + 1,
+                  selectedIndex: (cents ~/ financialStepCents)
+                      .clamp(0, financialMaxStepIndex),
+                  enabled: !saving,
+                  showChrome: false,
+                  viewportHeight: _rouletteHeight,
+                  itemExtent: _rouletteItemExtent,
+                  semanticsLabel: AppStrings.financialMode,
+                  semanticsValue: AppStrings.listPrice(cents),
+                  labelForIndex: (index) =>
+                      AppStrings.listPrice(index * financialStepCents),
+                  onSelectedIndexChanged: (index) =>
+                      onCentsChanged(index * financialStepCents),
+                ),
+              ),
+            )
+          : null,
     );
   }
 }
-
