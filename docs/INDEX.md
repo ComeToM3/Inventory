@@ -80,6 +80,18 @@ La vétusté s’évalue par l’applicabilité des dispositions, non par l’an
 
 Les procédures de niveau 3 détaillent l’exécution ; leurs interdits essentiels sont rappelés au niveau 2 pour rester applicables sans consultation préalable. Les correspondances avec les anciens numéros de sections cités par l’historique figurent au §7.
 
+**Autorité commune et interopérabilité (V4-REF-10-C1).** Les niveaux 1 à 3 forment le seul référentiel d’ingénierie, quel que soit l’assistant utilisé. [`.github/copilot-instructions.md`](../.github/copilot-instructions.md) est un **point d’entrée** pour GitHub Copilot. Il ne porte aucune règle propre et renvoie vers ces références et vers le présent index. Ses versions antérieures (règles V1/V2 autonomes, dans l’historique Git) sont **historiques** et ne doivent pas être réintroduites.
+
+**Outils de qualification historiques conservés (V4-REF-10-C1).** Ils relèvent d’une dérogation ciblée à l’exclusion `tool/_qualify_*`, `_assemble_*` et `_gen_*` de V4-REF-04. Ils sont conservés **pour la traçabilité et la reproductibilité**, sans modification, et leur fonctionnement actuel n’est pas qualifié. Les autres aides ponctuelles, `lab/` et `proto/` restent exclus.
+
+| Outil | Contribution et preuves | Effets à l’exécution | Conditions |
+|---|---|---|---|
+| `tool/_gen_ux03_c3_palettes.py` | V4-UX-03-C3 : génère les fragments Dart des 21 harmonies (rapport UX-03-C3, réserve 5) | Écrit `tool/_gen_ux03_c3_out/` (absent, ignoré) | Aucun appareil. Sans effet sur le produit tant que l’assemblage n’est pas lancé |
+| `tool/_assemble_ux03_c3.py` | V4-UX-03-C3 : assemble `chromatic_harmony.dart` et `harmony_chrome.dart` (commit `54f494d`) | **Réécrit du code applicatif** (`lib/app/appearance/`) depuis `_gen_ux03_c3_out/` | **Ne pas exécuter** hors mandat autorisant une modification du code. Les fragments d’entrée ne sont pas conservés : relancer d’abord le générateur |
+| `tool/_qualify_ux03_c3.py` | V4-UX-03-C3 : captures et mesures chromatiques sur le Motorola (annexe `_v4-ux-03-c3/`) | Gestes et captures sur l’appareil, via `adb_inventory.py` (focus contrôlé) ; **écrit dans l’annexe historique** ; change l’harmonie active (préférence utilisateur) | Mandat autorisant une intervention Android. Identifiant d’appareil codé en dur ; Pillow requis ; sorties non isolées |
+| `tool/_qualify_ux03_c4.py` | V4-UX-03-C4 : continuité chromatique au démarrage à froid (annexe `_v4-ux-03-c4/`) | `am force-stop` d’Inventory, démarrages, captures ; **envoie `KEYCODE_HOME`** (l. 256) ; écrit dans l’annexe historique ; change l’harmonie active | **Exécution proscrite en l’état** (`KEYCODE_HOME` interdit, `inventory-project.mdc` §6). Toute réutilisation exige une adaptation dans un mandat dédié |
+| `tool/_qualify_ux04.py` | V4-UX-04 : captures comparatives des quatre espaces (annexe `_v4-ux-04/`) | Gestes via `adb_inventory.py` (focus contrôlé), mais **captures par `adb` sans `-s`** ; écrit dans l’annexe historique | Mandat autorisant une intervention Android, avec un seul appareil connecté ; sorties non isolées |
+
 ### 4.4 Développement courant et perspectives
 
 | Document | Statut | Responsabilité / successeur |
@@ -176,6 +188,8 @@ Références à mobiliser par le mandat suivant, sans qu’il soit engagé ici :
 **Livré (V4-REF-09-C1) :** [rapport](rapport-v4/v4-ref-09-c1-complement-qualification-physique-etat-initial.md), [preuves physiques](rapport-v4/_v4-ref-09/c1-preuves/journal-observations.md) ; compléments dans la matrice, le registre (D09-34, condition E-01) et la préparation (§0, ordre approuvé). Correspondance sources/appareil établie (14199) ; observation physique partielle (Biens) ; clôture de l’état initial non proposée.
 
 **Livré (V4-REF-10) :** [rapport](rapport-v4/v4-ref-10-securisation-perennisation-patrimoine.md). Patrimoine V4-REF-05 à 09-C1 versionné et publié ; principes de constitution progressive, d’autonomie des espaces et de complémentarité des parcours intégrés dans [Philosophy](inventory-documents-directeurs/Inventory-Philosophy.md) et [UX-Principles §2 ter](inventory-documents-directeurs/Inventory-UX-Principles.md) ; sorties de qualification isolées ([`testing.md`](testing.md) §7) ; procédure `versionCode` actualisée ([`dev-adb.md`](dev-adb.md)) ; suivi D09-31, D09-32 et D09-33 dans le [registre](rapport-v4/_v4-ref-09/registre-divergences.md). Aucune modification applicative ; aucune intervention sur l’appareil.
+
+**Livré (V4-REF-10-C1) :** [rapport](rapport-v4/v4-ref-10-c1-cloture-arbitrages-conservation-interoperabilite.md). Point d’entrée Copilot rétabli, autorité commune et cinq aides UX conservées par dérogation ciblée à V4-REF-04 (§4.3) ; les deux arbitrages de V4-REF-10 sont clos.
 
 ---
 
