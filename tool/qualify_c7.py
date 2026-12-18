@@ -11,12 +11,14 @@ import urllib.request
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from qualification_paths import qualification_path
+
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "lib" / "core" / "icons" / "inventory_icon_catalog.dart"
 OVERRIDES = ROOT / "lib" / "core" / "icons" / "inventory_icon_overrides.dart"
 GEN = ROOT / "tool" / "gen_icon_dictionary.py"
 LUCIDE = ROOT / "assets" / "icons" / "lucide"
-OUT = ROOT / "docs" / "rapport-v4" / "_v4-09-c7"
+OUT = qualification_path(ROOT / "docs" / "rapport-v4" / "_v4-09-c7")
 CDN = "https://cdn.jsdelivr.net/npm/lucide-static@0.469.0/icons/{}.svg"
 FOLDER = {"lu": "lucide", "ph": "phosphor", "ta": "tabler", "orig": "original"}
 

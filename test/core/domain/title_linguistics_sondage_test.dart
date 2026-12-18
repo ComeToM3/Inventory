@@ -1,10 +1,10 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory/core/domain/inventory_models.dart';
 import 'package:inventory/core/domain/title_linguistics.dart';
 import 'package:inventory/core/icons/inventory_icon_dictionary.dart';
 import 'package:inventory/core/icons/inventory_icon_resolver.dart';
+
+import '../../helpers/qualification_output.dart';
 
 /// Produit l’annexe TSV de validation manuelle (v4-09-c2).
 void main() {
@@ -54,8 +54,8 @@ void main() {
       );
     }
 
-    final out = File('docs/rapport-v4/_v4-09-c2/sondage-interpretation.tsv');
-    out.parent.createSync(recursive: true);
+    final out =
+        qualificationOutputFile('docs/rapport-v4/_v4-09-c2/sondage-interpretation.tsv');
     out.writeAsStringSync(buf.toString());
     expect(out.existsSync(), isTrue);
     expect(out.readAsStringSync(), contains('ordi'));

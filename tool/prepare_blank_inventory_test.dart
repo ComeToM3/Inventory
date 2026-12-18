@@ -1,8 +1,6 @@
 /// Builds a blank Inventory DB: permanent Inventaire roots only, no demo data.
 library;
 
-import 'dart:io';
-
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory/core/database/inventory_database.dart';
@@ -10,11 +8,14 @@ import 'package:inventory/core/domain/inventory_engine.dart';
 import 'package:inventory/core/domain/inventory_models.dart';
 import 'package:inventory/core/domain/permanent_roots.dart';
 
+import '../test/helpers/qualification_output.dart';
+
 void main() {
   test('prepare blank inventory sqlite with permanent roots only', () async {
-    final out = File('docs/rapport-v4/_v4-16/inventory-blank-roots.sqlite');
+    final out = qualificationOutputFile(
+      'docs/rapport-v4/_v4-16/inventory-blank-roots.sqlite',
+    );
     if (out.existsSync()) out.deleteSync();
-    out.parent.createSync(recursive: true);
 
     final database = InventoryDatabase(NativeDatabase(out));
     addTearDown(database.close);

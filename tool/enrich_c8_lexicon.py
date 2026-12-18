@@ -20,11 +20,13 @@ import subprocess
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from qualification_paths import qualification_path
+
 ROOT = Path(__file__).resolve().parents[1]
 GEN = ROOT / "tool" / "gen_icon_dictionary.py"
 CATALOG = ROOT / "lib" / "core" / "icons" / "inventory_icon_catalog.dart"
 DICT = ROOT / "lib" / "core" / "icons" / "inventory_icon_dictionary.dart"
-OUT = ROOT / "docs" / "rapport-v4" / "_v4-09-c8"
+OUT = qualification_path(ROOT / "docs" / "rapport-v4" / "_v4-09-c8")
 
 # (key, type, boost, *terms) — type I/C/L/None
 # Nature: synonym | regional_qc | familiar | technical | compound | commercial | specific

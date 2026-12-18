@@ -194,6 +194,7 @@ class _ControlledEngine extends InventoryEngine {
     ItemObjective objective = ItemObjective.none,
     String? photoRelPath,
     String? iconKey,
+    bool awaitingSheetConsultation = false,
   }) async {
     creationCalls++;
     if (failCreation) {
@@ -218,6 +219,7 @@ class _ControlledEngine extends InventoryEngine {
       objective: objective,
       photoRelPath: photoRelPath,
       iconKey: iconKey,
+      awaitingSheetConsultation: awaitingSheetConsultation,
     );
     creationCommitted?.complete();
     return result;

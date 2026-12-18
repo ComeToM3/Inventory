@@ -40,7 +40,7 @@ void main() {
       final version = await database
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.read<int>('user_version'), 21);
+      expect(version.read<int>('user_version'), 25);
 
       final columns =
           await database.customSelect('PRAGMA table_info(nodes)').get();
@@ -192,7 +192,7 @@ CREATE TABLE nodes (
       expect(
         (await database.customSelect('PRAGMA user_version').getSingle())
             .read<int>('user_version'),
-        21,
+        25,
       );
       expect(await database.select(database.nodes).get(), isEmpty);
       expect(await database.select(database.inventories).get(), hasLength(1));

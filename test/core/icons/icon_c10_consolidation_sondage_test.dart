@@ -1,9 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory/core/domain/inventory_models.dart';
 import 'package:inventory/core/domain/title_linguistics.dart';
 import 'package:inventory/core/icons/inventory_icon_resolver.dart';
+
+import '../../helpers/qualification_output.dart';
 
 /// Sondage c10 : corrections sémantiques finales + rétablissements.
 void main() {
@@ -35,9 +35,8 @@ void main() {
       buf.writeln('$title\t$type\t$norm\t$key\t$expected');
     }
 
-    File('docs/rapport-v4/_v4-09-c10/sondage-consolidation.tsv')
-      ..parent.createSync(recursive: true)
-      ..writeAsStringSync(buf.toString());
+    qualificationOutputFile('docs/rapport-v4/_v4-09-c10/sondage-consolidation.tsv')
+        .writeAsStringSync(buf.toString());
 
     expect(
       InventoryIconResolver.resolveKey(

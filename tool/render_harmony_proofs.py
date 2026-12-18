@@ -5,9 +5,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from qualification_paths import qualification_path
+
 from PIL import Image, ImageDraw, ImageFont
 
-OUT = Path("docs/rapport-v4/_v4-ux-01")
+OUT = qualification_path("docs/rapport-v4/_v4-ux-01")
 
 TITLES = {
     "mineral": {

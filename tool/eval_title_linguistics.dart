@@ -9,6 +9,8 @@ import 'package:inventory/core/icons/inventory_icon_dictionary.dart';
 import 'package:inventory/core/icons/inventory_icon_resolver.dart';
 import 'package:inventory/core/domain/inventory_models.dart';
 
+import '../test/helpers/qualification_output.dart';
+
 void main() {
   final seeds = <String>[];
   for (final e in InventoryIconDictionary.entries) {
@@ -52,9 +54,9 @@ void main() {
     );
   }
 
-  final dir = Directory('docs/rapport-v4/_v4-09-c2');
-  dir.createSync(recursive: true);
-  final file = File('${dir.path}/sondage-interpretation.tsv');
+  final file = qualificationOutputFile(
+    'docs/rapport-v4/_v4-09-c2/sondage-interpretation.tsv',
+  );
   file.writeAsStringSync(out.toString());
   stdout.write(out.toString());
   stderr.writeln('Wrote ${file.path}');

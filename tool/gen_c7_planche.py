@@ -8,8 +8,10 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
+from qualification_paths import qualification_path
+
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "docs" / "rapport-v4" / "_v4-09-c7"
+OUT = qualification_path(ROOT / "docs" / "rapport-v4" / "_v4-09-c7")
 CATALOG = ROOT / "lib" / "core" / "icons" / "inventory_icon_catalog.dart"
 OVERRIDES = ROOT / "lib" / "core" / "icons" / "inventory_icon_overrides.dart"
 FOLDER = {"lu": "lucide", "ph": "phosphor", "ta": "tabler", "orig": "original"}

@@ -17,11 +17,13 @@ import unicodedata
 from collections import defaultdict
 from pathlib import Path
 
+from qualification_paths import qualification_path
+
 ROOT = Path(__file__).resolve().parents[1]
 GEN = ROOT / "tool" / "gen_icon_dictionary.py"
 DICT = ROOT / "lib" / "core" / "icons" / "inventory_icon_dictionary.dart"
 REL_C8 = ROOT / "docs" / "rapport-v4" / "_v4-09-c8" / "releve-nouvelles-associations.tsv"
-OUT = ROOT / "docs" / "rapport-v4" / "_v4-09-c9"
+OUT = qualification_path(ROOT / "docs" / "rapport-v4" / "_v4-09-c9")
 
 # (key, term) à retirer — incorrect / trompeur / trop large / marque nue
 SEMANTIC_REMOVE: set[tuple[str, str]] = {

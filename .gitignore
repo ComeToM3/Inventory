@@ -50,6 +50,9 @@ __pycache__/
 tmp_parse_fails.py
 tool/_assemble_*.py
 tool/_gen_*.py
+# V4-REF-06 generators cited as reproducibility sources (outputs isolated, V4-REF-10)
+!tool/_gen_ref06_referentiel.py
+!tool/_gen_ref06c1_merge.py
 tool/_qualify_*.py
 
 # Operating system and diagnostic files

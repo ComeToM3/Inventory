@@ -6,10 +6,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from qualification_paths import qualification_path
+
 ROOT = Path(__file__).resolve().parents[1]
 OVERRIDES = ROOT / "lib/core/icons/inventory_icon_overrides.dart"
 CATALOG = ROOT / "lib/core/icons/inventory_icon_catalog.dart"
-OUT_DIR = ROOT / "docs/rapport-v4/_v4-09-c1"
+OUT_DIR = qualification_path(ROOT / "docs/rapport-v4/_v4-09-c1")
 OUT_HTML = OUT_DIR / "planche-glyphes-remplaces.html"
 OUT_STATS = OUT_DIR / "comptage-representations.txt"
 
