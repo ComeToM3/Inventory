@@ -307,3 +307,50 @@ Des identifiants classés Conforme portent des réserves P (observation requise)
 | RAP-03 | Paramètres temporels préservés lors de la consultation | T | Conforme |
 | RAP-05 | Délivrance réelle du 18 déc. observée (`ad6b783a`, `attention=2026-12-18 08:00`) ; ré-armement `window=0` | P | Observé (D09-34) |
 | RAP-07 | Distinction Consulter (ouvre fiche + acquitte) / Vu / Reporter / retrait préservée ; rappel inexistant ignoré sans recréation | I, T, P (simulation) | Conforme (tests + simulation) |
+
+---
+
+## Suivi V4-REF-13 — Sessions d'interaction, brouillons et continuité ergonomique (18 décembre 2026)
+
+**Rapport :** [`v4-ref-13-consolidation-sessions-interaction-brouillons.md`](../v4-ref-13-consolidation-sessions-interaction-brouillons.md)
+
+**Version installée :** `versionCode 14202` (suite `flutter test` : 262 / 4 / 0). Code REF-13 non commité à la livraison.
+
+| ID | Apport REF-13 | Preuves | État après REF-13 |
+|---|---|---|---|
+| TAC-08 / IDN-04 | D09-15 : bouton `✓` de valorisation déplacé dans la `Row` (dans les bornes de hit-test) | I, T (suite) | Corrigé en code ; réception tactile `14202` en attente |
+| TAC-09 / TAC-10 | D09-10, D09-12, D09-19 : protection des brouillons non vides et conservation sur erreur de renommage Actions | I, T (suite) | Corrigé en code ; réception physique en attente |
+| TAC-01 / TAC-05 | D09-13 : fermeture du balayage feuille au tap sur branche Actions | I, T (suite) | Corrigé en code ; réception physique en attente |
+| BIE-03 / REL-02 | D09-35 : rechargement complet de la projection Actions après mutation Biens | I, T (suite) | Corrigé en code ; réception physique en attente |
+| NAV-02 / NAV-03 | Réserve REF-12 : préservation des formulaires des autres espaces lors de la consultation d'une notification | I, T (REF-12) | Corrigé en code ; réception physique en attente |
+
+---
+
+## Suivi V4-REF-13-C1 — Achèvement de la qualification de la convergence interactionnelle (18 décembre 2026)
+
+**Rapport :** [`v4-ref-13-c1-achevement-qualification-convergence-interactionnelle.md`](../v4-ref-13-c1-achevement-qualification-convergence-interactionnelle.md)
+
+**Version installée :** `versionCode 14203` (suite : 278 / 4 / 0). Inscrit a posteriori par V4-REF-14 à partir du rapport C1 et du registre ; aucune preuve nouvelle.
+
+| ID | Apport C1 | Preuves | État après C1 |
+|---|---|---|---|
+| TAC-09 §4 / TAC-10.6 | Critère « modifié » ; renommage modifié protégé ; geste concurrent refusé avec révélation et focus (RET-20, OUV-05) | I, T | Corrigé en code ; physique non réalisée (triple tap hors de portée de l’outil) |
+| TAC-11 / IDN-03 | Ligne de saisie commune `TreeQuickEntryRow` (D09-11) | I, T | Corrigé en code |
+| TAC-01 / ARB-13 | Tap dans le vide `TreeEmptySpaceTap` (D09-18) | I, T, P (Biens) | Observé dans Biens ; Actions non observé |
+| TAC-08 | Géométrie du ✓ (D09-15) | I, T, P (géométrie) | Toucher non qualifié |
+| NAV-02 | `reload` Actions non destructif | I, T | Corrigé en code |
+
+---
+
+## Suivi V4-REF-14 — Convergence structurelle, compactage et identité des branches (18 décembre 2026)
+
+**Rapport :** [`v4-ref-14-convergence-structurelle-arborescences-compactage.md`](../v4-ref-14-convergence-structurelle-arborescences-compactage.md)
+
+**Version installée :** `versionCode 14205` (suite : 288 / 4 / 0 ; `firstInstallTime` inchangé). Observations physiques sur `14204` ; `14205` ne diffère que par le titre du dialogue de suppression Actions. Aucun commit.
+
+| ID | Apport REF-14 | Preuves | État après REF-14 |
+|---|---|---|---|
+| ARB-05 / ARB-16 / IDN-03 | D09-01 : `TreePathCompaction` et `TreePathRow` dans le socle ; quatre espaces ; exclusion des nœuds porteurs d’un état de travail ; dépôt dans un segment | I, T (mutations détectées), P (Biens, À acheter sur données réelles par repli ; Stock sur donnée temporaire retirée) | **Conforme** sous réserve d’OUV-10 ; Actions : aucune chaîne réelle observable, tests existants verts |
+| ARB-06 / ARB-18 / ACH-02 | D09-02 : `toBuyIconOnly` retiré | I, T (mutation détectée), P (« Costco (4) » déployé) | **Conforme** ; réception en attente |
+| TAC-09 §4 | Brouillon modifié masqué révélé, jamais fermé ; hôte d’un champ rapide non condensé ; renommage effacé = modifié | I, T (mutations détectées) | Corrigé en code ; physique non réalisée (triple tap) |
+| TAC-05 / TAC-14 | D09-14 : libellés Renommer / Supprimer dans les quatre espaces ; titre « Supprimer cette action ? » | I, T (mutation détectée), P (panneau Stock « Renommer · Supprimer ») | **Conforme** |

@@ -422,3 +422,63 @@ Version qualifiée : `versionCode 14201` (SHA-256 `389aca4c…6168`, installatio
 | E-01 | Paramètres Inventory : « Fonctionnement en arrière-plan : Limité » ; alarme du 19 déc. programmée avec `window=0` (horaires précis actifs) | **Suivi actualisé** | — |
 
 Restent ouverts : réception physique arrière-plan / visuelle `14201`, D09-35, les autres qualifications physiques et divergences, les arbitrages.
+
+---
+
+## Suivi V4-REF-13 (18 décembre 2026)
+
+**Rapport :** [`v4-ref-13-consolidation-sessions-interaction-brouillons.md`](../v4-ref-13-consolidation-sessions-interaction-brouillons.md)
+
+Consolidation Git préalable publiée (`f9b8f69` REF-11, `bd9a80c` REF-12, `8df12b9` suivis). Version `14202` compilée (`sha256: 10bee0bc…d7cf`) et installée cumulativement. Modifications REF-13 **non commitées**.
+
+| ID | Traitement | État après REF-13 |
+|---|---|---|
+| D09-10 | `ActionsTreeScreen` synchronise `draftNonEmpty` via `_syncDraft` et garde tous les `_closeQuick()` par `!_ix.draftNonEmpty` | **Corrigée en code ; réception physique en attente** |
+| D09-11 | Coordination alignée sur `TreeInteractionCoordinator` ; ligne visuelle conservée | **Partiel** |
+| D09-12 | `_commitRename` ignore les titres inchangés et conserve la saisie en cas d'échec | **Corrigée en code ; réception physique en attente** |
+| D09-13 | `_onShortTap(InventoryNode)` ferme le panneau de balayage ouvert | **Corrigée en code ; réception physique en attente** |
+| D09-14 | Libellés Actions conservés (différence métier mineure) | **Conservé** |
+| D09-15 | `✓` de valorisation déplacé dans le flux `Row` (dans les bornes de hit-test Flutter) | **Corrigée en code ; réception tactile en attente** |
+| D09-16 / 17 / 18 | Non modifiés unilatéralement (`D09-17` lié à `OUV-05`) | **Ouverts** |
+| D09-19 | `_openValuation` protège tout brouillon non vide (`draftNonEmpty`) | **Corrigée en code ; réception physique en attente** |
+| D09-35 | `_actionsController.reload()` appelé après création/modification dans Biens | **Corrigée en code ; réception physique en attente** |
+| Réserve REF-12 | `_popAllSpacesToRoot()` retiré de `_openReminderFromNotification` (`IndexedStack` préserve les formulaires des autres espaces) | **Corrigée en code ; réception physique en attente** |
+
+**Arbitrage documentaire (contenu adaptatif) :** privilégier une disposition adaptée à la fonction de chaque surface, à son volume, à l'accessibilité tactile et à la stabilité géométrique, sans imposer un alignement vertical uniforme ; préserver le centrage initial des arbres courts et le défilement naturel des contenus longs.
+
+## Suivi V4-REF-13-C1 (18 décembre 2026)
+
+**Rapport :** [`v4-ref-13-c1-achevement-qualification-convergence-interactionnelle.md`](../v4-ref-13-c1-achevement-qualification-convergence-interactionnelle.md)
+
+Version `14203` installée cumulativement (`firstInstallTime` inchangé). Suite complète `278 / 4 / 0`. Aucun commit.
+
+| ID | Implémenté | Testé | Observé physiquement | Reçu | État après C1 |
+|---|---|---|---|---|---|
+| D09-10 | oui | oui | non | non | Corrigée en code ; qualification physique à faire |
+| D09-11 | oui (`TreeQuickEntryRow`) | oui | non | non | Corrigée en code ; qualification physique à faire |
+| D09-12 | oui | oui | non | non | Corrigée en code ; qualification physique à faire |
+| D09-13 | oui | oui | non (Actions) | non | Corrigée en code ; qualification physique à faire |
+| D09-15 | oui | oui | géométrie seule (Biens) | non | Corrigée en code ; toucher du ✓ à qualifier |
+| D09-16 | oui | oui | non | non | Corrigée en code ; qualification physique à faire |
+| D09-17 | oui | oui | non | non | Corrigée en code ; qualification physique à faire |
+| D09-18 | oui | oui | **oui (Biens)** ; Actions non | non | Corrigée en code ; Actions à qualifier |
+| D09-19 | oui | oui | non | non | Corrigée en code ; qualification physique à faire |
+| D09-35 | oui | oui | non | non | Corrigée en code ; qualification physique à faire |
+| Réserve REF-12 | oui | oui | non | non | Notification : propriétaire |
+
+Restent ouverts : réception de l'ensemble ; qualification physique des brouillons (ligne rapide inaccessible à l'outil de tap) ; parcours de notification (propriétaire) ; X12.
+
+## Suivi V4-REF-14 (18 décembre 2026)
+
+**Rapport :** [`v4-ref-14-convergence-structurelle-arborescences-compactage.md`](../v4-ref-14-convergence-structurelle-arborescences-compactage.md)
+
+Versions `14204` (observations) et `14205` (livrée) installées cumulativement. Suite complète `288 / 4 / 0`. Aucun commit.
+
+| ID | Implémenté | Testé | Observé physiquement | Reçu | État après REF-14 |
+|---|---|---|---|---|---|
+| D09-01 | oui (socle `TreePathCompaction`, `TreePathRow`) | oui, mutations détectées | **oui** : Biens, À acheter (données réelles, repli), Stock (donnée temporaire) | non | **Levée** ; commandes sur chemin matériel : OUV-10 |
+| D09-02 | oui (`toBuyIconOnly` retiré) | oui, mutation détectée | **oui** (« Costco (4) ») | non | **Levée** |
+| D09-14 | oui (Renommer, Supprimer, « Supprimer cette action ? ») | oui, mutation détectée | panneau Stock | non | **Levée** — révise le classement REF-13 « conservé » : même sens, norme TAC-05.6 |
+| Réserves C1 | brouillon masqué révélé ; renommage effacé protégé ; actualisations ciblées | oui | non (triple tap) | non | Corrigées en code |
+
+Nouvel arbitrage : **OUV-10** (commandes portées par un chemin matériel).

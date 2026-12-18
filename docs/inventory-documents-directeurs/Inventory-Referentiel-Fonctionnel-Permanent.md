@@ -407,7 +407,7 @@ Format `<DOMAINE>-<nn>`. Préfixes : `IDN` · `DON` · `ARB` · `TAC` · `BIE` �
 - **États :** condensé / segment révélé / ligne autonome.
 - **Exceptions :** Particularités métier conservées — Actions : pas de `+`, de balayage ni de déplacement sur un chemin ; révélation des feuilles indépendante du déploiement matériel (**ARB-17**, **ACT-06**). À acheter : les besoins restent des lignes normales. Biens et Stock : le padding de densité (**ARB-10**) continue de s’appliquer aux lignes, y compris aux lignes autonomes.
 - **Interactions :** ARB-06, ARB-10, ARB-12, ARB-16, ARB-17, ARB-18, CHR, ACT-06.
-- **Applicabilité espaces :** Les quatre. **Évolution approuvée restant à réaliser** hors Actions.
+- **Applicabilité espaces :** Les quatre. Réalisée hors Actions par **V4-REF-14**.
 - **Données / persistance :** Présentation seulement. Aucune réécriture des nœuds.
 - **Critères de conformité observables :**
   - **Complet :** dans chaque espace, une chaîne éligible ≥ 2 s’affiche en chemin interactif ; chaque segment reste identifiable ; la révélation, la recondensation et la reconstruction fonctionnent ; les compteurs et l’ancrage sont conservés ; les particularités d’espace ci-dessus sont respectées.
@@ -416,8 +416,8 @@ Format `<DOMAINE>-<nn>`. Préfixes : `IDN` · `DON` · `ARB` · `TAC` · `BIE` �
   - **Absent :** aucune condensation alors qu’une chaîne ≥ 2 est éligible.
 - **Références :** V4-08-C2 ; V4-11-C1 ; UX-04 ; V4-REF-06-C2 ; UX §2 bis
 - **Statut décision :** Exigence approuvée (généralisation C2). L’exclusivité Actions est remplacée (**RET-19**).
-- **Implémentation :** le mécanisme existe dans l’écran Actions (`actions_tree_screen`, fente de chemin). Biens, Stock et À acheter ne l’appliquent pas à la lecture C1/C2. Cette absence est une divergence, non une limite de la norme.
-- **Qualification :** le chemin Actions a été examiné dans les rapports V4-08-C2, V4-11 et en lecture de code C1. La généralisation n’est ni implémentée ni qualifiée.
+- **Implémentation :** **V4-REF-14** mutualise le mécanisme dans le socle (`TreePathCompaction`, `TreePathRow`) et l’applique aux quatre espaces. Biens, Stock et À acheter : segment touché révélé, recondensation au geste suivant ailleurs, territoires avec `nestBoost`, ancrage, dépôt d’un déplacement dans un segment (imbrication). Sur un chemin matériel, ni `+`, ni balayage, ni départ de déplacement : ces commandes reviennent sur le segment révélé (point ouvert **OUV-10**). Un nœud porteur d’un état de travail garde sa ligne (consultation, balayage, valorisation, renommage, hôte ou ancre d’un champ rapide, cible d’éditeur de rappel, source de déplacement, chargement ou erreur).
+- **Qualification :** tests automatisés ciblés (`test/app/tree_path_convergence_test.dart`), avec mutations détectées. Observé sur le Motorola de référence (14204) : formation, révélation et recondensation dans Biens et À acheter (données réelles, par repli et sans écriture) et dans Stock (donnée temporaire retirée). Actions : aucune chaîne ≥ 2 sur les données réelles ; régression écartée par les tests existants. Réception utilisateur non réalisée.
 
 
 ### ARB-06 — Conservation de l’information structurelle au déploiement
@@ -437,15 +437,15 @@ Format `<DOMAINE>-<nn>`. Préfixes : `IDN` · `DON` · `ARB` · `TAC` · `BIE` �
 - **États :** déployé avec identité visible / replié avec identité visible.
 - **Exceptions :** Aucune exception icon-only. Une chaîne compactée affiche les noms des segments, non une icône sans titre.
 - **Interactions :** ACH-02 ; ARB-05 ; ARB-10 ; ARB-18 ; guides ARB.
-- **Applicabilité espaces :** Les quatre pour le principe. L’écart connu d’implémentation concerne À acheter.
+- **Applicabilité espaces :** Les quatre.
 - **Données / persistance :** Présentation. Le nom stocké ne change pas.
 - **Critères de conformité observables :**
   - **Complet :** un emplacement À acheter ouvert montre titre, icône et `(N)` applicable ; le nœud est présent ; un chemin compacté nomme ses segments.
   - **Incorrect :** ancêtre déplié réduit à l’icône ; titre lisible seulement au repli, en recherche ou par le lecteur d’écran ; nœud retiré de la liste à l’ouverture.
 - **Références :** V4-08-C2 (disposition remplacée) ; V4-12 ; UX §1 ; V4-REF-06-C2
 - **Statut décision :** Exigence approuvée (C2). **Q1** résolu. **RET-18**.
-- **Implémentation :** la lecture C1 constate `toBuyIconOnly` : ancêtre structural déplié rendu en icône seule, titre et `(N)` portés par le libellé d’accessibilité. C’est l’ancienne disposition, encore dans le code. Divergence connue.
-- **Qualification :** V4-08-C2 a qualifié l’icon-only. La conservation visuelle au déploiement n’est pas qualifiée : elle n’est pas le comportement implémenté.
+- **Implémentation :** **V4-REF-14** retire `toBuyIconOnly` : une branche déployée garde titre, icône et `(N)` dans les quatre espaces. Divergence levée.
+- **Qualification :** test automatisé (À acheter, branche déployée « titre (N) ») avec mutation détectée ; observé sur le Motorola de référence (14204) : « Costco (4) » déployé conserve titre et compteur. Réception utilisateur non réalisée.
 
 
 ### ARB-07 — Compteurs de contenu
@@ -861,33 +861,35 @@ Aucun de ces paramètres n'est réglable par l'utilisateur. Tests existants : `t
 
      | Interaction | Entrée | Ferme / bloque | Sortie |
      |---|---|---|---|
-     | Info (medium) | held ≥ 350 ms ; pas de brouillon non vide | ferme swipe, valuation, éditeur rappel, quick vide ; **bloquée** par brouillon non vide | toggle id |
-     | Triple clic / `+` | 3 taps ≤ 350 ms / bouton | ferme info, swipe, valuation | valider / croix / vide |
-     | Renommage | slot LTR | ferme info, swipe, valuation | valider / croix |
-     | Balayage | drag horizontal, nœud éligible | ferme info/valuation ; **conserve** un brouillon non vide ; ferme quick vide ou renommage | snap / fermeture |
-     | Drag | hold ≥ 850 ms ; `canStartDrag` | **bloqué** par brouillon non vide ; sinon ferme quick vide/info/swipe | drop / annulation |
-     | Valorisation | tap/medium Zone B | ferme info, swipe, quick | ✓ / × |
-     | `clearTransientUi` | tap dans le vide ; changement d'espace | ferme info, swipe, éditeur rappel ; quick **seulement si vide ou renommage** | — |
+     | Info (medium) | held ≥ 350 ms ; pas de brouillon modifié | ferme swipe, valuation, éditeur rappel, champ rapide non modifié ; **refusée** par un brouillon modifié, qui est révélé et focalisé | toggle id |
+     | Triple clic / `+` | 3 taps ≤ 350 ms / bouton | ferme info, swipe, valuation, champ rapide non modifié ; **refusé** par un brouillon modifié (révélé) | valider / croix / vide |
+     | Renommage | slot LTR | ferme info, swipe, valuation, champ rapide non modifié ; **refusé** par un brouillon modifié (révélé) | valider / croix |
+     | Repli d'une branche | tap court | **refusé** si la branche masquerait un brouillon modifié (révélé) ; sinon ferme le champ rapide non modifié qu'elle masque | branche repliée |
+     | Balayage | drag horizontal, nœud éligible | ferme info/valuation ; **conserve** un brouillon modifié ; ferme le champ rapide non modifié | snap / fermeture |
+     | Drag | hold ≥ 850 ms ; `canStartDrag` | **bloqué** par un brouillon modifié ; sinon ferme champ rapide non modifié/info/swipe | drop / annulation |
+     | Valorisation | tap/medium Zone B | ferme info, swipe, champ rapide non modifié ; **refusée** par un brouillon modifié (révélé) | ✓ / × |
+     | Éditeur de rappel | balayage rappel (Actions) | ferme info, swipe, valuation, champ rapide non modifié ; **refusé** par un brouillon modifié (révélé) | ✓ / × |
+     | `clearTransientUi` | tap dans le vide (hors des lignes, quatre espaces) ; changement d'espace | ferme info, swipe, éditeur rappel ; champ rapide **seulement s'il est non modifié** ; ni validation ni annulation | — |
      | Défilement utilisateur | `UserScrollNotification` non idle | ferme info + swipe | — |
 
-  4. **Protection des brouillons.** Un champ de **création non vide** n'est jamais fermé implicitement (medium, autre création, repli du parent, balayage, `clearTransientUi`, drag) ; seule la **croix** (perte volontaire) ou la validation le ferme. Un champ vide est jetable. Le **renommage modifié** n'est pas protégé (réserve **OUV-05**). Aucun dialogue de confirmation n'est ajouté.
+  4. **Protection des brouillons.** Un brouillon est **modifié** lorsque son texte rogné est non vide (création) ou différent du nom d'origine rogné (renommage ; un champ prérempli n'est pas une modification, un nom entièrement effacé en est une — V4-REF-14). Un brouillon modifié n'est jamais fermé ni masqué implicitement (medium, autre création, renommage, repli d'un ancêtre, balayage, valorisation, éditeur de rappel, `clearTransientUi`, drag) : le geste concurrent est refusé et le champ est **révélé et focalisé**, sans refus silencieux ni brouillon invisible bloquant. Seule la **croix** (perte volontaire) ou la validation le ferme. Un champ **non modifié** (création vide, renommage au nom inchangé) est jetable : il se ferme et le geste s'exécute. Aucun dialogue de confirmation, aucune validation implicite, aucune persistance après fermeture de l'application (V4-REF-13-C1 ; RET-20).
   5. **Fermer puis agir :** un balayage ouvert ne consomme pas le geste suivant (il se ferme et le geste s'exécute).
   6. **Balayage d'espace :** `blocksSpaceSwipe` = drag/armement, balayage de ligne actif, panneau ouvert ou pointeur sur ligne balayable (`pointerOnSwipeable`) ; le geste de changement d'espace est porté par la **barre de navigation** (TAC-15, proposé), donc les gestes horizontaux de ligne restent libres.
   7. **Géométrie :** `TreeGeometryPolicy.holdTreeAnchor` est vrai si création/renommage ouvert, info, valorisation, éditeur de rappel, drag ou viewport réduit par le clavier → pas de recentrage pendant l'interaction (ARB-11).
   8. **Aucun Tooltip descriptif** dans l'arbre ; `Semantics` seulement.
 - **Conditions :** Arbre (quatre espaces).
-- **Règles et paramètres :** `clearTransientUi` ; `blocksSpaceSwipe` ; `quickDraftBlocks` ; `canStartDrag` ; `holdTreeAnchor` ; `infoOpenId` unique.
-- **États :** instantané de session immuable (`infoOpenId`, `swipeNodeId/offset`, `quick*`, `valuation*`, `reminderTarget*`, `draggingId/pressArmed`, `tap*`, `pendingNav*`, `draftNonEmpty`).
-- **Exceptions :** renommage toujours fermable ; création vide fermable ; ouverture d'une sous-ligne par recherche/cloche (`openDetailInfo`) ferme swipe/valuation/éditeur mais n'est pas une configuration.
+- **Règles et paramètres :** `clearTransientUi` ; `blocksSpaceSwipe` ; `quickDraftBlocks` (champ ouvert et modifié) ; `quickDisposable` (champ ouvert non modifié) ; `canStartDrag` ; `holdTreeAnchor` ; `infoOpenId` unique.
+- **États :** instantané de session immuable (`infoOpenId`, `swipeNodeId/offset`, `quick*`, `valuation*`, `reminderTarget*`, `draggingId/pressArmed`, `tap*`, `pendingNav*`, `draftModified`, `quickRenameOriginal`).
+- **Exceptions :** champ non modifié (création vide, renommage inchangé) fermable ; ouverture d'une sous-ligne par recherche/cloche (`openDetailInfo`) ferme swipe/valuation/éditeur mais n'est pas une configuration.
 - **Interactions :** TAC-01…06, 08, 10, 11 ; ARB-08/11/12/13 ; NAV-01/02.
 - **Applicabilité espaces :** Commun (**C**).
 - **Données / persistance :** UI uniquement.
 - **Critères de conformité observables :**
-  - **Complet :** un seul mode dominant ; brouillon non vide intact après chaque geste listé ; balayage ouvert fermé sans perdre le geste suivant ; changement d'espace ne laisse aucun état fantôme.
+  - **Complet :** un seul mode dominant ; brouillon modifié intact et visible après chaque geste listé ; balayage ouvert fermé sans perdre le geste suivant ; changement d'espace ne laisse aucun état fantôme.
   - **Partiel :** protection correcte dans certains espaces seulement (voir divergence).
   - **Incorrect :** deux sous-lignes ; drag qui efface un brouillon ; balayage d'espace gagnant un balayage de ligne.
 - **Références :** `tree_interaction_coordinator.dart` ; `tree_interaction_session.dart` ; `tree_geometry_policy.dart` ; V3-ARCH-03 §7-11 ; V3-STAB-01 ; `test/app/tree/tree_interaction_coordinator_test.dart`.
-- **Statut décision :** Retenu — **divergence code ↔ norme en Actions** (X3 / Annexe A) : `ActionsTreeScreen` ne synchronise pas `draftNonEmpty` ; la protection du brouillon de création sœur n'y est pas effective. **Non arbitré.**
+- **Statut décision :** Retenu. Critère « modifié » et protection du renommage modifié décidés par V4-REF-13-C1 (RET-20 ; OUV-05 résolu pour cette disposition). Divergence Actions (X3) levée en code par V4-REF-13 et V4-REF-13-C1 : même coordinateur, mêmes règles ; niveau de qualification dans le rapport V4-REF-13-C1. **V4-REF-14** : un renommage entièrement effacé est modifié (interprétation de « modification réelle » retenue par l'ingénierie, soumise à réception du propriétaire) ; un brouillon modifié masqué par une actualisation ou un repli est révélé au geste suivant, jamais fermé (Biens, Stock, À acheter).
 
 ### TAC-10 — Validation / annulation inline
 
@@ -895,16 +897,16 @@ Aucun de ces paramètres n'est réglable par l'utilisateur. Tests existants : `t
 - **Besoin :** Commit explicite, annulation sans perte involontaire, aucun double envoi.
 - **Justification :** V3-03-A-C2 §2-3 ; V3-06-D §2 ; V3-06-I §6-7 ; V3-STAB-01-C2 §8 ; V4-16 (zone tactile du ✓) ; ARCH-03 §11.
 - **Comportement attendu :**
-  1. **Création/renommage rapide (champ natif) :** validation par l'**action « Terminé »** du clavier (`TextInputAction.done`, `onSubmitted`) ; **pas de ✓** dans cette ligne ; annulation/fin par la **croix** en Zone C (libellé `finishEntry`). Longueur ≤ 80.
+  1. **Création/renommage rapide (champ natif) :** validation par l'**action « Terminé »** du clavier (`TextInputAction.done`, `onSubmitted`) ; **pas de ✓** dans cette ligne ; annulation/fin par la **croix** en Zone C (libellé `finishEntry`). Longueur ≤ 80. Ligne commune aux quatre espaces, renommage et sœur Actions compris (`TreeQuickEntryRow`, V4-REF-13-C1).
   2. **Anti-doublon :** verrou **synchrone** `quickSaving` posé **avant** toute opération asynchrone ; `onEditingComplete` neutralisé (`() {}`) pour empêcher le `nextFocus` implicite qui rejouait la validation ; contrôles désactivés pendant l'enregistrement.
   3. **Nom vide :** aucune écriture ; le champ reste ouvert (Biens/Stock/À acheter : silencieux ; Actions : message « nom requis » — écart consigné, X12).
   4. **Succès :** un seul élément créé ; champ et clavier **fermés** ; ancre Y conservée ; pas de snackbar de succès (le résultat visible suffit). **Cycle unique** (V3-06-D §2) : aucune boucle de saisie.
   5. **Échec :** le texte saisi est **restauré**, le champ reste ouvert, message explicite (nom requis / trop long / doublon de nom de bien avec emplacement en conflit / racine refusant un bien simple / emplacement système protégé / indisponible / erreur générique).
-  6. **Renommage :** nom **inchangé** → fermeture sans écriture ; sinon `renameNode` ; mêmes messages d'erreur ; un renommage modifié n'est pas protégé comme un brouillon (OUV-05).
-  7. **Valorisation inline et intervalle de rappel (Actions) :** contrôles **✓ / ×** : valeur **fixe en Zone B**, ✓ en **overlay à gauche** de Zone B, × **remplaçant le `+`** en Zone C (aucun saut de taille ou de position). **Règle de géométrie :** tout contrôle en overlay doit rester **dans** le hit-test de son hôte (V4-16 : un ✓ hors des bornes envoyait le tap au corps de ligne et annulait la saisie sans `setReminderInterval`).
+  6. **Renommage :** nom **inchangé** → fermeture sans écriture ; sinon `renameNode` ; mêmes messages d'erreur ; un renommage modifié est protégé comme un brouillon de création (TAC-09 §4 ; OUV-05 résolu par V4-REF-13-C1).
+  7. **Valorisation inline et intervalle de rappel (Actions) :** contrôles **✓ / ×** : valeur **fixe en Zone B**, ✓ **à gauche** de Zone B, dans les bornes de la ligne (V4-REF-13, D09-15), × **remplaçant le `+`** en Zone C (aucun saut de taille ou de position). **Règle de géométrie :** tout contrôle doit rester **dans** le hit-test de son hôte (V4-16 : un ✓ hors des bornes envoyait le tap au corps de ligne et annulait la saisie sans `setReminderInterval`).
   8. **Croix = perte volontaire** d'un brouillon ; Échap/retour système suivent les règles de fermeture de TAC-09.
 - **Conditions :** Champ rapide / édition de valorisation / éditeur d'intervalle ouvert.
-- **Règles et paramètres :** `quickSaving` ; `maxLength` 80 ; géométrie ✓ hors Zone B (overlay gauche) ; ×/`+` partagent Zone C (40 dp).
+- **Règles et paramètres :** `quickSaving` ; `maxLength` 80 ; géométrie ✓ à gauche de Zone B, dans le hit-test de la ligne ; ×/`+` partagent Zone C (40 dp).
 - **États :** idle → saisie → saving → fermé | saisie restaurée (échec).
 - **Exceptions :** `InventoryException` → message dédié ; nom inchangé en renommage ; roulette financière désactivée pendant l'enregistrement.
 - **Interactions :** TAC-04 ; TAC-08 ; TAC-11 ; TAC-09 ; LIN-02 ; Engine (`createNodeAt`, `renameNode`, `updateItemValuation`, `setReminderInterval`).
@@ -1150,8 +1152,8 @@ Aucun de ces paramètres n'est réglable par l'utilisateur. Tests existants : `t
 - **Critères de conformité observables :** Voir ARB-06.
 - **Références :** V4-REF-06-C2 ; RET-18
 - **Statut décision :** Exigence approuvée (C2). **Q1** résolu.
-- **Implémentation :** `toBuyIconOnly` réalise encore l’ancienne présentation. Divergence.
-- **Qualification :** icon-only qualifié en V4-08-C2. La définition C2 ne l’est pas.
+- **Implémentation :** `toBuyIconOnly` retiré par **V4-REF-14** (voir **ARB-06**). Divergence levée.
+- **Qualification :** voir **ARB-06** (test automatisé ; observé sur appareil, 14204). Réception utilisateur non réalisée.
 
 
 ### ACT-01 — Projection dérivée
@@ -2411,7 +2413,7 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
   4. **Séparation :** toucher un segment le révèle temporairement. Une interaction ailleurs recondense la chaîne (V4-08-C2).
   5. **Reconstruction :** le repli, lorsqu’il n’y a plus d’enfants matériels affichés, rend le nœud à nouveau éligible.
   6. **Indépendance (Actions) :** ouvrir, fermer ou révéler des intentions ne pilote pas le compactage des emplacements (V4-11-C1 annule le couplage V4-11 §2.3).
-- **Conditions :** Les quatre espaces, dès qu’une chaîne éligible existe. Hors Actions, évolution approuvée non présumée implémentée.
+- **Conditions :** Les quatre espaces, dès qu’une chaîne éligible existe.
 - **Règles et paramètres :** `nestBoost = longueur − 1` ; ancrage vertical des chaînes (V4-11-C2). Chaque segment reste nommé.
 - **États :** condensé · segment révélé · ligne propre.
 - **Exceptions :** Chaîne de longueur 1 : pas de chemin. Opérations interdites sur un chemin Actions : `+`, balayage, déplacement.
@@ -2424,8 +2426,8 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
   - **Incorrect :** lier l’éligibilité à la seule présence de feuilles dans le sous-arbre ; réserver les règles à Actions alors qu’une chaîne équivalente est éligible ailleurs.
 - **Références :** V4-08-C2 ; V4-11-C1 ; V4-11-C2 ; UX-04 ; V4-REF-06-C2
 - **Statut décision :** Règles retenues et généralisées (C2). E1 (retrait de « feuille d’action » comme condition de ligne propre) demeure.
-- **Implémentation :** les prédicats de l’écran Actions réalisent ces règles pour cet espace seul. Les noms de méthodes sont une trace, non une obligation de les conserver tels quels.
-- **Qualification :** formation et révélation Actions examinées dans V4-08-C2, V4-11 et en lecture C1. Généralisation non qualifiée.
+- **Implémentation :** **V4-REF-14** : formation (`TreePathCompaction.condense`) et ligne propre (`mustStandAlone`) communes aux quatre espaces. Chaque espace ne fournit que l’éligibilité de ses nœuds et ce qui prolonge une chaîne : un emplacement intermédiaire (Biens, Stock, À acheter) ; une branche matérielle non-bien (Actions). Une consultation ouverte exclut aussi le nœud dans Actions.
+- **Qualification :** voir **ARB-05**.
 
 ### ARB-17 — Déploiement progressif (Actions)
 
@@ -2459,7 +2461,7 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
   - Segments de path Actions : compteurs sur chaque segment `canContain`.
   - **Retiré** de la sous-ligne info.
   - Items sans compteur.
-  - **Au déploiement :** `(N)` reste visible avec le titre (**ARB-06**). L’ancienne exception icon-only est **RET-18**. Le code peut encore masquer ce compteur dans À acheter : divergence, non norme.
+  - **Au déploiement :** `(N)` reste visible avec le titre (**ARB-06**). L’ancienne exception icon-only est **RET-18**. Masquage retiré du code par V4-REF-14. Dans un chemin compacté, chaque segment porte son compteur.
   - Sélecteur hiérarchique (FIC-02) : même libellé `Nom (N)`.
   - Actions : N = enfants matériels Biens (peut **dépasser** les lignes visibles de projection).
 - **Conditions :** Types `canContain`.
@@ -2884,6 +2886,7 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
 | RET-17 | Long-press DnD 450 ms (V1) | **Remplacé** | 850 ms + medium 350 ms | `TreeGesturePolicy` |
 | RET-18 | Ancêtre À acheter déplié = icône seule (titre et compteur seulement en accessibilité) | **Remplacé** | Titre, icône et compteur restent visibles au déploiement | ARB-06 ; V4-REF-06-C2 |
 | RET-19 | Compactage de chemins réservé à Actions | **Remplacé** (portée) | Même mécanisme dans les quatre espaces ; règles de chaîne conservées ; hors Actions = évolution à réaliser | ARB-05 ; ARB-16 ; V4-REF-06-C2 |
+| RET-20 | Protection fondée sur le brouillon « non vide » ; renommage modifié non protégé ; geste concurrent refusé sans signal | **Remplacé** | Critère « modifié » (création non vide ; renommage différent du nom d'origine) ; geste refusé avec révélation et focus du champ ; champ non modifié jetable | TAC-09 §4 ; TAC-10.6 ; OUV-05 ; V4-REF-13-C1 |
 | REP-01 | Windows autonome | **Reporté** | — | V3 |
 | REP-02 | Sync multi-appareils | **Reporté** | — | V3/V4 |
 | REP-03 | Onboarding guidé | **Reporté** | Orientation Onboarding.md | GOV |
@@ -2893,11 +2896,12 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
 | OUV-02 | Branches Actions devenues inutiles | **Ouvert** | — | invetory-v4 §12 |
 | OUV-03 | Interrupteur Paramètres « infos avancées » | **Résolu V3** (ARCH-04 : option **supprimée**) ; colonnes barcode/purchase = **INV-05** (conservées) | — | V3 ARCH-04 |
 | OUV-04 | Expansion initiale exacte (emplacements vs contenants) | **Ouvert** | Textes V2 UX-ARB-02 ambigus ; V3 expansion silencieuse sans figer l’état initial exact | V2 C2 ; V3 STAB |
-| OUV-05 | Rename modifié non protégé comme brouillon création | **Ouvert** (faible) | — | V3 ARCH-03 |
+| OUV-05 | Rename modifié non protégé comme brouillon création | **Résolu V4-REF-13-C1** (limité à la protection) | Renommage modifié protégé, renommage inchangé jetable (TAC-09 §4, TAC-10.6) ; RET-20 | V3 ARCH-03 ; V4-REF-13-C1 |
 | OUV-06 | Politique upgrade installations distribuées vs recreate schéma | **Ouvert** | Dev = recreate `from < 20` | V3 FINAL-02 ; SAU-01 |
 | OUV-07 / **Q3** | Cycle rapide `N🔔` contre roulette 1..90 | **Résolu C2** | Roulette = norme ; cycle non réintroduit. Dette éditoriale des textes qui décrivent encore le cycle | FIC-05 ; TAC-07 ; V4-REF-06-C2 |
 | OUV-08 | Conservation d’un titre d’action personnalisé lors d’un changement d’objectif | **Ouvert** | Norme établie = réécriture au libellé d’objectif (V4-13). Conserver le titre saisi exigerait une décision nouvelle | BIE-03 ; V4-13 |
 | OUV-09 | Association explicite d’un bien homonyme à l’acquisition (hors fiche Action) | **Ouvert** | Refus si un bien actif homonyme existe ; pas de parcours « associer à l’existant » | ACH-03 ; E14 |
+| OUV-10 | Commandes portées par un chemin matériel (Biens, Stock, À acheter) | **Ouvert** | ARB-05 n’exclut `+`, balayage et déplacement que pour les chemins Actions. Implémentation V4-REF-14 : sur un chemin matériel, seuls la révélation d’un segment et le dépôt dans un segment ; `+`, balayage et départ de déplacement sur le segment révélé. Conséquence observée : une racine condensée (« Inventaire › Costco ») ne montre pas son `+` avant révélation | ARB-05 ; ARB-16 ; V4-REF-14 |
 | **Q1** | Titre et compteur d’un ancêtre À acheter déplié | **Résolu C2** | Ils restent visibles. Icon-only = RET-18 | ARB-06 |
 | **Q2** | Changement d’objectif : actualiser l’action ou la supprimer puis la recréer | **Résolu C2** | Actualisation en place (V4-13). Le contrat §3.4 qui dit encore l’inverse = dette éditoriale Q7 | BIE-03 |
 | **Q4** / A5 | Configurer le rappel dans la fiche sans activation préalable dans l’arbre | **Résolu C2** | La fiche le permet à la création et à la modification. Le balayage reste un raccourci. Implémentation de la fiche = à réaliser | FIC-04 |
@@ -2936,8 +2940,8 @@ Légende : **C** commun obligatoire · **A** commun adapté · **S** spécifique
 | Sous-ligne | A | A | A | A |
 | Zone B valeurs | A | A | A | N |
 | Zone C commandes | C (+) | C (+) | C (+) | A (réserve ; + absent branches) |
-| Path `A › B › C` (ARB-05) | A — évolution à réaliser | A — évolution à réaliser | A — évolution à réaliser | A — présent (lecture C1) |
-| Identité au déploiement (ARB-06) | C | C | C — écart icon-only encore dans le code | C |
+| Path `A › B › C` (ARB-05) | C (V4-REF-14) | C (V4-REF-14) | C (V4-REF-14) | C — socle commun (V4-REF-14) |
+| Identité au déploiement (ARB-06) | C | C | C (icon-only retiré, V4-REF-14) | C |
 | Icon-only ancêtres | N (RET-18) | N | N (RET-18) | N |
 | Medium info | C | C | C | C |
 | Triple create | A | A | A | S (sœur) |
@@ -3001,7 +3005,7 @@ Les **S** qui demeurent sont des particularités métier (objectifs Biens, nivea
 | C-TAC-07 / **Q3** | Cycle vs roulette | **Résolu C2** : roulette 1..90 ; cycle non réintroduit. | TAC-07, FIC-05 | Dette éditoriale |
 | **X1** | Medium press : relâchement (V3) vs pendant maintien (code V4) | Norme = **pendant le maintien** (TAC-02) ; textes V3 historiques. | TAC-02 | — |
 | **X2** | Medium puis drag : ouverture transitoire sous-ligne | Comportement [C] documenté ; **arbitrage** conserver/supprimer. | TAC-02/03 | X2 |
-| **X3** | Protection brouillon Actions | Norme commune TAC-09 ; code Actions sans `draftNonEmpty`. | TAC-09/11 | X3 |
+| **X3** | Protection brouillon Actions | Norme commune TAC-09. Divergence levée en code (V4-REF-13, V4-REF-13-C1). | TAC-09/11 | — |
 | **X4** | Famille Pastels vs Élégance | **Corrigé** CHR-01 = Élégance. | CHR-01 | — |
 | E9 | Pastille compteur | **Résolu :** Badge numérique = effectif. | RAP-04, REL-05 | — |
 | C-FIC-04 / **Q4** | Accessibilité temporelle | **Résolu C2** (même ligne que A5). La citation « RAP-04-C7 » comme source de l’activation par balayage reste erronée : le rapport `v4-05-c7` porte sur la palette et les guides. | FIC-04 | — |
@@ -3030,7 +3034,7 @@ Les **S** qui demeurent sont des particularités métier (objectifs Biens, nivea
 | Retrait + branches / roulette biens Actions | RET-03/04 | |
 | Retrait report jours / J0–J2 / consult sans effet | RET-06/07/08 | |
 | Médias / documents | BIE-05/06 | Remontés C1 depuis V2 |
-| Path / identité au déploiement | ARB-05/06/16, ACH-02, RET-18/19 | C2 : path transversal à réaliser hors Actions ; icon-only remplacé |
+| Path / identité au déploiement | ARB-05/06/16, ACH-02, RET-18/19 | C2 : path transversal ; icon-only remplacé. Réalisés par V4-REF-14 |
 | Compteurs titre | ARB-07/18 | |
 | Objectifs in-place V4-13 | BIE-03, REL-02 | Norme consolidée C2 ; OUV-08 ouvert |
 
@@ -3058,11 +3062,12 @@ Les **S** qui demeurent sont des particularités métier (objectifs Biens, nivea
 | N🔔 si rappel actif | présent | Intégré |
 | Temporalité fiche Action | sélecteurs si un rappel existe déjà ; pas d’activation dans la fiche de création | **Divergence** avec FIC-04 (C2) : évolution approuvée non réalisée. Le balayage 7 j reste conforme à RAP-06 |
 | Config rappel | balayage, roulette, fiche si le rappel existe | Parcours rapide intégré. Activation initiale dans la fiche : **absente** (FIC-04) |
-| Path hors Actions | absent de Biens, Stock, À acheter | **Divergence** avec ARB-05 (C2) : évolution approuvée non réalisée. Le chemin Actions reste conforme à la partie déjà réalisée |
-| toBuyIconOnly | titres masqués, nœuds présents | **Divergence** avec ARB-06 (C2). Conforme à la disposition remplacée RET-18 |
+| Path hors Actions | `TreePathCompaction` / `TreePathRow` dans Biens, Stock, À acheter (V4-REF-14) | Intégré (ARB-05). Commandes sur un chemin matériel : **OUV-10** |
+| toBuyIconOnly | retiré (V4-REF-14) ; titre, icône, `(N)` au déploiement | Intégré (ARB-06) |
+| Libellés du balayage (TAC-05) | Actions « Modifier » et matériel « Supprimer la fiche » remplacés par **Renommer** / **Supprimer** ; confirmation Actions « Retirer cette action ? » devenue « Supprimer cette action ? » (le retrait est l’opération distincte de Biens) — V4-REF-14 ; icônes et opérations inchangées | Intégré (D09-14) |
 | Report minutes UI | presets | Intégré |
 | reminderEligible nœuds | `false` | Intégré |
-| Path formation/stand-alone | `_canJoinPath` / `_mustStandAlone` | Intégré (ARB-16) |
+| Path formation/stand-alone | `TreePathCompaction.condense` / `mustStandAlone` (socle, V4-REF-14 ; anciennement `_canJoinPath` / `_mustStandAlone` dans Actions) | Intégré (ARB-16) |
 | Déploiement progressif Actions | pas d’auto-expand ancêtres refresh | Intégré (ARB-17) |
 | Compteurs titre + ensure* | `directChildCount` | Intégré (ARB-18) |
 | Objectif change in-place | `_syncObjectiveActions` | Intégré (BIE-03) |
@@ -3080,7 +3085,7 @@ Les **S** qui demeurent sont des particularités métier (objectifs Biens, nivea
 | Icon-only + sous-ligne V4-12 | titre/`(N)` non visibles déplié | **Divergence** ARB-06. Q1 résolu en norme ; code non aligné |
 | Medium press pendant maintien | Timer 350 ms ouvre sous-ligne | **X1** — norme = code (V3 « au relâchement » historique) |
 | Medium puis drag referme info | ouverture 350 → fermeture à 850 | **X2** — non arbitré |
-| Brouillon sœur Actions | pas de `syncDraftFromText` | **X3** — norme TAC-09 ; code divergent |
+| Brouillon sœur Actions | `syncDraftFromText`, gardes `quickDraftBlocks` (V4-REF-13-C1) | **X3** levé en code ; qualification : rapport V4-REF-13-C1 |
 | Famille Élégance | `ChromaticHarmonyFamily.elegance` | **X4** corrigé (ex-Pastels) |
 
 ### Anomalies signalées — analyse

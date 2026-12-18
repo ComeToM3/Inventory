@@ -149,8 +149,8 @@ Faire mûrir le patrimoine existant d’Inventory : consolider, faire converger,
 - **Cohérence :** mutualisation effective du socle arborescent et des parcours complémentaires entre espaces.
 - **Restauration :** rétablir les acquis approuvés dont l’implémentation est absente, inaccessible ou régressée, sans annuler les acquis ultérieurs.
 - **Intégration des évolutions déjà approuvées restant à réaliser :**
-  - compactage `A › B › C` dans Biens, Stock et À acheter (`ARB-05`, `ARB-16`) ;
-  - conservation du titre, de l’icône et du compteur au déploiement dans À acheter (`ARB-06`, remplace `RET-18` ; code actuel `toBuyIconOnly`) ;
+  - compactage `A › B › C` dans Biens, Stock et À acheter (`ARB-05`, `ARB-16`) — réalisé par V4-REF-14, réception attendue ;
+  - conservation du titre, de l’icône et du compteur au déploiement dans À acheter (`ARB-06`, remplace `RET-18`) — réalisé par V4-REF-14, réception attendue ;
   - activation et configuration du rappel depuis la fiche Action (`FIC-04`).
 - **Qualification :** technique, puis sur l’appareil de référence, puis réception par l’utilisateur.
 - **Pérennisation :** actualisation des références, rapports exploitables, retrait des dettes identifiées (par exemple le cycle d’intervalle sans appelant d’interface) lorsqu’un mandat le couvre.
@@ -193,7 +193,13 @@ Références à mobiliser par le mandat suivant, sans qu’il soit engagé ici :
 
 **Livré (V4-REF-11) :** [rapport](rapport-v4/v4-ref-11-integrite-continuite-planification-rappels.md). D09-04, D09-05 et D09-06 corrigées dans le moteur (tests ciblés, suite 260 / 4 / 0), version 14200 installée cumulativement et planification qualifiée sur appareil. D09-34 et E-01 restent ouverts, et la délivrance réelle n’est pas encore observée. Nouveau constat D09-35. Suivis dans le registre, la matrice et la synthèse. Code non commité (autorisation attendue).
 
-**Livré (V4-REF-12) :** [rapport](rapport-v4/v4-ref-12-consultation-interaction-notifications.md). D09-07 corrigée (`_openActionFicheFromBell`, tests ciblés + simulation `14201`) ; D09-08 nuancée par journaux `14200` (`BAL_ALLOW_VISIBLE_WINDOW`), correction `PendingIntent.getActivity` conservée ; cohérence graphique des surfaces natives (`ReminderSnoozeActivity`, `ReminderOverlayBanner`) alignée sur `HarmonyLaunchCache.chrome` (harmonie sombre `nocturne`). Délivrance D09-34 du 18 déc. observée (`window=0`). Suite complète : 262 / 4 / 0. Version `14201` installée cumulativement. Code non commité (autorisation attendue).
+**Livré (V4-REF-12) :** [rapport](rapport-v4/v4-ref-12-consultation-interaction-notifications.md). D09-07 corrigée (`_openActionFicheFromBell`, tests ciblés + simulation `14201`) ; D09-08 nuancée par journaux `14200` (`BAL_ALLOW_VISIBLE_WINDOW`), correction `PendingIntent.getActivity` conservée ; cohérence graphique des surfaces natives (`ReminderSnoozeActivity`, `ReminderOverlayBanner`) alignée sur `HarmonyLaunchCache.chrome` (harmonie sombre `nocturne`). Délivrance D09-34 du 18 déc. observée (`window=0`). Suite complète : 262 / 4 / 0. Version `14201` installée cumulativement. Consolidé sur `origin/main` (`bd9a80c`, `8df12b9`).
+
+**Livré (V4-REF-13) :** [rapport](rapport-v4/v4-ref-13-consolidation-sessions-interaction-brouillons.md). Consolidation Git préalable de REF-11 (`f9b8f69`) et REF-12 (`bd9a80c`, `8df12b9`) publiée sur `origin/main`. Corrections D09-10, D09-12, D09-13, D09-15, D09-19, D09-35 et réserve REF-12 appliquées ; arbitrage documentaire contenu adaptatif consigné. Suite complète : 262 / 4 / 0. Version `14202` compilée et installée cumulativement. Code REF-13 non commité (autorisation attendue).
+
+**Livré (V4-REF-13-C1) :** [rapport](rapport-v4/v4-ref-13-c1-achevement-qualification-convergence-interactionnelle.md). Convergence des lignes de saisie (`TreeQuickEntryRow`), protection des brouillons modifiés (révélation et focus), tap dans le vide (`TreeEmptySpaceTap`), `reload` non destructif. Suite complète `278 / 4 / 0`. Version `14203` installée cumulativement. Qualification physique partielle : D09-18 observée dans Biens et géométrie du ✓ (D09-15) ; brouillons et notifications non qualifiés physiquement (triple tap hors de portée de l'outil ; notification réservée au propriétaire). Aucun commit.
+
+**Livré (V4-REF-14) :** [rapport](rapport-v4/v4-ref-14-convergence-structurelle-arborescences-compactage.md). D09-01 (compactage mutualisé dans le socle, quatre espaces) et D09-02 (`toBuyIconOnly` retiré) réalisés ; réserves C1 traitées (brouillon masqué révélé, renommage effacé protégé) ; libellés de balayage harmonisés (Renommer, Supprimer). Suite complète `288 / 4 / 0`. Version `14204` installée cumulativement ; compactage observé sur appareil dans Biens, Stock et À acheter. Nouvel arbitrage `OUV-10`. Aucun commit.
 
 ---
 
