@@ -37,6 +37,8 @@ Ces étapes sont des exemples de contenu, non une séquence imposée ni une spé
 
 Le guidage ne doit pas créer de possessions fictives ni prescrire une organisation domestique. Les déclencheurs précis, la persistance de la progression, la possibilité d'ignorer ou de rejouer le guidage et son accès depuis les paramètres restent à spécifier et à approuver. Aucun choix de bibliothèque ou de calendrier de livraison n'est arrêté.
 
+La ligne « Actions et Notifications (V4) » du tableau est un exemple de contenu. Actions et rappels font partie des capacités attendues du produit ; ce document n'en spécifie pas le guidage et n'en autorise pas la réalisation. Le guidage demeure une orientation (référentiel REP-03).
+
 ## Validation future
 
 Observer si un nouvel utilisateur comprend les gestes essentiels et peut commencer avec ses propres données, sans assistance extérieure. Vérifier que les mises en évidence correspondent à l'interface réelle et n'entravent pas les interactions ordinaires. Aucun développement ni test n'est demandé par ce document.

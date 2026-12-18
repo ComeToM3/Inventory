@@ -23,7 +23,9 @@
 **Référence après V4-RAP-04-C7 (diagnostic / config guidée) :** Paramètres Rappels · capacités détectées · essai non métier · `2.0.0+6189` / arm64 `versionCode=14189` — rapport `docs/rapport-v4/v4-rap-04-c7-configuration-guidee-diagnostic-rappels.md`  
 **Référence après V4-RAP-04-C8 (précision / continuité) :** alarme exacte + repli · restore silencieux process · UsageStats grossier optionnel · FSI non retenue · essai différé · `2.0.0+6192` / arm64 `versionCode=14191` — rapport `docs/rapport-v4/v4-rap-04-c8-precision-continuite-restitution-contextuelle.md`
 
-Ce document est la référence des contrats et du modèle pour V4-03, V4-04, V4-05, V4-07, V4-RAP-04-C1/C2 et les évolutions Actions formalisées en V4-ACT-02. Il ne remplace pas le blueprint. Les décisions encore ouvertes sont marquées **OUVERT** ; les recommandations ne sont pas des exigences tant qu’elles ne sont pas reçues.
+**Point d’entrée normatif (V4-REF-06-C2 / V4-REF-07) :** `docs/inventory-documents-directeurs/Inventory-Referentiel-Fonctionnel-Permanent.md`. Le présent fichier est une **référence spécialisée active** qui complète les exigences dans son périmètre applicable (grille, acquittement, sauvegarde). En cas de divergence, le référentiel permanent prévaut.
+
+Ce document est la référence des contrats et du modèle pour V4-03, V4-04, V4-05, V4-07, V4-RAP-04-C1/C2 et les évolutions Actions formalisées en V4-ACT-02. Les décisions encore ouvertes sont marquées **OUVERT** ; les recommandations ne sont pas des exigences tant qu’elles ne sont pas reçues.
 
 ---
 
@@ -144,11 +146,10 @@ Appliquer §3.6 : si un bien correspondant existe, présenter nom + emplacement 
 
 L’identité de l’action n’est pas le titre. Une action manuelle « Réparer » n’empêche pas l’action d’origine objectif (et inversement) ; seul `origin` objectif sert à l’anti-doublon automatique.
 
-#### Devenir si l’objectif change ou repasse à Aucun — **APPROUVÉ**
+#### Devenir si l’objectif change ou repasse à Aucun — **APPROUVÉ (amendé V4-13 / consolidé V4-REF-06-C2)**
 
-Lorsqu’un objectif change ou revient à **Aucun**, **retirer** l’action issue de l’ancien objectif (`origin` `objective_*` correspondant), si elle existe. Le rappel lié à cette action disparaît avec elle (cascade). Le nœud Biens et l’éventuel nouvel objectif restent.
-
-Si le nouvel objectif est `sell` / `donate` / `repair`, appliquer ensuite les règles de création §3.4 (anti-doublon, sans rappel).
+- **Changement d’objectif (`sell` / `donate` / `repair` entre eux) :** actualisation **en place** de l’action d’origine existante (même `id`, même bien associé, `origin` et titre mis à jour au libellé du nouvel objectif, **précisions et rappel conservés** — voir `BIE-03`). L’ancienne clause « retirer puis recréer » est **remplacée**. La conservation d’un titre personnalisé reste **OUVERT** (`OUV-08`).
+- **Passage à Aucun :** **retirer** l’action issue de l’ancien objectif (`origin` `objective_*`), si elle existe. Le rappel lié disparaît en cascade. Le nœud Biens et les actions manuelles restent.
 
 Écarté : O1 (détacher / conserver l’ancienne intention) et O3 (ne rien faire).
 
@@ -271,19 +272,17 @@ Au plus **un** rappel par **action** (`UNIQUE` sur `action_id`). Les `UNIQUE` hi
 
 La multiplicité d’intentions sur un même bien est portée par la multiplicité des actions ; chaque action peut avoir son propre rappel.
 
-### 4.4 Fréquence — **APPROUVÉ**
+### 4.4 Fréquence et surfaces de configuration — **APPROUVÉ (révisé V4-RAP-01 / V4-REF-06-C2)**
 
-- Unité interne : jours entiers ≥ 1.
-- Valeur initiale à la configuration volontaire : **7 jours**.
-- Durée libre via les contrôles numériques et roulettes existants ; unités de présentation **jours** et **semaines** (1 semaine = 7 jours).
-- **Activation arborescente (V4-05-C7) :** balayage LTR → slot rappel **active** un rappel **7 jours** (pas de dialogue ni panneau dédié). Sans rappel **actif**, aucune fréquence ni cloche sur la ligne.
-- **Cycle rapide arborescent (V4-05-C5 / C6 / C7) :** tap sur trailing `N`🔔 **Actions** (rappel actif uniquement) parcourt **1 → 3 → 7 → 14 → 30 → 1**. Valeur hors grille conservée jusqu’au tap suivant. Personnalisation / retrait : fiche de l’action (`ReminderDurationControl` + retirer).
-- Pas de calendrier. Les presets du cycle rapide ne remplacent pas la durée libre en fiche.
-- Aucun rappel n’est créé ni activé automatiquement à la création d’un élément ou d’une action.
+- Unité interne : jours entiers ≥ 1. Plage de saisie : roulette **1 à 90 jours** (`FIC-05`, `TAC-07`). Les valeurs historiques `> 90` sont conservées en lecture sans réduction silencieuse jusqu’à validation d’une nouvelle valeur.
+- Valeur initiale à l’activation : **7 jours**, heure **08:00** locale par défaut.
+- **Parcours rapide (arborescence Actions) :** balayage LTR → slot rappel active un rappel à **7 jours** (`RAP-06`). Tap sur le trailing `N🔔` (rappel actif) ouvre la roulette inline **1..90 j** avec validation ✓ / annulation × (`TAC-07`). L’ancien cycle prédéfini `1 → 3 → 7 → 14 → 30` est **remplacé** et ne doit pas être réintroduit (`Q3` résolu).
+- **Parcours complet (fiche Action) :** la fiche permet d’activer et de configurer entièrement le rappel (fréquence 1..90, heure, minute) à la création comme à la modification, sans balayage préalable (`FIC-04` — évolution approuvée restant à réaliser pour l’activation initiale).
+- Pas de calendrier. Aucun rappel n’est créé ni activé automatiquement à la création d’un élément ou d’une action.
 
 ### 4.5 Récurrence métier
 
-Soit `morning` = **08:00 heure locale** (constante produit ; livraison Android inexacte acceptée ; aucun réglage utilisateur de l’heure à ce stade).
+Soit `morning` = heure souhaitée locale du rappel (**08:00** par défaut, réglable en fiche Action via `reminder_hour` / `reminder_minute` — V4-RAP-01, `RAP-09` ; livraison Android inexacte ou exacte optionnelle §5.2).
 
 1. À l’activation (création avec rappel actif, ou réactivation manuelle) : `anchor_at = maintenant` (ou date civile du jour) ; **première** échéance = premier `morning` strictement après `anchor_at + interval_days` (intervalle complet avant le premier avis).
 2. Tant que `enabled` et non suspendu dérivé : les échéances suivent la grille `échéance₀ + k × interval_days` au `morning`, sauf report.
@@ -309,11 +308,11 @@ Remplace le contrat antérieur « durée en jours / semaines, défaut 1 j, `snoo
 - La grille permanente reprend indépendamment : le report ne saute pas les cases futures de récurrence autrement qu’en différant la **présentation** jusqu’à `snooze_until`.
 - Distinct de la désactivation (`enabled = false`), d’un changement de fréquence, de Consulter et de Vu.
 
-**Cohérence avec l’existant :** le panneau / contrôle de report actuel (jours / semaines, défaut 1 j, ancrage matin) **n’est plus conforme** à ce contrat ; la tranche d’intégration correspondante doit l’aligner (préservation du geste « Reporter », remplacement des durées et du calcul de `snooze_until`).
+**Surfaces (V4-REF-06-C2) :** le report en minutes est accessible depuis la notification Android (`RAP-02`). Les surfaces in-app de report, de désactivation sans suppression et de réactivation restent **OUVERT** (`Q5`). Les anciens reports `snooze_until` en jours sont conservés jusqu’à échéance sans réécriture silencieuse.
 
-### 4.7 Suspension Stock (dérivée)
+### 4.7 Suspension Stock (dérivée) — **HISTORIQUE (rappel nœud retiré V4-05-C6 / `RET-01` / `STO-02`)**
 
-Pour une cible nœud Stock :
+Les rappels directs sur nœuds Stock ne sont plus configurables ni planifiables. La formule ci-dessous est conservée pour traçabilité des données historiques :
 
 `effectively_schedulable = enabled && stockLevel > 0 && cible active`
 
@@ -526,16 +525,16 @@ V4-07 : consolidation livrée (`docs/rapport-v4/v4-07-sauvegarde-consolidation.m
 
 | Sujet | Statut |
 |---|---|
-| Objectif retiré / changé | **Approuvé** : retirer l’action d’origine ; retrait manuel ⇒ garder l’objectif, pas de recréation auto |
-| Branches vides | Disparition naturelle |
-| Multiplicité rappels | **Approuvé** : un par cible (nœud ou action) |
-| Fréquence | **Approuvé** : défaut 7 j ; durée libre jours/semaines |
-| Report ponctuel | **Approuvé V4-RAP-04-C1** : minutes, journée civile courante seulement ; presets 5/10/15/30/60 ; sans changer fréquence ni ancre ; sensoriel autorisé à la reprise |
+| Objectif retiré / changé | **Approuvé (V4-13 / C2)** : changement = actualisation en place (id, notes, rappel conservés ; `OUV-08` titre personnalisé) ; Aucun = retirer l’action d’origine ; retrait manuel ⇒ garder l’objectif, pas de recréation auto |
+| Branches vides | Disparition naturelle (`OUV-02` ouvert) |
+| Multiplicité rappels | **Approuvé** : un par action (rappels nœuds retirés V4-05-C6 / `RET-01`) |
+| Fréquence | **Approuvé (V4-RAP-01 / C2)** : défaut 7 j ; roulette 1..90 j (fiche et ligne) ; valeurs > 90 conservées en lecture ; cycle rapide remplacé |
+| Report ponctuel | **Approuvé V4-RAP-04-C1** : minutes, journée civile courante seulement ; presets 5/10/15/30/60 ; sans changer fréquence ni ancre ; sensoriel autorisé à la reprise (`Q5` surfaces in-app) |
 | Prise de connaissance / Consulter / Vu | **Approuvé V4-RAP-04-C1** — §4.9–§4.10 |
 | Présentation contextuelle | **Approuvé V4-RAP-04-C1** — §4.11 (comportements ; pas de modes techniques utilisateur) |
 | Exacte optionnelle | **Approuvé V4-RAP-04-C1** — §5.2·8 ; hors chemin critique initial |
-| Besoin acquis/abandonné | **Approuvé** : supprimer rappel + annuler OS |
-| Heure du matin | **Approuvé** : 08:00 locale (réglable rappel si déjà formalisé ailleurs) |
+| Besoin acquis/abandonné | **Approuvé** : supprimer rappel legacy + annuler OS |
+| Heure souhaitée | **Approuvé (V4-RAP-01 / C2)** : 08:00 locale par défaut, réglable en fiche Action (`RAP-09`, `FIC-04`) |
 | Intégration UI | **Approuvé** : mécanismes arborescents existants ; pas de page/dialogue/grammaire nouveaux pour la config permanente |
 | Contenu cloche / navigation | **Approuvé V4-05 / révisé V4-RAP-04-C1** — voir §10.1 |
 

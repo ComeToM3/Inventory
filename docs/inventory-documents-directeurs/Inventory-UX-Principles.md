@@ -4,7 +4,7 @@ Statut : référentiel permanent. Préserver les décisions validées et les con
 
 ## 1. Réduire le coût de l'externalisation
 
-La création rapide doit permettre une saisie minimale, avec enrichissement ultérieur. Les propriétés facultatives restent facultatives. L'arborescence est le centre opérationnel ; éviter les détours, duplications et décorations sans fonction. La densité ne doit pas compromettre la lisibilité ni la fiabilité tactile.
+La création rapide doit permettre une saisie minimale, avec enrichissement ultérieur. Les propriétés facultatives restent facultatives. L'arborescence est le centre opérationnel ; éviter les détours, duplications et décorations sans fonction. La densité ne doit pas compromettre la lisibilité ni la fiabilité tactile. La densification et le compactage réduisent l'encombrement en conservant les informations nécessaires à l'identification d'une branche et à la compréhension de sa hiérarchie. Les règles sont dans le référentiel fonctionnel (ARB-05, ARB-06, ARB-10).
 
 ## 2. Manipulation directe et cohérence
 
@@ -23,6 +23,24 @@ L’arborescence est une infrastructure fonctionnelle et ergonomique **commune**
 **Création rapide vs création complète (mécanique commune) :** le triple clic ouvre la création rapide ; le `+` de ligne (espaces matériels) ou le `+` flottant (Actions, V4-ACT-02) ouvre la fiche de création complète. La spécialisation porte sur le contenu, le point d’ancrage et les opérations métier autorisées, pas sur l’idée de déclencheur rapide vs complet. Distinguer : mécanique commune · spécialisation du contenu · autorisation métier · exécution.
 
 **Réutilisation réelle :** ne pas confondre cohérence visuelle et mutualisation architecturale. Deux écrans semblables à implémentations d’interaction indépendantes ne satisfont pas l’exigence. Examiner les composants communs avant de spécialiser ; adapter ou extraire les responsabilités communes sans reconstruire arbitrairement le stable. Une source de données distincte peut justifier un contrôleur métier distinct, pas automatiquement un moteur arborescent distinct. Pas d’unification forcée en monolithe : mutualiser les responsabilités communes. Toute divergence doit répondre à un besoin métier réel et être justifiée explicitement.
+
+Le compactage des chemins hiérarchiques est un mécanisme commun aux quatre espaces. Il dépend de la structure représentée, de la visibilité et du déploiement. Les données, les règles de visibilité et les opérations autorisées restent propres à chaque espace (référentiel ARB-05, ARB-16).
+
+## 2 ter. Parcours complémentaires
+
+Un même résultat utile peut être atteint par plusieurs parcours cohérents.
+
+**Parcours rapides.** Gestes, commandes contextuelles, manipulation directe et modifications inline. Ils servent la spontanéité et les habitudes, et accélèrent l'usage courant.
+
+**Parcours complets (explicites).** Création, consultation, modification et configuration depuis les fiches et interfaces appropriées. Ils servent la découvrabilité et la maîtrise, et rendent la capacité accessible et compréhensible.
+
+L'unicité des données et des mécanismes n'impose pas l'unicité du parcours.
+
+Un raccourci accélère l'utilisation. Il ne conditionne pas l'accès. Une capacité pertinente pour une entité reste accessible depuis son parcours complet, sans exiger l'exécution préalable du raccourci tactile.
+
+Les parcours agissent sur les mêmes données, respectent les mêmes règles métier et restituent des états cohérents. Ils réutilisent les mécanismes communs. Une différence de geste ne justifie pas une seconde règle métier. La coexistence de parcours ne commande pas de multiplier les commandes ni de dupliquer les traitements.
+
+Le détail des capacités concernées, de leurs parcours et de leurs interdépendances est dans le référentiel fonctionnel (IDN-04).
 
 ## 3. Stabilité géométrique
 

@@ -12,7 +12,7 @@ Risko et Gilbert (2016) examinent le recours à des supports et actions externes
 
 ## 3. Mémoire prospective
 
-Gilbert (2015) rapporte quatre expériences (1 196 participants) sur l'externalisation des intentions différées. Les rappels ont amélioré les performances dans les tâches expérimentales ; la relation avec une intention de la vie quotidienne était faible. Ces résultats soutiennent le principe du rappel externe, mais ne démontrent ni l'efficacité d'Inventory ni la supériorité d'un intervalle de sept jours. Les rappels persistants, leur report et leur unicité sont des choix produit V4.
+Gilbert (2015) rapporte quatre expériences (1 196 participants) sur l'externalisation des intentions différées. Les rappels ont amélioré les performances dans les tâches expérimentales ; la relation avec une intention de la vie quotidienne était faible. Ces résultats soutiennent le principe du rappel externe, mais ne démontrent ni l'efficacité d'Inventory ni la supériorité d'un intervalle de sept jours. Les rappels persistants, leur report et leur unicité sont des choix de produit. L'intervalle effectivement attendu est défini par le référentiel fonctionnel (roulette de 1 à 90 jours, défaut d'activation de sept jours). La présente section n'érige pas cet intervalle en résultat scientifique.
 
 ## 4. Cognition distribuée
 

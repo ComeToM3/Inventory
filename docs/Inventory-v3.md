@@ -1,5 +1,9 @@
 # Inventory V3 — Référence de développement
 
+> **Statut documentaire (V4-REF-07) : Partiellement obsolète — référence historique de clôture V3.**  
+> **Point d’entrée normatif courant :** `docs/inventory-documents-directeurs/Inventory-Referentiel-Fonctionnel-Permanent.md` (consolidé V4-REF-06-C2) et `docs/INDEX.md`.  
+> **Dispositions remplacées depuis V3 (corps conservé tel quel) :** 4 niveaux Stock → 5 niveaux (`STO-01`, `RET-12`) ; compteurs en sous-ligne → compteurs sur titre (`ARB-07`, `ARB-18`) ; création rapide élargie aux trois espaces + sœur Actions (`TAC-11`, `ACT-04`). Les acquis V3 non remplacés sont consolidés dans le référentiel permanent.
+
 **Version document :** 3.1.0 — 4 décembre 2026 (V3-FINAL-02)  
 **Statut :** **référence V3 courante** — cycle documentaire V3 clôturable sous réserves documentées.  
 **Nature :** référence fonctionnelle et organisationnelle des acquis V3. Ne constitue ni certification exhaustive ni déclaration d’achèvement du produit.  

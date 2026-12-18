@@ -1,5 +1,9 @@
 # Inventory V4 — Blueprint
 
+> **Statut documentaire (V4-REF-07) : Partiellement obsolète — référence historique de cycle V4.**  
+> **Point d’entrée normatif courant :** `docs/inventory-documents-directeurs/Inventory-Referentiel-Fonctionnel-Permanent.md` (consolidé V4-REF-06-C2) et `docs/INDEX.md`.  
+> **Dispositions remplacées dans ce fichier (non réécrit) :** rappels configurables sur Stock/nœuds (`STO-02`, `RET-01`), cycle rapide de fréquence (`FIC-05`), report en jours (`RAP-02`, `RET-06`), cloche J0–J2 (`RAP-04`, `RET-07`), compactage réservé à Actions (`ARB-05`, `RET-19`), icon-only À acheter (`ARB-06`, `RET-18`).
+
 **Statut :** Référence fonctionnelle et plan de réalisation **V4-00-C1** — en attente de réception utilisateur.  
 **Autorité :** ce document remplace les orientations incompatibles du plan V4-00. Le rapport `docs/rapport-v4/v4-00-plan-directeur-realisation.md` reste un historique ; il n’est plus la référence courante.  
 **Correctif :** `docs/rapport-v4/v4-00-c1-recentrage-fonctionnel-plan-directeur.md`  
