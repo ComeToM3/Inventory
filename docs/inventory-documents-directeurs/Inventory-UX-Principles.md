@@ -4,7 +4,7 @@ Statut : référentiel permanent. Préserver les décisions validées et les con
 
 ## 1. Réduire le coût de l'externalisation
 
-La création rapide doit permettre une saisie minimale, avec enrichissement ultérieur. Les propriétés facultatives restent facultatives. L'arborescence est le centre opérationnel ; éviter les détours, duplications et décorations sans fonction. La densité ne doit pas compromettre la lisibilité ni la fiabilité tactile. La densification et le compactage réduisent l'encombrement en conservant les informations nécessaires à l'identification d'une branche et à la compréhension de sa hiérarchie. Les règles sont dans le référentiel fonctionnel (ARB-05, ARB-06, ARB-10).
+La création rapide doit permettre une saisie minimale, avec enrichissement ultérieur. Les propriétés facultatives restent facultatives. L'arborescence est le centre opérationnel ; éviter les détours, duplications et décorations sans fonction. La densité ne doit pas compromettre la lisibilité ni la fiabilité tactile. Les commandes fréquentes restent accessibles au pouce, et les actions d'un même contexte sont de préférence regroupées horizontalement. La densification et le compactage réduisent l'encombrement en conservant les informations nécessaires à l'identification d'une branche et à la compréhension de sa hiérarchie. Les règles sont dans le référentiel fonctionnel (ARB-05, ARB-06, ARB-10).
 
 ## 2. Manipulation directe et cohérence
 
