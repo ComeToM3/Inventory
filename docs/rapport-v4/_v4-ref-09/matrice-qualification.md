@@ -273,3 +273,37 @@ Des identifiants classés Conforme portent des réserves P (observation requise)
 - **Inspection de code :** 123 identifiants, inchangé.
 - **Observation physique partielle :** 16 identifiants (ARB-01, 02, 03, 08, 10, 11, 19 ; TAC-01, 04, 05, 08, 09 ; REL-05 ; RAP-05, 12 ; CHR-03), auxquels s’ajoute DEM-02, confirmé par relevé système. Elles portent sur Biens et sur l’environnement Android ; aucune n’est exhaustive pour son identifiant.
 - **Répartition des états :** inchangée (87 / 25 / 7 / 1 / 3). Aucune observation n’a contredit l’inspection.
+
+---
+
+## Suivi V4-REF-11 — Intégrité de planification des rappels (17 décembre 2026)
+
+**Rapport :** [`v4-ref-11-integrite-continuite-planification-rappels.md`](../v4-ref-11-integrite-continuite-planification-rappels.md)
+
+**Version qualifiée :** `versionCode 14200`. Les lignes ci-dessus restent la base ; ce tableau n’indique que l’état qui résulte de REF-11. Code non commité à la livraison.
+
+| ID | Apport REF-11 | Preuves | État après REF-11 |
+|---|---|---|---|
+| BIE-03 | Passage à « Aucun » : annulation de la planification. Changement d’objectif : titre réaligné, mise à jour en place conservée | I, T, P (magasin natif, alarmes) | Conforme pour la planification ; délivrance du titre non observée ; OUV-08 inchangé |
+| REL-02 | Idem | I, T, P | Conforme pour la planification ; D09-35 (affichage Actions) ouvert |
+| DON-04 | La cascade par changement d’objectif annule désormais la planification Android | I, T, P | Conforme |
+| RAP-10 | Retrait par objectif avec annulation immédiate observée | I, T, P | Conforme, sauf la désactivation (Q5, inchangé) |
+| RAP-12 | Synchronisation d’objectif et renommage par la fiche réconcilient ; ré-armement à la mise à jour du paquet observé. D09-34 : cause non établie ; pas de réconciliation à la reprise à chaud (inchangé) | I, T, P | **Partiel** (continuité hors premier plan non observée) |
+| RAP-05 | Alarme exacte toujours refusée ; repli inexact (`window=+1h`) ; restriction d’arrière-plan levée hors mandat (E-01) | P | Partiel (délivrance à observer le 18 décembre) |
+| IDN-04 | Renommage inline et par fiche : même demande de planification et même présentation | T, P (magasin) | Convergence établie pour ce parcours |
+
+---
+
+## Suivi V4-REF-12 — Consultation et interaction des notifications (18 décembre 2026)
+
+**Rapport :** [`v4-ref-12-consultation-interaction-notifications.md`](../v4-ref-12-consultation-interaction-notifications.md)
+
+**Version qualifiée :** `versionCode 14201`. Code non commité à la livraison.
+
+| ID | Apport REF-12 | Preuves | État après REF-12 |
+|---|---|---|---|
+| NAV-03 | Tap / Consulter depuis notification ouvre directement `ActionCreationScreen` (même depuis un autre espace et action masquée) | I, T, P (simulation `am start`) | Conforme (tests + simulation) ; arrière-plan réel à réceptionner |
+| RAP-02 | `Reporter` cible `ReminderSnoozeActivity` directement (`PendingIntent.getActivity`), harmonisée sur la palette active (`HarmonyLaunchCache.chrome`, thème sombre `nocturne`) | I, P (`14200` réel, `14201` cache synchronisé) | Conforme en code ; réception visuelle `14201` en attente |
+| RAP-03 | Paramètres temporels préservés lors de la consultation | T | Conforme |
+| RAP-05 | Délivrance réelle du 18 déc. observée (`ad6b783a`, `attention=2026-12-18 08:00`) ; ré-armement `window=0` | P | Observé (D09-34) |
+| RAP-07 | Distinction Consulter (ouvre fiche + acquitte) / Vu / Reporter / retrait préservée ; rappel inexistant ignoré sans recréation | I, T, P (simulation) | Conforme (tests + simulation) |

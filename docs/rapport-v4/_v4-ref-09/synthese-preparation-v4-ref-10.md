@@ -31,6 +31,22 @@
 
 L’intervention 2 a été **réalisée par V4-REF-10** ([rapport](../v4-ref-10-securisation-perennisation-patrimoine.md)) : références V4-REF-05 à 09-C1 versionnées et publiées, D09-31, D09-32 (`test/`) et D09-33 levées, et suite de tests fiable (0 échec). La préparation de l’intervention 3 (intégrité des rappels) figure au §16 de ce rapport. Ses prérequis du tableau ci-dessus sont **inchangés** : qualification physique de D09-04 et D09-34 avec une autorisation d’écriture, et condition E-01. Le tableau ci-dessus reste l’état approuvé à C1.
 
+### 0 ter. Suivi V4-REF-11 (17 décembre 2026)
+
+L’intervention 3 a été **réalisée par V4-REF-11** pour la planification ([rapport](../v4-ref-11-integrite-continuite-planification-rappels.md)) :
+- D09-04, D09-05 et D09-06 sont corrigées dans le moteur, testées et qualifiées sur l’appareil au niveau du magasin natif et des alarmes ; code non commité à la livraison ;
+- D09-34 reste ouverte (cause non établie, hypothèse d’arrêt forcé infirmée) ;
+- E-01 a changé hors mandat : restriction d’arrière-plan levée, alarme exacte toujours refusée.
+
+**Reste à accomplir :**
+- l’observation de la délivrance du 18 décembre (08:00-09:00) ;
+- la délivrance d’une notification modifiée.
+
+**Prérequis de l’intervention 4 :**
+- délivrance réelle ;
+- décision sur l’alarme exacte ;
+- D09-35, nouveau constat d’affichage dans Actions, à rattacher.
+
 ## 1. Décisions préalables du propriétaire
 
 Ces décisions conditionnent certaines interventions. Sans elles, l’intervention correspondante reste bloquée ou doit être limitée.

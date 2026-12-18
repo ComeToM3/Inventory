@@ -191,6 +191,10 @@ Références à mobiliser par le mandat suivant, sans qu’il soit engagé ici :
 
 **Livré (V4-REF-10-C1) :** [rapport](rapport-v4/v4-ref-10-c1-cloture-arbitrages-conservation-interoperabilite.md). Point d’entrée Copilot rétabli, autorité commune et cinq aides UX conservées par dérogation ciblée à V4-REF-04 (§4.3) ; les deux arbitrages de V4-REF-10 sont clos.
 
+**Livré (V4-REF-11) :** [rapport](rapport-v4/v4-ref-11-integrite-continuite-planification-rappels.md). D09-04, D09-05 et D09-06 corrigées dans le moteur (tests ciblés, suite 260 / 4 / 0), version 14200 installée cumulativement et planification qualifiée sur appareil. D09-34 et E-01 restent ouverts, et la délivrance réelle n’est pas encore observée. Nouveau constat D09-35. Suivis dans le registre, la matrice et la synthèse. Code non commité (autorisation attendue).
+
+**Livré (V4-REF-12) :** [rapport](rapport-v4/v4-ref-12-consultation-interaction-notifications.md). D09-07 corrigée (`_openActionFicheFromBell`, tests ciblés + simulation `14201`) ; D09-08 nuancée par journaux `14200` (`BAL_ALLOW_VISIBLE_WINDOW`), correction `PendingIntent.getActivity` conservée ; cohérence graphique des surfaces natives (`ReminderSnoozeActivity`, `ReminderOverlayBanner`) alignée sur `HarmonyLaunchCache.chrome` (harmonie sombre `nocturne`). Délivrance D09-34 du 18 déc. observée (`window=0`). Suite complète : 262 / 4 / 0. Version `14201` installée cumulativement. Code non commité (autorisation attendue).
+
 ---
 
 ## 7. Correspondance des anciennes sections d’ingénierie

@@ -376,3 +376,49 @@ Les entrées V4-REF-09 et C1 ci-dessus restent l’état initial de référence.
 | D09-33 | Sorties de qualification redirigées vers `build/qualification/`. Promotion explicite par `INVENTORY_PROMOTE_QUALIFICATION=1` (`docs/testing.md` §7). Empreintes de `docs/` identiques avant et après la suite complète, hors documents volontairement modifiés | **Levée** | Les outils historiques C7, C8 et C9 réécrivent aussi `lib/core/icons/` : à ne pas relancer hors mandat |
 
 Restent ouverts sans changement : les qualifications physiques (groupe B, D09-07, D09-08, D09-10 à D09-19), D09-34, la condition E-01, les divergences applicatives et les arbitrages.
+
+---
+
+## Suivi V4-REF-11 (17 décembre 2026)
+
+**Rapport :** [`v4-ref-11-integrite-continuite-planification-rappels.md`](../v4-ref-11-integrite-continuite-planification-rappels.md)
+
+Les entrées ci-dessus restent l’état initial de référence. Version qualifiée : `versionCode 14200` (SHA-256 `546aa418…0ed0`), alarme exacte refusée, restriction d’arrière-plan absente. Modifications du code **non commitées** à la livraison.
+
+| ID | Traitement | État après REF-11 | Limite restante |
+|---|---|---|---|
+| D09-04 | `_syncObjectiveActions` émet `cancelIds` pour les rappels des actions d’origine supprimées (« Aucun », conflit). Tests ciblés : échec sur le moteur d’origine, succès après. Appareil : entrée du magasin natif et alarme retirées immédiatement après « Aucun » par la fiche ; rappel indépendant intact | **Corrigée ; qualifiée sur appareil (planification)** | Notification déjà affichée puis retirée : retrait établi par lecture seulement |
+| D09-05 | La mise à jour en place émet `reconcileIds` pour les rappels actifs de l’action conservée. Appareil : titre du magasin « Réparer » → « Vendre » sur le même rappel, échéance intacte | **Corrigée ; qualifiée au niveau du magasin** | Délivrance du titre actualisé non observée (première échéance le lendemain au plus tôt) |
+| D09-06 | `updateAndOptionallyMove` réconcilie les rappels du bien quand le nom stocké change, via le helper partagé avec `renameNode` ; `updateDetails` et `updateItemDetails` alignés. Appareil : corps actualisé par la fiche comme en inline, échéance intacte | **Corrigée ; parcours convergents (magasin)** | Délivrance non observée |
+| D09-34 | Relevés : dernière opération applicative du 16 décembre 22:09:38 = réconciliation ordinaire ; **aucun arrêt forcé ni mise à jour postérieurs** (hypothèse b infirmée) ; processus tué par le système le 16 décembre 23:42 (« cached idle & background restricted ») ; phénomène reproduit le 17 décembre (notification affichée seulement après l’ouverture de 22:17) ; journaux de la période expirés | **Ouverte ; cause non établie.** Hypothèse (c), restriction d’arrière-plan, la plus compatible | Délivrance du 18 décembre 08:00-09:00, sans restriction, à observer. Aucune correction applicative fondée |
+| E-01 | Restriction d’arrière-plan **levée** depuis C1, hors mandat, auteur inconnu ; alarme exacte toujours refusée ; Inventory absent des paquets restreints, compartiment ACTIVE | **Ouverte (environnement modifié)** | Comparaison avec et sans alarme exacte suspendue (autorisation système requise) |
+
+### Nouveau constat
+
+### D09-35 — Arbre Actions non rechargé après la création d’un bien avec objectif
+- **Exigences :** REL-02, BIE-03 (l’action d’origine apparaît dans Actions).
+- **Constaté (P, 14200) :**
+  - après la création d’un bien-contenant avec objectif depuis Biens, l’onglet Actions n’affichait pas l’action générée, même après changement d’onglet ; elle est apparue après un rechargement complet (fermeture du tiroir des rappels) ;
+  - après le retrait de l’action, le compteur de la racine Actions est resté à « Inventaire (3) ».
+- **Cause probable (lecture) :** la création depuis Biens et le changement d’onglet n’appellent que `reloadActionsOnly` (`main_navigation_screen.dart:597, 642, 674, 689`), qui ne recharge pas la projection des biens. Le commentaire de `createActionWithNewSimpleGoods` reconnaît ce besoin de rechargement complet pour un bien nouveau.
+- **Gravité :** mineure (affichage ; les données sont exactes).
+- **Nature :** correction de rafraîchissement, hors périmètre REF-11. Non corrigée.
+
+Restent ouverts : D09-07, D09-08, D09-34, E-01, D09-35, les autres qualifications physiques et divergences, les arbitrages.
+
+---
+
+## Suivi V4-REF-12 (18 décembre 2026)
+
+**Rapport :** [`v4-ref-12-consultation-interaction-notifications.md`](../v4-ref-12-consultation-interaction-notifications.md)
+
+Version qualifiée : `versionCode 14201` (SHA-256 `389aca4c…6168`, installation cumulative). Modifications **non commitées** à la livraison.
+
+| ID | Traitement | État après REF-12 | Limite restante |
+|---|---|---|---|
+| D09-07 | `_openReminderFromNotification` appelle désormais `_popAllSpacesToRoot()` + `_openActionFicheFromBell(entry)` (mécanisme existant de la cloche). Tests ciblés (`notification_consultation_test.dart`, pouvoir de détection démontré) + simulation `am start` sur `14201` (autre espace, action masquée, rappel inexistant) | **Corrigée ; qualifiée (tests + simulation appareil)** | Appui physique sur notification métier réelle en arrière-plan / processus inactif |
+| D09-08 | `Consulter` et `Reporter` basculés sur `PendingIntent.getActivity` directs. Journaux `14200` : `BAL_ALLOW_VISIBLE_WINDOW` en premier plan (blocage trampoline non reproduit dans cette condition ; correction conservée préventivement pour arrière-plan / processus inactif). Complément graphique : `ReminderSnoozeActivity` et `ReminderOverlayBanner` alignés sur `HarmonyLaunchCache.chrome` (harmonie sombre `nocturne` synchronisée) | **Correction préventive et harmonisation graphique en place** | Réception visuelle du dialogue `nocturne` et test arrière-plan par le propriétaire sur `14201` |
+| D09-34 | Relevé du 18 décembre à 09:55 : le rappel personnel `ad6b783a` s'est déclenché (`attention=2026-12-18 08:00`, cloche à `1`) et a ré-armé `2026-12-19 08:00:00.000` (`window=0`) | **Délivrance observée** | Cause historique de l'incident du 16–17 déc. reste compatible avec la restriction d'arrière-plan |
+| E-01 | Paramètres Inventory : « Fonctionnement en arrière-plan : Limité » ; alarme du 19 déc. programmée avec `window=0` (horaires précis actifs) | **Suivi actualisé** | — |
+
+Restent ouverts : réception physique arrière-plan / visuelle `14201`, D09-35, les autres qualifications physiques et divergences, les arbitrages.
