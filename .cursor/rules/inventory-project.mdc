@@ -1,0 +1,145 @@
+---
+description: Règles d'ingénierie spécifiques à Inventory — références, préservation cumulative, socle commun, qualification, rapports et discipline Android
+alwaysApply: true
+---
+
+# Inventory — Règles d'ingénierie spécifiques au projet
+
+Ces règles rendent opérationnel, pour Inventory, le référentiel universel `.cursor/rules/inventory-engineering.mdc`. Elles le complètent sans le remplacer. Elles orientent vers les exigences applicables ; elles ne constituent pas une seconde spécification fonctionnelle.
+
+## 1. Références à consulter
+
+Point d'entrée documentaire : `docs/INDEX.md`. Il indique, selon la nature de l'intervention, les références courantes, leur statut et leur autorité.
+
+| Besoin | Référence |
+|---|---|
+| Fonctionnement attendu | `docs/inventory-documents-directeurs/Inventory-Referentiel-Fonctionnel-Permanent.md` (point d'entrée normatif, identifiants `ARB`, `TAC`, `RAP`, `BIE`…) |
+| Détail Actions et rappels | `docs/v4-contrats-actions-rappels.md`, dans les clauses non marquées remplacées |
+| Finalité, ergonomie, fondements, pérennité | `docs/inventory-documents-directeurs/` |
+| Tests | `docs/testing.md` |
+| Appareil Android, installation, `versionCode` | `docs/dev-adb.md` et `tool/adb_inventory.py` |
+| Historique, preuves, dispositions remplacées | `docs/INDEX-ARCHIVES.md` et section 21 (`RET`/`REP`/`OUV`) du référentiel fonctionnel |
+
+Avant toute intervention significative :
+
+- Identifier les entrées du référentiel fonctionnel concernées, leur statut (exigence réalisée, évolution approuvée à réaliser, arbitrage ouvert) et leurs interactions.
+- Consulter le contrat spécialisé si le sujet en relève.
+- Vérifier le statut des références complémentaires dans `docs/INDEX.md`.
+- Consulter les archives seulement si une justification, une contradiction, une preuve ou une connaissance non consolidée l'exige.
+
+Interdits :
+
+- Réintroduire une disposition remplacée (section 21 du référentiel, `RET-*`).
+- Traiter une orientation prospective (environnement distribué, guidage, V5, projet pilote) comme une exigence ou une autorisation de développement.
+- Traiter le code existant comme une norme. Une divergence se signale ; elle ne s'aligne pas en abaissant la norme.
+- Trancher un arbitrage ouvert (`OUV-*`, `Q5`, `Q6`, `X2`, `X3`) sans décision du propriétaire.
+
+## 2. Préservation cumulative
+
+Elle s'applique à toute intervention significative, pas seulement aux consolidations.
+
+**Avant modification :** identifier les comportements, contrats et mécanismes touchés ; leurs dépendances directes et indirectes ; les parcours et espaces qui partagent ces mécanismes ; les acquis à préserver.
+
+**Après modification :** examiner les chaînes d'exécution réellement touchées ; vérifier la conservation des comportements complémentaires et l'accessibilité des parcours concernés, y compris les parcours rapides et complets (`IDN-04`) ; identifier les divergences introduites ou révélées ; corriger dans le périmètre autorisé les régressions imputables à l'intervention.
+
+Une évolution n'efface pas silencieusement une capacité. Une correction ne restaure pas une ancienne disposition au détriment d'un acquis ultérieur. Une harmonisation ne supprime pas une différence métier justifiée. La profondeur des vérifications suit les conséquences réelles ; un mandat ciblé ne devient pas un audit intégral.
+
+## 3. Arborescence — socle commun
+
+L'arborescence est une infrastructure commune ; Biens, Stock, À acheter et Actions en sont des spécialisations. Détail : `Inventory-UX-Principles.md` §2 bis et entrées `IDN-03`, `ARB-*`, `TAC-*`.
+
+- Mutualiser les mécanismes d'interaction et de représentation hiérarchique : gestes, session, géométrie, compactage des chemins, création rapide inline, sous-lignes, balayages, clavier, confirmations.
+- Réserver à chaque espace ses données, sa visibilité, le contenu de ses contrôles, ses opérations et ses conséquences métier.
+- Une différence de contenu ne justifie ni second moteur gestuel, ni seconde session, ni seconde politique géométrique.
+- La ressemblance visuelle n'est pas une mutualisation. Une source de données distincte peut justifier un contrôleur métier distinct, pas un moteur arborescent parallèle.
+- Toute consolidation arborescente vérifie les quatre espaces qui partagent le socle.
+
+## 4. Continuité fonctionnelle et réutilisation effective
+
+- Avant d'implémenter, rechercher dans toute l'application les composants, comportements, états et mécanismes métier répondant à un besoin identique ou analogue.
+- Réutiliser directement, puis étendre, puis extraire et mutualiser. Justifier toute implémentation indépendante par une insuffisance concrète.
+- Intégrer une capacité à la grammaire d'interaction existante ; ne pas introduire de geste, dialogue, écran ou état nouveau lorsqu'un mécanisme existant peut l'accueillir.
+- Préserver la stabilité ergonomique : géométrie, position de lecture, contextes de navigation et saisies en cours (`Inventory-UX-Principles.md` §3, `NAV-02`). Une correction ergonomique ne devient pas une refonte implicite.
+- Avant livraison, vérifier la continuité avec les parcours analogues et indiquer les composants réutilisés, adaptés ou créés.
+
+## 5. Intégrité des données et chantiers parallèles
+
+- Avant toute modification ou compilation : vérifier l'état réel du dépôt (`git status`, `pubspec.yaml`, rapports récents du domaine) et, si une installation est prévue, le `versionCode` installé. Ne pas écraser un chantier parallèle.
+- Les données de l'appareil de qualification sont des données utilisateur : installation cumulative `install -r` seulement ; aucune désinstallation, réinitialisation, suppression ni transformation des données existantes sans autorisation explicite.
+- Toute évolution de schéma ou de format de sauvegarde préserve les imports antérieurs prévus et ne transforme pas silencieusement les données (`SAU-*`).
+- Les numéros de version, de compilation, le schéma et les formats de sauvegarde ne changent que dans un mandat qui l'autorise. Convention `versionCode` : `docs/dev-adb.md`.
+- Commit et push uniquement dans un mandat qui les autorise. Organisation de référence (V4-REF-04) : commits séparés par domaine, commit d'intégration pour les surfaces partagées ; ne pas embarquer le travail non consolidé d'un autre chantier sans l'identifier.
+- Mécanisme transitoire ou aide de qualification : indiquer sa condition de retrait dans le code et dans le rapport ; le retirer à la clôture de la qualification.
+
+## 6. Discipline Android et sobriété de qualification (impératif)
+
+Procédure détaillée : `docs/dev-adb.md`. Garde-fous exécutables : `tool/adb_inventory.py`.
+
+- Sur l'appareil de qualification, **Inventory est la seule application autorisée** à être ouverte, consultée, manipulée, fermée ou modifiée. Package exclusif `io.github.cometom3.inventory` (activité `.MainActivity`) ; aucun identifiant supposé.
+- Interdit d'ouvrir, consulter, manipuler, fermer ou `force-stop` une application étrangère, y compris pour « débloquer » l'écran.
+- Résoudre l'appareil (`adb devices -l`, `-s`, `ANDROID_SERIAL`) avant toute commande. Installer avec `adb -s <id> install -r` ou `tool/adb_inventory.py install` ; jamais `flutter install`.
+- Avant chaque injection : vérifier qu'Inventory est au premier plan. Focus perdu : l'injection est annulée, même si Inventory revient ensuite ; requalifier l'écran avant tout nouveau geste. Remise au premier plan par `ensure` ou `am start -W` ; jamais via une autre application.
+- Si appareil, package et premier plan ne peuvent être garantis : arrêter et signaler le blocage.
+- Interdit : `KEYCODE_HOME` en qualification. `KEYCODE_BACK` seulement pour fermer un overlay Inventory avec premier plan confirmé (`back --allow-back`).
+- Préférer `ensure` à `restart` ; `restart` seulement pour un cold start voulu. Préférer `am start -W` à `monkey`.
+- Vérifier l'état d'interface utile (dump, libellés) avant les gestes qui en dépendent, par exemple la fin de « Chargement… ».
+- Les contrôles de focus sont un garde-fou opérationnel, non une isolation absolue des injections ADB.
+- Sobriété des preuves : privilégier code, journaux et observations ciblées ; pas de captures systématiques ; **aucun enregistrement vidéo** sans autorisation explicite ; une pile de preuves techniques ne remplace pas la réception physique par l'utilisateur.
+
+## 7. Qualification et niveaux de preuve
+
+Nommer chaque vérification à son niveau exact :
+
+| Niveau | Ce qu'il établit |
+|---|---|
+| Décision approuvée | Le propriétaire a décidé |
+| Exigence normative | Le référentiel fonctionnel ou le contrat la porte |
+| Implémentation présente | Le code contient le mécanisme |
+| Fonctionnalité intégrée | Le mécanisme est atteignable par un parcours réel, chaîne examinée |
+| Comportement observé | Constaté dans des conditions nommées (exécution, journal, dump) |
+| Qualification technique | Analyse statique, compilation, tests exécutés — dans leur couverture |
+| Qualification sur appareil réel | Installé et observé sur le Motorola de référence identifié |
+| Réception utilisateur | Validé par le propriétaire |
+
+La présence d'un composant, d'une méthode, d'un fichier ou d'un test ne prouve ni l'accessibilité ni le fonctionnement complet. Examiner la chaîne, depuis le geste ou la fiche jusqu'à la persistance et à la restitution. Les tests complètent l'examen et l'observation ; ils ne les remplacent pas. Ne déclarer ni conformité, ni absence de régression, ni réception sans preuve correspondante.
+
+## 8. Rapports
+
+Emplacement : `docs/rapport-v<cycle>/`. Nommage des nouveaux rapports : `<cycle>-<domaine>-<nn>[-<correction|aud-nn>]-<objet-kebab>.md`, domaines `arb`, `act`, `rap`, `ico`, `bak`, `ux`, `ref`. Vérifier les rapports existants du même préfixe pour éviter les collisions ; mentionner l'identifiant de mandat reçu ; ne pas renommer l'historique.
+
+Un rapport significatif est compréhensible sans la mémoire de son auteur. Selon la pertinence, il documente :
+
+1. Besoin et finalité.
+2. État antérieur et comportements concernés.
+3. Références et exigences applicables.
+4. Décisions et justifications.
+5. Comportements attendus.
+6. Réalisations et mécanismes.
+7. Règles, conditions, états, exceptions.
+8. Interdépendances fonctionnelles et techniques.
+9. Acquis préservés, enrichis, corrigés, remplacés ou retirés.
+10. Conséquences sur les parcours complémentaires.
+11. Vérifications et niveau de preuve (section 7).
+12. Divergences, insuffisances, limites.
+13. Identifiants normatifs concernés.
+14. Actualisations documentaires réalisées ou nécessaires.
+15. Arbitrages ouverts.
+16. Verdict et niveau réel de qualification.
+
+Proportionner le volume ; ne pas recopier les références courantes.
+
+## 9. Actualisation des connaissances
+
+- Décision approuvée qui modifie le fonctionnement attendu : actualiser les entrées concernées du référentiel fonctionnel en conservant leurs identifiants ; inscrire la disposition remplacée et son successeur en section 21 ; préserver les exigences non visées ; actualiser le contrat spécialisé et `docs/INDEX.md` si nécessaire ; marquer une évolution non réalisée comme « restant à réaliser ».
+- Intervention purement d'implémentation : ne pas réécrire la norme ; actualiser l'annexe A si un écart est levé ou révélé.
+- Ne jamais réécrire un rapport historique ; ne pas créer de référence normative concurrente.
+- Modalités détaillées : `docs/INDEX.md` §5 et « Modalités d'actualisation » du référentiel fonctionnel.
+
+## 10. Arbitrage et arrêt
+
+- Soumettre au propriétaire : une contradiction entre références courantes, une évolution non approuvée, un arbitrage ouvert, ou une découverte qui change le périmètre ou les conditions de réussite du mandat. Les choix techniques ordinaires restent de la responsabilité d'ingénierie.
+- S'arrêter à la livraison du périmètre du mandat et de son rapport ; ne pas engager le mandat suivant (universel §19).
+
+## 11. Cycle courant
+
+Cycle en cours : **Inventory 4.1** — consolidation et maturation du patrimoine existant. Finalité, périmètre et conditions de clôture : `docs/INDEX.md` §6. L'ouverture du cycle n'autorise aucune fonctionnalité nouvelle ni aucun changement de version applicative.

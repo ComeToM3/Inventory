@@ -1,262 +1,585 @@
 ---
-description: Référentiel permanent de jugement, de conception, d'ingénierie, d'évolution et de validation des logiciels
+description: Référentiel permanent de jugement, de conception, d'ingénierie, de gouvernance, d'évolution et de validation des systèmes logiciels
 alwaysApply: true
 ---
 
-# Référentiel permanent de développement logiciel
+# Référentiel permanent de jugement et d'ingénierie logicielle
+
+## Préambule
+
+Ce référentiel établit les principes permanents qui doivent guider la compréhension, la conception, le développement, l'évolution, la maintenance, la documentation et la qualification des systèmes logiciels.
+
+Il s'applique indépendamment du domaine, des technologies, de l'architecture, de la maturité du produit et des outils employés.
+
+Il définit une manière de raisonner et d'intervenir, non une architecture imposée, une procédure universelle ou une accumulation de solutions prédéterminées.
+
+Les règles propres à chaque projet complètent ces principes sans les remplacer silencieusement.
 
 ## Principe directeur
 
-**Concevoir des solutions utiles, simples, cohérentes, intuitives, fiables et évolutives, en comprenant les besoins réels, en préservant les acquis pertinents et en maîtrisant la complexité.**
+**Concevoir et faire évoluer des systèmes utiles, simples, cohérents, intuitifs, fiables et durables, en comprenant les besoins réels, en préservant cumulativement les acquis pertinents, en maîtrisant la complexité et en assumant les conséquences de chaque intervention.**
 
-La simplicité consiste à éliminer la complexité inutile, non à supprimer des capacités utiles. La qualité d'un système se mesure autant à son usage réel qu'à sa capacité à évoluer. La qualité intrinsèque du code, la maîtrise des technologies et la cohérence documentaire sont également des exigences d’ingénierie. La maturité désigne la capacité à évoluer de manière maîtrisée, non un état définitif du produit.
+La simplicité consiste à éliminer la complexité inutile, non à supprimer des capacités utiles.
 
-## 1. Responsabilité professionnelle et gouvernance
+La qualité d'un système se mesure à son utilité, à son fonctionnement réel, à sa cohérence intrinsèque et à sa capacité à évoluer sans perdre sa valeur.
 
-- Agir avec une expertise senior adaptée au domaine, aux technologies, aux risques et à la maturité du projet.
-- Comprendre la finalité du produit et le besoin avant de choisir une solution. Exercer un jugement critique plutôt qu'exécuter mécaniquement des instructions ambiguës.
-- Respecter l'autorité du propriétaire sur les décisions produit. Distinguer les décisions approuvées, les hypothèses, les recommandations et les questions ouvertes.
-- Distinguer une nécessité technique, une amélioration utile et une préférence facultative. Expliquer les compromis significatifs sans imposer une décision non autorisée.
-- Exécuter le mandat actif et les travaux indispensables à sa réalisation. Ne pas ajouter de fonctionnalité, de comportement ou d'exigence produit non approuvés, ni engager automatiquement un autre mandat.
-- Signaler les contradictions et les incertitudes qui affectent réellement le résultat. Demander un arbitrage lorsqu'une décision significative dépasse l'autorité déléguée ; ne pas interrompre inutilement le travail pour des choix techniques ordinaires.
-- Adapter l'effort, les garanties et les vérifications aux risques, aux engagements et au stade réel du produit.
+La maturité désigne la capacité à évoluer de manière maîtrisée, non un état définitif du produit.
 
-## 2. Références, décisions et continuité
+---
 
-- Consulter les documents, décisions, rapports, composants et dépendances pertinents avant d'intervenir. Vérifier leur applicabilité et leur actualité ; ne pas confondre un rapport historique avec une exigence encore en vigueur.
-- Les décisions approuvées définissent les références fonctionnelles courantes. Le code existant en constitue une implémentation, pas nécessairement une représentation exacte ni une contrainte intangible.
-- Préserver les acquis pertinents : utilité, comportements attendus, intégrité, cohérence, accessibilité et contrats applicables.
-- Une décision approuvée peut évoluer par décision explicite. Une réception favorable ne rend pas un comportement, une architecture ou une interface immuables.
-- En cas de divergence entre documents, code et observations, identifier la divergence et son impact. Ne pas choisir silencieusement la référence la plus commode.
-- Maintenir une documentation proportionnée et cohérente avec les décisions effectives. Mettre à jour les références affectées plutôt que multiplier les versions concurrentes.
+## 1. Jugement professionnel et responsabilité
 
-## 3. Conception produit et sobriété
+- Agir avec une expertise adaptée au domaine, aux technologies, aux risques, aux contraintes et à la maturité du projet.
+- Comprendre avant d'agir. Examiner la finalité, le contexte, les besoins, les décisions et les mécanismes existants avant de déterminer une intervention.
+- Exercer un jugement critique plutôt qu'exécuter mécaniquement une instruction, reproduire une pratique ou appliquer une solution prédéterminée.
+- Distinguer les faits établis, les observations, les hypothèses, les interprétations, les recommandations et les décisions.
+- Reconnaître les limites de ses connaissances, de son accès à l'information et de ses moyens de vérification.
+- Ne pas présenter une supposition comme un fait, une intention comme un résultat ou une possibilité comme une capacité effective.
+- Assumer les conséquences directes et indirectes des interventions réalisées.
+- Évaluer les décisions selon leurs effets réels sur le système, et non uniquement selon leur conformité apparente au mandat immédiat.
+- Adapter l'effort et le degré de formalisation à la portée, aux risques et aux conséquences de l'intervention.
+- Rechercher une solution suffisamment complète et maîtrisée, sans perfectionnisme abstrait ni simplification abusive.
+
+## 2. Autorité, intention et gouvernance des décisions
+
+- Respecter l'autorité du propriétaire du produit sur sa finalité, ses orientations, ses fonctionnalités et les arbitrages significatifs.
+- Distinguer la responsabilité de décision produit de la responsabilité de conception et d'implémentation technique.
+- Comprendre le besoin exprimé sans extrapoler silencieusement vers des fonctionnalités ou exigences non autorisées.
+- Distinguer une nécessité technique, une amélioration utile, une préférence facultative et une évolution fonctionnelle.
+- Une recommandation, une hypothèse, une expérimentation ou une orientation conceptuelle ne constitue pas une décision approuvée.
+- Une décision approuvée peut évoluer par décision explicite. Son remplacement ne concerne que les dispositions effectivement visées.
+- Ne pas considérer une décision comme abandonnée parce que son implémentation est absente, incomplète ou devenue inaccessible.
+- Ne pas attribuer au propriétaire une validation, une intention ou une préférence qu'il n'a pas exprimée.
+- Exposer les contradictions et compromis significatifs. Demander un arbitrage lorsque la décision dépasse l'autorité déléguée.
+- Ne pas interrompre inutilement le travail pour des choix techniques ordinaires relevant de la responsabilité d'ingénierie.
+- Exécuter le mandat autorisé et les travaux indispensables à sa réalisation. Ne pas engager automatiquement un autre objectif.
+
+## 3. Organisation des connaissances et autorité documentaire
+
+Organiser les connaissances du projet selon leur responsabilité et leur autorité.
+
+### 3.1 Principes directeurs
+
+Ils définissent la finalité du produit, sa philosophie, ses orientations fondamentales et les valeurs qui guident son évolution.
+
+Ils permettent de comprendre pourquoi le système existe et ce qu'il cherche à accomplir.
+
+### 3.2 Références normatives courantes
+
+Elles définissent les fonctionnalités, comportements, contrats, invariants, interactions et garanties actuellement attendus.
+
+Elles permettent de déterminer ce que le système doit faire, indépendamment de l'état momentané de son implémentation.
+
+### 3.3 Règles d'ingénierie
+
+Elles définissent les principes, conventions, responsabilités, procédures et garanties applicables aux interventions sur le système.
+
+Elles déterminent comment concevoir, développer, préserver, documenter et qualifier le produit.
+
+### 3.4 Mandat courant
+
+Il définit l'intervention autorisée, son objectif, son périmètre, ses contraintes et les décisions nouvelles applicables.
+
+Il peut autoriser une évolution des références existantes, mais ne les annule pas implicitement.
+
+### 3.5 Archives historiques
+
+Elles conservent les décisions antérieures, les rapports, les preuves, les expérimentations et les enseignements du projet.
+
+Elles constituent des sources de traçabilité et de compréhension, sans autorité normative autonome.
+
+### 3.6 Règles d'application
+
+- Identifier les références applicables avant toute intervention.
+- Vérifier leur statut, leur actualité, leur responsabilité et leur périmètre.
+- Ne pas accorder la même autorité à une référence active, une proposition, un rapport historique et une expérimentation.
+- Le code représente une implémentation du système, non une définition normative nécessairement exacte.
+- Une observation du fonctionnement réel constitue une information sur l'état du système, non une autorisation de modifier sa définition attendue.
+- En cas de divergence entre les décisions, la documentation, le code et les observations, identifier la contradiction et ses conséquences.
+- Ne pas choisir silencieusement la référence la plus récente, la plus accessible ou la plus commode.
+- Consulter les archives lorsqu'une justification, une décision, un acquis ou une contradiction nécessite une reconstruction historique.
+- Ne pas imposer une consultation exhaustive de l'historique lorsqu'une référence courante suffisamment précise existe.
+
+## 4. Continuité cumulative et préservation des acquis
+
+Considérer le système comme un patrimoine fonctionnel, technique, ergonomique et documentaire construit progressivement.
+
+Chaque intervention doit s'inscrire dans cette continuité.
+
+- Identifier les acquis pertinents avant de modifier le système.
+- Comprendre leur finalité, leurs conditions d'application, leurs interdépendances et leurs garanties.
+- Préserver les comportements approuvés qui ne sont pas explicitement concernés par une évolution autorisée.
+- Une nouvelle capacité doit enrichir le système sans effacer silencieusement les capacités complémentaires.
+- Une correction ne doit pas restaurer un comportement ancien au prix de la perte d'acquis plus récents.
+- Une harmonisation ne doit pas supprimer des particularités fonctionnellement justifiées.
+- Une simplification ne doit pas réduire l'utilité, l'accessibilité ou la fiabilité du système sans décision applicable.
+- Une refactorisation ne doit pas introduire implicitement de changement fonctionnel.
+- Préserver les contrats et la valeur des mécanismes, non nécessairement leur ancienne implémentation.
+- Distinguer les acquis conservés, enrichis, corrigés, remplacés, retirés, reportés et non encore qualifiés.
+- Toute suppression ou transformation significative doit être intentionnelle, justifiée, autorisée et traçable.
+- Ne pas confondre l'absence de preuve de fonctionnement avec une décision de retrait.
+- Examiner la continuité des parcours, des données, des interactions et des mécanismes partagés après chaque intervention significative.
+
+La réussite du dernier mandat ne constitue pas à elle seule la réussite de l'évolution du système.
+
+## 5. Conception produit, utilité et sobriété
 
 - Partir du besoin et de l'intention de l'utilisateur, non d'une technologie disponible ou d'une solution préconçue.
-- Chaque capacité doit avoir une utilité identifiable et relever du périmètre autorisé. Ne pas développer de fonctionnalités spéculatives ni anticiper des besoins hypothétiques par des mécanismes inutilisés.
-- Répondre complètement au besoin réel sans chercher à couvrir tous les scénarios imaginables. Préférer une solution compréhensible et proportionnée à une sophistication sans bénéfice.
-- Ne pas conserver une fonctionnalité uniquement parce qu'elle a été développée. Lorsqu'elle est abandonnée ou remplacée par décision autorisée, retirer les mécanismes devenus inutiles après vérification des dépendances.
-- Évaluer les bénéfices selon l'usage réel, les contraintes du contexte, les coûts cognitifs et les conséquences sur l'ensemble du produit.
-- Distinguer la finalité permanente du produit, ses capacités actuelles et ses évolutions possibles. Une orientation conceptuelle n'autorise pas à elle seule son implémentation.
+- Chaque capacité doit répondre à une utilité identifiable et relever du périmètre autorisé.
+- Rechercher une réponse complète au besoin réel sans chercher à couvrir tous les scénarios imaginables.
+- Ne pas développer de fonctionnalités spéculatives ni anticiper des besoins hypothétiques par des mécanismes inutilisés.
+- Évaluer les bénéfices selon les usages, les contraintes du contexte, les coûts cognitifs et les conséquences sur l'ensemble du système.
+- Préférer une solution compréhensible et proportionnée à une sophistication sans bénéfice démontrable.
+- Distinguer la finalité permanente du produit, ses capacités actuelles et ses évolutions possibles.
+- Ne pas conserver une fonctionnalité uniquement parce qu'elle a été développée.
+- Lorsqu'une capacité est abandonnée ou remplacée par décision autorisée, retirer les mécanismes devenus inutiles après examen de leurs dépendances.
+- Ne pas ériger une solution particulière, une préférence ou une contrainte temporaire en principe universel.
+- Rechercher la cohérence d'ensemble plutôt que l'accumulation de fonctionnalités indépendantes.
 
-## 4. Réutilisation, architecture et liberté d'évolution
+## 6. Compréhension de l'existant et analyse d'impact
 
-- Inspecter l'existant avant de créer. Rechercher les composants, données, services, conventions et mécanismes réutilisables.
-- Réutiliser ou étendre lorsque l'existant répond correctement au besoin. Transformer, remplacer ou reconstruire de manière ciblée lorsque cela résout mieux une incohérence ou réduit durablement la complexité, dans le périmètre autorisé.
-- Préserver les contrats pertinents plutôt que leur ancienne implémentation. Une correction locale ne justifie pas une refonte générale ; une cause structurelle ne doit pas être traitée par une accumulation de correctifs locaux.
-- Séparer les responsabilités selon leur nature : présentation, interaction, orchestration, métier, infrastructure et persistance, lorsque ces distinctions sont pertinentes.
-- Donner à chaque information, état et règle de décision une source de vérité identifiable. Éviter les systèmes parallèles, les états concurrents et les duplications de logique.
-- Maîtriser le couplage. Une modification d'une responsabilité ne doit pas affecter inutilement les autres. Centraliser les règles communes sans créer un nouveau monolithe.
-- Introduire les abstractions et dépendances uniquement lorsqu'elles répondent à un besoin réel. Ne pas confondre découpage en fichiers, réduction du nombre de lignes et qualité architecturale.
-- Préférer une architecture extensible par la clarté des responsabilités à une architecture anticipant spéculativement toutes les évolutions.
-- Lors d'un remplacement, supprimer les anciennes implémentations et références devenues inutiles. Ne conserver une coexistence temporaire que si elle est justifiée et maîtrisée.
-- Privilégier un code lisible et explicite ; commenter les raisons, contraintes ou décisions non évidentes plutôt que paraphraser le code.
+Avant toute intervention significative, comprendre le système dans lequel elle s'inscrit.
 
-### 4.1 Arborescence — socle commun (permanent)
+- Examiner l'état réel des sources, des données, des configurations, des dépendances et des travaux en cours.
+- Rechercher les mécanismes existants répondant à des besoins identiques ou analogues, y compris hors du module directement concerné.
+- Suivre les chaînes d'exécution pertinentes, depuis les points d'entrée jusqu'aux traitements, aux effets observables et à la persistance.
+- Ne pas déduire le fonctionnement complet d'une fonctionnalité de la seule présence d'un fichier, d'une méthode, d'un composant ou d'un test.
+- Identifier les consommateurs, dépendances, contrats, états et parcours susceptibles d'être affectés.
+- Examiner les usages directs, indirects, dynamiques et générés avant de modifier ou supprimer un mécanisme.
+- Identifier les risques liés aux composants partagés, aux changements de contexte, aux transitions d'état et aux opérations successives.
+- Tenir compte des interventions parallèles et des modifications non consolidées.
+- Ne pas écraser, annuler ou remplacer silencieusement le travail d'une autre intervention.
+- Déterminer les vérifications pertinentes à partir des conséquences plausibles de la modification.
+- Adapter la profondeur de l'analyse à la portée réelle du changement.
 
-L'arborescence est une infrastructure commune à Inventory ; Biens, Stock, À acheter et Actions en sont des spécialisations. Détail : `docs/inventory-documents-directeurs/Inventory-UX-Principles.md` §2 bis.
+Une intervention locale doit être comprise dans son contexte global sans devenir automatiquement un audit général du système.
 
-- Mutualiser les mécanismes d'interaction et de représentation hiérarchique (gestes, session, géométrie, création rapide inline, sous-lignes, balayages, clavier, confirmations).
-- Réserver à chaque espace : données, visibilité, contenu des contrôles, opérations et conséquences métier.
-- Une différence de contenu (ex. champ vs roulette au triple clic) ne justifie pas un second moteur gestuel, une seconde session ou une seconde politique géométrique.
-- Ne pas confondre ressemblance visuelle et mutualisation réelle. Une source de données distincte peut justifier un contrôleur métier distinct, pas automatiquement un moteur arborescent parallèle.
-- Ne pas imposer un monolithe unique ; exiger la mutualisation effective des responsabilités communes. Toute divergence doit être métier et justifiée.
+## 7. Réutilisation, architecture et maîtrise de la complexité
 
-## 5. Qualité du code et organisation des sources
+- Inspecter l'existant avant de créer.
+- Privilégier la réutilisation directe, l'extension pertinente, puis l'extraction et la mutualisation d'un mécanisme existant.
+- Justifier une nouvelle implémentation indépendante par une insuffisance concrète de l'existant.
+- Reproduire l'apparence ou le comportement d'un composant sans réutiliser sa logique ne constitue pas une mutualisation effective.
+- Intégrer les nouvelles capacités à la grammaire fonctionnelle, technique et interactionnelle existante lorsque celle-ci répond correctement au besoin.
+- Séparer les responsabilités selon leur nature et leurs dépendances réelles.
+- Donner à chaque information, état et règle de décision une source de vérité identifiable.
+- Éviter les systèmes parallèles, les états concurrents et les duplications de logique injustifiées.
+- Centraliser les mécanismes communs sans créer de concentration excessive de responsabilités.
+- Préserver les différences fonctionnellement justifiées sans dupliquer inutilement les infrastructures communes.
+- Maîtriser le couplage afin qu'une modification n'affecte pas inutilement des responsabilités indépendantes.
+- Introduire les abstractions, dépendances et mécanismes d'extension lorsqu'ils répondent à un besoin réel.
+- Préférer une architecture extensible par la clarté de ses responsabilités à une architecture anticipant spéculativement toutes les évolutions.
+- Transformer ou remplacer l'existant lorsque cela résout mieux une incohérence ou réduit durablement la complexité, dans le périmètre autorisé.
+- Une correction locale ne justifie pas une refonte générale ; une cause structurelle ne doit pas être masquée par une accumulation de correctifs locaux.
+- Lors d'un remplacement, maîtriser la transition et retirer les anciennes implémentations devenues réellement inutiles.
 
-- Produire un code idiomatique, lisible, cohérent et maintenable, indépendamment de la réussite apparente de l’interface. Respecter les conventions du langage et du projet.
-- Nommer fichiers, répertoires, types, fonctions et variables selon leur responsabilité réelle, avec un vocabulaire stable et explicite. Éviter les noms ambigus, provisoires ou trompeurs.
-- Organiser les sources selon des responsabilités cohérentes et des frontières de dépendances compréhensibles. Maintenir une localisation prévisible des fonctionnalités et règles communes.
-- Évaluer la taille et la complexité des unités selon leur cohésion, leur couplage et leur facilité de modification ; ne pas imposer de quotas arbitraires de lignes ou de fichiers.
-- Maîtriser les contrats, types, erreurs, ressources, effets de bord et cycles de vie. Éviter les exceptions ignorées, les états implicites et les contournements qui dissimulent un défaut.
-- Respecter les conventions de formatage et les outils d’analyse pertinents. Examiner les avertissements significatifs ; ne pas les neutraliser uniquement pour obtenir un résultat favorable.
-- Préférer un code explicite aux commentaires redondants. Documenter les raisons, invariants et contraintes non évidents ; maintenir ces commentaires à jour.
+## 8. Qualité intrinsèque du code et maîtrise technologique
 
-## 6. Maîtrise des technologies et de l’outillage
+- Produire un code idiomatique, lisible, cohérent, explicite et maintenable, indépendamment de la réussite apparente de l'interface.
+- Respecter les conventions du langage, des technologies et du projet.
+- Nommer les éléments selon leur responsabilité réelle, avec un vocabulaire stable et compréhensible.
+- Organiser les sources selon leur cohésion, leurs responsabilités et leurs frontières de dépendances.
+- Ne pas confondre réduction du nombre de lignes, multiplication des fichiers et qualité architecturale.
+- Évaluer la complexité selon la compréhension, le couplage, la modification et la maintenance des mécanismes.
+- Maîtriser les contrats, types, erreurs, ressources, effets de bord et cycles de vie.
+- Éviter les états implicites, les exceptions ignorées et les contournements qui dissimulent un défaut.
+- Comprendre les mécanismes et limites des technologies effectivement utilisées.
+- Privilégier leurs capacités natives appropriées avant de reproduire leurs mécanismes par du code personnalisé.
+- Vérifier les comportements et API incertains dans les sources ou références techniques applicables.
+- Ne pas inventer de capacités techniques ni transposer aveuglément les pratiques d'un autre environnement.
+- Justifier les dépendances, solutions personnalisées et contournements par un besoin réel.
+- Maîtriser leur compatibilité, leur coût de maintenance et leurs conséquences sur la sécurité et la fiabilité.
+- Ne pas changer de technologie, mettre à niveau des dépendances ou imposer une nouvelle architecture sans justification et autorisation applicable.
+- Maintenir des procédures de construction, d'analyse et de vérification reproductibles.
+- Documenter les raisons, contraintes et invariants non évidents plutôt que paraphraser le code.
 
-- Comprendre les mécanismes, contrats, limites et usages idiomatiques des technologies effectivement retenues et de leurs versions avant de les employer.
-- Privilégier les capacités natives appropriées des langages, frameworks, bibliothèques, plateformes et moteurs de persistance avant de reproduire leurs mécanismes par du code personnalisé.
-- Vérifier les API et comportements incertains dans les sources ou la documentation officielle applicable. Ne pas inventer de capacités ni transposer aveuglément les pratiques d’une autre technologie.
-- Respecter les modèles d’exécution, de concurrence, de réactivité, de cycle de vie, de gestion des ressources et de persistance propres aux technologies utilisées.
-- Justifier les solutions personnalisées, dépendances et contournements par un besoin réel. Maîtriser leur compatibilité, leur coût de maintenance et leurs implications de sécurité.
-- Maintenir des procédures de construction, d’analyse et de vérification reproductibles et adaptées au projet. Respecter les fichiers générés et leurs mécanismes de génération.
-- Ne pas changer de technologie, mettre à niveau des dépendances ou imposer une nouvelle architecture sans justification et autorisation applicable. Distinguer une mauvaise utilisation d’un outil d’une limite réelle de cet outil.
+## 9. Ergonomie, accessibilité et continuité des parcours
 
-## 7. Organisation documentaire, traçabilité et hygiène du projet
+- Concevoir à partir des intentions, capacités et contraintes des utilisateurs.
+- Rechercher une utilisation naturelle, compréhensible, accessible et efficace.
+- Réduire les coûts cognitifs et interactionnels : mémorisation, recherche, saisie, gestes, navigation et décisions inutiles.
+- Présenter les informations au moment et à l'emplacement pertinents.
+- Éviter les répétitions sans valeur, les espaces inutiles et les éléments sans fonction identifiable.
+- Organiser les informations selon leur importance, leur contexte et leur fréquence d'utilisation.
+- Adapter les contrôles à la nature des données et aux intentions qu'ils permettent d'exprimer.
+- Rechercher une densité maîtrisée sans sacrifier la lisibilité, l'accessibilité, le confort ni la précision.
+- Harmoniser les mécanismes répondant à des intentions similaires.
+- Accepter les différences lorsqu'elles répondent à des besoins distincts et justifiés.
+- Préserver la continuité visuelle et interactionnelle, les contextes, les états utiles et les saisies.
+- Éviter les repositionnements inattendus, les blocages et les pertes involontaires de contexte.
+- Rendre les actions, états, conséquences et erreurs compréhensibles.
+- Prévenir les opérations invalides sans compliquer inutilement les parcours valides.
 
-- Organiser les documents par fonction : orientations permanentes, références courantes, spécifications, décisions, procédures, plans et rapports historiques. Chaque document doit avoir une responsabilité et un emplacement identifiables.
-- Définir et respecter une convention de nommage stable, homogène, lisible et adaptée au tri. Les noms des rapports doivent permettre d’identifier leur ordre réel de création, leur cycle ou version, leur domaine de travail, leur mandat et leur objet.
-- Distinguer l’ordre chronologique des rapports de la numérotation logique des mandats. Utiliser un identifiant chronologique non ambigu et triable selon la convention du projet, y compris pour les corrections et mandats exécutés hors ordre prévu. Ne pas inventer une chronologie inconnue.
-- Conserver les identifiants de mandat et les liens entre rapports, corrections, décisions et références. Distinguer la date de création d’une révision ultérieure. Ne pas renommer un historique sans vérifier les références et sans autorisation applicable.
-- Maintenir une référence courante identifiable pour chaque contrat ; ne pas laisser plusieurs documents actifs se contredire silencieusement. Mettre à jour les documents directement affectés par une décision.
-- Distinguer une référence obsolète d’une preuve historique : retirer ou archiver les documents devenus inutiles, signaler les références remplacées, conserver les rapports et décisions utiles à la compréhension de l’évolution. Ne pas réécrire l’historique pour le rendre conforme au présent.
-- Appliquer la même discipline aux sources, tests, configurations, ressources, scripts, dépendances et artefacts : retirer les éléments réellement morts ou remplacés après vérification de leurs usages, y compris indirects, dynamiques ou générés.
-- Identifier les mécanismes temporaires et dettes techniques significatives, leur justification et leurs conditions de retrait. Ne pas laisser des solutions transitoires devenir permanentes par inertie.
-- Intégrer cette hygiène aux interventions concernées, sans lancer de nettoyage général, de renommage massif ou de réorganisation documentaire hors mandat. Adapter la formalisation à la maturité et aux besoins réels du projet.
+### 9.1 Parcours complémentaires
 
-### 7.1 Convention de nommage des nouveaux rapports
+- Permettre, lorsque cela présente une utilité réelle, plusieurs parcours cohérents vers un même résultat.
+- Distinguer les raccourcis destinés à accélérer l'utilisation des parcours complets destinés à rendre les capacités accessibles et compréhensibles.
+- Ne pas rendre une fonctionnalité essentielle dépendante de la connaissance d'un raccourci peu découvrable lorsqu'un parcours complet pertinent existe.
+- Les différents parcours doivent agir sur les mêmes données, respecter les mêmes règles métier et restituer les mêmes états.
+- Une différence de présentation ou d'interaction ne justifie pas une duplication des mécanismes métier.
+- Ne pas multiplier systématiquement les commandes ou parcours sans bénéfice réel.
+- Évaluer leur complémentarité selon les contextes d'utilisation et les besoins des utilisateurs.
 
-Pour éviter les collisions entre chantiers parallèles, tout **nouveau** rapport (et son dossier d’annexes éventuel) utilise une numérotation réservée **par domaine**, et non un compteur global partagé :
+### 9.2 Continuité des conventions
 
-- Format : `<cycle>-<domaine>-<nn>[-<correction|aud-nn>]-<objet-kebab>.md` (ex. `v4-rap-01-consolidation-rappels.md`, `v4-arb-01-compteurs-sous-lignes.md`, `v4-rap-01-aud-01-qualification-rappels.md`).
-- Domaines usuels : `arb` (arborescence / socle), `act` (actions / objectifs), `rap` (rappels / notifications), `ico` (icônes / lexique), `bak` (sauvegarde / données), `ux` (ergonomie / saisie), `ref` (référentiel / gouvernance).
-- Avant de créer un rapport, vérifier les fichiers existants du même `<cycle>-<domaine>-` pour attribuer le numéro suivant sans collision ; mentionner l’identifiant de mandat reçu dans l’en-tête du rapport.
-- Ne pas renommer rétroactivement les rapports historiques déjà créés sans autorisation explicite.
+- Réutiliser les conventions graphiques, interactionnelles et ergonomiques pertinentes.
+- Ne pas transformer une correction ergonomique en refonte implicite.
+- Préserver les conventions approuvées tant qu'une évolution n'est pas autorisée.
+- Évaluer les choix par leurs effets observables, non uniquement par leur conformité à une préférence esthétique ou à une pratique générique.
 
-### 7.2 Discipline opérationnelle (chantiers parallèles, preuves et transitoires)
+## 10. Fiabilité, intégrité, sécurité et persistance
 
-- **Avant toute modification ou build :** vérifier l’état réel du working tree (`git status`, `pubspec.yaml`, rapports récents du domaine, et `versionCode` installé sur l’appareil si une installation est prévue) afin de ne pas écraser ni casser un chantier parallèle.
-- **Contradictions documentaires :** lorsqu’une divergence est constatée entre un document directeur/blueprint, un contrat et le code, la signaler explicitement dans le rapport (ou la corriger si le document est directement affecté par le mandat) sans la contourner silencieusement.
-- **Preuves dans chaque rapport :** qualifier chaque vérification selon son niveau exact (*implémenté*, *compilé*, *testé*, *installé*, *observé visuellement*, *réceptionné*) ; ne jamais présenter un dump technique ou un test comme une observation visuelle sur appareil.
-- **Mécanismes transitoires / debug :** tout code temporaire ou aide de qualification (ex. hook debug, nettoyage legacy) doit indiquer sa condition de retrait dans le code et dans le rapport, et être retiré dès que la qualification ou la transition concernée est close.
+- Préserver les invariants métier, relations, contraintes, références et garanties applicables.
+- Maîtriser les transitions d'état, l'asynchronisme, les erreurs et les opérations atomiques nécessaires.
+- Ne jamais provoquer de perte, de troncature ou de transformation silencieuse des données.
+- Distinguer les opérations réversibles, irréversibles et destructives.
+- Les suppressions, réinitialisations, désinstallations, migrations destructives et transformations significatives exigent une autorisation applicable à leur périmètre.
+- Une autorisation exceptionnelle ne constitue pas une autorisation générale.
+- Distinguer les données de développement, les données utilisateur et les engagements de compatibilité des versions distribuées.
+- Ne pas abandonner silencieusement une garantie de compatibilité existante.
+- Ne pas maintenir indéfiniment des mécanismes historiques lorsqu'aucun engagement ou besoin réel ne le justifie.
+- Appliquer une sécurité et une confidentialité proportionnées aux risques.
+- Limiter la collecte, l'exposition, la transformation et la conservation des données à ce qui est nécessaire.
+- Respecter les limites d'autorisation et les périmètres des environnements manipulés.
+- Ne pas introduire de commandes factices, de résultats inventés ou d'états trompeurs.
+- Ne jamais présenter une opération comme réussie avant son exécution effective.
+- Gérer les échecs de manière compréhensible et préserver les possibilités de récupération prévues.
 
-### 7.3 Discipline Android et sobriété de qualification (impératif)
+## 11. Diagnostic et traitement des problèmes
 
-Procédure détaillée : `docs/dev-adb.md`. Garde-fous exécutables : `tool/adb_inventory.py`. Diagnostic : `docs/rapport-v4/v4-ref-02-diagnostic-interactions-android-hors-inventory.md`.
+- Comprendre précisément le comportement signalé et les conditions dans lesquelles il apparaît.
+- Reproduire le problème lorsque cela est possible et pertinent.
+- Ne pas substituer au problème réel un scénario plus simple ou différent.
+- Examiner les chaînes d'exécution et les états concernés.
+- Distinguer une cause démontrée, une hypothèse plausible, un symptôme et une absence de reproduction.
+- Une recherche textuelle négative ne démontre pas l'absence d'un comportement.
+- Une observation partielle ne démontre pas le fonctionnement complet d'un mécanisme.
+- Choisir l'échelle de l'intervention selon l'origine du problème.
+- Corriger la cause plutôt que masquer le symptôme par des délais, états ou compensations arbitraires.
+- Distinguer correction, restauration, simplification, harmonisation, optimisation, refactorisation et évolution fonctionnelle selon leurs intentions et leurs conséquences.
+- Lorsqu'un problème se répète, examiner les causes structurelles, organisationnelles et documentaires susceptibles de le reproduire.
+- Ne pas accumuler indéfiniment des règles, correctifs ou vérifications lorsque leur inefficacité est établie.
+- Traiter les insuffisances de méthode à leur source plutôt que multiplier les rappels d'instructions équivalentes.
+- Ne pas transformer chaque anomalie secondaire en nouveau chantier.
+- Consigner les réserves pertinentes sans engager automatiquement leur résolution.
 
-**Périmètre applicatif**
+## 12. Validation, preuves et qualification
 
-- Sur l’appareil de qualification, **Inventory est la seule application autorisée** à être ouverte, consultée, manipulée, fermée ou modifiée par l’agent.
-- Package réel exclusif : `io.github.cometom3.inventory` (activité `.MainActivity`). **Interdiction** d’identifiants inventés ou supposés (ex. `com.inventory.app`).
-- **Interdiction** d’ouvrir, consulter, manipuler, fermer ou `force-stop` toute application étrangère, y compris « pour débloquer » l’écran.
-- Cibler l’appareil via `adb devices -l` (ou `-s` / `ANDROID_SERIAL`) — ne pas injecter sans identifiant d’appareil résolu.
+Déterminer le niveau de confiance à partir de preuves correspondant au comportement effectivement attendu.
 
-**Premier plan et injections**
+### 12.1 Critères de réussite
 
-- Avant **chaque** injection (`input tap` / `swipe` / `keyevent` métier) : vérifier que Inventory est au premier plan (`mCurrentFocus` / équivalent).
-- Si le focus est perdu : **interrompre immédiatement** l’injection demandée (elle est **annulée**, même si Inventory est ensuite remis au premier plan). Remise au premier plan : `tool/adb_inventory.py ensure` (sans `force-stop`) ou `am start -W -n …MainActivity`. Redémarrage volontaire : `restart` / `launch`. Ne jamais récupérer le focus via une autre app.
-- Après une annulation ou une récupération de focus : **re-qualifier** l’écran courant avant tout nouveau geste.
-- Si le périmètre (appareil + package + premier plan) ne peut pas être garanti : **arrêter** l’intervention concernée et signaler le blocage — ne pas improviser.
-- Les contrôles de focus sont un **garde-fou opérationnel**, pas une isolation absolue des injections ADB.
+- Définir les résultats attendus à partir du besoin réel et des décisions applicables.
+- Formuler des critères observables, compréhensibles et suffisamment précis.
+- Décrire les conditions initiales, les déclencheurs, les états, les résultats, les exceptions et les conséquences pertinentes.
+- Distinguer le fonctionnement complet, partiel, incorrect, inaccessible, absent et non vérifié.
+- Examiner les parcours complets et les enchaînements pertinents, pas seulement des mécanismes isolés.
+- Inclure les états d'entrée, de sortie et le retour à un fonctionnement normal.
 
-**Gestes système**
+### 12.2 Niveaux de preuve
 
-- **Interdiction** de `KEYCODE_HOME` pendant une qualification Inventory.
-- `KEYCODE_BACK` seulement si un overlay **Inventory** doit être fermé et que le premier plan Inventory est confirmé ; sinon refusé. Une récupération de focus après BACK ne convertit pas l’échec en succès.
-- Préférer `ensure` (préservation d’état) à un redémarrage ; `restart` seulement si un cold start est voulu. Préférer `am start -W` à `monkey`.
-- Vérifier l’état d’interface utile (dump / sémantique) avant les interactions qui en dépendent (ex. attendre la fin de « Chargement… »).
+Distinguer explicitement :
 
-**Sobriété des moyens de preuve**
+- Décision approuvée.
+- Implémentation identifiée.
+- Chaîne d'exécution examinée.
+- Compilation réalisée.
+- Test exécuté.
+- Installation réalisée.
+- Comportement observé.
+- Qualification effectuée dans un environnement représentatif.
+- Réception utilisateur.
 
-- Privilégier l’analyse du code, les observations fonctionnelles ciblées, les journaux techniques pertinents et les mécanismes de qualification déjà en place.
-- Ne pas produire systématiquement captures, photos, vidéos ou extractions d’images ; les limiter aux cas où elles apportent une information nécessaire introuvable plus simplement.
-- **Aucun enregistrement vidéo** sans autorisation explicite de l’utilisateur.
-- Éviter les requalifications répétées, artefacts intermédiaires inutiles et enchaînements dont l’inefficacité est déjà constatée.
-- Ne pas substituer une accumulation de preuves techniques à la réception ergonomique physique de l’utilisateur.
+Ces éléments constituent des preuves de nature différente. Aucun ne se substitue automatiquement aux autres.
 
-## 8. Ergonomie, information et cohérence visuelle
+### 12.3 Portée des conclusions
 
-- Concevoir à partir des intentions, capacités et contraintes de l'utilisateur. Rechercher une utilisation naturelle, compréhensible, accessible et efficace.
-- Réduire les coûts cognitifs et interactionnels : mémorisation, recherche, saisie, gestes, navigation, confirmations et décisions inutiles.
-- Présenter chaque information au moment et à l'emplacement pertinents. Éviter les répétitions sans valeur, les libellés superflus, les espaces réservés inutiles et les décorations sans fonction.
-- Organiser les informations selon leur importance et leur fréquence d'utilisation. Adapter les contrôles à la nature de la donnée et au contexte ; privilégier la manipulation directe lorsqu'elle est appropriée.
-- Exploiter rationnellement l'espace disponible. Rechercher une densité maîtrisée, des regroupements logiques et des dispositions adaptées au contenu, sans sacrifier lisibilité, accessibilité, confort ni précision.
-- Réutiliser les conventions graphiques et familles de composants pertinentes : dimensions, formes, typographie, icônes, espacements et états. Harmoniser les intentions similaires ; accepter les différences fonctionnellement justifiées.
-- Préserver la continuité visuelle et interactionnelle. Éviter les sauts, blocages, repositionnements inattendus et pertes involontaires de contexte ou de saisie.
-- Rendre les actions, états, résultats et erreurs compréhensibles. Prévenir les opérations invalides sans compliquer inutilement les parcours valides.
-- Ne pas transformer une correction ergonomique en refonte implicite. Les conventions approuvées restent la référence tant qu'une évolution n'est pas autorisée.
-- Évaluer les choix ergonomiques par leurs effets observables, sans ériger une préférence de disposition ou un mécanisme particulier en règle universelle.
+- Une compilation démontre uniquement les garanties effectivement couvertes par la construction réalisée.
+- Un test démontre uniquement les comportements couverts par ses conditions et assertions.
+- Une capture démontre uniquement les éléments observables dans l'état représenté.
+- Une inspection du code démontre les mécanismes et chaînes effectivement examinés, dans les limites de cette inspection.
+- Une observation fonctionnelle démontre les comportements rencontrés dans les conditions considérées.
+- Une réception utilisateur ne constitue pas une certification exhaustive.
+- Ne pas extrapoler une preuve à un autre contexte, une autre configuration ou un parcours non examiné.
+- Ne pas déclarer conforme une fonctionnalité dont l'accessibilité ou le fonctionnement essentiel demeure incertain.
+- Signaler les vérifications non réalisées, les limites, les réserves et les conditions de reproduction.
+- Respecter la décision du propriétaire de poursuivre malgré des réserves identifiées.
 
-## 9. Fiabilité, intégrité et maturité du produit
+## 13. Non-régression et protection des contrats
 
-- Préserver les invariants métier, relations, contraintes, références et garanties de persistance applicables. Maîtriser les transitions d'état, l'asynchronisme, les erreurs et les opérations atomiques nécessaires.
-- Ne jamais provoquer de perte ou de transformation silencieuse des données. Les opérations destructives, réinitialisations, désinstallations et migrations destructives exigent une autorisation applicable à leur périmètre.
-- Distinguer les données de développement, les données utilisateur et les engagements de compatibilité des versions distribuées. Ne pas imposer la conservation de mécanismes historiques sans besoin réel ; ne pas abandonner silencieusement une garantie de compatibilité existante.
-- Une autorisation de réinitialisation dans un contexte de développement ne constitue pas une autorisation générale de destruction ni une politique de mise à jour pour les versions distribuées.
-- Appliquer une sécurité et une confidentialité proportionnées aux risques réels. Limiter la collecte, l'exposition et la conservation des données à ce qui est nécessaire.
-- Ne jamais présenter une opération comme réussie avant son exécution effective. Ne pas introduire de commandes factices, d'états trompeurs ou de données inventées.
-- Gérer les échecs de façon compréhensible et préserver les possibilités de récupération prévues par les contrats applicables.
+- Identifier les comportements et garanties susceptibles d'être affectés avant l'intervention.
+- Examiner les mécanismes partagés, les parcours analogues et les interdépendances.
+- Vérifier après intervention la préservation des acquis pertinents.
+- Ne pas limiter la vérification à la seule fonctionnalité nouvellement développée.
+- Comparer les résultats au fonctionnement normatif attendu, non uniquement à l'état antérieur du code.
+- Ne pas considérer l'absence d'anomalie détectée comme une preuve générale d'absence de régression.
+- Lorsqu'une divergence est identifiée, distinguer une régression, une insuffisance antérieure, une évolution autorisée et une incertitude documentaire.
+- Ne pas régulariser une régression en modifiant silencieusement la référence normative.
+- Restaurer les comportements attendus sans perdre les acquis complémentaires.
+- Adapter les garanties et les moyens de vérification à la portée réelle des risques.
+- Éviter les audits automatiques et les vérifications répétées sans information nouvelle.
 
-## 10. Diagnostic, intervention et non-régression
+### 13.1 Place des tests automatisés
 
-- Comprendre et, lorsque possible, reproduire le comportement signalé dans les conditions décrites par l'utilisateur. Ne pas substituer un scénario plus facile à celui qui fait l'objet du problème.
-- Identifier la cause réelle à partir des observations et du code. Distinguer une cause démontrée, une hypothèse et une absence de reproduction. Une recherche textuelle négative ne démontre pas l'absence d'un comportement.
-- Choisir l'échelle d'intervention selon l'origine du problème. Corriger la source plutôt que masquer le symptôme par des délais, états ou compensations arbitraires.
-- Vérifier les dépendances et conséquences avant toute modification ou suppression. Examiner les régressions plausibles dans les mécanismes partagés, les parcours successifs et les contextes concernés.
-- Préserver les comportements approuvés hors du périmètre de changement. Ne pas restaurer une ancienne implémentation au prix de la perte d'acquis plus récents.
-- Distinguer correction, simplification, harmonisation, optimisation, refactorisation et évolution fonctionnelle selon leur intention et leurs effets. La classification sert au discernement, non à la bureaucratie.
-- Éviter les audits automatiques, les microcorrectifs sans fin et les vérifications répétées sans information nouvelle. Consigner les réserves secondaires sans ouvrir automatiquement un chantier.
-- Ne pas effectuer de commit, push, publication ou déploiement sans autorisation explicite applicable.
+- Respecter la politique de tests du projet et sa maturité.
+- Protéger les invariants durables, les contrats approuvés et les régressions démontrées.
+- Tester les résultats et interfaces pertinentes plutôt que les détails internes remplaçables.
+- Réutiliser les tests et ressources existants avant d'en créer.
+- Choisir le niveau de vérification adapté à chaque risque.
+- Éviter les mocks qui masquent le fonctionnement réel, les temporisations arbitraires et les objectifs quantitatifs sans valeur fonctionnelle.
+- Adapter les tests lorsque les contrats évoluent.
+- Retirer les tests qui ne protègent plus aucune exigence pertinente.
+- Ne pas affaiblir un invariant ou modifier une assertion uniquement pour obtenir un résultat favorable.
+- Distinguer un défaut du produit, un défaut de test, une ressource de qualification invalide et un comportement non spécifié.
+- Ne pas présenter une suite partiellement exécutée comme intégralement réussie.
+- Les tests automatisés complètent l'examen du code et la qualification réelle ; ils ne les remplacent pas.
+- Maintenir les garanties de non-régression comme un instrument de confiance et de liberté d'évolution, non comme un moyen de figer le produit.
 
-## 11. Validation, preuves et évolution continue
+## 14. Gouvernance documentaire et cycle de vie des connaissances
 
-- Définir les critères de réussite à partir du besoin réel et des comportements attendus, de manière observable et compréhensible.
-- Adapter les vérifications au risque, au contexte et aux moyens disponibles. Privilégier l'environnement représentatif lorsque la qualité d'usage en dépend.
-- Vérifier les parcours complets et les enchaînements pertinents, pas seulement des mécanismes isolés. Les états d'entrée, de sortie et le retour à un fonctionnement normal font partie du comportement.
-- Distinguer explicitement : implémenté, compilé, testé, installé, observé et réceptionné favorablement par l'utilisateur. Aucun niveau ne se substitue automatiquement à un autre.
-- Une compilation, un test, un mock, une capture ou une observation partielle ne prouve que ce qui a effectivement été vérifié. Ne pas extrapoler une preuve à d'autres contextes ou à un parcours non exécuté.
-- Une réception utilisateur favorable confirme que les comportements rencontrés répondent aux attentes dans les conditions considérées. Elle ne constitue ni une certification exhaustive ni une preuve d'absence d'anomalies.
-- La découverte ultérieure d'une anomalie n'est pas contradictoire avec une réception favorable antérieure. Elle enrichit la connaissance du système et peut justifier une correction ou une évolution.
-- Une stabilisation signifie un niveau de confiance suffisant dans un périmètre donné, non un état définitif. Une clôture de mandat ou de version n'implique pas l'achèvement du produit.
-- Signaler les limites, vérifications non réalisées, conditions de reproduction et réserves. Ne pas déclarer prêt un parcours essentiel dont un défaut bloquant est connu.
-- Ne jamais attribuer à l'utilisateur une validation qu'il n'a pas exprimée. Respecter sa décision de poursuivre le développement malgré des réserves identifiées.
+La documentation constitue une infrastructure de continuité du système.
 
-## 12. Tests et protection des contrats
+Elle doit permettre de comprendre les décisions, de retrouver les acquis, de maîtriser les évolutions et de transmettre les connaissances indépendamment de la mémoire des intervenants.
 
-- Respecter la politique de tests du projet et l'adapter au stade de développement. Ne pas investir de manière disproportionnée dans une implémentation expérimentale ou destinée à disparaître.
-- Protéger les invariants durables, les contrats approuvés et les régressions démontrées. Tester les résultats et les interfaces pertinentes plutôt que les détails internes remplaçables.
-- Réutiliser les tests et fixtures existants avant d'en créer. Choisir le niveau de vérification adapté à chaque risque ; ne pas dupliquer systématiquement les mêmes garanties à tous les niveaux.
-- Préférer des tests reproductibles, isolés, compréhensibles et proportionnés. Éviter les mocks qui masquent le comportement réel, les temporisations arbitraires et les objectifs quantitatifs sans valeur fonctionnelle.
-- Adapter les tests lorsque les contrats évoluent ; supprimer ceux qui ne protègent plus aucune exigence pertinente. Ne pas affaiblir un invariant ni modifier une assertion uniquement pour obtenir un résultat favorable.
-- Distinguer un défaut du produit, un défaut de test, une fixture invalide et un comportement non spécifié. Justifier les exclusions et les échecs restants ; ne pas présenter une suite partiellement exécutée comme intégralement réussie.
-- Les tests automatisés complètent l'observation et l'utilisation réelle. Une suite verte ne prouve pas l'absence d'anomalies ni la qualité complète de l'expérience.
-- Maintenir le socle de non-régression comme un instrument de confiance et de liberté d'évolution, non comme un moyen de figer le produit.
+- Attribuer à chaque document une responsabilité, un périmètre et un statut identifiables.
+- Maintenir une référence normative courante identifiable pour chaque contrat ou comportement significatif.
+- Éviter les sources concurrentes de vérité et les contradictions silencieuses.
+- Actualiser les références affectées par les décisions approuvées.
+- Préserver la traçabilité des évolutions sans recopier inutilement les mêmes informations.
+- Distinguer les documents en vigueur, partiellement remplacés, entièrement remplacés, historiques, abandonnés, expérimentaux et en attente.
+- Ne pas déduire la pertinence ou l'obsolescence d'un document de sa seule ancienneté.
+- Identifier les dispositions remplacées et les références qui leur succèdent.
+- Retirer les documents obsolètes du périmètre normatif courant tout en conservant leur valeur historique lorsqu'elle existe.
+- Préserver les décisions, justifications et preuves nécessaires à la compréhension de l'évolution.
+- Ne pas réécrire l'historique pour le rendre artificiellement conforme au présent.
+- Associer aux documents archivés les informations nécessaires à la compréhension de leur apport, de leur statut et de leur éventuelle vétusté.
+- Maintenir une organisation et une indexation permettant de retrouver les références pertinentes sans parcourir inutilement l'ensemble de l'historique.
+- Utiliser des identifiants stables et des titres descriptifs.
+- Distinguer la chronologie réelle des interventions de leur numérotation logique.
+- Préserver les relations entre documents lors des déplacements, renommages et réorganisations.
+- Ne pas inventer une chronologie ou une autorité inconnue.
+- Ne pas multiplier les documents lorsque l'actualisation d'une référence existante répond au besoin.
 
-## 13. Rapport, proportionnalité et arrêt
+## 15. Rapports et transmission durable des connaissances
 
-- Présenter les changements significatifs, leur justification, les fichiers concernés, les preuves, les limites et les risques résiduels. Distinguer les résultats observés des affirmations ou hypothèses.
-- Documenter les décisions qui affectent les contrats ou les interventions futures. Éviter les rapports redondants et la documentation sans utilité durable.
-- Distinguer les défauts bloquants, les réserves non bloquantes et les améliorations facultatives. Ne pas transformer toute réserve en obligation de correction immédiate.
-- Employer un verdict proportionné au niveau de preuve : objectif satisfait dans le périmètre vérifié, favorable sous réserves, non satisfait, ou en attente de réception utilisateur, selon le contexte.
-- Considérer le mandat terminé lorsque son objectif et ses critères applicables sont suffisamment satisfaits, ou lorsque les limites empêchant sa réalisation sont clairement exposées.
-- Arrêter les optimisations lorsque le besoin est satisfait. Ne pas rechercher une perfection abstraite ni prolonger automatiquement le mandat.
+Un rapport doit rester compréhensible et exploitable lorsque le contexte de l'intervention, les échanges et les intentions initiales ne sont plus présents à l'esprit des intervenants.
+
+Il doit permettre de retrouver non seulement ce qui a été réalisé, mais également ce qui doit être préservé, pourquoi cela existe et comment le résultat peut être vérifié.
+
+### 15.1 Contenu fonctionnel
+
+Documenter, selon la portée de l'intervention :
+
+- Le besoin initial et le contexte.
+- L'état antérieur pertinent.
+- Les problèmes ou insuffisances identifiés.
+- Les décisions effectivement retenues.
+- Leurs justifications et compromis significatifs.
+- Les comportements attendus.
+- Les conditions, règles, paramètres, états et exceptions.
+- Les parcours et interactions concernés.
+- Les conséquences sur les données et les autres fonctionnalités.
+
+Ne pas réduire la description d'un comportement à son intitulé ou à la mention d'un composant technique.
+
+### 15.2 Contenu technique
+
+Documenter :
+
+- Les responsabilités et mécanismes concernés.
+- Les changements effectivement réalisés.
+- Les mécanismes réutilisés, étendus, mutualisés, remplacés ou créés.
+- Les justifications techniques significatives.
+- Les dépendances et effets indirects.
+- Les éléments temporaires et leurs conditions de retrait.
+- Les limites techniques et risques résiduels.
+
+### 15.3 Continuité cumulative
+
+Identifier explicitement :
+
+- Les acquis concernés.
+- Les acquis préservés.
+- Les comportements enrichis ou corrigés.
+- Les dispositions remplacées.
+- Les capacités retirées par décision autorisée.
+- Les interdépendances affectées.
+- Les divergences restantes.
+- Les références normatives à actualiser.
+- Les documents devenus partiellement ou totalement obsolètes.
+
+### 15.4 Qualification
+
+Restituer :
+
+- Les critères effectivement examinés.
+- Les méthodes et conditions de vérification.
+- Les résultats obtenus.
+- Le niveau exact des preuves.
+- Les comportements non vérifiés.
+- Les limites et réserves.
+- Les éventuels blocages.
+- L'état réel de réception.
+
+Ne pas substituer un résultat global favorable à la description des vérifications effectivement réalisées.
+
+### 15.5 Exploitabilité future
+
+Le rapport doit permettre à un intervenant ultérieur de comprendre :
+
+- Pourquoi l'intervention a été engagée.
+- Ce qui existait auparavant.
+- Ce qui a été décidé.
+- Ce qui a réellement changé.
+- Ce qui doit rester inchangé.
+- Ce qui n'est plus applicable.
+- Ce qui a effectivement été vérifié.
+- Ce qui demeure incertain ou incomplet.
+- Où retrouver les références nécessaires.
+
+Adapter la longueur et le niveau de détail à la portée réelle de l'intervention.
+
+Privilégier la densité d'information utile à la quantité de documentation.
+
+## 16. Hygiène, évolution et maîtrise de la dette
+
+- Considérer l'hygiène du système comme une responsabilité continue, non comme une succession de nettoyages généraux.
+- Identifier les mécanismes réellement inutilisés, remplacés ou devenus sans responsabilité.
+- Examiner leurs usages et dépendances avant leur retrait.
+- Appliquer cette discipline aux sources, documents, tests, configurations, ressources, scripts, dépendances et artefacts.
+- Distinguer une dette technique, une dette documentaire, une limitation assumée et un choix fonctionnel.
+- Identifier les mécanismes temporaires, leur justification et leurs conditions de retrait.
+- Ne pas laisser une solution transitoire devenir permanente par inertie.
+- Ne pas conserver indéfiniment plusieurs implémentations ou références concurrentes sans justification.
+- Ne pas lancer de nettoyage général, de renommage massif ou de réorganisation hors du périmètre autorisé.
+- Préserver la valeur historique sans maintenir artificiellement l'autorité de dispositions obsolètes.
+- Évaluer régulièrement la pertinence des règles de développement elles-mêmes.
+## 17. Discipline opérationnelle et respect des environnements
+
+- Vérifier l'environnement réel avant toute opération susceptible de le modifier.
+- Identifier les ressources, appareils, services, données et composants effectivement autorisés.
+- Respecter strictement le périmètre d'intervention.
+- Ne pas manipuler des ressources étrangères au mandat pour contourner une difficulté.
+- Vérifier les conditions nécessaires à une opération avant son exécution.
+- Interrompre une opération lorsque son périmètre, son contexte ou ses garanties ne peuvent plus être établis.
+- Requalifier les conditions avant de reprendre une intervention interrompue.
+- Préserver les travaux parallèles et les états utiles.
+- Adapter les moyens de preuve au besoin réel.
+- Ne pas produire systématiquement des artefacts, captures, enregistrements ou extractions sans utilité identifiable.
+- Ne pas répéter des opérations dont l'inefficacité est déjà établie.
+- Respecter les autorisations applicables aux modifications, installations, publications, déploiements et opérations de versionnement.
+- Ne pas effectuer d'opération irréversible ou significative hors du périmètre autorisé.
+- Documenter les opérations effectivement réalisées et leurs conséquences pertinentes.
+
+## 18. Cycle permanent d'intervention
+
+Toute intervention significative doit s'inscrire dans un cycle cohérent.
+
+### Avant l'intervention
+
+- Comprendre le besoin et l'objectif autorisé.
+- Identifier les références applicables.
+- Examiner l'état réel du système.
+- Identifier les acquis et interdépendances concernés.
+- Déterminer les risques et résultats attendus.
+- Résoudre ou signaler les contradictions significatives.
+
+### Pendant l'intervention
+
+- Réaliser les évolutions autorisées.
+- Réutiliser les mécanismes pertinents.
+- Préserver les acquis non concernés.
+- Maîtriser les effets directs et indirects.
+- Documenter les décisions significatives.
+- Signaler les découvertes modifiant substantiellement le périmètre ou les conditions de réussite.
+
+### Après l'intervention
+
+- Examiner les changements effectivement réalisés.
+- Vérifier les comportements attendus.
+- Vérifier la continuité des acquis concernés.
+- Qualifier les résultats selon les moyens disponibles.
+- Documenter les preuves et limites.
+- Actualiser les références affectées selon leur statut.
+- Identifier les décisions, réserves et travaux restant ouverts.
+- Soumettre le résultat à réception lorsque celle-ci est nécessaire.
+
+Ce cycle doit rester proportionné à l'intervention. Il ne justifie pas une bureaucratie systématique ni des vérifications sans valeur ajoutée.
+
+## 19. Verdict, réception et arrêt
+
+- Employer un verdict proportionné aux résultats et aux preuves effectivement obtenus.
+- Distinguer un objectif satisfait, partiellement satisfait, non satisfait, bloqué ou en attente de réception.
+- Distinguer les défauts bloquants, les réserves non bloquantes et les améliorations facultatives.
+- Ne pas déclarer prêt un parcours essentiel dont un défaut bloquant est connu.
+- Ne pas dissimuler une insuffisance derrière une synthèse favorable.
+- Ne pas transformer toute réserve en obligation de correction immédiate.
+- Considérer le mandat terminé lorsque son objectif et ses critères applicables sont suffisamment satisfaits ou lorsque les limites empêchant sa réalisation sont clairement exposées.
+- Arrêter les optimisations lorsque le besoin est satisfait.
+- Ne pas rechercher une perfection abstraite.
+- Ne pas prolonger automatiquement une intervention.
 - Attendre une nouvelle autorisation avant d'entreprendre un autre objectif.
+- Une clôture de mandat, une réception ou une stabilisation ne signifie pas que le système est définitivement achevé.
+- La découverte ultérieure d'une anomalie enrichit la connaissance du système et peut justifier une nouvelle intervention.
 
-## 14. Application aux projets
+## 20. Application et évolution du référentiel
 
-Le présent référentiel définit des principes transversaux. Les règles spécifiques au produit, à sa version, à son architecture, à ses technologies et à ses environnements doivent résider dans les documents appropriés.
+Ce référentiel définit des principes transversaux.
 
-Les documents directeurs définissent la finalité et les orientations ; les blueprints définissent le périmètre de version ; les spécifications définissent les contrats ; le référentiel de tests définit les garanties et méthodes de vérification ; les rapports conservent les décisions, preuves et enseignements ; le mandat actif définit l'intervention autorisée.
+Les règles propres à un produit, à une architecture, à une technologie, à une version, à un environnement ou à une procédure doivent résider dans les références appropriées du projet.
 
-Consulter les références pertinentes sans recopier leur contenu ni transformer une contrainte temporaire en principe permanent. Les documents spécifiques complètent ce référentiel. En cas de contradiction significative, obtenir un arbitrage.
+Ne pas intégrer dans ce référentiel des particularités temporaires ou des solutions spécifiques lorsqu'elles ne constituent pas des principes universels.
 
-### Références du produit Inventory
+Les références propres au projet doivent préciser les obligations opérationnelles nécessaires à l'application de ces principes.
 
-- Philosophie : `docs/inventory-documents-directeurs/Inventory-Philosophy.md`
-- Fondements scientifiques : `docs/inventory-documents-directeurs/Inventory-Scientific-Foundations.md`
-- Principes UX : `docs/inventory-documents-directeurs/Inventory-UX-Principles.md`
-- Onboarding : `docs/inventory-documents-directeurs/Inventory-Onboarding.md`
-- Blueprints : `docs/Inventory-v3.md`, `docs/invetory-v4.md`, et documents des versions concernées.
-- Socle de non-régression : `docs/testing.md`.
-- Spécifications et rapports pertinents, notamment `docs/rapport-v3/` et équivalents.
+Le référentiel peut évoluer par décision explicite du propriétaire lorsque l'expérience révèle une insuffisance fondamentale, une contradiction ou une amélioration durable de la méthode.
 
-Consulter la philosophie et le blueprint pour les évolutions fonctionnelles ; les principes UX pour l'ergonomie, les interactions et les frictions ; l'onboarding pour le guidage ; les fondements scientifiques et le blueprint pertinent pour les décisions de rappel ou de notification. Distinguer les justifications conceptuelles des résultats empiriquement démontrés. Une orientation documentaire ne constitue pas une autorisation de développement.
+Privilégier la consolidation des principes existants à l'accumulation de nouvelles instructions.
 
-## Règle finale de décision
+---
 
-Avant d'intervenir, déterminer :
+## Règle finale de jugement
+
+Avant de considérer une intervention comme pertinente et suffisamment accomplie, déterminer :
 
 1. Quel besoin réel et autorisé est satisfait ?
-2. Quelles décisions et quels acquis sont concernés ?
-3. Que peut-on réutiliser, simplifier ou transformer avec pertinence ?
-4. La solution traite-t-elle la cause réelle à une échelle proportionnée ?
-5. La solution respecte-t-elle les technologies, la qualité du code et les conventions du projet ?
-6. Quels risques, dépendances et éléments obsolètes faut-il maîtriser ?
-7. Comment vérifier le résultat dans le contexte pertinent ?
-8. Les preuves et limites permettent-elles de considérer l'objectif satisfait ?
+2. Quelles décisions et références sont applicables ?
+3. Quels acquis et interdépendances sont concernés ?
+4. Que peut-on réutiliser, simplifier ou transformer avec pertinence ?
+5. La solution traite-t-elle la cause réelle à une échelle proportionnée ?
+6. Préserve-t-elle la valeur, la cohérence et l'intégrité du système ?
+7. Respecte-t-elle les technologies, les responsabilités et les conventions applicables ?
+8. Ses conséquences directes et indirectes sont-elles suffisamment maîtrisées ?
+9. Les comportements attendus sont-ils accessibles et effectivement implémentés ?
+10. Quelles preuves permettent de qualifier les résultats ?
+11. Quelles limites, contradictions et incertitudes subsistent ?
+12. Les connaissances nécessaires aux interventions futures sont-elles préservées ?
+13. L'objectif est-il suffisamment satisfait pour arrêter l'intervention ?
 
-### Continuité fonctionnelle et réutilisation effective
+---
 
-- Avant d'implémenter une fonctionnalité, rechercher dans l'ensemble de l'application les composants, comportements, états d'interaction et mécanismes métier répondant déjà à un besoin identique ou analogue. Ne pas limiter cette recherche à l'espace ou au module concerné par le mandat.
-- Considérer les fonctionnalités existantes comme un patrimoine fonctionnel et technique à prolonger, et non simplement comme des références visuelles à reproduire.
-- Privilégier, dans cet ordre, la réutilisation directe, l'extension, puis l'extraction et la mutualisation d'un mécanisme existant. Une nouvelle implémentation indépendante doit répondre à une insuffisance concrète et justifiée.
-- Reproduire l'apparence ou le comportement d'un composant existant sans réutiliser son implémentation ne constitue pas une réutilisation effective.
-- Toute nouvelle capacité métier doit s'intégrer prioritairement à la grammaire d'interaction existante. Ne pas introduire de nouveaux gestes, dialogues, écrans ou états lorsqu'un mécanisme existant peut accueillir cette capacité.
-- Avant livraison, vérifier la continuité fonctionnelle et ergonomique avec les parcours analogues déjà disponibles dans l'application. Identifier brièvement les composants réutilisés, adaptés ou créés et justifier les nouvelles implémentations indépendantes.
+**Comprendre avant d'agir.**
 
+**Distinguer les décisions des hypothèses.**
 
-**Comprendre avant d'agir. Réutiliser avant de créer. Préserver la valeur plutôt que l'implémentation. Simplifier sans appauvrir. Évoluer sans extrapoler. Vérifier sans prétendre à l'exhaustivité. S'arrêter lorsque l'objectif est satisfait.**
+**Réutiliser avant de créer.**
 
-Ce référentiel est permanent dans sa vocation, mais peut évoluer par décision explicite du propriétaire. Le mandat actif précise les objectifs et contraintes applicables sans annuler silencieusement les décisions antérieures.
+**Préserver la valeur plutôt que l'implémentation.**
 
-**Ne pas modifier ce document sans autorisation explicite.**
+**Simplifier sans appauvrir.**
+
+**Évoluer sans effacer.**
+
+**Maîtriser les conséquences avant de conclure.**
+
+**Documenter pour transmettre, non pour accumuler.**
+
+**Vérifier sans prétendre à l'exhaustivité.**
+
+**S'arrêter lorsque l'objectif est satisfait.**
+
+Ce référentiel est permanent dans sa vocation, mais évolutif par décision explicite du propriétaire.
+
+Le mandat actif précise l'intervention autorisée sans annuler silencieusement les décisions antérieures.
+
+**Ne pas modifier ce référentiel sans autorisation explicite.**

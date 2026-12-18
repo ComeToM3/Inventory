@@ -5,11 +5,12 @@
 **Enrichissement V4-03 :** `2.0.0+4099` / Motorola **6099** / schéma SQLite **19** / sauvegarde données **5** (`actions`)  
 **Après V4-07 :** `2.0.0+6126` / Motorola arm64 **8126** / schéma SQLite **22** / sauvegarde format **2** / données **7** (`actions`+`notes`, `reminders`) — imports **1–7**  
 **Référence produit :** `docs/Inventory-v3.md` (sections A–I) ; Actions/rappels : `docs/v4-contrats-actions-rappels.md`  
+**Actualisation V4-REF-10 :** `2.0.0+6196` / appareil **14199** / schéma SQLite **25** / sauvegarde format **2** / données **10** ; sorties de qualification isolées (§7)  
 **Commande de référence :** `flutter test --concurrency=1`
 
 Ce document définit l’organisation et les règles du filet de non-régression. Il ne remplace ni les documents directeurs ni la référence V3, ni les rapports de mandat. Les futurs mandats enrichissent ce socle lorsqu’un **contrat fonctionnel est approuvé**.
 
-**Portée relative des validations :** un test vert, une analyse statique, une observation partielle ou une réception favorable ne prouvent que le périmètre effectivement exercé. Aucun de ces niveaux ne se substitue automatiquement aux autres (voir référentiel permanent §8).
+**Portée relative des validations :** un test vert, une analyse statique, une observation partielle ou une réception favorable ne prouvent que le périmètre effectivement exercé. Aucun de ces niveaux ne se substitue automatiquement aux autres (voir `.cursor/rules/inventory-engineering.mdc` §12 et `.cursor/rules/inventory-project.mdc` §7).
 
 ---
 
@@ -103,3 +104,24 @@ Si `PathAccessException` sur `build/native_assets/windows/sqlite3.dll` : termine
 Pas d’incrément de build ni d’APK lorsque seules les suites / la documentation de tests changent.
 
 Exclusions documentées (ARCH-05) : 4 tests `skip` (FAB Material, recherche expansion, 2 scénarios `node_move` multi-racines) — ne pas les rouvrir sans besoin fonctionnel.
+
+---
+
+## 7. Sorties de qualification et preuves historiques (V4-REF-10)
+
+Les tests de sondage et les outils qui produisent des annexes de qualification ne doivent jamais réécrire les preuves historiques versionnées sous `docs/`.
+
+| Mécanisme | Rôle |
+|---|---|
+| `test/helpers/qualification_output.dart` | `qualificationOutputFile('docs/…')` (tests et outils Dart) |
+| `tool/qualification_paths.py` | `qualification_path('docs/…')` (outils Python) |
+
+- **Par défaut :** la sortie est écrite sous `build/qualification/<chemin sous docs/>`. Ce dossier est ignoré par Git, et il est régénérable et comparable à l’annexe historique.
+- **Promotion explicite :** `INVENTORY_PROMOTE_QUALIFICATION=1` écrit au chemin documentaire. La modification apparaît alors dans `git status`. Elle n’est admise que dans un mandat qui l’autorise et doit être commitée avec son rapport.
+- **Concernés :** les sondages `title_linguistics_sondage_test`, `icon_semantic_sondage_test`, `icon_c8_lexical_sondage_test`, `icon_c9_qualification_sondage_test` et `icon_c10_consolidation_sondage_test`, ainsi que les outils `eval_title_linguistics.dart`, `prepare_blank_inventory_test.dart`, `gen_icon_planche_c1.py`, `gen_c6_deliverables.py`, `gen_c7_planche.py`, `qualify_c7.py`, `enrich_c8_lexicon.py`, `qualify_c9_lexicon.py`, `render_harmony_proofs.py`, `_gen_ref06_referentiel.py` et `_gen_ref06c1_merge.py`.
+- `_gen_ref06*` ont produit la version initiale du référentiel fonctionnel. Celui-ci est **maintenu à la main** depuis V4-REF-06-C2 : ne jamais promouvoir leur sortie, au risque d’écraser la norme courante.
+- `qualify_c7.py`, `enrich_c8_lexicon.py` et `qualify_c9_lexicon.py` réécrivent aussi `lib/core/icons/` et `tool/gen_icon_dictionary.py`. Ce sont des transformations historiques des lots V4-09, à ne relancer que dans un mandat qui l’autorise.
+
+## 8. Tests hors suite par défaut
+
+`integration_test/dev17_android_smoke_test.dart` (parcours V1 DEV-17 : menu de types sur le FAB, prix par interrupteur, fiche au tap, commandes par info-bulle) est **obsolète par construction**. Les dispositions qu’il exerce ont été remplacées (création inline, roulette de valorisation, TAC-01, MSG-01) et `AppStrings.addInside` n’existe plus. Il ne compile pas. Son actualisation suppose un nouveau parcours de référence et une exécution sur appareil, donc un mandat dédié. Il n’est pas inclus dans `flutter test`.

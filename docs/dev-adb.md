@@ -8,7 +8,7 @@
 - USB = secours si le Wi‑Fi échoue.
 - Installer uniquement avec `adb -s <identifiant_actif> install -r <apk>` (ou `python tool/adb_inventory.py install <apk>`).
 - **Ne jamais** utiliser `flutter install`.
-- Sur l’appareil de qualification, **Inventory est la seule application autorisée** (voir § Qualification interactive et référentiel §7.3).
+- Sur l’appareil de qualification, **Inventory est la seule application autorisée** (voir § Qualification interactive et `.cursor/rules/inventory-project.mdc` §6).
 
 ## Identité applicative (impérative)
 
@@ -77,18 +77,37 @@ Serial historique Motorola Moto G24 Power : `ZT322P23HJ` (à confirmer à chaque
 ## Installation Inventory
 
 ```powershell
-adb -s <identifiant_actif> install -r <chemin_apk_arm64>
+adb -s <identifiant_actif> install -r <chemin_apk>
 ```
 
 ```powershell
-python tool/adb_inventory.py -s <identifiant_actif> install <chemin_apk_arm64>
+python tool/adb_inventory.py -s <identifiant_actif> install <chemin_apk>
 ```
 
-### Convention `versionCode` (décalage arm64)
+### `versionCode` : origine, variantes et vérification (actualisé V4-REF-10)
 
-- `pubspec.yaml` porte le numéro logique `+6xxx` (ex. `2.0.0+6141`).
-- Les APK arm64 installés sur le Motorola de référence utilisent la série `8xxx` (`+2000`, héritée d’un split-per-abi antérieur).
-- Avant tout build destiné à l’appareil, vérifier le `versionCode` actuellement installé (`python tool/adb_inventory.py version` ou `dumpsys package io.github.cometom3.inventory`) et passer `--build-number=<installé + 1>` à `flutter build apk --debug --target-platform android-arm64`.
+**Origine.** `android/app/build.gradle.kts` reprend `versionCode = flutter.versionCode`. Il n’y a aucun décalage propre au projet. La valeur produite est le `--build-number` passé à `flutter build`, ou à défaut le numéro après `+` dans `pubspec.yaml`. Le numéro du `pubspec` (`2.0.0+6196` au 17/12/2026) est **sans relation fixe** avec le code installé. **Aucune formule ne doit être inscrite** : le code installé se lit sur l’appareil.
+
+**Variantes produites** (constat sur les artefacts locaux du 16/12/2026, lu avec `aapt dump badging`) :
+
+| Commande | Artefact | `versionCode` |
+|---|---|---|
+| `flutter build apk --debug --build-number=N` | `build/app/outputs/flutter-apk/app-debug.apk` (copie identique : `apk/debug/app-debug.apk`) — APK **universel** | `N` |
+| `… --split-per-abi --build-number=N` | `app-armeabi-v7a-*.apk` / `app-arm64-v8a-*.apk` / `app-x86_64-*.apk` | `N+1000` / `N+2000` / `N+4000` (décalage Flutter par ABI) |
+
+La procédure antérieure parlait de « `+2000` / série 8xxx ». Ce décalage ne vaut que pour l’APK arm64 **découpé par ABI**. Ce n’est pas une règle générale. Au 17/12/2026, l’appareil porte `versionCode` **14199** (`versionName` 2.0.0). Le `base.apk` installé a la même empreinte SHA-256 que l’APK **universel** debug local (`36081a47…650b`), dont `output-metadata.json` indique 14199.
+
+**Avant une compilation destinée à l’appareil** (mandat autorisant compilation et installation) :
+
+1. Lire le code installé : `python tool/adb_inventory.py -s <id> version` (`versionCode`, `versionName`, `firstInstallTime`, `lastUpdateTime`).
+2. Choisir `N` de sorte que le `versionCode` **produit** par la variante soit au moins égal au code installé + 1, en tenant compte du décalage par ABI s’il y a découpage. Ne modifier ni `pubspec.yaml` ni la version produit sans mandat.
+3. Après compilation, contrôler le code produit : `build/app/outputs/apk/debug/output-metadata.json` (APK universel) ou `aapt dump badging <apk>`. Noter la SHA-256 de l’APK.
+
+**Installation cumulative et contrôle :**
+
+1. `python tool/adb_inventory.py -s <id> install <apk>`, qui vérifie le package puis exécute `install -r`. Un `versionCode` inférieur est refusé par Android : ne jamais contourner ce refus par une désinstallation.
+2. Relire `version` : le `versionCode` attendu doit être présent, `lastUpdateTime` doit avoir changé et **`firstInstallTime` doit être inchangé**, ce qui prouve une installation cumulative avec données conservées.
+3. Empreinte installée : `adb -s <id> shell pm path io.github.cometom3.inventory`, puis `adb -s <id> shell sha256sum <chemin base.apk>` (sous Git Bash, préfixer `MSYS_NO_PATHCONV=1`). La comparer à la SHA-256 de l’APK local.
 
 ## Qualification interactive (impératif — V4-REF-02 / V4-REF-03 / C1)
 
@@ -180,7 +199,7 @@ Si `unauthorized` / échec TLS : refaire l’association (`adb pair`).
 
 ## Références
 
-- Référentiel permanent §7.3
+- `.cursor/rules/inventory-project.mdc` §6 (ancien « référentiel permanent §7.3 », voir `docs/INDEX.md` §7)
 - `docs/rapport-v4/v4-ref-02-diagnostic-interactions-android-hors-inventory.md`
 - `docs/rapport-v4/v4-ref-03-consolidation-discipline-operationnelle-android-qualification.md`
 - `tool/adb_inventory.py`
