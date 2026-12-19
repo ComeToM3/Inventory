@@ -22,7 +22,7 @@
 - **Erreur silencieuse stricte et détection.** L'unique erreur résiduelle de C16 et du GPU complet (document t0398, −155,61 $, sous-total retenu) était **détectée en interne mais non communiquée**. Celle de C19 relève d'une détection indéterminée : aucune trace ne permet de conclure.
 - **Acceptabilité.** Le protocole d'étude est défini (sept critères, trois classes, aucun seuil). Le patrimoine ne contient aucune donnée dans la fenêtre 0,01 à 0,20 $. Il ne permet donc pas d'étudier l'acceptabilité pratique.
 - **Reproductibilité.** Outil indépendant, 15 tests de cas limites réussis, empreintes de toutes les entrées.
-- **Sécurisation.** Deux commits locaux sur `experiment/v5-01`, un commit V5 sur `main`, sans travail 4.1 ni fichier restreint. Complément de sauvegarde USB : voir §10.
+- **Sécurisation.** Deux commits locaux sur `experiment/v5-01` (`17ae00a`, `082794e`) et un commit V5 sur `main` (`6071c55`), sans travail 4.1 ni fichier restreint. Le complément de sauvegarde USB chiffré a été écrit, déchiffré et restauré : 986 fichiers sur 986 conformes. La sauvegarde antérieure est intacte.
 
 ---
 
@@ -276,7 +276,7 @@ Contrôles avant et après : intégrité 8 230 fichiers conformes, 0 modifié, 0
 
 **Dépôt principal, `main` (base `84b23b7`)**
 
-Un commit de documentation V5 :
+Commit `6071c55`, documentation V5 :
 - rapports V5-REF-03, V5-REF-04 et V5-REF-04-C1 ;
 - Blueprint V5 (§12 bis de V5-REF-04 et sa mise à jour V5-REF-04-C1) ;
 - une phrase de renvoi dans `Inventory-Technical-Sustainability.md` et une dans `Inventory-Distributed-Environment.md` (V5-REF-04) ;
@@ -285,9 +285,56 @@ Un commit de documentation V5 :
 
 Les modifications 4.1 en cours dans ces deux index, le référentiel fonctionnel, les règles, le code et les autres documents ne sont pas indexés. Contrôle après commit : le contenu commité des deux index diffère de `84b23b7` par les seuls segments V5, et l'écart restant avec la copie de travail correspond aux seules modifications 4.1. Aucune réécriture, fusion ni publication.
 
+Un second commit sur `main` ajoute à ce rapport les preuves de sauvegarde et met à jour la ligne « Sauvegarde » de `docs/rapport-v5/README.md`. Même contrôle de périmètre.
+
 ### 10.2 Complément de sauvegarde USB
 
-À compléter à l'exécution.
+**Support.** Clé Lexar JumpDrive, numéro de série `AADDIRG02LN1XSA5`, volume FAT32 « DEBIAN 13_6 », dossier existant `Inventory-V5-sauvegarde-20261219/`. Avant écriture, l'espace libre valait 19 455 279 104 octets, identique à la fin de V5-REF-02-C1 : rien n'avait été écrit depuis. Les empreintes des fichiers existants ont été relevées.
+
+**Mécanisme.** Identique à V5-REF-02-C1 :
+- `tar` → GnuPG symétrique (AES-256, S2K SHA-512 itéré, sans compression, `--no-symkey-cache`, `no-allow-external-cache`, dossier GnuPG temporaire dédié) → découpage en volumes de 3 900 Mio ;
+- empreinte du flux chiffré calculée au passage ;
+- phrase secrète saisie par le propriétaire dans la fenêtre pinentry, la même que pour V5-REF-02-C1. Elle n'apparaît dans aucune commande, aucun journal ni aucun fichier.
+
+Le script refuse d'écrire si un fichier du complément existe déjà.
+
+**Contenu.** 986 fichiers, 372 008 000 octets :
+- T1 : 919 fichiers (V5-REF-03, V5-REF-04-C1) ;
+- T2 : 4 fichiers (`results_ref04c1/restricted/`) ;
+- T3 : 4 fichiers, soit les archives llama.cpp `b13083` Vulkan et ROCm et leur provenance, sans les extractions ;
+- le dossier `_conservation/` complet (17 fichiers, dont les manifestes restreints) et `experiments/.gitignore` ;
+- 39 documents V5 du dépôt principal ;
+- la notice de restauration ;
+- deux bundles incrémentaux : laboratoire `45df5b3..082794e`, et `main` `406a64e..6071c55`, dont la base est `origin/main` sur le dépôt public ;
+- le manifeste `BACKUP_MANIFEST_COMPLEMENT_2.tsv`.
+
+Avant écriture, les empreintes des sources correspondaient à leurs manifestes : 0 écart. Essai à blanc de `tar` : 987 entrées, sans erreur.
+
+**Fichiers ajoutés sur la clé** (aucun autre modifié) :
+
+| Fichier | Taille | SHA-256 |
+|---|---:|---|
+| `inventory-v5-complement-2.tar.gpg.part00` | 374 181 027 | `a94b568354c529850a5d87a0d1347ecccdaf8ab79a152266e4b004e918a643b5` (égale à celle du flux chiffré) |
+| `SHA256SUMS-complement-2.txt` | 222 | — |
+| `00_RESTAURATION-complement-2.md` | 3 125 | Notice en clair, identique à la copie archivée |
+
+**Preuves de restauration** (déchiffrement depuis la clé, extraction dans un dossier vide) :
+
+| Contrôle | Résultat |
+|---|---|
+| Volume relu depuis la clé | Conforme à `SHA256SUMS-complement-2.txt` |
+| Déchiffrement | Réussi ; phrase saisie une fois par le propriétaire, sans cache ; « AES256.CFB encrypted data » |
+| Empreintes des fichiers restaurés | **986 sur 986 conformes** ; manifeste identique à la source |
+| Bundle laboratoire | Appliqué sur un dépôt ramené à `45df5b3`, sans aucun objet postérieur : `git bundle verify` valide, avance rapide jusqu'à `082794e`, arbre `8e811f4` identique à la branche, `git fsck --full` sans erreur |
+| Fichiers versionnés comparés aux fichiers restaurés (mêmes filtres Git) | 928 comparés, 0 écart |
+| Bundle `main` | Appliqué sur un clone ramené à `406a64e` sans objet postérieur : `6071c55`, arbre `3a576a8` identique, `git fsck --full` sans erreur |
+| Manifestes des compléments sur l'arbre restauré | 927 fichiers conformes, 0 écart |
+| Sauvegarde antérieure | Les trois volumes de l'archive principale sont conformes à `SHA256SUMS-volumes.txt`. Le complément 1 et les notices sont conformes à leurs empreintes d'avant écriture |
+| Reste de la clé | Racine inchangée (27 entrées, installation Debian comprise). Seuls les trois fichiers ci-dessus ont été ajoutés. Espace libre ensuite : 19 081 052 160 octets |
+
+**Continuité.** La chaîne complète est vérifiée : archive principale, complément 1, puis complément 2. La restauration de l'archive principale jusqu'à `45df5b3` a été prouvée par V5-REF-02-C1 ; elle n'a pas été rejouée. Le complément 2 a été vérifié sur un dépôt réduit exactement à cet état.
+
+**Copies déchiffrées.** Dossiers de restauration, clones de test et dossier GnuPG temporaire supprimés après vérification ; agent GnuPG arrêté. Aucun fichier T2 en clair ne subsiste dans le dossier temporaire. Les scripts et journaux, qui ne contiennent aucun secret, sont conservés dans `%TEMP%\v5ref04c1\`.
 
 ---
 
@@ -328,7 +375,7 @@ Les modifications 4.1 en cours dans ces deux index, le référentiel fonctionnel
 | Reproductibilité | **Satisfaite** (qualification technique : outil, 15 tests, empreintes d'entrées) |
 | Protocole d'acceptabilité | **Prêt comme protocole d'étude** ; inapplicable aux données actuelles ; aucun seuil |
 | Conservation et versionnement | **Satisfaits.** Deux commits locaux sur `experiment/v5-01` et un sur `main`, périmètres vérifiés avant et après ; restrictions préservées ; réserve de publication maintenue |
-| Sauvegarde | Voir §10.2 |
+| Sauvegarde | **Vérifiée.** Complément chiffré écrit à côté de la sauvegarde existante, déchiffré et restauré : 986 fichiers sur 986 conformes, bundles appliqués et `fsck` sans erreur. Sauvegarde antérieure intacte ; aucune copie déchiffrée résiduelle |
 | Conditions avant C22 | Inchangées depuis V5-REF-04 §8, en premier lieu un corpus documentaire indépendant. S'y ajoutent : notation stricte avec cet outil ; conservation des traces de détection ; conservation des valeurs résolues ; documents produisant de petites imprécisions si l'acceptabilité doit être étudiée |
 
 V5 n'est pas fonctionnellement qualifiée. C22, V5-02, V5-03 et la conception d'Inventory Windows ne sont pas engagés.
