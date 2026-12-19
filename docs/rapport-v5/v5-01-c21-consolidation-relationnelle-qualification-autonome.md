@@ -28,7 +28,7 @@ Conséquence C19/C20 : une part des « échecs moteur » était **instrumentale*
 
 - Organisations + rôles, dates typées, lignes/biens, total payable, drapeaux `evaluable`.
 - Traçabilité : `C21_ANNOTATION_CORRECTION_TRACE.json`.
-- Exemples : u024 lignes produit spatiales ; u149 hôtel vs MRIF acheteur ; u053 « Fait par: Lyne Allard » vs date prise pour commerçant.
+- Exemples : u024 lignes produit spatiales ; u149 hôtel vs MRIF acheteur ; u053 « Fait par: [personne nommée — occulté¹] » vs date prise pour commerçant.
 
 ### Double lecture méthodologique (`C21_DUAL_SCORE_N8.json`)
 
@@ -59,7 +59,7 @@ Informations fiables conservées localement même si le total échoue (`preserva
 | Non-Amazon | 12 | Hôtel, Amtrak, émetteur personne, catering, notes de frais |
 | Holdout indep ∖ C19-n8 | 4 | Indépendance **faible** (C20 a déjà vu ces IDs en structure) |
 
-Réussites de rôles : Hotel Place d’Armes, Amtrak, Lyne Allard, 9187910 Canada Inc.  
+Réussites de rôles : Hotel Place d’Armes, Amtrak, [personne nommée — occulté¹], 9187910 Canada Inc.  
 Totaux non-Amazon sans gen : exactitude **30 %** (beaucoup d’abstentions) — la structure ne remplace pas le génératif pour tous les totaux.  
 **Pas de nouveaux PDF hors ATI** : obstacle documentaire explicite → `C21_OWNER_REQUEST.md`.
 
@@ -155,3 +155,7 @@ results_c21/C21_OWNER_REQUEST.md
 
 Mandat C21 **terminé**. Aucun commit/push/fusion. Aucune intégration Inventory.  
 **Attente de la décision du propriétaire** (notamment documents autorisés et Motorola).
+
+---
+
+¹ **Note d'occultation (V5-REF-02-C1, 19 décembre 2026, sur décision du propriétaire).** Aux sections 2 et 4, le nom d'une personne physique, extrait d'un document du corpus ATI (corpus restreint), est remplacé à deux reprises par la désignation neutre « [personne nommée — occulté] ». Aucun autre mot, aucun résultat, aucun chiffre et aucune conclusion de ce rapport n'ont été modifiés. La version antérieure de ce texte subsiste dans l'historique Git publié ; voir [V5-REF-02-C1](v5-ref-02-c1-securisation-versionnement-patrimoine-experimental.md), traitement documentaire de C21.
