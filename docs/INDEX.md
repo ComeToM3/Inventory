@@ -109,7 +109,7 @@ Voir [`INDEX-ARCHIVES.md`](INDEX-ARCHIVES.md) pour les notices détaillées, les
 - [`Inventory-resume-avancement-v1-v4.md`](Inventory-resume-avancement-v1-v4.md) (**Historique pertinent** — instantané technique à `2.0.0+6131`)
 - [`blueprint.md`](blueprint.md), [`road-sheet-v1.md`](road-sheet-v1.md), [`essential-doc.md`](essential-doc.md), `raodmap-v1/` (**Entièrement remplacés** — origine V1)
 - `Maquette d’interface de Inventory.png` (**Historique pertinent** — artefact visuel initial)
-- `rapport-v1/` (38 rapports), `rapport-v2/` (45), `rapport-v3/` (44), `rapport-v4/` (127), `rapport-v5/` (29 recherches/expérimentations) + leurs dossiers d’annexes `_*/`.
+- `rapport-v1/` (38 rapports), `rapport-v2/` (45), `rapport-v3/` (44), `rapport-v4/` (127), `rapport-v5/` (28 recherches/expérimentations V5-00 à V5-02 et V5-01-C1 à C21 dont C12-R, 3 rapports de référence V5-REF-01 audit rétrospectif, V5-REF-02 conservation et V5-REF-02-C1 sécurisation et sauvegarde chiffrée vérifiée, 1 rapport V4 rangé là `verification-consolidation-composantes-v4.md` ; point d’entrée du patrimoine expérimental : [`rapport-v5/README.md`](rapport-v5/README.md), statut recherche sans autorité normative) + leurs dossiers d’annexes `_*/`.
 
 ---
 
