@@ -10,7 +10,7 @@ Inventory V5 prolonge la mémoire externe active de la vie matérielle en permet
 
 Le **périmètre technologique actif** de V5 est recentré sur les **documents numériques contenant du texte directement exploitable** (notamment PDF texte), leur interprétation structurée et leur exploitation. La reconnaissance visuelle des biens, l'extraction depuis les images et l'OCR sont des capacités **reportées** : orientations possibles non abandonnées, mais hors sélection technologique active de V5 (voir `docs/rapport-v5/v5-02-selection-technologique.md`).
 
-L'utilisateur peut joindre plusieurs documents à un bien, notamment des factures, reçus et fichiers numériques. Lorsque leur contenu textuel peut être interprété, Inventory propose des informations structurées que l'utilisateur vérifie, corrige et confirme. Le bien concerné entre alors dans Analyse, un espace doté de sa propre arborescence, où il conserve son identité de Biens sans être dupliqué. Analyse accueille aussi les acquisitions immatérielles : services, abonnements, licences (V5-REF-05-C1). La conservation d'un justificatif reste utile même sans interprétation.
+L'utilisateur peut joindre plusieurs documents à un bien, notamment des factures, reçus et fichiers numériques. Lorsque leur contenu textuel peut être interprété, Inventory propose des informations structurées que l'utilisateur vérifie, corrige et confirme. Le bien concerné entre alors dans Analyse, où il conserve son identité et sa position de Biens sans être dupliqué. Analyse accueille aussi, dans une organisation qui lui est propre, les acquisitions immatérielles : services, abonnements, licences (V5-REF-05-C1, V5-REF-06-C1). La conservation d'un justificatif reste utile même sans interprétation.
 
 La richesse documentaire et analytique ne doit alourdir ni les arborescences existantes ni les fiches principales. V5 augmente les possibilités d'utilisation sans augmenter les obligations d'utilisation.
 
@@ -75,12 +75,31 @@ Analyse n'est ni une condition d'utilisation des autres espaces ni un inventaire
 **Décisions du propriétaire (V5-REF-05-C1).** Les décisions suivantes sont validées ; elles remplacent la projection d'Analyse sur la structure de Biens :
 - Analyse possède sa propre arborescence, avec ses regroupements et ses emplacements.
 - Un bien représenté dans Biens et dans Analyse garde une identité commune, sans duplication.
-- Ses deux positions sont indépendantes ; un déplacement dans un espace n'en provoque aucun dans l'autre.
+- Ses deux positions sont indépendantes ; un déplacement dans un espace n'en provoque aucun dans l'autre. *(Remplacé par V5-REF-06-C1 : position commune.)*
 - Les acquisitions immatérielles peuvent n'exister que dans Analyse.
 - Un bien entre dans Analyse lorsqu'une facture lui est associée ou qu'une fiche d'acquisition est renseignée, y compris manuellement.
 - Deux points d'entrée principaux : la réception documentaire (y compris par partage Android) et la transition depuis Biens par balayage.
 
-Les modalités encore ouvertes (arbitrages A4 à A21) figurent dans [`rapport-v5/v5-ref-05-c1-consolidation-analyse-parcours-documentaires.md`](rapport-v5/v5-ref-05-c1-consolidation-analyse-parcours-documentaires.md). La conception initiale, [V5-REF-05](rapport-v5/v5-ref-05-conception-fonctionnelle-cinquieme-espace.md), est conservée comme trace.
+**Décisions du propriétaire (V5-REF-05-C2).** Les décisions suivantes sont également validées :
+- L'association validée d'une facture à un bien, y compris depuis la fiche Bien, le fait apparaître automatiquement dans Analyse, sans autre validation, quelle que soit la complétude des informations et indépendamment du moteur V5.
+- Les informations d'acquisition sont renseignées et exploitées exclusivement dans Analyse ; Biens garde sa nature et sa fiche.
+- Un ajout automatique sans position pertinente rejoint l'emplacement temporaire « À classer » d'Analyse *(remplacé par V5-REF-06-C1, ci-dessous)*. Les documents à associer ou à valider attendent dans « À traiter ».
+- Analyse est constituée initialement à partir des informations d'acquisition établies, sans nouvelle saisie ; un document n'est pas assimilé d'office à une facture.
+- Les acquisitions des biens retirés sont conservées dans un historique distinct de l'arborescence active.
+
+**Décisions du propriétaire (V5-REF-06-C1).** Elles remplacent l'indépendance des positions (C1) et l'« À classer » propre à Analyse (C2) :
+- **Identité et position communes.** Un bien a une identité et une position communes à Biens et à Analyse. Son renommage et son déplacement, quelle qu'en soit l'origine, se répercutent dans les deux espaces, selon les règles de Biens.
+- **Représentation sélective.** Analyse représente les biens admissibles et les ancêtres nécessaires. Les branches sans acquisition ne sont pas affichées, et les ancêtres ne deviennent pas des acquisitions.
+- **Éléments immatériels.** Ils n'existent que dans Analyse. Ils se rangent sous des regroupements propres, dont « Services » créé au besoin, ou sous un bien commun, sans modifier Biens.
+- **Classement temporaire.** Un bien nouveau sans position utilise l'« À classer » de Biens. Un élément immatériel sans rattachement rejoint « Services ». « À traiter » ne reçoit que les documents.
+- **Qualification documentaire (R1 clos).** À l'ajout d'un document, l'utilisateur choisit « Facture ou reçu d'achat » ou « Autre document ». Une facture validée fait entrer le bien ; les documents antérieurs restent qualifiables.
+- **Terminaison (R2 clos).** « Terminer » fait passer un élément immatériel dans l'historique d'Analyse, avec ses acquisitions et justificatifs.
+- **Reprise.** Les acquisitions établies sont reprises séparément, avec leur provenance, sans fusion présumée ni double comptage.
+
+La conception fonctionnelle est close par [`rapport-v5/v5-ref-06-c1-harmonisation-structurelle-analyse-publication.md`](rapport-v5/v5-ref-06-c1-harmonisation-structurelle-analyse-publication.md), sans arbitrage résiduel. La conception technique reste subordonnée à la clôture de 4.1. Les conceptions antérieures sont conservées comme traces :
+- [V5-REF-05](rapport-v5/v5-ref-05-conception-fonctionnelle-cinquieme-espace.md) ;
+- [V5-REF-05-C1](rapport-v5/v5-ref-05-c1-consolidation-analyse-parcours-documentaires.md) ;
+- [V5-REF-05-C2](rapport-v5/v5-ref-05-c2-arbitrages-finaux-cloture-conception-analyse.md).
 
 ## 5. Acquisition documentaire
 
@@ -126,14 +145,14 @@ Les principes qui gouvernent la fidélité, les écarts, les incertitudes et la 
 
 ### 6.1 Acquisition documentaire
 
-*Parcours actualisé par V5-REF-05-C1, qui remplace l'étape « le bien apparaît à son emplacement d'origine ».*
+*Parcours actualisé par V5-REF-05-C1, V5-REF-05-C2 et V5-REF-06-C1.*
 
-1. L'utilisateur transmet une facture à Inventory, par partage depuis une autre application ou par importation. Il peut aussi ouvrir, depuis un bien de Biens, sa fiche d'acquisition par balayage.
-2. Inventory conserve le document, indépendamment de son interprétation et de son classement. Un document non associé attend dans Analyse.
-3. Lorsque c'est possible, Inventory propose les informations reconnues. L'utilisateur peut aussi les saisir manuellement.
-4. L'utilisateur vérifie, corrige et confirme les informations qu'il souhaite conserver, et les associe au bien existant ou à une acquisition immatérielle.
-5. À la validation, le bien entre dans Analyse, à une position propre à Analyse, avec son identité de Biens. Il n'y a ni copie ni déplacement dans Biens.
-6. L'utilisateur organise et exploite les informations dans Analyse selon ses besoins.
+1. L'utilisateur associe une facture à un bien depuis sa fiche Bien, en choisissant « Facture ou reçu d'achat » à l'ajout, ou la transmet à Inventory par partage ou importation. Il peut aussi ouvrir, depuis un bien de Biens, sa fiche d'acquisition par balayage.
+2. Inventory conserve le document, indépendamment de son interprétation et de son classement. Un document non associé attend dans « À traiter » d'Analyse.
+3. Dès que l'association d'une facture à un bien est validée, le bien est représenté dans Analyse à sa position commune avec Biens, avec les ancêtres nécessaires. Il n'y a ni copie, ni classement supplémentaire, et aucune information n'est exigée. Un bien nouveau créé sans position rejoint l'« À classer » de Biens.
+4. Lorsque c'est possible, Inventory propose de façon asynchrone les informations reconnues. L'utilisateur peut aussi les saisir manuellement dans la fiche d'acquisition.
+5. L'utilisateur vérifie, corrige et confirme les informations qu'il souhaite conserver.
+6. L'utilisateur classe, organise et exploite les informations dans Analyse selon ses besoins.
 
 Aucune création d'un second bien, aucun déplacement dans Biens et aucune double saisie ne sont nécessaires. Un bien sans information d'acquisition reste pleinement utilisable dans Biens et n'apparaît pas dans Analyse.
 
@@ -202,27 +221,34 @@ La reconnaissance visuelle doit enrichir Inventory sans introduire de nouvel esp
 
 ## 7. Analyse — espace informationnel autonome
 
-### 7.1 Structure validée (V5-REF-05-C1)
+### 7.1 Structure validée (V5-REF-06-C1)
 
-Analyse possède sa propre arborescence. Un bien qui y figure garde l'identité qu'il a dans Biens, sans duplication. Sa position dans Analyse est indépendante de sa position dans Biens, et un déplacement dans un espace n'en provoque aucun dans l'autre. Analyse accueille aussi les acquisitions immatérielles (services, abonnements, licences), qui n'existent pas dans Biens.
+**Biens communs.** Un bien a une identité et une position communes dans Biens et Analyse, sans duplication. Analyse représente les biens admissibles et les ancêtres de Biens nécessaires à leur représentation ; les branches sans acquisition ne sont pas affichées. Les ancêtres sont structurels : ce ne sont pas des acquisitions.
 
-*Remplace la projection à l'emplacement d'origine, validée jusqu'à V5-REF-05.*
+**Renommage et déplacement.** Ils se répercutent dans les deux espaces, quelle que soit leur origine, selon les règles de Biens. Un bien ne peut pas être placé sous un regroupement propre à Analyse.
+
+**Éléments immatériels.** Services, abonnements et licences n'existent que dans Analyse. Ils se rangent sous des regroupements propres (dont « Services », créé au besoin) ou sous un bien commun, sans modifier Biens.
+
+*Remplace l'arborescence à positions indépendantes (V5-REF-05-C1). Pour les biens, rétablit le principe de la projection à l'emplacement d'origine, en y ajoutant l'organisation propre des éléments immatériels.*
 
 Exemple fictif :
 
 ```text
-BIENS                                  ANALYSE
-Inventaire             5 450 $         Analyse                         7 940 $
-└─ Atelier             5 450 $         ├─ Matériel photo               5 000 $
-   ├─ Armoire          4 000 $         │  ├─ Appareil                  3 200 $
-   │  ├─ Appareil      2 500 $         │  └─ Objectif                  1 800 $
-   │  └─ Objectif      1 500 $         └─ Ordinateur                   2 940 $
-   └─ Ordinateur       1 450 $            ├─ Suite bureautique           540 $
-                                          └─ Hébergement web             200 $
-Valeur actuelle                        Dépense d'acquisition (coût total payé)
+BIENS                                    ANALYSE
+Inventaire              5 450 $          Analyse                          7 940 $
+├─ Atelier              4 000 $          ├─ À traiter (2)
+│  └─ Armoire           4 000 $          ├─ Atelier › Armoire             5 000 $
+│     ├─ Appareil       2 500 $          │  ├─ Appareil                   3 200 $
+│     ├─ Objectif       1 500 $          │  └─ Objectif                   1 800 $
+│     └─ Trépied           — $           ├─ Bureau                        2 740 $
+├─ Bureau               1 450 $          │  └─ Ordinateur                 2 740 $
+│  ├─ Ordinateur        1 450 $          │     └─ Suite bureautique         540 $
+│  └─ Lampe                — $           └─ Services                        200 $
+└─ Cuisine                 — $              └─ Hébergement web              200 $
+Valeur actuelle                          Dépense d'acquisition (coût total payé)
 ```
 
-L'appareil, l'objectif et l'ordinateur sont les mêmes biens dans les deux espaces, organisés différemment. La suite bureautique et l'hébergement n'existent que dans Analyse : l'utilisateur les a rangés sous l'ordinateur. Les montants illustrent deux perspectives distinctes : la valeur actuelle reste propre à Biens.
+Le trépied, la lampe et la cuisine n'ont pas d'acquisition : ils n'apparaissent pas dans Analyse. La suite bureautique est rattachée à l'ordinateur ; l'hébergement est rangé dans « Services ». Ni l'une ni l'autre n'existent dans Biens. Les montants illustrent deux perspectives distinctes : la valeur actuelle reste propre à Biens.
 
 ### 7.2 Exposition propre à Analyse
 
@@ -259,7 +285,7 @@ Une facture peut couvrir plusieurs produits, plusieurs quantités et des dépens
 
 Inventory détecte les articles de la facture et propose leur traitement successif, un article à la fois, dans l'ordre du document. Pour chaque article, il recherche les correspondances possibles dans Biens et soumet à l'utilisateur les informations extraites. L'utilisateur confirme l'association à un bien existant ou la création d'un nouveau bien, après vérification et correction des informations. Pour une création, le parent proposé par défaut est celui du bien depuis lequel la facture a été importée ; cette proposition reste modifiable. Aucune correspondance ni création ne doit être imposée automatiquement. Les articles non pertinents pour l'inventaire peuvent rester sans association.
 
-Tous les biens associés à cette facture partagent le même justificatif original, accessible intégralement depuis le bouton Documents de chacun. Chaque bien conserve les informations d'acquisition qui lui sont propres et figure dans Analyse à la position que l'utilisateur lui y donne (V5-REF-05-C1). La facture ne doit pas être dupliquée ni son montant total attribué à chacun des biens.
+Tous les biens associés à cette facture partagent le même justificatif original, accessible intégralement depuis le bouton Documents de chacun. Chaque bien conserve les informations d'acquisition qui lui sont propres et figure dans Analyse à sa position commune avec Biens (V5-REF-06-C1). La facture ne doit pas être dupliquée ni son montant total attribué à chacun des biens.
 
 Cette orientation fonctionnelle précise le parcours attendu sans arrêter le modèle de stockage, les règles de rapprochement, le traitement des quantités ou les modalités de ventilation des montants communs.
 
@@ -267,7 +293,7 @@ Exemple : une facture contient deux biens de 100 $ et 200 $, ainsi que 44,93 $ d
 
 ### 8.3 Cycle de vie et conservation
 
-Le modèle devra distinguer les documents, les informations extraites, les données confirmées et les associations aux éléments. Il devra traiter les corrections, remplacements, doublons, déplacements et suppressions, ainsi que la sauvegarde et la restauration. La conservation des justificatifs après la sortie d'un bien est une question importante pour l'usage administratif ; aucune politique de rétention nouvelle n'est arrêtée à ce stade.
+Le modèle devra distinguer les documents, les informations extraites, les données confirmées et les associations aux éléments. Il devra traiter les corrections, remplacements, doublons, déplacements et suppressions, ainsi que la sauvegarde et la restauration. La conservation des justificatifs après la sortie d'un bien est une question importante pour l'usage administratif. *Décision V5-REF-05-C2 :* le retrait d'un bien (vente, don, perte, bris) ne supprime ni ses acquisitions ni ses justificatifs ; ils sont répertoriés dans un historique d'Analyse, distinct de l'arborescence active. Seule une suppression explicite efface des informations d'acquisition. Les justificatifs d'un bien supprimé pour erreur sont conservés.
 
 Les données absentes doivent rester distinctes des montants réellement nuls. Les agrégations doivent éviter les doubles comptes et rendre compréhensible leur périmètre. La conception détaillée devra examiner les devises, arrondis, rabais, retours et taxes non uniformes selon leur pertinence réelle.
 
@@ -298,13 +324,21 @@ Le contexte de cuisine collective constitue un autre terrain d'observation possi
 | Documents multiples et diversité des formats | Orientation validée ; formats précis ouverts |
 | Extraction, correction et confirmation | Validé dans son principe |
 | Association au bien existant | Validé |
-| Projection Analyse à l'emplacement d'origine | **Remplacé** (V5-REF-05-C1) par l'arborescence propre d'Analyse |
-| Nom « Analyse » ; arborescence indépendante ; identité commune des biens sans duplication ; positions indépendantes | Validé (V5-REF-05-C1) |
+| Projection Analyse à l'emplacement d'origine | **Remplacé** (V5-REF-05-C1) par l'arborescence propre d'Analyse ; principe rétabli pour les biens (V5-REF-06-C1) |
+| Nom « Analyse » ; identité commune des biens sans duplication | Validé (V5-REF-05-C1) |
+| Positions indépendantes des biens entre Biens et Analyse | **Remplacé** (V5-REF-06-C1) par la position commune |
+| Identité et position communes des biens ; renommage et déplacement répercutés selon les règles de Biens ; représentation des biens admissibles et des seuls ancêtres nécessaires | Validé (V5-REF-06-C1) |
+| Organisation propre des éléments immatériels : regroupements propres, « Services », rattachement à un bien commun, sans effet sur Biens | Validé (V5-REF-06-C1) |
 | Acquisitions immatérielles représentées seulement dans Analyse | Validé (V5-REF-05-C1) |
-| Conditions d'appartenance : facture associée ou fiche d'acquisition renseignée, y compris manuellement | Validé (V5-REF-05-C1) ; sortie et cas limites à arbitrer (A6, A16, A18) |
-| Réception de documents depuis les applications externes (partage Android) | Validé (V5-REF-05-C1) comme capacité ; modalités à concevoir (A21) |
-| Transition depuis Biens par balayage vers la fiche d'acquisition | Validé dans son principe (V5-REF-05-C1) ; forme du geste à arbitrer (A17) |
-| Emplacement « Services » ordinaire, au besoin, non obligatoire | Validé (V5-REF-05-C1) ; statut non confirmé à arbitrer (A4) |
+| Conditions d'appartenance : facture associée ou fiche d'acquisition renseignée, y compris manuellement | Validé (V5-REF-05-C1) |
+| Appartenance automatique à l'association validée d'une facture, y compris depuis la fiche Bien, sans autre validation | Validé (V5-REF-05-C2) ; qualification « Facture ou reçu d'achat » / « Autre document » à l'ajout, documents antérieurs qualifiables (V5-REF-06-C1, R1 clos) |
+| « À classer » propre à Analyse | **Remplacé** (V5-REF-06-C1) : « À classer » de Biens pour un bien nouveau sans position ; « Services » pour un élément immatériel |
+| « À traiter » d'Analyse, réservé aux documents (réception, association, validation) | Validé (V5-REF-05-C2, V5-REF-06-C1) |
+| Reprise initiale des informations d'acquisition établies, acquisitions distinctes, provenance, sans fusion présumée ni double comptage ; documents non qualifiés non assimilés | Validé (V5-REF-05-C2, V5-REF-06-C1) |
+| Historique d'Analyse : acquisitions des biens retirés et des éléments immatériels terminés (« Terminer ») | Validé (V5-REF-05-C2, V5-REF-06-C1, R2 clos) |
+| Réception de documents depuis les applications externes (partage Android) | Validé (V5-REF-05-C1) comme capacité ; modalités techniques à concevoir |
+| Transition depuis Biens : commande « Analyse » du balayage, fiche d'acquisition préremplie des seules informations établies | Validé (V5-REF-05-C2) |
+| Emplacement « Services » ordinaire, au besoin, non obligatoire | Validé (V5-REF-05-C1) ; convention des structures non confirmées (V5-REF-05-C2) |
 | Aucune suppression implicite par une opération structurelle ; valeur actuelle propre à Biens | Validé (V5-REF-05-C1) |
 | Réutilisation du socle arborescent | Validé |
 | Préservation des fiches et arborescences existantes | Validé |
@@ -332,7 +366,7 @@ Le contexte de cuisine collective constitue un autre terrain d'observation possi
 | Tolérance sur les écarts financiers mineurs | Hypothèse expérimentale (0,01 $ à 0,20 $) ; aucun seuil retenu avant qualification |
 | Répartition CPU, GPU et mémoire ; moteur, modèle, architecture | Non fixés ; capacités mesurées sous Windows seulement (V5-REF-03) |
 | Traitement asynchrone et notification | Principe directeur ; mécanismes non définis |
-| Cycle documentaire, réception des propositions, exploitation des dépenses, consultation interne, navigation | Conception consolidée par V5-REF-05-C1 ; modalités **proposées**, arbitrages A4 à A21 ouverts (bloquants pour la conception technique : A5, A6, A15, A16, A18, A19) |
+| Conception fonctionnelle d'Analyse | **Close** par V5-REF-06-C1, sans arbitrage résiduel ; conception technique subordonnée à la clôture de 4.1. Consultation interne, navigation, notifications et écran de réception : propositions ergonomiques à qualifier. Stockage, migration et sauvegarde : conception technique |
 
 ## 12. Préparation de la conception V5
 
@@ -520,7 +554,7 @@ Les évaluations futures mesurent séparément les dimensions suivantes. Celles 
 - L'utilisateur peut continuer à utiliser les quatre espaces existants sans utiliser Analyse.
 - Plusieurs documents peuvent être associés à un bien sans alourdir sa fiche principale.
 - Les informations reconnues peuvent être corrigées et confirmées ; les erreurs ne deviennent pas silencieusement des faits.
-- Le bien concerné est représenté dans Analyse sans duplication, à une position propre à Analyse (V5-REF-05-C1).
+- Le bien concerné est représenté dans Analyse sans duplication, à sa position commune avec Biens (V5-REF-06-C1).
 - Les informations analytiques sont consultables et exploitables sans modifier la structure matérielle.
 - Les agrégations et extractions respectent le sens des données et évitent les doubles comptes.
 - Les documents et associations restent cohérents au cours des opérations prises en charge et des sauvegardes/restaurations.
