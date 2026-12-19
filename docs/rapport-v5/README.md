@@ -6,17 +6,20 @@ Pour comprendre le patrimoine :
 
 - le bilan de l'ensemble est dans [V5-REF-01](v5-ref-01-audit-retrospectif-experimentations-resultats-v5.md) (audit rétrospectif) ;
 - son état de conservation est dans [V5-REF-02](v5-ref-02-conservation-patrimoine-experimental.md) ;
-- sa sécurisation effective (versionnement, sauvegarde chiffrée, restauration vérifiée) est dans [V5-REF-02-C1](v5-ref-02-c1-securisation-versionnement-patrimoine-experimental.md).
+- sa sécurisation effective (versionnement, sauvegarde chiffrée, restauration vérifiée) est dans [V5-REF-02-C1](v5-ref-02-c1-securisation-versionnement-patrimoine-experimental.md) ;
+- la qualification matérielle Windows (CPU, GPU Vulkan, résidence, modèles) est dans [V5-REF-03](v5-ref-03-qualification-materielle-windows.md) ; ses mesures brutes résident dans le laboratoire, `results_ref03/`, inventoriées (`_conservation/MANIFEST_SHA256_REF03.tsv`) et versionnées localement par V5-REF-04-C1 ;
+- la vision computationnelle et informationnelle (fidélité, écarts et incertitudes, délégation des ressources, asynchronisme, intervention humaine, cadre d'évaluation) est dans [V5-REF-04](v5-ref-04-consolidation-vision-computationnelle-informationnelle.md). Elle est formalisée au §12 bis du Blueprint V5 ;
+- la requalification stricte des résultats (méthodes de notation historiques, renotation au cent près, erreurs silencieuses, protocole d'acceptabilité) et la sécurisation des acquis V5-REF-03 à V5-REF-04-C1 sont dans [V5-REF-04-C1](v5-ref-04-c1-requalification-metrique-securisation.md). Résultats : laboratoire, `results_ref04c1/`.
 
 ## 1. Où se trouve le patrimoine
 
 | Élément | Emplacement | État au 2026-12-19 |
 |---|---|---|
 | Rapports V5 | `docs/rapport-v5/` (branche `main`) | 28 rapports de recherche et d'expérimentation, publiés sur `origin/main` (commit `b6934d3`, dépôt public). Dans C21, un nom de personne est occulté depuis le commit local `610ce05`, mais il subsiste dans l'historique publié. V5-REF-01, V5-REF-02, V5-REF-02-C1 et ce point d'entrée sont commités localement, **non poussés** |
-| Vision V5 | [`../Inventory-V5-Blueprint.md`](../Inventory-V5-Blueprint.md) | Prospectif, non mandaté |
-| Laboratoire | Worktree `Inventory-v5-01`, branche locale `experiment/v5-01` @ `45df5b3`, dossier `experiments/v5_01_lab/` | **Versionné localement** (5 commits V5-REF-02-C1, 3 032 fichiers suivis), exclusions actives (`experiments/.gitignore`). **Jamais poussé ; non publiable en l'état** : `tooling/c21_annotate.py` contient des données tirées de documents restreints |
+| Vision V5 | [`../Inventory-V5-Blueprint.md`](../Inventory-V5-Blueprint.md) | Prospectif, non mandaté. Principes computationnels et informationnels au §12 bis (V5-REF-04 ; mesure stricte V5-REF-04-C1) |
+| Laboratoire | Worktree `Inventory-v5-01`, branche locale `experiment/v5-01` @ `082794e`, dossier `experiments/v5_01_lab/` | **Versionné localement** (5 commits V5-REF-02-C1, puis 2 commits V5-REF-04-C1 : résultats V5-REF-03 et renotation stricte ; 3 955 fichiers suivis sous `experiments/`), exclusions actives (`experiments/.gitignore`). **Jamais poussé ; non publiable en l'état** : `tooling/c21_annotate.py` contient des données tirées de documents restreints |
 | Sauvegarde indépendante | Clé USB Lexar 32 Go (FAT32), dossier `Inventory-V5-sauvegarde-20261219/` | Archive chiffrée (GnuPG, AES-256), 3 volumes, 11,6 Go : 7 108 fichiers (T1, T2, T3 utiles, T4, manifestes, rapports V5, bundle Git), plus un bundle complémentaire. **Restauration vérifiée** le 2026-12-19. Phrase secrète détenue par le propriétaire seul |
-| Manifestes de conservation | `experiments/_conservation/` du même worktree | Inventaire SHA-256, classement, correspondances, ressources externes, liste blanche, vérification d'intégrité ; manifestes restreints non versionnés, mais inclus dans la sauvegarde |
+| Manifestes de conservation | `experiments/_conservation/` du même worktree | Inventaire SHA-256, classement, correspondances, ressources externes, liste blanche, vérification d'intégrité ; manifestes restreints non versionnés, mais inclus dans la sauvegarde. Compléments V5-REF-03 (`MANIFEST_SHA256_REF03.tsv`) et V5-REF-04-C1 (`MANIFEST_SHA256_REF04C1.tsv`, complément restreint), versionnés localement par V5-REF-04-C1 |
 | Cache des modèles Hugging Face | `%USERPROFILE%\.cache\huggingface\hub` (environ 17 Go) | Hors dépôts et hors sauvegarde ; révisions consignées |
 
 `verification-consolidation-composantes-v4.md` est rangé dans ce dossier, mais il concerne la V4, pas la V5.
@@ -44,6 +47,7 @@ Le détail se trouve dans V5-REF-01, §2 (chronologie) et §3 (matrice comparati
 | Moteur C4 figé (référence de C5) | `lib/document_intelligence/frozen_c4/`, `C5_ENGINE_C4_PIN.txt`, `C5_ENGINE_PIN.json` | Conforme |
 | Référence composite C16 (Qwen3-4B Q4 + résolution C16, graine 20261216) | `results_c17/c16_frozen_ref/` (`C16_FROZEN_CONFIG.json`, `SHA256SUMS.txt`) | Conforme : scripts C14 à C16, modèle et synthèse |
 | Moteur llama.cpp | archives `b13083` Android arm64 et Windows CPU x64 | Empreintes consignées |
+| Configurations d'exécution V5-REF-03 (CPU, GPU Vulkan, résidence) | `results_ref03/REFERENCE_CONFIGS.md` ; build Vulkan `b13083` | Empreintes au complément `MANIFEST_SHA256_REF03.tsv` (2026-12-19). Les sorties varient selon la configuration : une référence gelée par configuration est nécessaire |
 
 ## 4. Approches remplacées, abandonnées ou reportées
 
@@ -57,8 +61,8 @@ Le détail se trouve dans V5-REF-01, §2 (chronologie) et §3 (matrice comparati
 - **Reportées, non abandonnées :** vision, OCR, extraction d'images, PdfRenderer.
 - **Envisagées, non engagées :**
   - V5-03 ;
-  - accélération GPU ;
-  - serveur résident sur Android ;
+  - accélération GPU, hors Windows (mesurée sous Windows par V5-REF-03) ;
+  - serveur résident sur Android (mesuré sous Windows par V5-REF-03) ;
   - corpus du propriétaire ;
   - mesure énergétique.
 
@@ -68,6 +72,7 @@ Le détail se trouve dans V5-REF-01, §2 (chronologie) et §3 (matrice comparati
 - Aucun cycle n'a figé son environnement Python. Les scripts sont antérieurs à leurs résultats, mais seuls ceux de C14 à C16 sont épinglés.
 - Les documents réels (ATI, FCC) et leurs dérivés sont **restreints** : usage local d'évaluation, ni redistribution, ni envoi à des services externes, ni entraînement. Ils ne doivent figurer dans aucun dépôt public.
 - Les rapports historiques ne se réécrivent pas. Leurs écarts avec les preuves primaires sont consignés dans V5-REF-02.
+- Les scripts historiques tolèrent un écart de 0,06 $ ou 0,08 $ sur les montants, sans que les rapports l'énoncent (constat V5-REF-04). La renotation stricte de V5-REF-04-C1 ne trouve aucun écart dans cette zone : sur ce patrimoine, les exactitudes historiques des totaux sont aussi strictes. En revanche, les taux « silencieux » de C4 à C10 incluent des erreurs émises avec un statut de faible confiance ; la mesure stricte les distingue.
 
 ## 6. Conditions d'une reprise éventuelle
 
@@ -81,3 +86,4 @@ Une reprise exige une **décision explicite du propriétaire**. Ce point d'entr�
    - appareil Android pour les cycles embarqués.
 3. Repartir de la référence C16 figée et des résultats C17 à C21, en tenant compte des réserves de V5-REF-01, §10 et §12.
 4. Respecter les restrictions des corpus réels et les réserves de licence (Qwen2.5-3B non commercial ; données de pré-entraînement des modèles).
+5. Pour un cycle expérimental C22, réunir les conditions préalables recensées par V5-REF-04, §8, en premier lieu un corpus documentaire indépendant.

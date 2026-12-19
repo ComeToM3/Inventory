@@ -143,6 +143,8 @@ Cette complémentarité présente plusieurs intérêts potentiels :
 
 La pertinence de cette mutualisation dépend du bénéfice réel obtenu, en tenant compte des coûts de communication, de coordination et de disponibilité des appareils.
 
+À l'échelle d'un même appareil, la répartition adaptative entre processeur, processeur graphique et mémoires, le traitement asynchrone et la sobriété computationnelle sont précisés, pour la recherche V5, au §12 bis du Blueprint V5 (`docs/Inventory-V5-Blueprint.md`). Ces précisions conservent le statut prospectif du présent document.
+
 ## 8. Mutualisation des capacités de conservation
 
 L'utilisation prolongée d'Inventory peut entraîner la constitution d'un patrimoine documentaire important.

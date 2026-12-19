@@ -92,6 +92,8 @@ Les pistes à privilégier comprennent :
 
 La pertinence de ces mécanismes doit être démontrée expérimentalement avant leur adoption.
 
+Pour la recherche V5, le §12 bis du Blueprint V5 (`docs/Inventory-V5-Blueprint.md`) précise la délégation adaptative des ressources de calcul, la sobriété computationnelle et la proportionnalité des traitements. Il distingue les mesures démontrées des hypothèses.
+
 ## 5. Croissance cumulative des données
 
 La taille initiale d'Inventory ne représente qu'une partie de son empreinte à long terme.

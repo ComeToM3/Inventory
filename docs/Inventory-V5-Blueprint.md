@@ -1,7 +1,7 @@
 # Inventory V5 — Blueprint
 
 **Orientation : acquisition documentaire numérique, interprétation informationnelle et exploitation dans Analyse**  
-**Date : 6 décembre 2026** · **Révision ciblée : 7 décembre 2026 (V5-02)**  
+**Date : 6 décembre 2026** · **Révision ciblée : 7 décembre 2026 (V5-02)** · **Ajout : 19 décembre 2026 (V5-REF-04, §12 bis ; mesure stricte V5-REF-04-C1)**  
 **Statut : vision fonctionnelle validée — sélection technologique documentaire proposée (V5-02) — conception détaillée à venir**
 
 ## 1. Résumé directeur
@@ -109,6 +109,8 @@ L'OCR sur image fixe demeure une piste réaliste pour une reprise ultérieure. L
 Les résultats de reconnaissance sont des propositions, non des faits automatiquement validés. L'utilisateur peut vérifier, corriger et confirmer les données. Une information absente ou ambiguë ne doit pas être inventée. Les montants incohérents doivent pouvoir être corrigés avant confirmation.
 
 La confirmation porte sur les informations pertinentes et leur association au bien. Elle ne doit pas imposer la saisie de tous les champs possibles. Le document original conserve sa valeur de justificatif indépendamment de la qualité de l'extraction.
+
+Les principes qui gouvernent la fidélité, les écarts, les incertitudes et la place de l'intervention humaine sont précisés au §12 bis.
 
 ## 6. Parcours fonctionnel de référence
 
@@ -305,6 +307,10 @@ Le contexte de cuisine collective constitue un autre terrain d'observation possi
 | Modèles de reconnaissance visuelle | Expérimentés (V5-01) ; **non retenus** pour V5 actif |
 | Identification précise des marques et modèles | Hors périmètre retenu |
 | Banque externe d'images et infrastructure serveur | Non exigées |
+| Principes computationnels et informationnels (§12 bis) | Principes directeurs V5 formalisés (V5-REF-04) ; ni exigence fonctionnelle, ni autorisation de développement |
+| Tolérance sur les écarts financiers mineurs | Hypothèse expérimentale (0,01 $ à 0,20 $) ; aucun seuil retenu avant qualification |
+| Répartition CPU, GPU et mémoire ; moteur, modèle, architecture | Non fixés ; capacités mesurées sous Windows seulement (V5-REF-03) |
+| Traitement asynchrone et notification | Principe directeur ; mécanismes non définis |
 
 ## 12. Préparation de la conception V5
 
@@ -318,6 +324,175 @@ La reconnaissance visuelle a fait l'objet d'expérimentations (V5-01). Son utili
 
 La sélection documentaire active (PdfBox + orientation moteur propre) reste **soumise à validation propriétaire** (rapport V5-02). Elle ne constitue pas une autorisation d'intégration produit.
 
+## 12 bis. Vision computationnelle et informationnelle
+
+**Statut : principes directeurs de la recherche et de la conception V5, formalisés par V5-REF-04 (19 décembre 2026) sur instruction du propriétaire.** Ils orientent les expérimentations, leur évaluation et une conception future. Ils ne sont **pas** des exigences du référentiel fonctionnel (où V5 reste une orientation prospective, `REP-04`), n'autorisent aucun développement et ne sélectionnent aucun moteur, modèle ni architecture. Rapport : `docs/rapport-v5/v5-ref-04-consolidation-vision-computationnelle-informationnelle.md`.
+
+Chaque énoncé ci-dessous relève d'une des natures suivantes :
+- **principe** : orientation directrice retenue ;
+- **acquis expérimental** : résultat démontré dans des conditions nommées, non généralisable au-delà ;
+- **hypothèse** : piste à qualifier.
+
+Ces principes prolongent ceux d'Inventory : mémoire externe fiable (`Inventory-Philosophy.md`), délestage cognitif (`Inventory-Scientific-Foundations.md`), sobriété, autonomie locale et réutilisation des résultats (`Inventory-Technical-Sustainability.md` §2 et §4), mutualisation du calcul entre appareils (`Inventory-Distributed-Environment.md` §7 et §16, prospectif).
+
+### 12 bis.1 Organisation intelligente des traitements
+
+**Principe.** Le système détermine d'abord la nature du problème posé par un document, puis choisit les traitements pertinents.
+- Il emploie un mécanisme **déterministe** lorsqu'il suffit : extraction directe du texte, lecture structurelle, contrôles arithmétiques, rapprochement avec le texte source.
+- Il emploie un mécanisme **probabiliste** lorsqu'il apporte une capacité que le déterministe n'a pas : interprétation des rôles et des relations.
+- Il organise leur complémentarité. Le déterministe peut préparer, contraindre, vérifier ou corriger le probabiliste.
+- Le recours à un modèle génératif n'est **jamais une étape systématique**.
+- Le système reconnaît les limites de ses propres traitements et les rend visibles.
+
+**Acquis expérimentaux (corpus synthétiques sauf mention).**
+- Sans modèle génératif, les règles plafonnent sur documents réels : 59 % d'exactitude et 37 % d'erreurs silencieuses (C5).
+- Les résolveurs déterministes, appliqués après génération, coûtent quelques millisecondes. Ils portent les totaux C16 de 83/96 à 95/96, résultat reproduit en GPU par V5-REF-03.
+- Le résolveur rattrape aussi une erreur de chiffre introduite par l'exécution GPU (t0413 : « 1 782,81 » lu « 782.81 »).
+- L'orchestration adaptative évite la génération quand un total fort est unique : −67 % de temps sur 6 documents, pour les totaux seulement. Elle ne s'applique pas à l'interprétation intégrale (C18, C19).
+- Les pertes résiduelles viennent des relations et des rôles, pas d'un manque de texte (C20).
+
+### 12 bis.2 Fidélité informationnelle, exigence centrale
+
+**Principe.** La fidélité aux documents prime.
+- **Visée :** exactitude stricte de 100 % et couverture maximale des informations utiles.
+- **Interdits :** toute information inventée, toute erreur silencieuse et toute rupture des relations (produit, quantité, prix, document, bien).
+
+Chaque information proposée porte un **état** explicite :
+
+| État | Sens |
+|---|---|
+| Établie | Lue et vérifiée contre le document source |
+| Ambiguë | Plusieurs lectures plausibles subsistent ; elles sont signalées |
+| Non reconnue | Présente dans le document, mais non interprétée par le système |
+| Absente | Le document ne la contient pas ; elle n'est pas inventée |
+
+La vérification se fait **contre les sources**. Ni la cohérence interne d'une proposition, ni la convergence de plusieurs sorties probabilistes ne prouvent l'exactitude. Ce principe précise le §5.3.
+
+**Acquis expérimentaux.**
+- Le seuil de travail de C4 (≥ 90 % d'exactitude, ≤ 1 % d'erreurs silencieuses) n'a jamais été démontré.
+- Sur documents réels, l'erreur silencieuse sur le total reste comprise entre 5,9 % et 12,5 % (8 à 17 documents ; C19 : 75 % d'exactitude, 12,5 % de silencieux sur 8 documents).
+- Sur synthétique, la meilleure chaîne laisse 1 erreur silencieuse sur 96, avec une borne supérieure unilatérale à 95 % de 4,5 %.
+- Les mécanismes d'abstention convertissent des erreurs silencieuses en abstentions, au prix de l'autonomie (C13 : 0 % de silencieux, 37,5 % d'abstention).
+
+### 12 bis.3 Exactitude stricte et acceptabilité pratique
+
+**Principe.** L'exactitude stricte et l'acceptabilité pratique sont deux notions **distinctes**, mesurées séparément.
+- Le système recherche d'abord la valeur exacte. Il ne remplace jamais une valeur exacte établie par une approximation.
+- Tout écart résiduel est identifié, quantifié et communiqué.
+- Un **écart mesurable** (montant connu) se distingue d'une **incertitude d'amplitude inconnue**.
+- Une approximation n'est jamais comptée comme exacte.
+
+**Hypothèse expérimentale (non qualifiée).** Des écarts financiers de 0,01 $ à 0,20 $ peuvent constituer une tolérance pratique, appréciée selon trois importances :
+- absolue (montant de l'écart) ;
+- relative (rapport au montant concerné) ;
+- cumulée (somme des écarts d'un document ou d'un ensemble).
+
+Un écart mineur ainsi qualifié pourrait faire l'objet d'une **validation non bloquante**. Une intervention humaine est demandée lorsque les conséquences sont significatives. Aucun seuil n'est retenu avant qualification.
+
+Cette tolérance ne s'étend **pas** aux quantités, aux dates, aux références ni aux identités (commerçant, produit, bien), dont l'exactitude reste stricte.
+
+**Fait établi, comparabilité historique.** Les scripts d'évaluation V5-01 comptent un total comme correct lorsque l'écart absolu, calculé en flottant, est au plus de **0,06 $** (C2, C4 à C7) ou de **0,08 $** (C8 à C21, et donc C16 et V5-REF-03, qui réutilisent la chaîne C15). Les rapports ne l'énoncent pas.
+
+**Requalification stricte (V5-REF-04-C1).** Les prédictions gelées ont été renotées au cent près, sans tolérance : 10 292 notations évaluables de C2, C4 à C21 et V5-REF-03, en 254 séries.
+- Aucun écart n'est compris entre 0 et 0,20 $ ; aucun n'est inférieur au centime. Les 2 113 écarts observés dépassent tous 0,20 $. Les montants de lignes renotés (C15, C16, V5-REF-03) donnent le même résultat.
+- La tolérance n'a donc modifié **aucun** classement : sur ce patrimoine, les exactitudes historiques sur les totaux sont aussi des exactitudes strictes. La méthode demeure tolérante ; la conclusion ne vaut que pour les données renotées.
+- Les écarts entre les deux notations tiennent aux **statuts**. Des erreurs émises avec un statut de faible confiance étaient comptées silencieuses (778 notations sur les cycles synthétiques C5 à C10). Des totaux émis en chaîne de caractères étaient comptés faux (19 notations, C11 à C13).
+- Les classements historiques restent la référence de comparaison et ne sont pas corrigés. La mesure stricte est conservée séparément : laboratoire, `results_ref04c1/`.
+- L'absence d'écart dans la fenêtre 0,01 à 0,20 $ ne fournit aucune donnée pour qualifier une acceptabilité pratique. Un protocole d'étude est défini (`results_ref04c1/PROTOCOLE_ACCEPTABILITE.md`), sans seuil.
+
+### 12 bis.4 Autonomie de résolution proportionnée
+
+**Principe.** Le système cherche à résoudre lui-même les incertitudes, mais chaque traitement supplémentaire doit se justifier par sa **contribution attendue**. Il évite trois écueils :
+- les passes répétitives équivalentes ;
+- la consommation de ressources disproportionnée au gain ;
+- l'abandon prématuré d'un problème encore soluble.
+
+L'acceptabilité d'un résultat ne vaut pas renoncement à son exactitude : une valeur acceptable mais non exacte reste signalée comme telle.
+
+### 12 bis.5 Délégation adaptative des ressources de calcul
+
+**Principe.** La répartition des traitements entre processeur, processeur graphique, mémoire vive et mémoire graphique est décidée à l'exécution, selon :
+- la nature de la tâche ;
+- les capacités accessibles ;
+- les performances et la fiabilité **démontrées** ;
+- la disponibilité instantanée et les autres activités de l'utilisateur ;
+- le coût de chargement, de maintien et de libération ;
+- le bénéfice réel.
+
+Il n'existe **ni répartition universelle, ni architecture définitive**.
+
+**Acquis expérimentaux (V5-REF-03, Windows, un poste, Qwen3-4B Q4_K_M, documents synthétiques C16 de taille ordinaire).**
+
+| Constat | Mesure |
+|---|---|
+| GPU Vulkan, toutes couches déléguées, à froid | 8,35 s par document contre 42,1 s en CPU (×5,0) ; 3,08 Go de VRAM ; 2,5 Go de RAM |
+| GPU avec modèle résident | 5,8 s par document (×7,2) ; premier jeton en 0,35 à 0,40 s |
+| Coût d'un cache de prompts mal dimensionné | 11,4 Go de mémoire privée avec le réglage par défaut, contre 3,05 Go sans cache RAM |
+| CPU, nombre de threads | La génération plafonne à 4 threads ; le traitement du prompt progresse jusqu'à 10 à 12 |
+| Contexte long sur GPU | Débit du prompt effondré (40 jetons/s à 15 000 jetons) ; désactiver Flash Attention aide à partir d'environ 2 000 jetons |
+| Dépendance des sorties à la configuration | Sorties déterministes pour une configuration, mais différentes entre configurations (CPU, GPU partiel, GPU complet) |
+| Petits modèles (moins de 1,5 milliard de paramètres) | Inaptes à la tâche, même accélérés |
+| Politique système | Le contrôle intelligent des applications Windows bloque certains exécutables et le build HIP |
+
+**Non démontré :**
+- comportement sous charge concurrente réelle de l'utilisateur ;
+- Linux, ChromeOS, Android avec accélération ;
+- température et énergie ;
+- documents réels longs ;
+- règles de décision automatiques entre CPU et GPU.
+
+### 12 bis.6 Sobriété computationnelle adaptative
+
+**Principe.** Le système peut adapter, différer, suspendre ou reprendre un traitement selon l'activité de l'utilisateur et l'état des ressources.
+- La **performance appropriée** prévaut sur la performance maximale.
+- La résidence d'un modèle en mémoire et la conservation de données intermédiaires doivent présenter un bénéfice identifiable ; sinon, les ressources sont libérées (`Inventory-Technical-Sustainability.md` §2.1 et §4).
+
+### 12 bis.7 Traitement asynchrone et liberté de l'utilisateur
+
+**Principe.** L'utilisateur soumet ses documents, puis poursuit librement son activité. Il est informé lorsque le résultat est prêt. La proposition structurée est conservée jusqu'à sa validation.
+
+Trois durées sont distinguées :
+- le **temps de calcul** ;
+- le **temps d'attente imposé** à l'utilisateur ;
+- le **temps d'intervention humaine effectif**.
+
+Réduire ce dernier est un objectif à part entière, distinct de l'accélération du calcul. Aucun mécanisme technique (file, service, notification) n'est défini à ce stade.
+
+### 12 bis.8 Intervention humaine sélective
+
+**Principe.** L'utilisateur intervient pour :
+- fournir une information manquante ;
+- lever une ambiguïté significative ;
+- arbitrer une incertitude résiduelle aux conséquences notables ;
+- valider avant intégration à l'inventaire (§5.3).
+
+L'intervention humaine n'est jamais réduite en dissimulant l'incertitude. Elle l'est en résolvant davantage de cas de façon fiable et en présentant précisément ceux qui restent.
+
+### 12 bis.9 Cadre d'évaluation
+
+Les évaluations futures mesurent séparément les dimensions suivantes. Celles marquées « à créer » n'ont pas encore de méthode de qualification.
+
+| Dimension | Méthode existante |
+|---|---|
+| Exactitude stricte (au cent près, valeur exacte) | Existante pour les totaux et montants de lignes : renotation stricte reproductible (V5-REF-04-C1, §12 bis.3) |
+| Acceptabilité pratique (écart qualifié admissible) | Protocole d'étude défini (V5-REF-04-C1) ; aucun seuil ; aucune donnée observée dans la fenêtre 0,01 à 0,20 $ |
+| Couverture (informations utiles proposées) | Partielle (métriques par catégorie et par ligne, C16 à C21) |
+| Erreurs silencieuses | Existante (taux et borne supérieure unilatérale) ; mesure stricte distincte, excluant les erreurs émises avec un statut d'incertitude (V5-REF-04-C1) |
+| Informations inventées | Partielle (présence dans le texte du total, C12) |
+| Écarts résiduels détectés et non détectés | À créer |
+| Incertitudes signalées à raison et à tort | Partielle (abstentions, faux rejets du vérificateur C11) ; à généraliser |
+| Capacité de résolution autonome | Partielle (autonomie par document, C21) |
+| Nombre et nature des interventions humaines ; temps humain | À créer |
+| Durée de traitement | Existante (par document, par étape, à froid et en résidence) |
+| Ressources consommées | Existante sous Windows (RAM, VRAM, cœurs, V5-REF-03) ; énergie non mesurable |
+
+**Règles d'évaluation :**
+- préserver la comparabilité historique ;
+- ne modifier rétroactivement ni les références, ni les oracles, ni les résultats ;
+- ne jamais assimiler une approximation à une exactitude stricte ;
+- disposer d'une référence gelée **par configuration d'exécution** ;
+- ne revendiquer une généralisation qu'à partir d'un corpus indépendant de la conception.
+
 ## 13. Critères de réussite prospectifs
 
 - L'utilisateur peut continuer à utiliser les quatre espaces existants sans utiliser Analyse.
@@ -329,6 +504,7 @@ La sélection documentaire active (PdfBox + orientation moteur propre) reste **s
 - Les documents et associations restent cohérents au cours des opérations prises en charge et des sauvegardes/restaurations.
 - Le parcours réel réduit l'effort de saisie et préserve la simplicité quotidienne.
 - L'utilisateur conserve la maîtrise des informations documentaires avant confirmation.
+- Les écarts et incertitudes résiduels sont identifiés, quantifiés lorsque c'est possible et présentés comme tels ; aucune approximation n'est présentée comme exacte (§12 bis).
 - Les nouvelles capacités documentaires favorisent une utilisation réflexe d'Inventory sans augmenter inutilement le temps passé devant l'écran.
 - *(Reportés — critères prospectifs si reprise de la vision)* création assistée par photo ; nom générique pertinent ; fonctionnement local hors ligne ; gain d'effort net vs création manuelle.
 
