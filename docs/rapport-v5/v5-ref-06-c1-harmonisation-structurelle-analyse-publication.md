@@ -28,7 +28,7 @@
   - Les ambiguïtés sont signalées.
   - La reprise est idempotente et non destructive.
 - **Verdict fonctionnel.** Conception fonctionnelle d'Analyse **close**, prête pour la conception technique après la clôture de 4.1. Aucun arbitrage résiduel.
-- **Verdict de publication.** Voir le §11.
+- **Verdict de publication.** Satisfait (§10.4, §11).
 
 ---
 
@@ -315,9 +315,9 @@ La transition reste celle de V5-REF-05-C2 §5 : commande « Analyse » du balaya
 
 | Commit | Message | Périmètre |
 |---|---|---|
-| Voir §10.4 | docs(v5): REF-05-C2 final arbitrages of the Analyse functional design | Rapport V5-REF-05-C2, seul (trace historique) |
-| Voir §10.4 | docs(v5): REF-06-C1 shared goods position in Analyse, R1/R2 closure, Blueprint and V5 index segments | Ce rapport ; Blueprint ; point d'entrée ; segments V5 des index |
-| Voir §10.4 | docs(v5): finalize REF-06-C1 report (publication proofs) | Ce rapport, §10.4 et §11 |
+| `7f59857` | docs(v5): REF-05-C2 final arbitrages of the Analyse functional design | Rapport V5-REF-05-C2, seul (1 fichier, trace historique) |
+| `73a6208` | docs(v5): REF-06-C1 shared goods position in Analyse, R1/R2 closure, Blueprint and V5 index segments | Ce rapport ; Blueprint ; point d'entrée ; segments V5 de `docs/INDEX.md` et `docs/INDEX-ARCHIVES.md` (5 fichiers). Le Blueprint et le point d'entrée portent aussi les actualisations de V5-REF-05-C2, restées non publiées jusque-là et en partie remplacées ici |
+| Commit final | docs(v5): finalize REF-06-C1 report (publication proofs) | Ce rapport, §10.2, §10.4 et §11 |
 
 **Isolement des index.** Il suit la méthode de V5-REF-06 : la version indexée est construite à partir de `HEAD`, avec les seuls remplacements V5. Les passages 4.1 restent dans la copie de travail.
 
@@ -332,7 +332,23 @@ La transition reste celle de V5-REF-05-C2 §5 : commande « Analyse » du balaya
 
 ### 10.4 Preuves de publication
 
-*Complété après publication.*
+| Preuve | Résultat |
+|---|---|
+| Avance rapide | `git merge-base --is-ancestor origin/main main` vérifié après `git fetch` ; publication `08cc405..73a6208`, sans forçage |
+| Référence distante | `git ls-remote origin refs/heads/main` → `73a6208ab2c10187c923ba995a0ff950bcab781f` |
+| Commits distants | API GitHub : `7f59857c…` (1 fichier), `73a6208a…` (5 fichiers) |
+| Contenus distants | Rapport V5-REF-05-C2 (37 427 octets), ce rapport (29 985 octets, version précédant ce complément), Blueprint (53 408 octets) présents sur `main` |
+| Patrimoine restreint | Aucune référence `experiment*` sur le dépôt distant ; `contents/experiments` → Not Found |
+| Contrôle de confidentialité | Recherche sensible à la casse sur le diff sortant (adresses, clés, phrases secrètes, téléphones, IBAN, corpus ATI et FCC, `c21_annotate`, noms de PDF, `experiments/`) : aucune occurrence |
+| Travaux parallèles 4.1 | `git status --short` identique, ligne à ligne, à l'inventaire de V5-REF-06 (102 entrées) ; les passages 4.1 de `docs/INDEX.md` et `docs/INDEX-ARCHIVES.md` restent dans la copie de travail, non commités |
+| Laboratoire | `experiment/v5-01` @ `082794e`, inchangé ; sa copie de travail (Blueprint modifié, `docs/rapport-v5/` non suivi, antérieurs) est intacte |
+
+Le commit final de ce rapport est vérifié de la même manière ; son identifiant figure dans le message de livraison.
+
+**Réserves maintenues :**
+- laboratoire non publiable (`tooling/c21_annotate.py`, corpus restreints) ;
+- nom de personne présent dans l'historique publié de C21 (réécriture interdite) ;
+- copies documentaires antérieures dans la copie de travail du laboratoire, non touchées.
 
 ---
 
@@ -341,6 +357,6 @@ La transition reste celle de V5-REF-05-C2 §5 : commande « Analyse » du balaya
 | Objet | Verdict |
 |---|---|
 | **Clôture fonctionnelle d'Analyse** | **Close : conception fonctionnelle prête pour la conception technique après clôture de 4.1.** Position commune des biens, représentation sélective, organisation complémentaire, appartenance automatique, qualification documentaire, historique matériel et immatériel, reprise non destructive : établis, sans arbitrage résiduel ni contradiction relevée |
-| **Versionnement et publication** | *Complété après publication* (§10.4) |
+| **Versionnement et publication** | **Satisfait.** Commits atomiques et isolés de 4.1, publiés en avance rapide et vérifiés sur le dépôt distant. Aucun patrimoine restreint publié ; travaux parallèles et laboratoire intacts ; réserves du §10.4 maintenues |
 
 Aucune conception technique ni implémentation n'est engagée.
