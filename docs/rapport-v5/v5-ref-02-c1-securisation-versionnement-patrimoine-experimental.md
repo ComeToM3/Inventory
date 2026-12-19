@@ -126,7 +126,11 @@ Avant chaque commit, l'index a été comparé à la liste attendue (égalité st
 | Commit | Objet |
 |---|---|
 | `610ce05` | Occultation du nom de personne dans C21 (seul fichier du commit) |
-| Commit documentaire suivant | V5-REF-01, V5-REF-02, V5-REF-02-C1, `README.md` du patrimoine, lignes `rapport-v5/` de `INDEX.md` (indexation partielle : seule cette ligne, les modifications 4.1 restent hors commit) et `INDEX-ARCHIVES.md` |
+| `9573df1` | Commit documentaire proposé par V5-REF-02 : V5-REF-01, V5-REF-02, V5-REF-02-C1 et `README.md` du patrimoine. Lignes `rapport-v5/` de `INDEX.md` (indexation partielle du seul segment `rapport-v5/`, à partir de la version commitée) et de `INDEX-ARCHIVES.md` |
+| `47a9260` | Correction : `9573df1` avait embarqué par erreur une modification 4.1 non commitée, la ligne `rapport-v4/` de `INDEX-ARCHIVES.md`, apparue après V5-REF-02 et non recontrôlée avant l'indexation. La ligne commitée reprend son texte de `406a64e` ; la modification 4.1 reste intacte, non commitée, dans la copie de travail. Aucune réécriture |
+| Commit suivant | Finalisation de ce rapport (§5, §9, §10) |
+
+Effet cumulé des commits V5 par rapport à `origin/main` : uniquement les rapports V5, le point d'entrée, C21 et les deux lignes `rapport-v5/` des index.
 
 ## 6. Exclusions appliquées
 
@@ -182,7 +186,7 @@ Traitement, dans le périmètre autorisé :
 
 | Élément | État |
 |---|---|
-| `main` (`C:\Users\ComeToM3\Dev\Inventory`) | 2 commits V5 locaux au-dessus de `406a64e` (= `origin/main`), **non poussés**. Les travaux 4.1 non commités sont intacts et hors des commits V5 |
+| `main` (`C:\Users\ComeToM3\Dev\Inventory`) | 4 commits V5 locaux au-dessus de `406a64e` (= `origin/main`) : `610ce05`, `9573df1`, `47a9260` et la finalisation de ce rapport. **Non poussés.** Les travaux 4.1 non commités sont intacts ; leur effet cumulé est hors des commits V5 |
 | `experiment/v5-01` (`C:\Users\ComeToM3\Dev\Inventory-v5-01`) | `45df5b3`, 5 commits au-dessus de `7158dbd`, **local uniquement**, aucune fusion. Modifications non suivies préexistantes inchangées : copie du Blueprint et copies `docs/` |
 | Remote | `origin` public, branche `main` seulement, inchangé |
 | Worktrees | 2, inchangés. Aucun stash |
@@ -190,7 +194,9 @@ Traitement, dans le périmètre autorisé :
 ## 10. Préservation d'Inventory 4.1
 
 - Aucun fichier source, test ni rapport 4.1 n'a été modifié. Le chantier parallèle a poursuivi ses travaux pendant le mandat : `docs/rapport-v4.1/` et diverses modifications.
-- Dans `docs/INDEX.md`, seule la ligne `rapport-v5/` a été modifiée et commitée. Le commit a été construit à partir de la version commitée du fichier, sans les modifications 4.1 non commitées, qui restent en l'état dans la copie de travail.
+- Dans `docs/INDEX.md`, seul le segment `rapport-v5/` a été commité. La même ligne porte aussi une modification 4.1 (décompte `rapport-v4/`), restée hors commit. Le commit a été construit à partir de la version commitée du fichier ; les modifications 4.1 restent en l'état dans la copie de travail.
+- Dans `docs/INDEX-ARCHIVES.md`, une ligne 4.1 a été embarquée par erreur dans `9573df1`, puis retirée de l'effet commité par `47a9260`. La copie de travail 4.1 est restée identique tout du long (vérifié par comparaison octet par octet).
+- Le commit `610ce05` touche un rapport V5 (C21) que le chantier 4.1 ne modifie pas.
 
 ## 11. Limites et risques résiduels
 
