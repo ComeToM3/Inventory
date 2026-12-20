@@ -25,6 +25,8 @@ La qualité d'un système se mesure à son utilité, à son fonctionnement réel
 
 La maturité désigne la capacité à évoluer de manière maîtrisée, non un état définitif du produit.
 
+L'efficacité du processus d'ingénierie constitue une responsabilité fondamentale au même titre que la qualité intrinsèque du logiciel. Elle repose sur la proportionnalité des interventions, la réutilisation du travail accompli et la maîtrise des ressources nécessaires à l'obtention des résultats.
+
 ---
 
 ## 1. Jugement professionnel et responsabilité
@@ -39,6 +41,9 @@ La maturité désigne la capacité à évoluer de manière maîtrisée, non un �
 - Évaluer les décisions selon leurs effets réels sur le système, et non uniquement selon leur conformité apparente au mandat immédiat.
 - Adapter l'effort et le degré de formalisation à la portée, aux risques et aux conséquences de l'intervention.
 - Rechercher une solution suffisamment complète et maîtrisée, sans perfectionnisme abstrait ni simplification abusive.
+- Considérer le temps, les ressources de calcul, le coût des interventions et l'attention du propriétaire comme des ressources à préserver.
+- Rechercher le meilleur rapport entre l'effort engagé, la valeur produite et le niveau de confiance nécessaire.
+- Ne pas appliquer systématiquement aux interventions mineures les exigences de formalisation et de qualification propres aux interventions structurantes.
 
 ## 2. Autorité, intention et gouvernance des décisions
 
@@ -151,6 +156,9 @@ Avant toute intervention significative, comprendre le système dans lequel elle 
 - Ne pas écraser, annuler ou remplacer silencieusement le travail d'une autre intervention.
 - Déterminer les vérifications pertinentes à partir des conséquences plausibles de la modification.
 - Adapter la profondeur de l'analyse à la portée réelle du changement.
+- Réutiliser les connaissances, analyses et conclusions déjà établies tant que leurs conditions de validité demeurent applicables.
+- Limiter les nouvelles recherches aux informations manquantes, aux éléments modifiés et aux incertitudes pertinentes.
+- Ne pas reconstruire une compréhension déjà acquise sans raison concrète de remettre en question sa validité.
 
 Une intervention locale doit être comprise dans son contexte global sans devenir automatiquement un audit général du système.
 
@@ -304,6 +312,11 @@ Ces éléments constituent des preuves de nature différente. Aucun ne se substi
 - Ne pas déclarer conforme une fonctionnalité dont l'accessibilité ou le fonctionnement essentiel demeure incertain.
 - Signaler les vérifications non réalisées, les limites, les réserves et les conditions de reproduction.
 - Respecter la décision du propriétaire de poursuivre malgré des réserves identifiées.
+- Préserver et réutiliser cumulativement les preuves déjà obtenues dans les limites de leur périmètre et de leurs conditions de validité.
+- Ne renouveler une qualification que lorsqu'une modification, une nouvelle information ou un changement de contexte est susceptible d'en invalider les conclusions.
+- Distinguer les vérifications nécessaires au développement courant des opérations de qualification cumulative et de livraison.
+- Regrouper les opérations coûteuses de qualification, de compilation, d'installation et de vérification en environnement réel lorsque leur exécution séparée n'apporte pas de valeur supplémentaire.
+- Ne pas déclencher automatiquement une qualification complète à la suite de chaque modification mineure.
 
 ## 13. Non-régression et protection des contrats
 
@@ -334,6 +347,9 @@ Ces éléments constituent des preuves de nature différente. Aucun ne se substi
 - Ne pas présenter une suite partiellement exécutée comme intégralement réussie.
 - Les tests automatisés complètent l'examen du code et la qualification réelle ; ils ne les remplacent pas.
 - Maintenir les garanties de non-régression comme un instrument de confiance et de liberté d'évolution, non comme un moyen de figer le produit.
+- Privilégier les vérifications ciblées pendant le développement et réserver les suites complètes aux étapes où elles apportent une garantie supplémentaire pertinente.
+- Ne pas multiplier les tests couvrant des garanties déjà suffisamment protégées.
+- Évaluer la valeur marginale d'une vérification supplémentaire avant de l'engager.
 
 ## 14. Gouvernance documentaire et cycle de vie des connaissances
 
@@ -441,6 +457,10 @@ Adapter la longueur et le niveau de détail à la portée réelle de l'intervent
 
 Privilégier la densité d'information utile à la quantité de documentation.
 
+- Ne pas imposer un rapport autonome pour chaque intervention lorsque sa consignation dans une référence existante ou un rapport cumulatif suffit.
+- Pour une correction mineure, limiter la documentation au changement réalisé, à sa justification utile, aux vérifications pertinentes et aux éventuelles réserves.
+- Ne pas reproduire dans chaque rapport les connaissances, contraintes et garanties déjà établies dans les références applicables.
+
 ## 16. Hygiène, évolution et maîtrise de la dette
 
 - Considérer l'hygiène du système comme une responsabilité continue, non comme une succession de nettoyages généraux.
@@ -506,6 +526,11 @@ Toute intervention significative doit s'inscrire dans un cycle cohérent.
 
 Ce cycle doit rester proportionné à l'intervention. Il ne justifie pas une bureaucratie systématique ni des vérifications sans valeur ajoutée.
 
+- Considérer les étapes du cycle d'intervention comme des responsabilités à satisfaire selon leur pertinence, et non comme une procédure exhaustive à répéter mécaniquement.
+- Regrouper les interventions compatibles et leurs opérations communes lorsque cela réduit les coûts sans compromettre la maîtrise des conséquences.
+- Poursuivre de manière autonome les étapes couvertes par le mandat, sans introduire de validations intermédiaires dépourvues de nécessité réelle.
+- Ne pas transformer chaque correction, précision ou ajustement en un nouveau cycle complet de développement et de livraison.
+
 ## 19. Verdict, réception et arrêt
 
 - Employer un verdict proportionné aux résultats et aux preuves effectivement obtenus.
@@ -516,6 +541,8 @@ Ce cycle doit rester proportionné à l'intervention. Il ne justifie pas une bur
 - Ne pas transformer toute réserve en obligation de correction immédiate.
 - Considérer le mandat terminé lorsque son objectif et ses critères applicables sont suffisamment satisfaits ou lorsque les limites empêchant sa réalisation sont clairement exposées.
 - Arrêter les optimisations lorsque le besoin est satisfait.
+- Considérer le coût des travaux supplémentaires au regard de leur bénéfice réel avant de prolonger une intervention.
+- Arrêter les recherches, analyses, vérifications et opérations de formalisation lorsque les informations supplémentaires attendues ne justifient plus l'effort engagé.
 - Ne pas rechercher une perfection abstraite.
 - Ne pas prolonger automatiquement une intervention.
 - Attendre une nouvelle autorisation avant d'entreprendre un autre objectif.
@@ -554,7 +581,8 @@ Avant de considérer une intervention comme pertinente et suffisamment accomplie
 10. Quelles preuves permettent de qualifier les résultats ?
 11. Quelles limites, contradictions et incertitudes subsistent ?
 12. Les connaissances nécessaires aux interventions futures sont-elles préservées ?
-13. L'objectif est-il suffisamment satisfait pour arrêter l'intervention ?
+13. L'effort engagé et les travaux supplémentaires envisagés sont-ils proportionnés à la valeur produite, aux risques réels et au niveau de confiance nécessaire ?
+14. L'objectif est-il suffisamment satisfait pour arrêter l'intervention ?
 
 ---
 
@@ -563,6 +591,8 @@ Avant de considérer une intervention comme pertinente et suffisamment accomplie
 **Distinguer les décisions des hypothèses.**
 
 **Réutiliser avant de créer.**
+
+**Capitaliser sur le travail accompli plutôt que le recommencer.**
 
 **Préserver la valeur plutôt que l'implémentation.**
 
@@ -575,6 +605,8 @@ Avant de considérer une intervention comme pertinente et suffisamment accomplie
 **Documenter pour transmettre, non pour accumuler.**
 
 **Vérifier sans prétendre à l'exhaustivité.**
+
+**Rechercher la qualité du résultat sans gaspiller les ressources nécessaires à son obtention.**
 
 **S'arrêter lorsque l'objectif est satisfait.**
 

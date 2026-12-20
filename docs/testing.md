@@ -6,6 +6,7 @@
 **Après V4-07 :** `2.0.0+6126` / Motorola arm64 **8126** / schéma SQLite **22** / sauvegarde format **2** / données **7** (`actions`+`notes`, `reminders`) — imports **1–7**  
 **Référence produit :** `docs/Inventory-v3.md` (sections A–I) ; Actions/rappels : `docs/v4-contrats-actions-rappels.md`  
 **Actualisation V4-REF-10 :** `2.0.0+6196` / appareil **14199** / schéma SQLite **25** / sauvegarde format **2** / données **10** ; sorties de qualification isolées (§7)  
+**Actualisation V4-REF-21 :** cadence de qualification (§9) — vérifications ciblées pendant le développement, qualification cumulative à la clôture d’un ensemble cohérent  
 **Commande de référence :** `flutter test --concurrency=1`
 
 Ce document définit l’organisation et les règles du filet de non-régression. Il ne remplace ni les documents directeurs ni la référence V3, ni les rapports de mandat. Les futurs mandats enrichissent ce socle lorsqu’un **contrat fonctionnel est approuvé**.
@@ -97,6 +98,11 @@ flutter test test/core/domain/
 flutter test test/core/backup/
 flutter test test/app/tree/
 flutter analyze lib test
+
+# Vérification ciblée (§9) : un fichier, un groupe ou un test
+flutter test test/core/domain/environment_stock_structure_test.dart
+flutter test test/app/environment_assistance_test.dart --plain-name "orientation et structure de base"
+flutter analyze lib/app/environment test/app/environment_assistance_test.dart
 ```
 
 Si `PathAccessException` sur `build/native_assets/windows/sqlite3.dll` : terminer `flutter_tester.exe` / `dart.exe`, supprimer le DLL verrouillé, relancer.
@@ -126,3 +132,38 @@ Les tests de sondage et les outils qui produisent des annexes de qualification n
 ## 8. Tests hors suite par défaut
 
 `integration_test/dev17_android_smoke_test.dart` (parcours V1 DEV-17 : menu de types sur le FAB, prix par interrupteur, fiche au tap, commandes par info-bulle) est **obsolète par construction**. Les dispositions qu’il exerce ont été remplacées (création inline, roulette de valorisation, TAC-01, MSG-01) et `AppStrings.addInside` n’existe plus. Il ne compile pas. Son actualisation suppose un nouveau parcours de référence et une exécution sur appareil, donc un mandat dédié. Il n’est pas inclus dans `flutter test`.
+
+## 9. Cadence de qualification (V4-REF-21)
+
+Les vérifications suivent le rythme des modifications. Une exécution exhaustive après chaque modification intermédiaire coûte sans apporter d’information nouvelle ; elle est réservée à la clôture.
+
+**Pendant le développement** (modification intermédiaire, correction en cours, itération sur un test) :
+
+- Exécuter les tests **ciblés** du contrat touché : fichier, groupe ou test (`--plain-name`).
+- Y ajouter les tests des **mécanismes partagés** effectivement touchés. Le socle arborescent concerne `test/app/tree/` et les quatre espaces. Le moteur et ses transactions concernent `test/core/domain/`. La sauvegarde, le schéma et les préférences sauvegardées concernent `test/core/backup/` et `test/core/database/`.
+- Lancer `flutter analyze` sur les fichiers et dossiers modifiés.
+- Ne pas compiler l’APK, ne pas installer, ne pas rédiger de rapport de livraison.
+- Un échec ciblé se traite avant de poursuivre. Il ne se contourne ni par une suite plus large, ni par l’affaiblissement d’une assertion (§5).
+
+**À la clôture d’un ensemble cohérent de modifications** ou **sur demande explicite du propriétaire** :
+
+- suite complète `flutter test --concurrency=1` ;
+- analyse cumulative `flutter analyze lib test`, en distinguant les constats préexistants des constats introduits ;
+- compilation et installation cumulative selon `docs/dev-adb.md`, si le mandat les autorise ;
+- rapport de livraison, avec les résultats et leur niveau de preuve (`inventory-project.mdc` §7).
+
+Ces quatre opérations sont regroupées une seule fois par ensemble. Ensuite, une correction mineure se requalifie par tests ciblés. La suite complète n’est relancée que si la correction touche un mécanisme partagé ou si une nouvelle livraison est produite.
+
+**Ensemble cohérent :** le périmètre livrable d’un mandat, avec ses compléments `-Cn` lorsqu’ils sont livrés ensemble, ou un regroupement désigné par le propriétaire.
+
+**Restitution :**
+
+- Un rapport nomme le niveau exécuté : tests ciblés (fichiers cités) ou suite complète (résultat `réussis / ignorés / échecs`).
+- Des tests ciblés verts ne s’annoncent jamais comme « suite complète » ni comme « absence de régression ».
+- Une livraison sans suite complète le déclare, avec sa raison.
+
+**Garanties inchangées :**
+
+- Aucun test n’est retiré ni ignoré pour alléger la cadence.
+- Les garanties permanentes (§3) et les règles d’évolution (§5) s’appliquent à chaque clôture.
+- La suite complète reste la condition de toute livraison installée.

@@ -76,6 +76,8 @@ Serial historique Motorola Moto G24 Power : `ZT322P23HJ` (à confirmer à chaque
 
 ## Installation Inventory
 
+**Quand :** à la clôture d’un ensemble cohérent de modifications, après la suite complète, ou sur demande explicite du propriétaire. Pas de compilation ni d’installation après chaque modification intermédiaire (`docs/testing.md` §9).
+
 ```powershell
 adb -s <identifiant_actif> install -r <chemin_apk>
 ```
@@ -108,6 +110,54 @@ La procédure antérieure parlait de « `+2000` / série 8xxx ». Ce décalage n
 1. `python tool/adb_inventory.py -s <id> install <apk>`, qui vérifie le package puis exécute `install -r`. Un `versionCode` inférieur est refusé par Android : ne jamais contourner ce refus par une désinstallation.
 2. Relire `version` : le `versionCode` attendu doit être présent, `lastUpdateTime` doit avoir changé et **`firstInstallTime` doit être inchangé**, ce qui prouve une installation cumulative avec données conservées.
 3. Empreinte installée : `adb -s <id> shell pm path io.github.cometom3.inventory`, puis `adb -s <id> shell sha256sum <chemin base.apk>` (sous Git Bash, préfixer `MSYS_NO_PATHCONV=1`). La comparer à la SHA-256 de l’APK local.
+
+## Sauvegarde et réinitialisation des données d’Inventory (V4-REF-21)
+
+Les données de l’appareil de qualification sont des **données utilisateur**. Une sauvegarde se fait en lecture seule. La réinitialisation est **destructive** : elle n’est exécutée qu’avec une autorisation explicite du propriétaire, propre à cette opération, et après une sauvegarde vérifiée.
+
+**Contenu privé d’Inventory** (`/data/data/io.github.cometom3.inventory`, APK debug donc `run-as` disponible) :
+
+- `files/inventory.sqlite` : base Drift, journal `delete`, sans fichier `-wal` ;
+- `files/photos/` et `files/documents/` : médias ;
+- `shared_prefs/` : caches d’apparence et planification des rappels, reconstruits depuis la base ;
+- `cache/`, `code_cache/` et `app_flutter/` : caches et ressources régénérés.
+
+Aucun stockage externe propre n’existe (`/storage/emulated/0/Android/data/<package>` absent au 18/12/2026). Les fichiers `.invbackup` exportés vers `Download` relèvent du stockage partagé et ne font pas partie des données de l’application.
+
+**Sauvegarde brute** (copie exacte, lecture seule) :
+
+```bash
+adb -s <id> exec-out "run-as io.github.cometom3.inventory tar -cf - files shared_prefs" > donnees-privees.tar
+adb -s <id> shell "run-as io.github.cometom3.inventory sha256sum files/inventory.sqlite"   # à comparer à la copie extraite
+```
+
+Vérifications :
+
+1. Empreinte identique entre la base de l’appareil et la base extraite.
+2. `PRAGMA integrity_check` = `ok` sur la copie, ouverte en lecture seule.
+3. Optionnellement, export au format `.invbackup` depuis la copie par le code de l’application (`BackupExporter.buildFileBytes`), puis restauration dans une base vierge (`BackupRestorer`) et comparaison table par table.
+
+**Réinitialisation** (après autorisation) :
+
+1. Vérifier l’appareil et le package : `python tool/adb_inventory.py -s <id> version`.
+2. Exécuter `adb -s <id> shell pm clear io.github.cometom3.inventory`.
+3. Effets de cette commande :
+   - efface **toutes** les données privées d’Inventory et arrête l’application ;
+   - annule ses alarmes et ses notifications ;
+   - peut retirer les autorisations accordées à l’exécution (notifications, alarmes exactes), qui seront alors redemandées par Inventory.
+4. Ce que la commande ne touche pas :
+   - l’APK installé, son `versionCode` et `firstInstallTime` ;
+   - le stockage partagé (`Download`) ;
+   - les autres applications.
+5. Contrôler ensuite : `version` inchangé, puis `ensure` et `focus`. Le choix du profil (Domestique ou Entreprise) de la première utilisation doit s’afficher (ENV-01). La réinitialisation efface les deux profils et le registre `profiles.json`.
+   Si Android redemande l’autorisation des notifications (fenêtre de `com.google.android.permissioncontroller`, observée en V4.1-REF-22), `focus` échoue et l’invite d’orientation reste dessous : ne pas répondre à la place du propriétaire. L’état vierge se vérifie alors en lecture seule dans la base (trois racines `Inventaire`, aucune préférence `environment.*`).
+
+**Restauration**, au choix :
+
+- dans Inventory, Paramètres › Restaurer, à partir du `.invbackup` ;
+- copie brute exacte : Inventory arrêté, puis `adb -s <id> exec-in "run-as io.github.cometom3.inventory tar -xf -" < donnees-privees.tar`. Le `versionCode` installé doit être identique ou supérieur, avec le même schéma ou un schéma migrable.
+
+Ne jamais désinstaller pour réinitialiser.
 
 ## Qualification interactive (impératif — V4-REF-02 / V4-REF-03 / C1)
 

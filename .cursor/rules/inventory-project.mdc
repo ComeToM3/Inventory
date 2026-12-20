@@ -103,9 +103,25 @@ Nommer chaque vérification à son niveau exact :
 
 La présence d'un composant, d'une méthode, d'un fichier ou d'un test ne prouve ni l'accessibilité ni le fonctionnement complet. Examiner la chaîne, depuis le geste ou la fiche jusqu'à la persistance et à la restitution. Les tests complètent l'examen et l'observation ; ils ne les remplacent pas. Ne déclarer ni conformité, ni absence de régression, ni réception sans preuve correspondante.
 
+**Cadence** (détail : `docs/testing.md` §9) :
+
+- **Pendant le développement :** tests ciblés du contrat touché et des mécanismes partagés concernés, analyse des fichiers modifiés.
+- **À la clôture d'un ensemble cohérent ou sur demande explicite :** suite complète, analyse cumulative, compilation, installation et rapport de livraison, regroupés une seule fois.
+
+Ne pas répéter ces opérations sans information nouvelle. Ne jamais présenter des tests ciblés comme une suite complète.
+
 ## 8. Rapports
 
 Emplacement : `docs/rapport-v<cycle>/`. Nommage des nouveaux rapports : `<cycle>-<domaine>-<nn>[-<correction|aud-nn>]-<objet-kebab>.md`, domaines `arb`, `act`, `rap`, `ico`, `bak`, `ux`, `ref`. Vérifier les rapports existants du même préfixe pour éviter les collisions ; mentionner l'identifiant de mandat reçu ; ne pas renommer l'historique.
+
+Cycle 4.1 :
+
+- Les rapports résident dans `docs/rapport-v4.1/`, avec le préfixe `v4.1-` (cycle `v4.1` du nommage ci-dessus) et des annexes `_v4.1-<domaine>-<nn>/`.
+- Les mandats sont identifiés `V4.1-REF-nn`. La numérotation continue celle de la série historique : le premier mandat ainsi identifié est V4.1-REF-22.
+- Les mandats V4-REF-08 à V4-REF-21-C1 appartiennent à 4.1. Ils conservent leurs identifiants et leurs noms de fichiers ; leurs rapports ont été regroupés dans `docs/rapport-v4.1/` (table d'équivalence : `docs/INDEX.md` §6.6). `docs/rapport-v4/` ne reçoit plus de rapport.
+- L'en-tête porte « Cycle : Inventory 4.1 ».
+- Chaque livraison s'inscrit au registre de `docs/INDEX.md` §6.6.
+- Un document sans mandat numéroté (audit, étude) ne prend pas un numéro libre de la série. Il se rattache au mandat dont il relève, avec le suffixe `-aud-nn`.
 
 Un rapport significatif est compréhensible sans la mémoire de son auteur. Selon la pertinence, il documente :
 
@@ -143,3 +159,11 @@ Proportionner le volume ; ne pas recopier les références courantes.
 ## 11. Cycle courant
 
 Cycle en cours : **Inventory 4.1** — consolidation et maturation du patrimoine existant. Finalité, périmètre et conditions de clôture : `docs/INDEX.md` §6. L'ouverture du cycle n'autorise aucune fonctionnalité nouvelle ni aucun changement de version applicative.
+
+Le cycle fonctionnel n'est pas la version technique. « Inventory 4.1 » désigne un périmètre de travaux et de décisions. La version technique se compose de trois éléments :
+
+- `versionName` / `pubspec`, `2.0.0+6196`, inchangés sans mandat ;
+- le `versionCode` de chaque livraison installée ;
+- le schéma de données et le format de sauvegarde.
+
+Ni l'un ni l'autre ne se déduit du nom de l'autre. Correspondances : `docs/INDEX.md` §6.6.
