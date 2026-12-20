@@ -1,6 +1,6 @@
 # Inventory — Point d’entrée et gouvernance documentaire
 
-**Date :** 17 décembre 2026 · établi par **V4-REF-07** · règles d’ingénierie et cycle 4.1 : **V4-REF-08**  
+**Date :** 17 décembre 2026 · établi par **V4-REF-07** · règles d’ingénierie et cycle 4.1 : **V4-REF-08** · identification des travaux 4.1, cycle et version (§6.6) : **V4-REF-21** (18 décembre 2026) · dossier `rapport-v4.1/` et identifiants `V4.1-REF-nn` : **V4.1-REF-22** (18 décembre 2026)  
 **Rôle :** point d’entrée unique du patrimoine documentaire d’Inventory. Permet d’identifier, sans reconstruire l’historique, les documents à consulter, leur autorité, leur statut et le cycle de vie des connaissances.
 
 ---
@@ -97,6 +97,7 @@ Les procédures de niveau 3 détaillent l’exécution ; leurs interdits essenti
 | Document | Statut | Responsabilité / successeur |
 |---|---|---|
 | [`invetory-v4.md`](invetory-v4.md) | **Partiellement obsolète** | Blueprint de cycle V4. Successeur normatif : référentiel permanent (bandeau posé en V4-REF-07) |
+| [`rapport-v4.1/`](rapport-v4.1/) | **Actif et applicable** (rapports du cycle courant) | Rapports des mandats Inventory 4.1 : V4-REF-08 à V4-REF-21-C1 (identifiants et noms conservés) puis `V4.1-REF-nn` ; registre et équivalences au §6.6 |
 | [`Inventory-V5-Blueprint.md`](Inventory-V5-Blueprint.md) | **Expérimental ou prospectif** | Vision V5 (acquisition documentaire numérique, Analyse) ; principes computationnels et informationnels au §12 bis (V5-REF-04 ; mesure stricte V5-REF-04-C1) ; Analyse, espace à arborescence propre, et réception documentaire externe validées (V5-REF-05-C1) ; identité et position communes des biens, conception fonctionnelle close sans arbitrage résiduel (V5-REF-06-C1). Hors périmètre courant tant que non mandaté |
 | [`projet-pilote/Inventory-Pilot-Collective-Kitchen.md`](projet-pilote/Inventory-Pilot-Collective-Kitchen.md) | **Expérimental ou prospectif** | Cas d’usage prospectif en cuisine collective. Aucune exigence logicielle |
 
@@ -109,7 +110,7 @@ Voir [`INDEX-ARCHIVES.md`](INDEX-ARCHIVES.md) pour les notices détaillées, les
 - [`Inventory-resume-avancement-v1-v4.md`](Inventory-resume-avancement-v1-v4.md) (**Historique pertinent** — instantané technique à `2.0.0+6131`)
 - [`blueprint.md`](blueprint.md), [`road-sheet-v1.md`](road-sheet-v1.md), [`essential-doc.md`](essential-doc.md), `raodmap-v1/` (**Entièrement remplacés** — origine V1)
 - `Maquette d’interface de Inventory.png` (**Historique pertinent** — artefact visuel initial)
-- `rapport-v1/` (38 rapports), `rapport-v2/` (45), `rapport-v3/` (44), `rapport-v4/` (127), `rapport-v5/` (28 recherches/expérimentations V5-00 à V5-02 et V5-01-C1 à C21 dont C12-R, 11 rapports de référence V5-REF-01 audit rétrospectif, V5-REF-02 conservation, V5-REF-02-C1 sécurisation et sauvegarde chiffrée vérifiée, V5-REF-03 qualification matérielle Windows, V5-REF-04 vision computationnelle et informationnelle, V5-REF-04-C1 requalification métrique stricte, V5-REF-05 conception initiale du cinquième espace, V5-REF-05-C1 consolidation d'Analyse, V5-REF-05-C2 arbitrages finaux d'Analyse, V5-REF-06 versionnement et publication et V5-REF-06-C1 harmonisation structurelle et clôture fonctionnelle d'Analyse, 1 rapport V4 rangé là `verification-consolidation-composantes-v4.md` ; point d’entrée du patrimoine expérimental : [`rapport-v5/README.md`](rapport-v5/README.md), statut recherche sans autorité normative) + leurs dossiers d’annexes `_*/`.
+- `rapport-v1/` (38 rapports), `rapport-v2/` (45), `rapport-v3/` (44), `rapport-v4/` (128 rapports du cycle V4 ; les 26 rapports et l’annexe `_v4-ref-09/` du cycle 4.1 qui y étaient rangés ont été regroupés dans `rapport-v4.1/` le 18/12/2026, voir §6.6), `rapport-v5/` (28 recherches/expérimentations V5-00 à V5-02 et V5-01-C1 à C21 dont C12-R, 11 rapports de référence V5-REF-01 audit rétrospectif, V5-REF-02 conservation, V5-REF-02-C1 sécurisation et sauvegarde chiffrée vérifiée, V5-REF-03 qualification matérielle Windows, V5-REF-04 vision computationnelle et informationnelle, V5-REF-04-C1 requalification métrique stricte, V5-REF-05 conception initiale du cinquième espace, V5-REF-05-C1 consolidation d'Analyse, V5-REF-05-C2 arbitrages finaux d'Analyse, V5-REF-06 versionnement et publication, V5-REF-06-C1 harmonisation structurelle et clôture fonctionnelle d'Analyse, 1 rapport V4 rangé là `verification-consolidation-composantes-v4.md` ; point d’entrée du patrimoine expérimental : [`rapport-v5/README.md`](rapport-v5/README.md), statut recherche sans autorité normative) + leurs dossiers d’annexes `_*/`.
 
 ---
 
@@ -151,7 +152,8 @@ Faire mûrir le patrimoine existant d’Inventory : consolider, faire converger,
 - **Intégration des évolutions déjà approuvées restant à réaliser :**
   - compactage `A › B › C` dans Biens, Stock et À acheter (`ARB-05`, `ARB-16`) — réalisé par V4-REF-14, réception attendue ;
   - conservation du titre, de l’icône et du compteur au déploiement dans À acheter (`ARB-06`, remplace `RET-18`) — réalisé par V4-REF-14, réception attendue ;
-  - activation et configuration du rappel depuis la fiche Action (`FIC-04`).
+  - activation et configuration du rappel depuis la fiche Action (`FIC-04`) — réalisé en code par V4-REF-15, qualification sur appareil et réception attendues ;
+  - retrait du rappel différé jusqu’à la validation de la fiche Action (`FIC-04` §8, remplace `RET-22`) et fermeture sans écriture d’une fiche sans modification effective (`FIC-01` §1) — décisions A1 et A2 de V4-REF-15-C1, réalisées en code, qualification sur appareil et réception attendues.
 - **Qualification :** technique, puis sur l’appareil de référence, puis réception par l’utilisateur.
 - **Pérennisation :** actualisation des références, rapports exploitables, retrait des dettes identifiées (par exemple le cycle d’intervalle sans appelant d’interface) lorsqu’un mandat le couvre.
 
@@ -183,23 +185,146 @@ Références à mobiliser par le mandat suivant, sans qu’il soit engagé ici :
 - **Arbitrages ouverts :** `OUV-01`, `OUV-02`, `OUV-04`, `OUV-05`, `OUV-06`, `OUV-08`, `OUV-09`, `Q5`, `Q6`, `X2`, `X3`.
 - **Réserves :** Annexe A issue d’une lecture de code du 17 décembre 2026, sans test ni observation sur appareil postérieurs ; aucune assertion de rappel dans le test V4-13.
 
-**Livré (V4-REF-09) :** [rapport](rapport-v4/v4-ref-09-qualification-cumulative-patrimoine.md), [matrice](rapport-v4/_v4-ref-09/matrice-qualification.md), [registre des divergences `D09-nn`](rapport-v4/_v4-ref-09/registre-divergences.md), [préparation V4-REF-10](rapport-v4/_v4-ref-09/synthese-preparation-v4-ref-10.md). Qualification par inspection de code ; aucune observation sur appareil.
+**Livré (V4-REF-09) :** [rapport](rapport-v4.1/v4-ref-09-qualification-cumulative-patrimoine.md), [matrice](rapport-v4.1/_v4-ref-09/matrice-qualification.md), [registre des divergences `D09-nn`](rapport-v4.1/_v4-ref-09/registre-divergences.md), [préparation V4-REF-10](rapport-v4.1/_v4-ref-09/synthese-preparation-v4-ref-10.md). Qualification par inspection de code ; aucune observation sur appareil.
 
-**Livré (V4-REF-09-C1) :** [rapport](rapport-v4/v4-ref-09-c1-complement-qualification-physique-etat-initial.md), [preuves physiques](rapport-v4/_v4-ref-09/c1-preuves/journal-observations.md) ; compléments dans la matrice, le registre (D09-34, condition E-01) et la préparation (§0, ordre approuvé). Correspondance sources/appareil établie (14199) ; observation physique partielle (Biens) ; clôture de l’état initial non proposée.
+**Livré (V4-REF-09-C1) :** [rapport](rapport-v4.1/v4-ref-09-c1-complement-qualification-physique-etat-initial.md), [preuves physiques](rapport-v4.1/_v4-ref-09/c1-preuves/journal-observations.md) ; compléments dans la matrice, le registre (D09-34, condition E-01) et la préparation (§0, ordre approuvé). Correspondance sources/appareil établie (14199) ; observation physique partielle (Biens) ; clôture de l’état initial non proposée.
 
-**Livré (V4-REF-10) :** [rapport](rapport-v4/v4-ref-10-securisation-perennisation-patrimoine.md). Patrimoine V4-REF-05 à 09-C1 versionné et publié ; principes de constitution progressive, d’autonomie des espaces et de complémentarité des parcours intégrés dans [Philosophy](inventory-documents-directeurs/Inventory-Philosophy.md) et [UX-Principles §2 ter](inventory-documents-directeurs/Inventory-UX-Principles.md) ; sorties de qualification isolées ([`testing.md`](testing.md) §7) ; procédure `versionCode` actualisée ([`dev-adb.md`](dev-adb.md)) ; suivi D09-31, D09-32 et D09-33 dans le [registre](rapport-v4/_v4-ref-09/registre-divergences.md). Aucune modification applicative ; aucune intervention sur l’appareil.
+**Livré (V4-REF-10) :** [rapport](rapport-v4.1/v4-ref-10-securisation-perennisation-patrimoine.md). Patrimoine V4-REF-05 à 09-C1 versionné et publié ; principes de constitution progressive, d’autonomie des espaces et de complémentarité des parcours intégrés dans [Philosophy](inventory-documents-directeurs/Inventory-Philosophy.md) et [UX-Principles §2 ter](inventory-documents-directeurs/Inventory-UX-Principles.md) ; sorties de qualification isolées ([`testing.md`](testing.md) §7) ; procédure `versionCode` actualisée ([`dev-adb.md`](dev-adb.md)) ; suivi D09-31, D09-32 et D09-33 dans le [registre](rapport-v4.1/_v4-ref-09/registre-divergences.md). Aucune modification applicative ; aucune intervention sur l’appareil.
 
-**Livré (V4-REF-10-C1) :** [rapport](rapport-v4/v4-ref-10-c1-cloture-arbitrages-conservation-interoperabilite.md). Point d’entrée Copilot rétabli, autorité commune et cinq aides UX conservées par dérogation ciblée à V4-REF-04 (§4.3) ; les deux arbitrages de V4-REF-10 sont clos.
+**Livré (V4-REF-10-C1) :** [rapport](rapport-v4.1/v4-ref-10-c1-cloture-arbitrages-conservation-interoperabilite.md). Point d’entrée Copilot rétabli, autorité commune et cinq aides UX conservées par dérogation ciblée à V4-REF-04 (§4.3) ; les deux arbitrages de V4-REF-10 sont clos.
 
-**Livré (V4-REF-11) :** [rapport](rapport-v4/v4-ref-11-integrite-continuite-planification-rappels.md). D09-04, D09-05 et D09-06 corrigées dans le moteur (tests ciblés, suite 260 / 4 / 0), version 14200 installée cumulativement et planification qualifiée sur appareil. D09-34 et E-01 restent ouverts, et la délivrance réelle n’est pas encore observée. Nouveau constat D09-35. Suivis dans le registre, la matrice et la synthèse. Code non commité (autorisation attendue).
+**Livré (V4-REF-11) :** [rapport](rapport-v4.1/v4-ref-11-integrite-continuite-planification-rappels.md). D09-04, D09-05 et D09-06 corrigées dans le moteur (tests ciblés, suite 260 / 4 / 0), version 14200 installée cumulativement et planification qualifiée sur appareil. D09-34 et E-01 restent ouverts, et la délivrance réelle n’est pas encore observée. Nouveau constat D09-35. Suivis dans le registre, la matrice et la synthèse. Code non commité (autorisation attendue).
 
-**Livré (V4-REF-12) :** [rapport](rapport-v4/v4-ref-12-consultation-interaction-notifications.md). D09-07 corrigée (`_openActionFicheFromBell`, tests ciblés + simulation `14201`) ; D09-08 nuancée par journaux `14200` (`BAL_ALLOW_VISIBLE_WINDOW`), correction `PendingIntent.getActivity` conservée ; cohérence graphique des surfaces natives (`ReminderSnoozeActivity`, `ReminderOverlayBanner`) alignée sur `HarmonyLaunchCache.chrome` (harmonie sombre `nocturne`). Délivrance D09-34 du 18 déc. observée (`window=0`). Suite complète : 262 / 4 / 0. Version `14201` installée cumulativement. Consolidé sur `origin/main` (`bd9a80c`, `8df12b9`).
+**Livré (V4-REF-12) :** [rapport](rapport-v4.1/v4-ref-12-consultation-interaction-notifications.md). D09-07 corrigée (`_openActionFicheFromBell`, tests ciblés + simulation `14201`) ; D09-08 nuancée par journaux `14200` (`BAL_ALLOW_VISIBLE_WINDOW`), correction `PendingIntent.getActivity` conservée ; cohérence graphique des surfaces natives (`ReminderSnoozeActivity`, `ReminderOverlayBanner`) alignée sur `HarmonyLaunchCache.chrome` (harmonie sombre `nocturne`). Délivrance D09-34 du 18 déc. observée (`window=0`). Suite complète : 262 / 4 / 0. Version `14201` installée cumulativement. Consolidé sur `origin/main` (`bd9a80c`, `8df12b9`).
 
-**Livré (V4-REF-13) :** [rapport](rapport-v4/v4-ref-13-consolidation-sessions-interaction-brouillons.md). Consolidation Git préalable de REF-11 (`f9b8f69`) et REF-12 (`bd9a80c`, `8df12b9`) publiée sur `origin/main`. Corrections D09-10, D09-12, D09-13, D09-15, D09-19, D09-35 et réserve REF-12 appliquées ; arbitrage documentaire contenu adaptatif consigné. Suite complète : 262 / 4 / 0. Version `14202` compilée et installée cumulativement. Code REF-13 non commité (autorisation attendue).
+**Livré (V4-REF-13) :** [rapport](rapport-v4.1/v4-ref-13-consolidation-sessions-interaction-brouillons.md). Consolidation Git préalable de REF-11 (`f9b8f69`) et REF-12 (`bd9a80c`, `8df12b9`) publiée sur `origin/main`. Corrections D09-10, D09-12, D09-13, D09-15, D09-19, D09-35 et réserve REF-12 appliquées ; arbitrage documentaire contenu adaptatif consigné. Suite complète : 262 / 4 / 0. Version `14202` compilée et installée cumulativement. Code REF-13 non commité (autorisation attendue).
 
-**Livré (V4-REF-13-C1) :** [rapport](rapport-v4/v4-ref-13-c1-achevement-qualification-convergence-interactionnelle.md). Convergence des lignes de saisie (`TreeQuickEntryRow`), protection des brouillons modifiés (révélation et focus), tap dans le vide (`TreeEmptySpaceTap`), `reload` non destructif. Suite complète `278 / 4 / 0`. Version `14203` installée cumulativement. Qualification physique partielle : D09-18 observée dans Biens et géométrie du ✓ (D09-15) ; brouillons et notifications non qualifiés physiquement (triple tap hors de portée de l'outil ; notification réservée au propriétaire). Aucun commit.
+**Livré (V4-REF-13-C1) :** [rapport](rapport-v4.1/v4-ref-13-c1-achevement-qualification-convergence-interactionnelle.md). Convergence des lignes de saisie (`TreeQuickEntryRow`), protection des brouillons modifiés (révélation et focus), tap dans le vide (`TreeEmptySpaceTap`), `reload` non destructif. Suite complète `278 / 4 / 0`. Version `14203` installée cumulativement. Qualification physique partielle : D09-18 observée dans Biens et géométrie du ✓ (D09-15) ; brouillons et notifications non qualifiés physiquement (triple tap hors de portée de l'outil ; notification réservée au propriétaire). Aucun commit.
 
-**Livré (V4-REF-14) :** [rapport](rapport-v4/v4-ref-14-convergence-structurelle-arborescences-compactage.md). D09-01 (compactage mutualisé dans le socle, quatre espaces) et D09-02 (`toBuyIconOnly` retiré) réalisés ; réserves C1 traitées (brouillon masqué révélé, renommage effacé protégé) ; libellés de balayage harmonisés (Renommer, Supprimer). Suite complète `288 / 4 / 0`. Version `14204` installée cumulativement ; compactage observé sur appareil dans Biens, Stock et À acheter. Nouvel arbitrage `OUV-10`. Aucun commit.
+**Livré (V4-REF-14) :** [rapport](rapport-v4.1/v4-ref-14-convergence-structurelle-arborescences-compactage.md). D09-01 (compactage mutualisé dans le socle, quatre espaces) et D09-02 (`toBuyIconOnly` retiré) réalisés ; réserves C1 traitées (brouillon masqué révélé, renommage effacé protégé) ; libellés de balayage harmonisés (Renommer, Supprimer). Suite complète `288 / 4 / 0`. Version `14204` installée cumulativement ; compactage observé sur appareil dans Biens, Stock et À acheter. Nouvel arbitrage `OUV-10`. Aucun commit.
+
+**Livré (V4-REF-14-C1) :** [rapport](rapport-v4.1/v4-ref-14-c1-accessibilite-tactile-fonctionnelle-chemins.md). Consolidation REF-13 à REF-14 publiée sur `origin/main` (`736e1ea`, `b97680f`, `2186b33`, `406a64e`). `OUV-10` résolu : racine jamais condensée (`RET-21`), révélation préalable aux commandes individuelles, surfaces tactiles des segments étendues sans changement géométrique. Suite `292 / 4 / 0`. Version `14206` compilée mais **non installée** : appareil déconnecté ; qualification physique ouverte. Modifications C1 non commitées.
+
+**Livré (V4-REF-15) :** [rapport](rapport-v4.1/v4-ref-15-convergence-fiches-complementarite-parcours.md). Matrice comparative des fiches des quatre espaces. D09-22 corrigée : la fiche Action valide l’action et son rappel dans une seule transaction ; planification Android après la validation locale. D09-03 / `FIC-04` réalisés en code : « Activer le rappel » en création et en modification, brouillon 7 j / 08:00 sans écriture avant la validation, annulation sans effet. Nouveau constat D09-36 (niveau de la fiche Stock écrit à part), corrigé ; D09-37 (documents des Biens écrits après le nœud) consigné. Suite `316 / 4 / 0`. Version `14207` compilée, **non installée** : appareil toujours déconnecté ; qualification physique de 14206 et 14207 ouverte. Aucun commit.
+
+**Livré (V4-REF-15-C1) :** [rapport](rapport-v4.1/v4-ref-15-c1-integrite-validations-annulations-documents.md). Décisions A1, A2 et A3 intégrées au référentiel (`FIC-01` §1 et §3, `FIC-04` §8, `RET-22`) et au contrat §4.4. A1 : une fiche validée sans modification effective se ferme sans écriture (quatre espaces). A2 : le retrait d’un rappel depuis la fiche Action est appliqué à la validation, dans la même transaction. D09-37 corrigée (documents et photo des Biens : copie, transaction unique, suppressions après validation, balayage des temporaires). D09-36 qualifiée par échec provoqué. Suite `340 / 4 / 0`. Version `14208` compilée, **non installée** : appareil déconnecté ; qualification physique de 14206 à 14208 ouverte. Aucun commit.
+
+**Livré (V4-REF-16) :** [rapport](rapport-v4.1/v4-ref-16-destination-acquisitions-lisibilite-harmonies.md). Balayage gauche d’un besoin À acheter : **Acquérir vers Biens** · **Acquérir vers Stock**, destination présélectionnée dans l’écran d’acquisition existant ; « Non acheté » retiré du balayage, abandon conservé dans la fiche (`TAC-06` §4, `ACH-01/03/04`, `RET-23`). Lisibilité chromatique : rôles de premier plan dérivés par harmonie (`HarmonyForegrounds`, nouvelle entrée `CHR-06`), seuils WCAG atteints sur toutes les surfaces des 21 harmonies ; `ColorScheme.primary` clair en expression sombre (`CHR-03`). Suite `350 / 4 / 0`. Version `14209` compilée, **non installée** : appareil déconnecté. Aucun commit.
+
+**Livré (V4-REF-16-C1) :** [rapport](rapport-v4.1/v4-ref-16-c1-finalisation-contrastes-acquisitions.md). Contrastes résiduels : titres d’arbre résolus en luminosité, trait neutre et accents d’attache, pastille de la cloche, bouton plein (`CHR-04`, `CHR-06.6–9`, `RET-25`). Fiche du besoin : **Acquérir vers Biens** · **Acquérir vers Stock**, plus de destination présumée (`ACH-03`, `RET-24`).
+
+**Livré (V4-REF-17) :** [rapport consolidé](rapport-v4.1/v4-ref-17-construction-assistee-environnement.md). Orientation facultative par contextes d’usage (première utilisation et Paramètres), catalogue d’emplacements suggérés, matérialisation à la validation sans doublon, assistance sémantique de destination (nouvelles entrées `ENV-01` à `ENV-04` ; `DON-06`, `FIC-02`, `ACH-03`, `SAU-02`, `PAR-01` complétées). Aucun changement de schéma ni de format de sauvegarde. Suite `395 / 4 / 0`. Version `14210` compilée et **installée** cumulativement (Wi-Fi, `versionCode` 14205 → 14210, données conservées, empreinte vérifiée) ; qualification fonctionnelle sur appareil non encore observée. Installation des livraisons 14206–14209 comprise. Aucun commit.
+
+**Livré (V4-REF-18) :** [conception](rapport-v4.1/v4-ref-18-recherche-conception-stock-assiste.md) · [rapport consolidé](rapport-v4.1/v4-ref-18-arborescence-stock-assistee.md). Lieux suggérés présentés dans l’arborescence Stock, sous la racine, en lignes de présentation (ni nœud, ni compteur), utilisables pour créer, repliables ; représentation par identité et contexte hiérarchique plutôt que par nom seul, homonymes de branches distinctes coexistants (nouvelle entrée `ENV-05` ; `ENV-02`, `ENV-03`, `ENV-04`, `FIC-02`, `SAU-02` actualisées ; `RET-26` ; note `OUV-01`). Préférences `environment.links` et `environment.stock_suggestions` ; aucun changement de schéma ni de format. Suite `417 / 4 / 0`. Version `14211` **installée** cumulativement (14210 → 14211, données conservées, empreinte vérifiée). Aucun commit.
+
+**Livré (V4-REF-18-C1)** (entrée ajoutée par V4-REF-21) : [rapport](rapport-v4.1/v4-ref-18-c1-alignement-territoires-chromatiques-branchements.md). Bord gauche des territoires chromatiques aligné sur l’axe du trait de branchement du groupe, dans les quatre espaces (`CHR-02`, `RET-27`). Livré dans la version `14214`, avec le chantier V4-REF-19-C1, sur décision du propriétaire. Aucun commit.
+
+**Livré (V4-REF-19) :** [rapport consolidé](rapport-v4.1/v4-ref-19-constitution-stock-preselection-positions.md). Structure de base **réelle** de Stock constituée à la validation de l’orientation initiale ou par la commande « Préparer les emplacements de base » de Paramètres, sans doublon ni recréation de ce que l’utilisateur a renommé, déplacé ou supprimé ; continuité vers Biens à la première utilisation effective, ambiguïtés signalées sans arbitrage ; présélection directe de la position d’après le nom, partagée par la création et l’acquisition, jamais imposée après un choix. Groupe « Emplacements suggérés », son seuil, sa préférence et les destinations virtuelles retirés (`ENV-02` à `ENV-04` réécrites, `ENV-05` retirée ; `DON-06`, `FIC-02`, `ACH-03`, `SAU-02`, `PAR-01` actualisées ; `RET-28` à `RET-30`). Aucun changement de schéma ni de format. Complément « préparation multi-environnements » : règle de constitution rendue pure et réutilisable (`EnvironmentConstitution`), dépendances au mono-environnement, risques et adaptations futures documentés (rapport §13), sans gestionnaire de profils, séparation de données ni migration. Suite `418 / 4 / 0`. Version `14213` **installée** cumulativement (14211 → 14212 → 14213, données conservées, empreinte vérifiée). Aucun commit.
+
+**Livré (V4-REF-19-C1) :** [rapport](rapport-v4.1/v4-ref-19-c1-constitution-hierarchique-environnement.md). Constitution **hiérarchique** de l’environnement : quatre environnements (Maison ou appartement, Travail autonome, Entreprise, Organisation) ; référentiels sobres distinguant emplacements et biens contenants (Cuisine › Réfrigérateur, Garde-manger ; Chambre › Bureau, Commode…) ; constitution automatique à toute validation de l’orientation (première utilisation ou Paramètres), commande « Préparer » retirée ; continuité hiérarchique vers Biens au rangement d’un produit, nature conservée, biens contenants valorisables ensuite, produits jamais transférés ; présélection par genres de lieux et contexte hiérarchique. Structures plates de V4-REF-19 conservées sans réorganisation ni conversion (`ENV-01` à `ENV-04`, `DON-06`, `PAR-01` actualisées ; `RET-31` à `RET-33`). Aucun changement de schéma ni de format. Suite `436 / 4 / 0`. Version `14214` **installée** cumulativement (données conservées, empreinte vérifiée). Aucun commit.
+
+**Livré (V4-REF-19-C2) :** [rapport](rapport-v4.1/v4-ref-19-c2-correction-hierarchie-natures-stock.md). Correction après réception sur appareil : une structure plate de V4-REF-19 restait telle quelle (Réfrigérateur et Garde-manger racine, Cuisine vide). Réalignement **unique** des nœuds plats non personnalisés à la validation (parent et nature du référentiel, identité et contenu conservés ; Bureau domestique repris par la Chambre, double intact retiré), Biens réaligné ; personnalisés et ambigus intacts ; arborescences déjà chargées rechargées. `ENV-02`, `ENV-03` actualisées ; `RET-34`. Aucun changement de schéma ni de format (préférence `environment.structure`). Suite `449 / 4 / 0`. Version `14215` **installée** cumulativement. Aucun commit.
+
+**Livré (V4-REF-20) :** [rapport consolidé](rapport-v4.1/v4-ref-20-constitution-complementaire-confirmation-propagation.md). Deux orientations proposées (Maison ou appartement, Entreprise) ; Travail autonome et Organisation retirés des propositions, valeurs et données conservées. Référentiels propres à Stock (hiérarchique, emplacements et contenants), Biens (pièces) et À acheter (union sans doublon), constitués une seule fois à la validation, jamais recréés. **Confirmation progressive** (`ENV-06`, distincte de `DON-06`) : un élément constitué reste « proposé » (titre en italique) jusqu'à une intervention effective, propagée aux ancêtres ; créations manuelles confirmées ; état sauvegardé et restauré. **Propagation structurelle** des emplacements et contenants confirmés ou créés entre les trois espaces, par identité, sans doublon ni association arbitraire, suppressions respectées, produits, besoins, valeurs et Actions jamais propagés. `ENV-01` à `ENV-03`, `ENV-06`, `DON-06`, `SAU-02`, `PAR-01` actualisées ; `RET-35` à `RET-39`. Aucun changement de schéma ni de format (préférences `environment.*`). Suite `465 / 4 / 0`. Version `14216` **installée** cumulativement. Aucun commit.
+
+**Livré (V4-REF-21) :** [rapport consolidé](rapport-v4.1/v4-ref-21-stabilisation-environnement-initial-preparation-reception.md).
+
+- **Orientation :** au moins une orientation est obligatoire à la première utilisation d’un inventaire vierge (`ENV-01`, `RET-40`). Le référentiel initial, les structures constituées et les structures de l’utilisateur sont distingués (`ENV-02`). La constitution unique couvre aussi le changement de nature.
+- **Gouvernance :** identification des travaux 4.1 et distinction cycle / version (§6.6, `inventory-project.mdc` §8 et §11).
+- **Cadence de qualification :** [`testing.md`](testing.md) §9, `inventory-project.mdc` §7, [`dev-adb.md`](dev-adb.md).
+- **Sauvegarde et réinitialisation :** sauvegarde complète et vérifiée de l’inventaire du Motorola, sous deux formes, hors du dépôt. Les données d’Inventory ont été réinitialisées sur autorisation explicite du propriétaire (`pm clear`, limité au package). L’invite obligatoire a été observée sur l’appareil ; la réception sur base vierge est en cours.
+- **Divergence :** la normalisation de 0 $ à la restauration est consignée ; un mandat de correction distinct sera ouvert plus tard (décision du propriétaire).
+- **Qualification :** suite `466 / 4 / 0`. Version `14217` **installée** cumulativement. Aucun commit.
+
+**Livré avec V4.1-REF-22 (V4-REF-21-C1) :** [rapport](rapport-v4.1/v4-ref-21-c1-hierarchie-referentiels-orientation.md). Chaque orientation constitue, directement sous Inventaire dans Biens, Stock et À acheter, un emplacement parent ordinaire (« Maison ou appartement », « Entreprise ») qui contient les lieux de son référentiel ; deux orientations donnent deux branches distinctes. Les structures déjà constituées sont rattachées **une seule fois** (démarrage, restauration), identités, contenu, liens et interventions de l’utilisateur conservés, sans doublon ni parent vide. `ENV-02` actualisée ; `RET-41`. Aucun changement de schéma ni de format (valeur `oriented` de `environment.structure`). Vérifications ciblées seulement ; suite complète, compilation et installation reportées à la prochaine livraison cumulative, réalisées par V4.1-REF-22 (`14218`). Aucun commit.
+
+**Livré (V4.1-REF-22) :** [rapport consolidé](rapport-v4.1/v4.1-ref-22-consolidation-finale-preparation-reception-base-vierge.md). Premier mandat identifié `V4.1-REF-nn`.
+
+- **Valorisations :** les quatre états (aucune, 0 $, montant, sentimentale) sont restitués à l'identique ; la lecture de 0 $ comme « aucune » est limitée aux sauvegardes V1 (`BIE-02`, `SAU-02`, `RET-43`).
+- **Typographie :** titres affichés en casse de phrase, stockage inchangé (`LIN-01`, `RET-42`).
+- **Documentation :** rapports 4.1 regroupés dans `rapport-v4.1/`, conventions et équivalences (§6.6), règles `inventory-project.mdc` §8.
+- **Qualification :** suite `475 / 4 / 0`. Version `14218` **installée** cumulativement ; branches d'orientation et casse de phrase observées sur l'appareil.
+- **Sauvegarde et réinitialisation :** inventaire sauvegardé sous trois formes vérifiées, hors du dépôt ; données d'Inventory réinitialisées (`pm clear`). Démarrage vierge vérifié dans la base ; l'invite d'orientation est recouverte par la demande d'autorisation des notifications d'Android, laissée au propriétaire. Aucun commit.
+
+**Ajustements après V4.1-REF-22 (non numérotés, en attente de livraison cumulative) :** [rapport](rapport-v4.1/v4.1-ref-22-correction-typographie-messages-internes.md).
+
+- **Typographie :** capitalisation sélective des titres FR / EN / ES, remplaçant la casse de phrase (`LIN-01`, `RET-44`).
+- **Messages internes :** bulle d'information temporaire sous l'AppBar, au format de la bulle des rappels, retirée après 3 s, sans empilement ni fermeture manuelle ; seuls les échecs et avertissements de sauvegarde et de restauration restent dans Paramètres (`MSG-01`, `RET-45`).
+- **Qualification :** tests ciblés et analyse des fichiers modifiés ; suite complète, compilation et installation reportées à la prochaine livraison cumulative. Aucun commit.
+
+**Livré (`v4.1-ref-aud-01-c1`, hors série) :** [rapport](rapport-v4.1/v4.1-ref-aud-01-c1-implementation-profils-domestique-entreprise.md). Deux profils fixes, Domestique et Entreprise, indépendants (base, médias, préférences, apparence, rappels), un seul actif ; choix exclusif à la première utilisation, l'autre créé à sa première activation ; registre sans création silencieuse ; page Profil remplaçant Orientation ; marqueur dans l'AppBar ; sauvegarde et restauration du profil actif ; cloche et notifications transversales, clés natives `<profil>:<rappel>` (`ENV-01` réécrite ; `ENV-02`, `PAR-01`, `SAU-01` à `03`, `RAP-04`, `RAP-05`, `NAV-02`, `NAV-03` actualisées ; `RET-48` à `RET-50`). Schéma et format inchangés. Suite `492 / 4 / 0`, tests Android `13 / 0 / 0`. Version `14219` installée : défaut constaté sur appareil (`main.dart` fournissait encore une base fixe, profils inaccessibles) ; correction autorisée, version `14220` installée cumulativement, données réinitialisées après sauvegarde vérifiée ; réception du choix initial en attente (addendum du rapport). Aucun commit.
+
+**Ajustement non numéroté (harmonisation des dialogues et messages internes) :** [rapport](rapport-v4.1/v4.1-ref-22-correction-harmonisation-dialogues-messages.md). Aucune bannière inférieure ne subsistait (MSG-01 déjà réalisé) ; les 12 dialogues passent à un format unique compact, commande principale à mi-hauteur de l'écran, voile de l'harmonie, rôle d'erreur pour toutes les opérations destructives (`MSG-02`, `RET-51`). Tests ciblés ; compilation et installation à la prochaine livraison cumulative. Aucun commit.
+
+### 6.6 Identification des travaux du cycle 4.1 (V4-REF-21)
+
+**Transition V4 → 4.1.**
+
+- **Ouverture :** le cycle 4.1 a été ouvert le 17 décembre 2026 par V4-REF-08, comme prolongement de consolidation du patrimoine V4, sans renumérotation (rapport V4-REF-08 §10).
+- **Avant l’ouverture :** relèvent du cycle V4 les travaux V4-00 à V4-17, V4-ACT-*, V4-RAP-*, V4-UX-* et V4-REF-01 à V4-REF-07, avec leurs compléments et audits (rapports jusqu’au 17/12/2026).
+- **Depuis l’ouverture :** relèvent de 4.1 les mandats **V4-REF-08 et suivants**, avec leurs compléments `-Cn`.
+- **Réception de V4 :** aucune réception distincte n’est consignée.
+- **Conventions de 4.1 (V4.1-REF-22) :**
+  - dossier `docs/rapport-v4.1/`, préfixe de fichier `v4.1-`, annexes `_v4.1-<domaine>-<nn>/` ;
+  - identifiants `V4.1-REF-nn`, numérotation continue à partir de **V4.1-REF-22** (aucun numéro réutilisé) ;
+  - en-tête « Cycle : Inventory 4.1 » ;
+  - inscription au registre ci-dessous (`inventory-project.mdc` §8) ;
+  - `docs/rapport-v4/` ne reçoit plus de rapport.
+- **Historique :** les rapports existants ne sont ni renommés ni réécrits. Les rapports 4.1 antérieurs à V4.1-REF-22 ont seulement été **déplacés** de `docs/rapport-v4/` vers `docs/rapport-v4.1/`, avec leur nom de fichier ; les liens des documents ont été actualisés, les chemins cités en texte dans les rapports historiques ne l’ont pas été.
+
+**Équivalence des identifiants et emplacements.**
+
+| Identifiant historique (conservé) | Rattachement | Emplacement avant le 18/12/2026 | Emplacement courant |
+|---|---|---|---|
+| V4-00 à V4-17, V4-ACT-*, V4-RAP-*, V4-UX-*, V4-REF-01 à V4-REF-07 (et compléments) | Cycle V4 | `docs/rapport-v4/` | `docs/rapport-v4/` (inchangé) |
+| V4-REF-08 à V4-REF-21-C1 (et compléments, audit hors série `v4-ref-13-audit-…`) | Cycle 4.1 | `docs/rapport-v4/v4-ref-nn-*.md` | `docs/rapport-v4.1/v4-ref-nn-*.md` (même nom) |
+| Annexe `_v4-ref-09/` (matrice, registre `D09-nn`, preuves C1) | Cycle 4.1 | `docs/rapport-v4/_v4-ref-09/` | `docs/rapport-v4.1/_v4-ref-09/` |
+| V4.1-REF-22 et suivants | Cycle 4.1 | — | `docs/rapport-v4.1/v4.1-ref-nn-*.md` |
+
+Les identifiants `V4-REF-08` à `V4-REF-21-C1` restent valides dans le référentiel (`RET-*`, Annexe A), le code et les rapports : ils ne sont pas convertis.
+
+**Cycle fonctionnel et version technique.** « Inventory 4.1 » nomme un périmètre de travaux et de décisions, pas une version. La version technique est faite de grandeurs indépendantes du nom du cycle :
+
+| Grandeur | Valeur au 18/12/2026 | Règle |
+|---|---|---|
+| `versionName` / `pubspec.yaml` | `2.0.0` / `2.0.0+6196` (inchangés depuis l’ouverture du cycle) | Modifiés seulement par un mandat qui l’autorise |
+| `versionCode` installé | Une valeur par livraison (tableau ci-dessous) | `--build-number` croissant, lu sur l’appareil (`dev-adb.md`) |
+| Schéma SQLite (Drift) | 25 | Inchangé sans mandat (`inventory-project.mdc` §5) |
+| Sauvegarde `.invbackup` | format 2, données 10 (imports 1–10) | Idem (`SAU-*`) |
+
+**Registre des mandats 4.1.** Le détail de chaque livraison figure dans les entrées « Livré » du §6.
+
+| Mandat | Objet | `versionCode` | Niveau atteint |
+|---|---|---|---|
+| V4-REF-08 | Gouvernance d’ingénierie, ouverture du cycle | — | Documentaire |
+| V4-REF-09 · C1 | Qualification cumulative ; état initial physique | 14199 (observé) | Inspection ; observation partielle |
+| V4-REF-10 · C1 | Sécurisation du patrimoine ; arbitrages, interopérabilité | — | Documentaire ; publié |
+| V4-REF-11 | Planification des rappels | 14200 | Installé |
+| V4-REF-12 | Consultation des notifications | 14201 | Installé ; publié |
+| V4-REF-13 · C1 | Sessions, brouillons ; convergence interactionnelle | 14202 · 14203 | Installé |
+| V4-REF-14 · C1 | Compactage des chemins ; accessibilité tactile | 14204–14205 · 14206 | Installé (14206 avec 14210) |
+| V4-REF-15 · C1 | Convergence des fiches ; intégrité des validations | 14207 · 14208 | Installé avec 14210 |
+| V4-REF-16 · C1 | Destination des acquisitions, contrastes | 14209 · non indiqué | Installé avec 14210 |
+| V4-REF-17 | Construction assistée de l’environnement | 14210 | Installé |
+| V4-REF-18 · C1 | Stock assisté ; territoires chromatiques | 14211 · 14214 | Installé |
+| V4-REF-19 · C1 · C2 | Constitution de Stock, hiérarchie, réalignement | 14212–14213 · 14214 · 14215 | Installé |
+| V4-REF-20 | Constitution complémentaire, confirmation, propagation | 14216 | Installé |
+| V4-REF-21 | Orientation obligatoire, gouvernance, cadence, sauvegarde | 14217 | Installé |
+| V4-REF-21-C1 | Branches d’orientation sous Inventaire | 14218 (avec V4.1-REF-22) | Installé ; observé |
+| V4.1-REF-22 | Valorisations restaurées, casse de phrase, regroupement documentaire, base vierge | 14218 | Installé ; base réinitialisée |
+| V4.1-REF-22 · correction | Capitalisation sélective des titres ; bulle d'information temporaire | — | Intégré ; tests ciblés ; non compilé |
+| `v4.1-ux-aud-01` · C1 (hors série) | Audit et réorganisation des Paramètres | — | Intégré ; tests ciblés ; non compilé |
+| V4.1-REF-22 · correction (dialogues) | Harmonisation des dialogues et messages internes | — | Intégré ; tests ciblés ; non compilé |
+| `v4.1-ref-aud-01` (hors série) | Conception des profils Domestique et Entreprise | — | Documentaire ; décisions rendues (D0, D3, D6, D10) |
+| `v4.1-ref-aud-01` · C1 (hors série) | Profils Domestique et Entreprise : réalisation | 14219 · 14220 | 14219 installé : profils inaccessibles (`main.dart`, base fixe) ; 14220 corrigé, installé sur base réinitialisée ; choix initial à confirmer en réception |
+
+Aucune livraison n’est consignée comme **réceptionnée** par le propriétaire. Le cycle reste ouvert.
+
+**Document hors série.** [`v4-ref-13-audit-retrospectif-patrimoine-logiciel.md`](rapport-v4.1/v4-ref-13-audit-retrospectif-patrimoine-logiciel.md) est un audit indépendant du 18/12/2026. Il a pris le numéro 13 comme simple classement (son en-tête le précise) avant le mandat V4-REF-13. Ce n’est pas un mandat. **V4-REF-13 désigne exclusivement** la consolidation des sessions et des brouillons. Le fichier n’est pas renommé, pour préserver ses références.
+
+**Document hors série.** [`v4.1-ux-aud-01-audit-fonctionnel-ergonomique-parametres.md`](rapport-v4.1/v4.1-ux-aud-01-audit-fonctionnel-ergonomique-parametres.md) : audit des Paramètres et proposition de réorganisation (19/12/2026), reçu sans identifiant de mandat ; arbitrages A1 à A7 rendus le même jour. Réalisation : [`v4.1-ux-aud-01-c1-reorganisation-parametres.md`](rapport-v4.1/v4.1-ux-aud-01-c1-reorganisation-parametres.md) — accueil à rubriques avec résumés d'état, pages Orientation, Apparence, Rappels et notifications, Sauvegarde et restauration ; carte plein écran retirée ; retour refusé pendant une sauvegarde (`PAR-01`, `ENV-01`, `ENV-03`, `RET-46`, `RET-47`). Intégré ; 25 tests ciblés ; non compilé ni installé (prochaine livraison cumulative) ; Aide à actualiser en fin de consolidation (A7).
+
+**Document hors série.** [`v4.1-ref-aud-01-separation-profils-domestique-entreprise.md`](rapport-v4.1/v4.1-ref-aud-01-separation-profils-domestique-entreprise.md) : conception de profils indépendants Domestique et Entreprise (19/12/2026), reçu sans identifiant de mandat. Recommande une base et une racine de stockage par profil (schéma et format de sauvegarde inchangés), révisant la piste de V4-REF-19 §13.5. Fonctionnalité nouvelle hors périmètre de 4.1 sans décision (§6.3) ; décisions D0 à D11 en attente. Documentaire ; aucun code modifié.
 
 ---
 

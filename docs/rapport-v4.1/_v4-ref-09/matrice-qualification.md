@@ -354,3 +354,52 @@ Des identifiants classés Conforme portent des réserves P (observation requise)
 | ARB-06 / ARB-18 / ACH-02 | D09-02 : `toBuyIconOnly` retiré | I, T (mutation détectée), P (« Costco (4) » déployé) | **Conforme** ; réception en attente |
 | TAC-09 §4 | Brouillon modifié masqué révélé, jamais fermé ; hôte d’un champ rapide non condensé ; renommage effacé = modifié | I, T (mutations détectées) | Corrigé en code ; physique non réalisée (triple tap) |
 | TAC-05 / TAC-14 | D09-14 : libellés Renommer / Supprimer dans les quatre espaces ; titre « Supprimer cette action ? » | I, T (mutation détectée), P (panneau Stock « Renommer · Supprimer ») | **Conforme** |
+
+---
+
+## Suivi V4-REF-14-C1 — Accessibilité tactile et fonctionnelle des chemins compactés (18 décembre 2026)
+
+**Rapport :** [`v4-ref-14-c1-accessibilite-tactile-fonctionnelle-chemins.md`](../v4-ref-14-c1-accessibilite-tactile-fonctionnelle-chemins.md)
+
+**Consolidation Git préalable :** REF-13, REF-13-C1 et REF-14 publiés sur `origin/main` (`736e1ea`, `b97680f`, `2186b33`, `406a64e`). **Version compilée :** `14206` (suite : 292 / 4 / 0), **non installée** : appareil déconnecté d’adb pendant l’intervention. Modifications C1 non commitées.
+
+| ID | Apport C1 | Preuves | État après C1 |
+|---|---|---|---|
+| ARB-05.7 / ARB-16.1 | Racine jamais condensée (règle du socle, profondeur 0) ; titre, compteur et `+` conservés ; descendants condensés (OUV-10, RET-21) | I, T (mutation détectée) | Conforme en test ; physique en attente |
+| ARB-05.8 | Révélation préalable ; segment révélé : appui moyen, balayage, triple clic ; dépôt sur segment conservé | I, T | Conforme en test ; physique en attente |
+| ARB-05.9 | Surfaces tactiles : hauteur de ligne, moitiés de séparateur, espace final → nœud le plus profond ; géométrie inchangée (hauteur 40, texte au même rectangle) | I, T (trois mutations détectées) | Conforme en test ; physique en attente |
+| TAC-05 / TAC-09 §4 | Cohérence sémantique et renommage effacé confirmés | T (inchangé) | Décision confirmée |
+
+---
+
+## Suivi V4-REF-15 — Convergence des fiches et complémentarité des parcours (18 décembre 2026)
+
+**Rapport :** [`v4-ref-15-convergence-fiches-complementarite-parcours.md`](../v4-ref-15-convergence-fiches-complementarite-parcours.md)
+
+**Version compilée :** `14207` (suite : 316 / 4 / 0), **non installée** : appareil déconnecté. Aucun commit. La matrice comparative des fiches est conservée dans le rapport (§4 et §20).
+
+| ID | Apport REF-15 | Preuves | État après REF-15 |
+|---|---|---|---|
+| FIC-04 | Activation dans la fiche (création, modification) ; brouillon sans écriture ; validation d’un seul tenant ; annulation sans effet ; valeur > 90 lisible ; ancre conservée si seule l’heure change | I, T (mutations détectées) | **Implémenté et testé** ; physique et réception en attente |
+| FIC-05 | La surface « fiche » couvre l’activation | I, T | Conforme en test |
+| RAP-06 / IDN-04 | Balayage et fiche : même opération du moteur, même rappel par défaut (test d’équivalence) | I, T | Conforme en test |
+| RAP-01 / RAP-09 | Défauts 7 j / 08:00 ; nouvelle ancre au changement d’intervalle seulement | T | Conforme en test |
+| FIC-01 (Stock) | D09-36 : niveau validé avec les autres champs, en création et en modification | I, T (mutations détectées) | Corrigé en code |
+| FIC-01 (Biens) | D09-37 : documents écrits après le nœud | I | Ouvert |
+
+---
+
+## Suivi V4-REF-15-C1 — Intégrité des validations, des annulations et des documents (18 décembre 2026)
+
+**Rapport :** [`v4-ref-15-c1-integrite-validations-annulations-documents.md`](../v4-ref-15-c1-integrite-validations-annulations-documents.md)
+
+**Version compilée :** `14208` (suite : 340 / 4 / 0), **non installée** : appareil déconnecté. Aucun commit.
+
+| ID | Apport C1 | Preuves | État après C1 |
+|---|---|---|---|
+| FIC-01 §1 (A1) | Fermeture sans écriture dans les quatre espaces ; valeurs rétablies ; montants et références interprétés ; consultation conservée | I, T (mutations détectées) | **Implémenté et testé** ; physique et réception en attente |
+| FIC-04 §8 (A2) | Retrait différé, appliqué dans la transaction de validation ; annulation et échec conservent le rappel ; réactivation restitue la configuration enregistrée ; annulation Android après validation | I, T (mutations détectées) | **Implémenté et testé** ; remplace RET-22 |
+| FIC-01 §3 (A3) | Fiche Bien inchangée (champs, commandes, présentation) | I (diff sans changement d’interface) | Conforme |
+| BIE-06 (D09-37) | Intégrité des documents et de la photo : échec, annulation, nouvelle tentative, interruption | I, T (mutations détectées) | **Corrigé en code** ; limite d’orphelins permanents consignée |
+| FIC-01 (Stock, D09-36) | Échec provoqué à l’écriture du niveau | T (mutation détectée) | **Qualifié en test** |
+| SAU-02 | Aucune référence vers un fichier absent après échec ; export lisible (`collectReferenced`) ; schéma et format inchangés | T | Compatible |

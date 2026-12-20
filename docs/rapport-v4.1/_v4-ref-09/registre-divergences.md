@@ -482,3 +482,58 @@ Versions `14204` (observations) et `14205` (livrée) installées cumulativement.
 | Réserves C1 | brouillon masqué révélé ; renommage effacé protégé ; actualisations ciblées | oui | non (triple tap) | non | Corrigées en code |
 
 Nouvel arbitrage : **OUV-10** (commandes portées par un chemin matériel).
+
+## Suivi V4-REF-14-C1 (18 décembre 2026)
+
+**Rapport :** [`v4-ref-14-c1-accessibilite-tactile-fonctionnelle-chemins.md`](../v4-ref-14-c1-accessibilite-tactile-fonctionnelle-chemins.md)
+
+Consolidation REF-13 à REF-14 publiée (`736e1ea`…`406a64e`). Version `14206` compilée, non installée (appareil déconnecté). Suite `292 / 4 / 0`. Modifications C1 non commitées.
+
+| ID | Implémenté | Testé | Observé physiquement | Reçu | État après C1 |
+|---|---|---|---|---|---|
+| OUV-10 | oui (racine exclue, surfaces étendues) | oui, mutations détectées | non (appareil déconnecté) | non | **Résolu** (décision C1) ; qualification physique ouverte |
+| D09-01 | oui | oui | 14204 (REF-14) ; points C1 non observés | non | Levée ; réserves C1 physiques ouvertes |
+
+Restent ouverts : qualification physique de 14206 (racine, surfaces tactiles hors texte, quatre espaces) ; triple clic et brouillons (outil trop lent) ; réception.
+
+## Suivi V4-REF-15 (18 décembre 2026)
+
+**Rapport :** [`v4-ref-15-convergence-fiches-complementarite-parcours.md`](../v4-ref-15-convergence-fiches-complementarite-parcours.md)
+
+Version `14207` compilée, non installée (appareil déconnecté). Suite `316 / 4 / 0`. Aucun commit.
+
+| ID | Implémenté | Testé | Observé physiquement | Reçu | État après REF-15 |
+|---|---|---|---|---|---|
+| D09-22 | oui : `ActionReminderDraft` ; `createAction`, `createActionWithNewSimpleGoods` et `updateAction` écrivent le rappel dans leur transaction (`_writeActionReminder`, partagé avec `configureActionReminder`) ; une seule demande de planification, émise après la validation | oui, mutations détectées (rappel écrit hors transaction en création et en modification) | non | non | **Corrigée en code** |
+| D09-03 | oui : « Activer le rappel » (création et modification sans rappel) ; brouillon 7 j / 08:00 ; roulette 1..90 et heure réutilisées ; retrait d’un brouillon sans écriture ; activation masquée tant que le rappel existant n’est pas lu | oui, mutations détectées (section conditionnée au rappel enregistré, brouillon ignoré, abandon non protégé, retrait sans effet, écriture prématurée) | non | non | **Réalisée en code** ; qualification physique ouverte |
+
+### Nouveaux constats
+
+### D09-36 — Niveau de la fiche Stock écrit hors de la validation
+- **Exigences :** FIC-01 (validation par le moteur) ; principe du moteur « une opération publique = une transaction ».
+- **Constaté :** la fiche Stock écrivait le nom, l’emplacement, la référence et l’icône (`updateStockProduct`, ou `createNode` en création), puis le niveau par un second appel (`setStockLevel`). Un échec du second appel laissait le produit enregistré sans son niveau ; en création, une nouvelle tentative pouvait créer un doublon.
+- **Correction V4-REF-15 :** `updateStockProduct` et `createNode` acceptent un niveau facultatif, écrit dans la même transaction par `_writeStockLevel` (corps de `setStockLevel`, partagé). Mêmes mouvements de stock et mêmes effets sur les rappels qu’avant. Tests ciblés, trois mutations détectées.
+- **Limite :** aucun test ne provoque un échec au moment précis de l’écriture du niveau ; l’atomicité repose sur la transaction unique du moteur, examinée dans le code.
+- **État :** **corrigée en code** ; qualification physique ouverte.
+
+### D09-37 — Documents des Biens écrits après le nœud
+- **Exigences :** FIC-01 ; BIE-06.
+- **Constaté :** en modification d’un Bien, `saveEditedNode` puis `syncNodeDocuments` sont deux transactions ; les fichiers sont promus hors de la base. Un échec de la seconde laisse le nœud modifié, la fiche affichée en erreur, les fichiers nouvellement promus supprimés.
+- **Preuves :** I.
+- **Non corrigée :** la correction toucherait la promotion des fichiers et la synchronisation des documents (périmètre média), au-delà d’une composition d’opérations du moteur. Gravité mineure : une nouvelle validation réapplique l’état voulu, sans doublon.
+- **État :** **ouverte**.
+
+## Suivi V4-REF-15-C1 (18 décembre 2026)
+
+**Rapport :** [`v4-ref-15-c1-integrite-validations-annulations-documents.md`](../v4-ref-15-c1-integrite-validations-annulations-documents.md)
+
+Décisions approuvées par le propriétaire : A1 (fermeture sans écriture sans modification effective), A2 (retrait du rappel différé jusqu’à la validation), A3 (fiche Bien préservée). Version `14208` compilée, non installée (appareil déconnecté). Suite `340 / 4 / 0`. Aucun commit.
+
+| ID | Implémenté | Testé | Observé physiquement | Reçu | État après C1 |
+|---|---|---|---|---|---|
+| D09-36 | oui (REF-15) | oui : échec provoqué à l’écriture du mouvement de correction, en création et en modification (moteur et fiche) ; saisie conservée, nouvelle tentative sans doublon, historique intact ; mutation « niveau écrit après la création » détectée | non | non | **Corrigée et qualifiée en test** ; la limite de REF-15 est levée |
+| D09-37 | oui : copie au lieu du déplacement ; nœud, photo et documents dans une transaction (`createNode` et `updateAndOptionallyMove` avec `documents`) ; suppressions après validation ; copies nouvelles retirées en cas d’échec ; balayage des temporaires au démarrage | oui : échec en création et en modification, annulation, nouvelle tentative, balayage, export lisible ; mutations détectées | non | non | **Corrigée en code** ; limite : fichiers permanents non référencés possibles après interruption (encombrement, aucune perte) |
+
+### Constat associé à D09-37
+
+Avant C1, un échec de la synchronisation des documents en modification laissait la photo nouvellement promue supprimée alors que le nœud la référençait déjà : une référence vers un fichier absent, qui bloque ensuite tout export de sauvegarde (`mediaMissing`). L’ancienne photo était déjà supprimée et les documents en attente perdus. Corrigé par la même intervention.

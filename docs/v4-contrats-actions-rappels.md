@@ -21,7 +21,8 @@
 **Référence après V4-RAP-04-C5 (regroupement) :** groupe natif `inventory_attention` + summary · actions par enfant · `2.0.0+6187` / arm64 `versionCode=14187` — rapport `docs/rapport-v4/v4-rap-04-c5-regroupement-rappels-coherence-interventions.md`  
 **Référence après V4-RAP-04-C6 (présentation contextuelle) :** orchestrateur adaptatif · bannière overlay conditionnelle · FSI hint à l’échéance · `2.0.0+6188` / arm64 `versionCode=14188` — rapport `docs/rapport-v4/v4-rap-04-c6-presentation-contextuelle-adaptative-rappels.md`  
 **Référence après V4-RAP-04-C7 (diagnostic / config guidée) :** Paramètres Rappels · capacités détectées · essai non métier · `2.0.0+6189` / arm64 `versionCode=14189` — rapport `docs/rapport-v4/v4-rap-04-c7-configuration-guidee-diagnostic-rappels.md`  
-**Référence après V4-RAP-04-C8 (précision / continuité) :** alarme exacte + repli · restore silencieux process · UsageStats grossier optionnel · FSI non retenue · essai différé · `2.0.0+6192` / arm64 `versionCode=14191` — rapport `docs/rapport-v4/v4-rap-04-c8-precision-continuite-restitution-contextuelle.md`
+**Référence après V4-RAP-04-C8 (précision / continuité) :** alarme exacte + repli · restore silencieux process · UsageStats grossier optionnel · FSI non retenue · essai différé · `2.0.0+6192` / arm64 `versionCode=14191` — rapport `docs/rapport-v4/v4-rap-04-c8-precision-continuite-restitution-contextuelle.md`  
+**Actualisation 4.1 (Paramètres hiérarchiques) :** le diagnostic C7 devient la page « Rappels et notifications » de Paramètres, capacités groupées Essentiel / Présentation / Contexte, résumé sur l'accueil ; carte « Alerte plein écran système » retirée (`PAR-01`, `RET-46`, `RET-47`) — rapport `docs/rapport-v4.1/v4.1-ux-aud-01-c1-reorganisation-parametres.md`
 
 **Point d’entrée normatif (V4-REF-06-C2 / V4-REF-07) :** `docs/inventory-documents-directeurs/Inventory-Referentiel-Fonctionnel-Permanent.md`. Le présent fichier est une **référence spécialisée active** qui complète les exigences dans son périmètre applicable (grille, acquittement, sauvegarde). En cas de divergence, le référentiel permanent prévaut.
 
@@ -272,12 +273,13 @@ Au plus **un** rappel par **action** (`UNIQUE` sur `action_id`). Les `UNIQUE` hi
 
 La multiplicité d’intentions sur un même bien est portée par la multiplicité des actions ; chaque action peut avoir son propre rappel.
 
-### 4.4 Fréquence et surfaces de configuration — **APPROUVÉ (révisé V4-RAP-01 / V4-REF-06-C2)**
+### 4.4 Fréquence et surfaces de configuration — **APPROUVÉ (révisé V4-RAP-01 / V4-REF-06-C2 / V4-REF-15-C1)**
 
 - Unité interne : jours entiers ≥ 1. Plage de saisie : roulette **1 à 90 jours** (`FIC-05`, `TAC-07`). Les valeurs historiques `> 90` sont conservées en lecture sans réduction silencieuse jusqu’à validation d’une nouvelle valeur.
 - Valeur initiale à l’activation : **7 jours**, heure **08:00** locale par défaut.
 - **Parcours rapide (arborescence Actions) :** balayage LTR → slot rappel active un rappel à **7 jours** (`RAP-06`). Tap sur le trailing `N🔔` (rappel actif) ouvre la roulette inline **1..90 j** avec validation ✓ / annulation × (`TAC-07`). L’ancien cycle prédéfini `1 → 3 → 7 → 14 → 30` est **remplacé** et ne doit pas être réintroduit (`Q3` résolu).
-- **Parcours complet (fiche Action) :** la fiche permet d’activer et de configurer entièrement le rappel (fréquence 1..90, heure, minute) à la création comme à la modification, sans balayage préalable (`FIC-04` — évolution approuvée restant à réaliser pour l’activation initiale).
+- **Parcours complet (fiche Action) :** la fiche permet d’activer et de configurer entièrement le rappel (fréquence 1..90, heure, minute) à la création comme à la modification, sans balayage préalable (`FIC-04` — réalisé en code par V4-REF-15). Le rappel est écrit avec l’action dans la même validation ; l’annulation de la fiche n’a aucun effet.
+- **Retrait depuis la fiche (V4-REF-15-C1, décision A2 ; remplace le retrait immédiat, `RET-22`) :** retirer un rappel enregistré reste une modification locale jusqu’à la validation de la fiche ; la validation supprime le rappel dans la même transaction que les autres modifications, puis annule sa programmation Android ; l’annulation ou l’échec de la fiche conservent le rappel et sa programmation. Une fiche validée sans modification effective n’écrit rien (`FIC-01` §1) : rappel, identité, ancre, report et acquittement conservés. La désactivation sans suppression reste non tranchée (`Q5`).
 - Pas de calendrier. Aucun rappel n’est créé ni activé automatiquement à la création d’un élément ou d’une action.
 
 ### 4.5 Récurrence métier
@@ -509,13 +511,15 @@ Un seul `ReminderScheduler` pour les quatre espaces.
 | Boot, restore, changement fuseau détecté, cold start | Global idempotent : pour chaque rappel schedulable, cancel+schedule ; cancel les orphelins techniques |
 | Échec OS après succès SQLite | Domaine reste vrai ; retry à la prochaine réconciliation ; pas de transaction distribuée |
 
+**Profils (4.1, `v4.1-ref-aud-01-c1`, RAP-05, `RET-50`).** Chaque base de profil a son moteur et ses rappels ; la planification native est identifiée par la clé `<profil>:<rappel>` (identifiant de notification, étiquette, pont SQLite natif). Une clé sans profil est antérieure aux profils et appartient à Domestique ; elle est retirée à la reconstruction de Domestique. Réconciliation et annulation globales portent **par profil** : aucune opération d'un profil n'annule la planification de l'autre ; les entrées d'essai (identifiant non UUID) ne sont pas touchées. Les interventions natives (Vu, Reporter) sont rejouées dans le moteur du profil de leur clé. La cloche (§10.1) réunit les profils ouverts, chaque entrée identifiée par son profil.
+
 ---
 
 ## 9. Sauvegarde
 
 Dès V4-03 / V4-04, toute sauvegarde « complète » inclut `actions` et `reminders`. Schéma de données backup : **5** = actions ; **6** = + reminders ; **7** = + `notes` optionnelles sur actions (V4-05-C4). Imports acceptés : **1–7**.
 
-Après restore : purge planification locale ; réconciliation (`cancelAll` puis rebuild). `snooze_until` et `anchor_at` restaurés ; si `next` déjà passé, la réconciliation avance sur la grille sans rafale. Les alarmes OS ne sont pas sérialisées.
+Après restore : purge planification locale du **profil restauré** ; réconciliation de ce profil (annulation de ses clés puis rebuild ; `cancelAll` global remplacé, `RET-50`). `snooze_until` et `anchor_at` restaurés ; si `next` déjà passé, la réconciliation avance sur la grille sans rafale. Les alarmes OS ne sont pas sérialisées.
 
 V4-07 : consolidation livrée (`docs/rapport-v4/v4-07-sauvegarde-consolidation.md`) ; réception utilisateur distincte.
 

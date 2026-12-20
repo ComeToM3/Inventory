@@ -118,7 +118,7 @@ Sans ces éléments, l’actualisation du référentiel reste incomplète et dev
 
 ## Schéma d’identifiants
 
-Format `<DOMAINE>-<nn>`. Préfixes : `IDN` · `DON` · `ARB` · `TAC` · `BIE` · `STO` · `ACH` · `ACT` · `REL` · `FIC` · `OBJ` · `RAP` · `REC` · `ICO` · `LIN` · `CHR` · `NAV` · `SAU` · `PAR` · `DEM` · `INV` · `RET`/`REP`/`OUV`.
+Format `<DOMAINE>-<nn>`. Préfixes : `IDN` · `DON` · `ARB` · `TAC` · `BIE` · `STO` · `ACH` · `ACT` · `REL` · `FIC` · `OBJ` · `RAP` · `REC` · `ICO` · `LIN` · `CHR` · `NAV` · `SAU` · `PAR` · `ENV` · `DEM` · `INV` · `RET`/`REP`/`OUV`.
 
 **Traçabilité des subdivisions (C1) :** les IDs existants sont préservés ; les comportements indépendants ajoutés portent des IDs nouveaux (`ARB-16`…, `RAP-07`…, `OBJ-03`, `FIC-05`, `BIE-05`/`06`, `STO-03`, `ACH-03`/`04`, `TAC-11`, `MED-01`, `ARB-17`…`19`) avec renvoi à l’entrée parente le cas échéant.
 
@@ -209,7 +209,7 @@ Format `<DOMAINE>-<nn>`. Préfixes : `IDN` · `DON` · `ARB` · `TAC` · `BIE` �
   - **Hors principe :** ajouter une commande dont aucun besoin approuvé n’est identifié.
 - **Références :** UX §2 ter ; V4-REF-06-C2
 - **Statut décision :** Exigence approuvée (C2)
-- **Implémentation :** les parcours rapides cités sont présents dans le code examiné en C1. Le parcours complet du rappel dans la fiche, y compris à la création, est une évolution **restant à réaliser** (**FIC-04**, annexe A).
+- **Implémentation :** les parcours rapides cités sont présents dans le code examiné en C1. Le parcours complet du rappel dans la fiche, y compris à la création, est réalisé en code par **V4-REF-15** (**FIC-04**) : balayage et fiche écrivent le même enregistrement par la même opération du moteur. Qualification sur appareil en attente.
 - **Qualification :** non requalifiée dans C2 (mandat documentaire).
 
 ---
@@ -307,7 +307,7 @@ Format `<DOMAINE>-<nn>`. Préfixes : `IDN` · `DON` · `ARB` · `TAC` · `BIE` �
 - **Besoin :** Repérer ce qui n’a pas été consulté/enrichi.
 - **Justification :** ACT-02 §3.8 ; ACT-07.
 - **Comportement attendu :** Point vert fixe à gauche avant traits ; pose/levée selon matrice poseurs ; disparition définitive à l’ouverture fiche complète.
-- **Conditions :** Créations sans fiche (triple clic, objectif→action, acquisition nouveau, sœur, bien indirect).
+- **Conditions :** Créations sans fiche (triple clic, objectif→action, acquisition nouveau, sœur, bien indirect, élément de base constitué dans Stock, Biens ou À acheter — emplacement ou bien contenant — et correspondant établi par propagation — ENV-02, ENV-03, V4-REF-19, V4-REF-19-C1, V4-REF-20). Indépendant de la confirmation des structures (ENV-06) : consulter ne confirme pas, confirmer ne vaut pas consultation.
 - **Règles et paramètres :** Non levé par sous-ligne seule, cloche, rename rapide, expansion.
 - **États :** `awaitingSheetConsultation` true/false.
 - **Exceptions :** « À classer » ; racines ; fiches Créer validées.
@@ -402,6 +402,9 @@ Format `<DOMAINE>-<nn>`. Préfixes : `IDN` · `DON` · `ARB` · `TAC` · `BIE` �
   4. Le déploiement d’une branche qui doit montrer ses enfants la sort de la chaîne et la présente en ligne propre, avec son identité (**ARB-06**).
   5. Les compteurs applicables, les ramifications, les traits de liaison, l’ancrage visuel et les conventions graphiques (territoires, `nestBoost`) accompagnent la chaîne.
   6. Les interactions individuelles autorisées sur un élément révélé ou autonome restent celles de son espace.
+  7. **Racine permanente (V4-REF-14-C1, OUV-10) :** la racine de chaque espace garde toujours sa propre ligne, quels que soient le nombre, la nature et l’état d’expansion de ses enfants. Elle conserve titre, icône, compteur et commandes autorisées ; dans Biens, Stock et À acheter, son `+` reste immédiatement accessible. Les niveaux descendants continuent de se condenser. Dans Actions, la racine suit les règles de la projection, sans `+` de branche.
+  8. **Révélation préalable :** un chemin ne porte aucune commande individuelle (`+`, balayage, appui moyen, renommage, modification rapide, départ de déplacement) puisqu’il représente plusieurs nœuds. Le segment révélé retrouve toutes les interactions autorisées pour son nœud. Le dépôt direct d’un déplacement sur un segment reste permis là où le déplacement l’est.
+  9. **Surfaces tactiles des segments :** chaque segment reçoit les touchers sur toute la hauteur de la ligne et sur sa largeur. Chaque séparateur `›` est partagé en deux moitiés, rattachées aux segments voisins ; l’espace libre après le dernier segment revient au nœud le plus profond, dont la gouttière porte l’icône. L’extension est invisible : hauteur, densité, titres et espacements inchangés.
 - **Conditions :** Chaîne d’ancêtres éligibles de longueur ≥ 2, dans Biens, Stock, À acheter ou Actions.
 - **Règles et paramètres :** Seuil ≥ 2 ; révélation et reconstruction selon ARB-16 ; `nestBoost = longueur de la chaîne − 1` pour les territoires. Une chaîne de longueur 1 reste une ligne ordinaire.
 - **États :** condensé / segment révélé / ligne autonome.
@@ -415,9 +418,9 @@ Format `<DOMAINE>-<nn>`. Préfixes : `IDN` · `DON` · `ARB` · `TAC` · `BIE` �
   - **Incorrect :** réserver le mécanisme au seul espace Actions ; masquer le titre d’un segment ; appliquer au chemin une opération interdite dans cet espace (déplacement en Actions, par exemple).
   - **Absent :** aucune condensation alors qu’une chaîne ≥ 2 est éligible.
 - **Références :** V4-08-C2 ; V4-11-C1 ; UX-04 ; V4-REF-06-C2 ; UX §2 bis
-- **Statut décision :** Exigence approuvée (généralisation C2). L’exclusivité Actions est remplacée (**RET-19**).
-- **Implémentation :** **V4-REF-14** mutualise le mécanisme dans le socle (`TreePathCompaction`, `TreePathRow`) et l’applique aux quatre espaces. Biens, Stock et À acheter : segment touché révélé, recondensation au geste suivant ailleurs, territoires avec `nestBoost`, ancrage, dépôt d’un déplacement dans un segment (imbrication). Sur un chemin matériel, ni `+`, ni balayage, ni départ de déplacement : ces commandes reviennent sur le segment révélé (point ouvert **OUV-10**). Un nœud porteur d’un état de travail garde sa ligne (consultation, balayage, valorisation, renommage, hôte ou ancre d’un champ rapide, cible d’éditeur de rappel, source de déplacement, chargement ou erreur).
-- **Qualification :** tests automatisés ciblés (`test/app/tree_path_convergence_test.dart`), avec mutations détectées. Observé sur le Motorola de référence (14204) : formation, révélation et recondensation dans Biens et À acheter (données réelles, par repli et sans écriture) et dans Stock (donnée temporaire retirée). Actions : aucune chaîne ≥ 2 sur les données réelles ; régression écartée par les tests existants. Réception utilisateur non réalisée.
+- **Statut décision :** Exigence approuvée (généralisation C2). L’exclusivité Actions est remplacée (**RET-19**). Points 7 à 9 décidés par **V4-REF-14-C1** (OUV-10 résolu ; éligibilité de la racine remplacée, **RET-21**).
+- **Implémentation :** **V4-REF-14** mutualise le mécanisme dans le socle (`TreePathCompaction`, `TreePathRow`) et l’applique aux quatre espaces. Biens, Stock et À acheter : segment touché révélé, recondensation au geste suivant ailleurs, territoires avec `nestBoost`, ancrage, dépôt d’un déplacement dans un segment (imbrication). Sur un chemin, ni `+`, ni balayage, ni départ de déplacement : ces commandes reviennent sur le segment révélé (point 8). **V4-REF-14-C1** : `TreePathCompaction.condense` n’admet aucune ligne de profondeur 0 (règle commune aux quatre espaces) ; `TreePathRow` étend les surfaces tactiles (point 9). Un nœud porteur d’un état de travail garde sa ligne (consultation, balayage, valorisation, renommage, hôte ou ancre d’un champ rapide, cible d’éditeur de rappel, source de déplacement, chargement ou erreur).
+- **Qualification :** tests automatisés ciblés (`test/app/tree_path_convergence_test.dart`), avec mutations détectées. Observé sur le Motorola de référence (14204) : formation, révélation et recondensation dans Biens et À acheter (données réelles, par repli et sans écriture) et dans Stock (donnée temporaire retirée). Actions : aucune chaîne ≥ 2 sur les données réelles ; régression écartée par les tests existants. **V4-REF-14-C1** : racine permanente, surfaces tactiles (hauteur, moitiés de séparateur, espace final), interactions du segment révélé et géométrie inchangée (hauteur 40, texte au même rectangle) couvertes par des tests ciblés avec mutations détectées. Observation physique de ces points en attente : appareil déconnecté pendant l’intervention. Réception utilisateur non réalisée.
 
 
 ### ARB-06 — Conservation de l’information structurelle au déploiement
@@ -760,7 +763,7 @@ Aucun de ces paramètres n'est réglable par l'utilisateur. Tests existants : `t
   1. **Détection :** glissement horizontal vers la droite sur la ligne (`GestureDetector.onHorizontalDrag*`, slop plateforme — **pas** 56 dp). Offset = somme des déplacements `dx`, borné à `[0 ; extent]`.
   2. **Présentation :** panneau en **overlay** à gauche, fond `chipFill`, icônes seules de 20 dp dans des slots de **44 dp** (libellé en `Semantics`, aucun Tooltip) ; **la ligne ne se translate pas** (icône, titre, indentation, rails immobiles) ; largeur visible = offset borné ; `HitTestBehavior.translucent`.
   3. **Engagement :** au relâchement, offset ≥ **50 %** de l'extent (`count × 44`) → ouvert plein ; sinon fermé. **Le balayage seul n'exécute rien** : une action n'agit qu'au **tap** sur son slot ; Retirer et Supprimer ouvrent ensuite leurs dialogues/confirmations existants.
-  4. **Contenu et ordre (LTR) :** **Renommer**, [**Retirer** — Biens item/contenant], **Supprimer**, [**Rappel** — réservé ; `reminderEligible(node)` = faux pour tout nœud, donc jamais présent sur un nœud matériel].
+  4. **Contenu et ordre (LTR) :** **Renommer**, [**Retirer** — Biens item/contenant], **Supprimer**, [**Rappel** — réservé ; `reminderEligible(node)` = faux pour tout nœud, donc jamais présent sur un nœud matériel]. **Cohérence sémantique (V4-REF-14, confirmée C1) :** une même opération porte le même libellé dans les quatre espaces (Renommer, Supprimer, y compris dans les confirmations) ; « Retirer » reste réservé au retrait de l’inventaire de Biens, opération métier distincte.
   5. **Matrice (`leadingSwipeCount`) [T] :** Biens emplacement non protégé **2** ; Biens bien simple/bien-contenant **3** ; Stock emplacement/produit **2** ; À acheter emplacement/besoin **2** ; racines permanentes et « À classer » **0** (pas de balayage).
   6. **Actions [C] :** **feuilles** seulement, **3 slots fixes** : Renommer · Supprimer · **Activer le rappel** (crée un rappel de **7 jours** actif ; sans effet si déjà actif, sans panneau ni dialogue) ; **branches et paths : pas de balayage**.
   7. **Renommer :** remplace la ligne par le champ rapide prérempli du **nom brut** (jamais le nom affiché) → `renameNode` (même id, parent, ordre, descendants, valorisation, médias, `icon_key` intacts) ; racine : fiche seulement.
@@ -790,7 +793,7 @@ Aucun de ces paramètres n'est réglable par l'utilisateur. Tests existants : `t
   1. **Détection / présentation / engagement :** identiques à TAC-05, vers la **gauche** ; panneau à droite ; offset borné à `[-extent ; 0]` ; seuil 50 % ; le geste n'exécute rien.
   2. **Biens, bien simple ou bien-contenant :** **4 slots, dans cet ordre** : **Vendre · Donner · Réparer · Créer une action**. Le slot de l'objectif **courant** est signalé (`selected`). **Aucun n'existe plus au balayage** : retirer un objectif se fait **sur la fiche Bien** uniquement ; toucher l'objectif déjà actif ne le bascule pas vers Aucun. « Créer une action » ouvre la fiche Action avec le bien **préassocié** et **ne modifie pas l'objectif** (REL-01).
   3. **Effets des objectifs :** `updateItemObjective` (champs conservés) ; l'objectif crée/actualise/retire l'action `objective_*` correspondante selon V4-13 (BIE-03/REL-02) ; objectif ≠ retrait ≠ suppression.
-  4. **À acheter, besoin :** **2 slots** : **Acheter** (ouvre le parcours d'acquisition, ACH-03) · **Abandonner** (confirmation, retire le besoin, ACH-04) ; libellés **toujours distincts** de Supprimer (LTR).
+  4. **À acheter, besoin (V4-REF-16) :** **2 slots, dans cet ordre** : **Acquérir vers Biens** · **Acquérir vers Stock**. Chacun ouvre le parcours d'acquisition (ACH-03) avec sa destination présélectionnée, modifiable sur l'écran ; aucune destination n'est présumée. Icônes : celles des destinations Biens et Stock de la barre de navigation. L'abandon ne figure plus au balayage ; il reste accessible depuis la fiche du besoin (ACH-04). Remplace « Acheter · Abandonner » (**RET-23**).
   5. **Stock, emplacements (tous espaces), racines, « À classer » :** **0 slot** — pas de RTL (`trailingSwipeCount = 0`).
   6. **Actions :** aucun balayage RTL (le balayage LTR des feuilles est TAC-05).
 - **Conditions :** `swipeEnabled` ; type concerné (item/contenant Biens ; besoin À acheter).
@@ -799,11 +802,11 @@ Aucun de ces paramètres n'est réglable par l'utilisateur. Tests existants : `t
 - **Exceptions :** Stock = LTR seul ; emplacements sans RTL ; l'ancien slot Aucun n'est plus proposé (RET).
 - **Interactions :** BIE-03 ; REL-01/REL-02 ; ACH-03/04 ; TAC-05/09 ; ACT-03.
 - **Applicabilité espaces :** Biens (**S**) ; À acheter (**S**) ; Stock (**N**) ; Actions (**N**).
-- **Données / persistance :** Engine (objectif, actions, achat/abandon).
+- **Données / persistance :** Engine (objectif, actions, acquisition).
 - **Critères de conformité observables :**
-  - **Complet :** 4 slots Biens dans l'ordre ci-dessus ; 2 slots besoin ; 0 ailleurs ; « Créer une action » sans effet sur l'objectif ; objectif courant visible.
+  - **Complet :** 4 slots Biens dans l'ordre ci-dessus ; 2 slots besoin (Biens, Stock) ouvrant l'acquisition vers la destination choisie ; 0 ailleurs ; « Créer une action » sans effet sur l'objectif ; objectif courant visible.
   - **Partiel :** compte correct mais ordre ou mise en évidence manquants.
-  - **Incorrect :** slot Aucun au balayage ; « Créer une action » qui change l'objectif ; Acheter exécuté sans écran d'acquisition ; RTL sur Stock.
+  - **Incorrect :** slot Aucun au balayage ; « Créer une action » qui change l'objectif ; acquisition exécutée sans écran d'acquisition ; slot Stock ouvrant une acquisition destinée aux Biens ; slot d'abandon au balayage ; RTL sur Stock.
 - **Références :** `trailingSwipeCount` ; `inventory_tree_screen.dart` (`_TreeItem` swipe) ; V4-ACT-02 §3.3 ; V4-ACT-06 §3 ; V4-13 ; contrats §3.3.
 - **Statut décision :** Retenu.
 
@@ -889,7 +892,7 @@ Aucun de ces paramètres n'est réglable par l'utilisateur. Tests existants : `t
   - **Partiel :** protection correcte dans certains espaces seulement (voir divergence).
   - **Incorrect :** deux sous-lignes ; drag qui efface un brouillon ; balayage d'espace gagnant un balayage de ligne.
 - **Références :** `tree_interaction_coordinator.dart` ; `tree_interaction_session.dart` ; `tree_geometry_policy.dart` ; V3-ARCH-03 §7-11 ; V3-STAB-01 ; `test/app/tree/tree_interaction_coordinator_test.dart`.
-- **Statut décision :** Retenu. Critère « modifié » et protection du renommage modifié décidés par V4-REF-13-C1 (RET-20 ; OUV-05 résolu pour cette disposition). Divergence Actions (X3) levée en code par V4-REF-13 et V4-REF-13-C1 : même coordinateur, mêmes règles ; niveau de qualification dans le rapport V4-REF-13-C1. **V4-REF-14** : un renommage entièrement effacé est modifié (interprétation de « modification réelle » retenue par l'ingénierie, soumise à réception du propriétaire) ; un brouillon modifié masqué par une actualisation ou un repli est révélé au geste suivant, jamais fermé (Biens, Stock, À acheter).
+- **Statut décision :** Retenu. Critère « modifié » et protection du renommage modifié décidés par V4-REF-13-C1 (RET-20 ; OUV-05 résolu pour cette disposition). Divergence Actions (X3) levée en code par V4-REF-13 et V4-REF-13-C1 : même coordinateur, mêmes règles ; niveau de qualification dans le rapport V4-REF-13-C1. **V4-REF-14** : un renommage entièrement effacé est modifié (décision confirmée par **V4-REF-14-C1** ; un titre vide reste inadmissible à l'enregistrement, TAC-10) ; un brouillon modifié masqué par une actualisation ou un repli est révélé au geste suivant, jamais fermé (Biens, Stock, À acheter).
 
 ### TAC-10 — Validation / annulation inline
 
@@ -900,7 +903,7 @@ Aucun de ces paramètres n'est réglable par l'utilisateur. Tests existants : `t
   1. **Création/renommage rapide (champ natif) :** validation par l'**action « Terminé »** du clavier (`TextInputAction.done`, `onSubmitted`) ; **pas de ✓** dans cette ligne ; annulation/fin par la **croix** en Zone C (libellé `finishEntry`). Longueur ≤ 80. Ligne commune aux quatre espaces, renommage et sœur Actions compris (`TreeQuickEntryRow`, V4-REF-13-C1).
   2. **Anti-doublon :** verrou **synchrone** `quickSaving` posé **avant** toute opération asynchrone ; `onEditingComplete` neutralisé (`() {}`) pour empêcher le `nextFocus` implicite qui rejouait la validation ; contrôles désactivés pendant l'enregistrement.
   3. **Nom vide :** aucune écriture ; le champ reste ouvert (Biens/Stock/À acheter : silencieux ; Actions : message « nom requis » — écart consigné, X12).
-  4. **Succès :** un seul élément créé ; champ et clavier **fermés** ; ancre Y conservée ; pas de snackbar de succès (le résultat visible suffit). **Cycle unique** (V3-06-D §2) : aucune boucle de saisie.
+  4. **Succès :** un seul élément créé ; champ et clavier **fermés** ; ancre Y conservée ; pas de message de succès (le résultat visible suffit, MSG-01). **Cycle unique** (V3-06-D §2) : aucune boucle de saisie.
   5. **Échec :** le texte saisi est **restauré**, le champ reste ouvert, message explicite (nom requis / trop long / doublon de nom de bien avec emplacement en conflit / racine refusant un bien simple / emplacement système protégé / indisponible / erreur générique).
   6. **Renommage :** nom **inchangé** → fermeture sans écriture ; sinon `renameNode` ; mêmes messages d'erreur ; un renommage modifié est protégé comme un brouillon de création (TAC-09 §4 ; OUV-05 résolu par V4-REF-13-C1).
   7. **Valorisation inline et intervalle de rappel (Actions) :** contrôles **✓ / ×** : valeur **fixe en Zone B**, ✓ **à gauche** de Zone B, dans les bornes de la ligne (V4-REF-13, D09-15), × **remplaçant le `+`** en Zone C (aucun saut de taille ou de position). **Règle de géométrie :** tout contrôle doit rester **dans** le hit-test de son hôte (V4-16 : un ✓ hors des bornes envoyait le tap au corps de ligne et annulait la saisie sans `setReminderInterval`).
@@ -1020,12 +1023,13 @@ Aucun de ces paramètres n'est réglable par l'utilisateur. Tests existants : `t
 - **Règles et paramètres :** Zone B ; overflow int64 contrôlé.
 - **États :** none / financial / sentimental
 - **Exceptions :** Libellé « Sans valeur financière » vs vide : V1 **incertain** ; minimal = ne pas inventer `0 $`.
-- **Interactions :** TAC-08 ; ACH-03 (D06) ; recherche.
+- **Sauvegarde et restauration :** les quatre états — aucune, 0 $, montant positif, sentimentale — sont restitués **à l'identique** (SAU-02, V4.1-REF-22). Seules les sauvegardes V1 (données de schéma 1), où 0 $ était le défaut de création antérieur à dev-17, voient leur 0 $ financier lu comme « aucune » (`RET-43`).
+- **Interactions :** TAC-08 ; ACH-03 (D06) ; recherche ; SAU-02.
 - **Applicabilité espaces :** Biens
 - **Données / persistance :** valuation
 - **Critères de conformité observables :**
-  - **Complet :** exclusive ; aucune ≠ 0 $ ; ♥ cycle/tap ; totaux $ sans sentimental.
-  - **Incorrect :** forcer 0 $ ; convertir sentimental en $.
+  - **Complet :** exclusive ; aucune ≠ 0 $ ; ♥ cycle/tap ; totaux $ sans sentimental ; 0 $ explicite conservé après export puis restauration.
+  - **Incorrect :** forcer 0 $ ; convertir sentimental en $ ; effacer un 0 $ explicite à la restauration d'une sauvegarde postérieure à V1.
 - **Références :** V1 ; UX-CORR-05 ; V4-07-C1 ; V4-16-ajust
 - **Statut décision :** Retenu — E6
 
@@ -1124,7 +1128,7 @@ Aucun de ces paramètres n'est réglable par l'utilisateur. Tests existants : `t
 - **Finalité :** Besoins d’achat.
 - **Besoin :** Suivre les manques.
 - **Justification :** V3.
-- **Comportement attendu :** Besoins, quantités, acquisition Biens/Stock, abandon ; RTL Acheter/Abandonner.
+- **Comportement attendu :** Besoins, quantités, acquisition Biens/Stock, abandon ; RTL Acquérir vers Biens / Acquérir vers Stock (V4-REF-16, TAC-06) ; abandon depuis la fiche du besoin.
 - **Conditions :** `space=to_buy`.
 - **Règles et paramètres :** Acquisition/abandon : rappel besoin legacy supprimé si présent.
 - **États :** —
@@ -1380,16 +1384,20 @@ Aucun de ces paramètres n'est réglable par l'utilisateur. Tests existants : `t
 - **Besoin :** Enrichissement.
 - **Justification :** V3/V4.
 - **Comportement attendu :** Formulaires par type ; validation Engine ; progressivité des champs.
+  1. **Validation sans modification effective (décision A1, V4-REF-15-C1).** Dans les fiches de modification des quatre espaces, valider sans avoir modifié aucune valeur ferme la fiche **sans écriture** : ni horodatage, ni historique, ni relation, ni configuration temporelle, ni programmation, ni mouvement de stock, ni synchronisation d’objectif, ni document ne sont réécrits. Une valeur modifiée puis rétablie, ou plusieurs valeurs toutes rétablies, ne constituent pas une modification. La détection compare les **valeurs effectives** (texte rogné, montant ou nombre interprété, sélection), non l’interaction avec un champ. Les effets de consultation propres à l’ouverture (acquittement du rappel, indicateur de fiche non consultée) sont conservés. Une création valide n’est jamais empêchée.
+  2. **Validation d’un seul tenant.** Ce que la fiche enregistre (champs, niveau Stock, rappel d’une Action, documents d’un Bien) est validé dans une seule transaction du moteur ; un échec ne laisse ni création ni modification partielle et la fiche conserve la saisie.
+  3. **Fiche Bien préservée (décision A3, V4-REF-15-C1).** Champs, commandes et présentation de la fiche Bien sont conservés à l’identique ; les informations d’achat non exposées restent non exposées (**INV-05**, **RET-15**). Aucune reconnaissance, extraction ni interprétation documentaire (**REP-04**).
 - **Conditions :** Via `+` / FAB / menu.
-- **Règles et paramètres :** Indicateur non posé si fiche présentée.
+- **Règles et paramètres :** Indicateur non posé si fiche présentée. Le dialogue d’abandon et la fermeture sans écriture reposent sur la même détection des modifications.
 - **États :** —
 - **Exceptions :** —
-- **Interactions :** Poseurs DON-06
+- **Interactions :** Poseurs DON-06 ; FIC-04 ; BIE-06 ; TAC-10.6 (même principe sur les renommages rapides)
 - **Applicabilité espaces :** Selon espace
 - **Données / persistance :** DB
-- **Critères de conformité observables :** Enregistrement OK / erreur.
-- **Références :** V3 ; ACT
-- **Statut décision :** Retenu
+- **Critères de conformité observables :** Enregistrement OK / erreur. Fiche validée sans modification effective : fermée, aucune donnée ni horodatage changé.
+- **Références :** V3 ; ACT ; V4-REF-15 ; V4-REF-15-C1
+- **Statut décision :** Retenu. Points 1 et 3 décidés par **V4-REF-15-C1** (A1, A3).
+- **Implémentation :** **V4-REF-15-C1.** Fiche Action : `_dirty` (titre affiché rogné, précisions sérialisées, brouillon de rappel) ; fiche des Biens, Stock et À acheter : `_hasChanges`, qui interprète référence, prix cible et montant. Testé dans les quatre espaces (mutations détectées) ; non observé sur appareil.
 
 ### FIC-02 — Sélecteur hiérarchique pas-à-pas
 
@@ -1399,6 +1407,7 @@ Aucun de ces paramètres n'est réglable par l'utilisateur. Tests existants : `t
 - **Comportement attendu :**
   - UI partagée `InventoryHierarchyStepSelector` / `InventoryParentField` ; surface ~**80 dp** ; commandes **`+` · ↑ · ↓** ; **pas** de scroll interne de roulette position ; dropdown / `compactRoulette` position **retirés**.
   - **Position** (fiches Biens/Stock/À acheter / acquisition) : `+` = **créer un emplacement** ; flèches DFS précédent/suivant ; limites = flèches désactivées.
+  - **Présélection prédictive** (fiches de création Biens/Stock sans parent contextuel, acquisition ; V4-REF-19, ENV-04) : le champ Position ne présente que des emplacements réels ; d'après le nom, le meilleur emplacement adapté est présélectionné tant que l'utilisateur n'a pas choisi, et jusqu'à trois emplacements adaptés sont proposés sous le sélecteur. Les destinations virtuelles sont retirées (**RET-28**).
   - **Cible bien — fiche Action** : `+` = **bascule mode nom** (« Nouveau bien », nom seul) — **pas** création d’emplacement ; retour mode sélection **sans** perdre intention/précisions ; profondeurs relatives au contexte ; **édition** = bien associé **lecture seule**.
   - Titre d’action **jamais** prérempli du nom du bien (ACT-06 — **supersède** « sync titre miroir » V4-17).
   - Création rapide roulette biens depuis emplacement Actions : **retirée** (ACT-06 / RET-04 — E5).
@@ -1441,14 +1450,14 @@ Aucun de ces paramètres n'est réglable par l'utilisateur. Tests existants : `t
   1. **Activation dans la fiche.** À la création et à la modification, l’utilisateur peut activer un rappel sans balayage préalable. Tant qu’il ne choisit pas d’autres valeurs, les défauts établis s’appliquent : intervalle **7** jours, heure **08:00** locale (**RAP-01**, **RAP-09**). Créer une action n’active pas un rappel tout seul.
   2. **Fréquence.** Roulette de **1 à 90** jours inclus. Une valeur historique supérieure à 90 reste lisible et n’est pas réduite silencieusement ; elle est remplacée seulement si l’utilisateur valide une nouvelle valeur dans la plage (V4-RAP-01). Le cycle prédéfini 1→3→7→14→30 est une disposition remplacée : il ne revient pas (**FIC-05**, **RET** implicite déjà portée par l’abandon d’usage ; C2 interdit de le réintroduire).
   3. **Heure et minute.** Deux choix, heures 00..23 et minutes 00..59. Défaut 08:00.
-  4. **Validation et annulation.** La validation inscrit la fréquence, l’heure et la minute et aligne la prochaine occurrence. L’annulation, ou la fermeture qui abandonne l’édition en cours, ne modifie ni l’intervalle ni l’heure déjà enregistrés. Même discipline que la roulette inline : le brouillon n’est pas validé par un toucher extérieur involontaire.
+  4. **Validation et annulation.** La validation inscrit la fréquence, l’heure et la minute et aligne la prochaine occurrence. L’annulation, ou la fermeture qui abandonne l’édition en cours, ne modifie ni l’intervalle ni l’heure déjà enregistrés, et ne retire pas le rappel (§8). Même discipline que la roulette inline : le brouillon n’est pas validé par un toucher extérieur involontaire. Une validation sans modification effective n’écrit rien (**FIC-01** §1) : si la configuration initiale est rétablie exactement, le rappel, son identité et ses états temporels (ancre, report, acquittement) sont conservés.
   5. **Prochaine occurrence.** Première échéance = premier matin de l’heure choisie, strictement après l’ancre plus l’intervalle complet. Changer l’intervalle pose une nouvelle ancre et recalcule. Pas de rattrapage en rafale (**RAP-09**).
   6. **Conservation.** Modifier le titre, les précisions ou le bien associé ne réinitialise pas la fréquence, l’heure, l’ancre, le report ni l’acquittement. Le changement d’objectif d’un bien conserve le rappel de l’action d’origine (**BIE-03**).
   7. **Récurrence et restitution.** Un rappel activé se retrouve sur la ligne (`N🔔`), dans la fiche, dans la consultation et, lorsqu’une attention est due, dans la cloche et la notification. Ces surfaces lisent la même configuration (**RAP-01**, **RAP-04**, **RAP-05**).
-  8. **Retrait.** Le retrait explicite du rappel depuis la fiche supprime le rappel et sa planification, y compris avant l’enregistrement du reste de la fiche (comportement déjà établi). Ce retrait n’est pas la désactivation.
+  8. **Retrait (décision A2, V4-REF-15-C1 ; remplace le retrait immédiat, RET-22).** Retirer un rappel enregistré depuis la fiche est une **modification non validée** : le rappel et sa programmation restent inchangés jusqu’à la validation de la fiche. La validation applique le retrait avec les autres modifications, dans la même transaction ; l’annulation de la programmation Android n’a lieu qu’après la validation locale. L’annulation de la fiche conserve le rappel ; un échec conserve les données, la programmation et la saisie. Le retrait d’un brouillon jamais enregistré n’écrit rien. Réactiver dans la même fiche un rappel enregistré qu’on vient de retirer restitue sa configuration enregistrée ; réactiver un rappel jamais enregistré part des défauts (§1). Ce retrait n’est pas la désactivation (**Q5**).
 - **Conditions :** Fiche de création ou de modification d’une Action.
 - **Règles et paramètres :** Bornes 1..90 ; défauts 7 j et 08:00 ; unicité d’un rappel par action. **Désactivation** sans suppression, **réactivation** d’un rappel désactivé autrement que par une nouvelle activation, et **report** depuis l’application : surfaces non tranchées (**Q5**). Ce mandat ne les crée pas.
-- **États :** sans rappel / brouillon temporel / rappel enregistré.
+- **États :** sans rappel / brouillon temporel / rappel enregistré / rappel enregistré dont le retrait attend la validation.
 - **Exceptions :** Valeur legacy > 90 conservée jusqu’à une validation dans la plage. Report legacy en jours conservé jusqu’à son échéance (**RAP-02**), distinct de la fréquence.
 - **Interactions :** RAP-01 ; RAP-06 ; RAP-09 ; RAP-10 ; RAP-12 ; TAC-07 ; FIC-05 ; IDN-04
 - **Applicabilité espaces :** Actions (configuration). Présentation du rappel : transversale.
@@ -1459,8 +1468,8 @@ Aucun de ces paramètres n'est réglable par l'utilisateur. Tests existants : `t
   - **Ouvert (Q5) :** aucune exigence nouvelle sur une commande « désactiver », « réactiver » ou « reporter » dans la fiche ou la bulle.
 - **Références :** V4-RAP-01 ; V4-05-C5 ; contrats §4.4–4.5 (détail de grille) ; V4-REF-06-C2
 - **Statut décision :** Exigence approuvée (C2). **Q4** résolu. **Q5** ouvert. Le cycle n’est pas réintroduit (**Q3** résolu).
-- **Implémentation :** la lecture C1 montre les sélecteurs de fréquence et d’heure dans la fiche seulement si un rappel existe déjà, et aucune activation de rappel dans la fiche de création. L’activation courante est le balayage (**RAP-06**). Écart : évolution approuvée non réalisée. Ne pas rabaisser la norme à cet écart.
-- **Qualification :** roulette, heure, validation et annulation qualifiées pour un rappel déjà actif (V4-RAP-01, observations). L’activation initiale depuis la fiche n’est pas qualifiée.
+- **Implémentation :** **V4-REF-15.** La fiche de création et la fiche de modification sans rappel proposent « Activer le rappel ». L’activation ouvre un brouillon (7 j, 08:00) avec la roulette 1..90 et l’heure ; rien n’est écrit avant la validation. La validation écrit l’action et le rappel dans **une seule transaction** du moteur (`createAction`, `createActionWithNewSimpleGoods`, `updateAction` avec `ActionReminderDraft`) ; la planification Android est émise après la validation locale, en une seule demande. Un échec ne laisse aucun état partiel et la fiche conserve la saisie. L’annulation d’un brouillon ne produit aucun effet ; « Retirer le rappel » sur un brouillon l’abandonne simplement. En modification, seuls les champs changés sont transmis (l’heure seule conserve l’ancre, §5). **V4-REF-15-C1 :** le retrait d’un rappel enregistré est différé jusqu’à la validation (`updateAction(removeReminder:)`, même transaction ; annulation Android émise après) ; une fiche validée sans modification effective se ferme sans écriture. La fiche ne change jamais l’état activé d’un rappel existant (**Q5**). Le bouton d’activation n’apparaît qu’après la lecture du rappel existant.
+- **Qualification :** roulette, heure, validation et annulation qualifiées pour un rappel déjà actif (V4-RAP-01, observations). V4-REF-15 : activation dans la fiche, validation transactionnelle, échec sans état partiel, annulation sans effet, valeur historique > 90 lisible, équivalence avec le balayage — **tests ciblés** (mutations détectées). V4-REF-15-C1 : retrait différé, annulation après retrait, retrait validé avec d’autres modifications, échec après retrait, réactivation, rétablissement exact sans écriture — **tests ciblés** (mutations détectées). Installation et observation sur appareil **non réalisées** (appareil déconnecté). Réception utilisateur non réalisée.
 
 
 # 11. Objectifs, intentions et précisions
@@ -1586,6 +1595,7 @@ Aucun de ces paramètres n'est réglable par l'utilisateur. Tests existants : `t
   6. **Décompte.** Aujourd’hui, Hier, Avant-hier, et un libellé sobre pour un âge supérieur, informent. Ils n’excluent pas (**RAP-11**). Le décompte « prochain » parle de l’échéance suivante, non de l’âge.
   7. **Pastille.** Nombre entier des entrées visibles selon le point 1. Absente si ce nombre est zéro. Elle ne compte pas les rappels configurés encore non dus, ni ceux qui sont acquittés ou reportés.
   8. **Bulle.** Commandes Vu et Consulter. Pas de Reporter dans la bulle. La configuration du rappel n’est pas détruite lorsqu’une entrée quitte la liste.
+  9. **Profils (ENV-01, décision D6).** La cloche, sa pastille et la bulle sont **transversales** : elles réunissent les rappels des profils ouverts, dans l'ordre commun, chaque entrée identifiée par le nom de son profil dès que deux profils existent. **Vu** et les réglages de la bulle agissent dans la base du profil de l'entrée, **sans changer de profil** ; **Consulter** une entrée de l'autre profil active ce profil (refusé pendant une saisie, ENV-01 point 5) puis ouvre la fiche Action.
 - **Conditions :** Cloche de la barre, dans les quatre espaces.
 - **Règles et paramètres :** Une entrée par rappel. L’échéance affichée est la dernière due sur la grille, non la seule prochaine échéance déjà future après replanification.
 - **États :** visible / masqué par report / retiré par acquittement / absent tant que non dû.
@@ -1608,7 +1618,7 @@ Aucun de ces paramètres n'est réglable par l'utilisateur. Tests existants : `t
 - **Justification :** RAP-04-C3…C8.
 - **Comportement attendu :** Canal `inventory_reminders_v3` HIGH ; ongoing ; groupe attention ; actions Consulter/Reporter/Vu ; alarme exacte + repli ; overlay conditionnel ; FSI non retenue.
 - **Conditions :** Autorisations OS.
-- **Règles et paramètres :** File durable + pont SQLite ; limites OEM.
+- **Règles et paramètres :** File durable + pont SQLite ; limites OEM. **Profils (ENV-01, D6) :** chaque planification native porte une clé `<profil>:<rappel>` (identifiant de notification, étiquette et pont SQLite en dérivent), de sorte que deux rappels d'identifiant identique dans les deux bases restent distincts ; une clé sans profil est historique et désigne Domestique. Les rappels du profil inactif continuent d'être notifiés ; le texte nomme le profil dès que deux profils existent. Vu et Reporter, application arrêtée, écrivent dans la base du profil de la clé ; Consulter active ce profil puis ouvre la fiche.
 - **États :** —
 - **Exceptions :** —
 - **Interactions :** Scheduler natif.
@@ -1635,7 +1645,7 @@ Aucun de ces paramètres n'est réglable par l'utilisateur. Tests existants : `t
   - **Complet :** après le balayage, repère visible et fiche cohérente (7 jours, 08:00, modifiables).
   - **Incorrect :** faire du balayage la seule porte d’activation.
 - **Références :** contrats §4.4 ; FIC-04 ; V4-REF-06-C2
-- **Statut décision :** Parcours rapide retenu. Le parcours fiche est l’évolution **FIC-04**, non présumée implémentée.
+- **Statut décision :** Parcours rapide retenu. Le parcours fiche **FIC-04** est implémenté (V4-REF-15) ; défauts identiques (7 j, 08:00) vérifiés par test. Non qualifié sur appareil.
 - **Implémentation :** le balayage vers un rappel à 7 jours est présent à la lecture C1. L’activation par la fiche ne l’est pas.
 - **Qualification :** le geste d’activation n’est pas requalifié en C2.
 
@@ -1796,8 +1806,9 @@ Aucun de ces paramètres n'est réglable par l'utilisateur. Tests existants : `t
 - **Comportement attendu :**
   1. **Stockage :** `nodes.name` = **texte saisi** (trim, vide refusé, ≤ 80 caractères) ; aucune forme corrigée n'est jamais écrite ; titres existants non réécrits ; la fiche de modification retrouve la saisie brute.
   2. **Trois pipelines distincts :** (a) `InventoryName.normalizeForStorage` (persistance) ; (b) **`TitleOrthography` — affichage seulement** (`inventoryDisplayName`) ; (c) **`TitleLinguistics` — interprétation** (icônes, unicité) — LIN-03. (b) ne nourrit **pas** (c) : la résolution d'icônes appelle `interpret(…, includeDisplayOrthography: false)` et est donc **indépendante de Hunspell**.
-  3. **Orthographe d'affichage (b) :** correction **uniquement** si une seule graphie plausible (stems Hunspell fr/en/es embarqués) ; sinon **un seul** candidat à distance de Damerau-Levenshtein 1 ; en cas de doute, **mot conservé** ; protections (majuscules, chiffres, tirets techniques, mots < 4 lettres) ; typographie V3-02 après correction ; jamais de traduction ni de score inventé. La recherche interroge `nodes.name` **et** la forme affichée.
+  3. **Orthographe d'affichage (b) :** correction **uniquement** si une seule graphie plausible (stems Hunspell fr/en/es embarqués) ; sinon **un seul** candidat à distance de Damerau-Levenshtein 1 ; en cas de doute, **mot conservé** ; protections (majuscules, chiffres, tirets techniques, mots < 4 lettres) ; typographie après correction (point 5) ; jamais de traduction ni de score inventé. La recherche interroge `nodes.name` **et** la forme affichée.
   4. **Protections de casse lexicales :** `Lampe` en début = contenu ; `Yamaha`/`DeWalt`/`USB-C` = secondaires/protégés ; camelCase et multi-mots (HomePod, Echo Dot) selon le lexique C10.
+  5. **Typographie d'affichage (capitalisation sélective des titres, FR / EN / ES) :** majuscule initiale sur chaque mot significatif, en conservant en minuscules les articles, déterminants, prépositions, conjonctions et mots de liaison appropriés à la langue (« Salle de Bain », « Maison ou Appartement », « Machine à Café », « Boîte en Plastique », « Couteau du Chef », « Crème pour les Mains », « Sel et Poivre », « Box of Tools », « Aceite de Oliva y Sal ») ; le premier mot est toujours capitalisé s'il est entièrement en minuscules. Les formes élidées (`d'`, `l'`, `qu'`, apostrophe droite ou courbe) gardent leur préfixe en minuscules en cours de titre et capitalisent le mot suivant (« Huile d'Olive », « Chambre d'Amis » ; « L'Atelier » en début de titre). Tout mot contenant déjà une majuscule est laissé intact (acronymes, marques, références techniques, graphies particulières : `iPhone`, `USB-C`, `M4`, `MSR`, `North Face`). Une seule fonction (`InventoryName.display`) sert les arborescences, fiches, chemins, sélecteurs, recherche et rappels ; titres stockés, identités, unicité (LIN-02), résolution d'icônes et sémantique inchangés. Remplace la casse de phrase de V4.1-REF-22 (`RET-44`) et la capitalisation de chaque mot (`RET-42`).
 - **Conditions :** Affichage de tout titre ; résolution automatique d'icône.
 - **Règles et paramètres :** plafond 80 ; stems hors ligne ; aucune dépendance réseau.
 - **États :** —
@@ -1805,7 +1816,7 @@ Aucun de ces paramètres n'est réglable par l'utilisateur. Tests existants : `t
 - **Interactions :** ICO-01 ; LIN-02/03/04 ; REC-01 ; INV (titre).
 - **Applicabilité espaces :** Tous.
 - **Données / persistance :** `name` brut uniquement.
-- **Critères de conformité observables :** **Complet :** « sac de campig MSR » stocké tel quel, affiché « Sac De Camping MSR », fiche : saisie brute ; la résolution d'icône ne change pas si le lexique d'orthographe est absent/chargé. **Incorrect :** normalisation destructive du stockage ; résolution dépendante de Hunspell.
+- **Critères de conformité observables :** **Complet :** « sac de campig MSR » stocké tel quel, affiché « Sac de Camping MSR », fiche : saisie brute ; « salle de bain » → « Salle de Bain », « huile d'olive » → « Huile d'Olive », « machine à café » → « Machine à Café » ; la résolution d'icône ne change pas si le lexique d'orthographe est absent/chargé. **Incorrect :** normalisation destructive du stockage ; résolution dépendante de Hunspell.
 - **Références :** `title_orthography.dart` ; `title_linguistics.dart` ; `testing.md` ; V3-03-C ; V4-09-C2/C3.
 - **Statut décision :** Retenu.
 
@@ -2058,7 +2069,7 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
   3. **Densité 60 %** : **un seul** `saveLayer` d'alpha 0,60 autour de **tous** les territoires (jamais d'alpha par niveau — l'alpha cumulé assombrissait l'imbrication, UX-02-C1).
   4. **Lumière de convergence globale** : un unique dégradé horizontal sur **tout** le viewport vers `lightConvergence`, opacité 0 jusqu'à **51 %** de la largeur, 1 à `min(79 % de la largeur ; début de la colonne des valeurs/commandes)` ; linéaire entre les deux. Équivalence : `B = lerp(M, T, 0,60 × A)` puis `C = lerp(B, L, t)` avec `t = clamp((x − 0,51) / 0,28, 0, 1)` (borne haute raccourcie si la colonne des valeurs commence avant 79 %).
   5. **Contenu fonctionnel** (lignes, titres, icônes, traits, valeurs, `+`) peint **après**, hors opacité et hors lumière.
-- **Géométrie des territoires [C] :** bord **gauche** = `leftForDepth(depth)` = 4 (padding de ligne) + 8 (slot de l'indicateur non consulté) + `indentForDepth(depth)` — la limite suit l'**indentation réelle** (le parent reste visible à gauche des enfants) ; bord **droit** et **bas** = **peek de 4 dp** (`edgePeek`) à l'intérieur du span ; pas d'inset horizontal constant « par niveau ». Zones filtrées par le **rôle** (CHR-04), pas par la profondeur.
+- **Géométrie des territoires [C] :** bord **gauche** = **axe vertical du trait de branchement** dont descend la ligne de tête du groupe, c'est-à-dire l'axe de guide du parent (`leftForDepth(depth)` = 4 (padding de ligne) + 8 (slot de l'indicateur non consulté) + `TreeHierarchy.branchAxisXForDepth(depth)` = `guideAxisX(depth − 1)`) — le coude d'attache est inclus dans le territoire du groupe, le territoire d'un enfant commence sur l'axe de descente de son parent, et le parent reste visible à gauche des enfants ; racine sans branchement : bord de l'icône ; au-delà de `maxVisualIndent`, où les axes fusionnent, le bord ne dépasse jamais le bord de l'icône (décision du propriétaire du 18/12/2026, V4-REF-18-C1, RET-27) ; bord **droit** et **bas** = **peek de 4 dp** (`edgePeek`) à l'intérieur du span ; pas d'inset horizontal constant « par niveau ». Zones filtrées par le **rôle** (CHR-04), pas par la profondeur.
 - **Conditions :** Surface de travail des quatre espaces ; recalcul à l'ouverture/repli (spans sur les lignes visibles, y compris slots de path Actions via `nestBoost`) ; synchronisation au défilement (`markNeedsPaint`).
 - **Règles et paramètres :** `AppearanceDefaults` fixes : `matterDensity` 0,60 · `lightTransitionStart` 0,51 · `lightTransitionFull` 0,79 · `topFusionHeight` 0,11 · `surfaceCornerRadius` 12 · `surfaceInsetPerNest` 4 (utilisé comme `edgePeek`). Non réglables ; `presence`/`clarity` historiques ignorés.
 - **États :** —
@@ -2093,8 +2104,9 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
   | FAB | fond `selectionAccent`, icône `dominant`, élévation 3, cercle |
   | Cartes / dialogues / feuilles inférieures | `card` ; cartes : bord `outline`, coins 12 ; feuilles : coins supérieurs 16 |
   | Chips / sélecteurs | `chipFill` (alias d'identité synchronisés) |
-  | Champs : focus | `focusAccent` |
-  | Textes | `bodyText` (principal), `mutedText` (secondaire) |
+  | Champs : focus | rôle `active` (CHR-06, issu de `focusAccent`) |
+  | Textes | `bodyText` (principal), rôle `muted` (secondaire, issu de `mutedText`, CHR-06) |
+  | `ColorScheme.primary` | `dominant` en expression claire ; rôle `accent` (CHR-06) en expression sombre, `onPrimary` = `dominantDeep` (V4-REF-16) |
   | Ligne sélectionnée | `selectedRow` ; lavis `selectionSoft` (conteneur secondaire) |
   | Traits d'arbre | `treeGuide` (CHR-02/ARB-03) |
 
@@ -2118,9 +2130,9 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
 - **Comportement attendu :**
   1. **Détermination du rôle (`chromaticRoleFor`) [C] :** feuille Action → `action` ; `item` → `goods` ; `item_container` → `containingGoods` ; `location` : racine permanente → `inventory` ; avec **au moins un enfant direct** `item`/`item_container` → `materialContext` ; sinon (y compris enfants **non encore chargés**) → `intermediateLocation`. En Stock/À acheter, les feuilles matérielles partagent le rôle `goods`.
   2. **Rôle → surface (`surfaceZoneForRole`) :** `inventory` → `master` ; `intermediateLocation` → `structuralParent` ; `materialContext` → `materialContext` ; `containingGoods` → `materialContainer` ; `goods` et `action` → **aucune** surface propre.
-  3. **Titre = icône :** l'icône d'un nœud (glyphe ou SVG) et son titre utilisent **la même couleur de rôle** (`inventoryTitleColorForNode`) ; idem pour l'icône dynamique du champ rapide et les icônes d'action sœur ; la photo miniature remplace l'icône (ICO-05). Les **traits** de liaison, boutons `+` et indicateurs de rappel restent hors recoloration (`treeGuide` / accents d'attache legacy).
+  3. **Titre = icône :** l'icône d'un nœud (glyphe ou SVG) et son titre utilisent **la même couleur de rôle** (`inventoryTitleColorForNode`) ; idem pour l'icône dynamique du champ rapide et les icônes d'action sœur ; la photo miniature remplace l'icône (ICO-05). Les **traits** de liaison, boutons `+` et indicateurs de rappel restent hors recoloration (`treeGuide` / accents d'attache legacy) ; leur lisibilité relève de CHR-06 (V4-REF-16-C1).
   4. **Jamais selon la profondeur seule** ; aucune progression pâle → foncé imposée.
-  5. **Valeurs :** couleurs par harmonie = **tables A (titres) et B (surfaces)** de CHR-01. *(Les teintes C7 `#287C83`/`#4279BD`… et les titres fixes V3 `#0B3D3A`/`#3D5A73` sont historiques.)*
+  5. **Valeurs :** couleurs par harmonie = **tables A (titres) et B (surfaces)** de CHR-01. La table A donne les couleurs d'identité ; la couleur affichée est leur résolution lisible (CHR-06.6) : identique quand elle est conforme, sinon seule sa luminosité change. *(Les teintes C7 `#287C83`/`#4279BD`… et les titres fixes V3 `#0B3D3A`/`#3D5A73` sont historiques.)*
 - **Conditions :** Lignes d'arbre, champ rapide, projection Actions.
 - **Règles et paramètres :** rôles (6) : `inventory`, `intermediateLocation`, `materialContext`, `containingGoods`, `goods`, `action` ; zones (4) : `master`, `structuralParent`, `materialContext`, `materialContainer`.
 - **États :** — (un emplacement change de rôle quand ses enfants se chargent).
@@ -2156,6 +2168,32 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
 - **Références :** `harmony_launch_cache.dart` ; `HarmonyLaunchCache.kt` ; `MainActivity.kt` ; UX-03-C4 §3-9.
 - **Statut décision :** Retenu — splash natif **best-effort** ; qualification cold 21/21 **non bouclée** (9/21 + contrôles ciblés).
 
+### CHR-06 — Lisibilité des premiers plans
+
+- **Finalité :** Garder lisibles les textes, valeurs, icônes et commandes dans chaque harmonie, claire ou sombre.
+- **Besoin :** Les alias d'identité (`dominant`, `dominantDeep`, `focusAccent`) étaient employés comme couleur de premier plan ; dans les harmonies sombres, ils sont quasi noirs sur des surfaces sombres (ratio ≈ 1:1) ; dans les harmonies claires, `focusAccent` et `mutedText` sont insuffisants sur les territoires teintés.
+- **Justification :** V4-REF-16 (décision du propriétaire : corriger les contrastes insuffisants en exploitant le système chromatique existant).
+- **Comportement attendu :**
+  1. **Source unique :** `HarmonyForegrounds.of(harmonie)` dérive des rôles de premier plan à partir des couleurs de l'harmonie ; `InventoryColors.applyAppearance` les publie (`accent`, `strong`, `mintDeep` = `active`, `mutedText` = `muted`, `actionAccent`, `heart`, `alert`) ; `AppTheme.forHarmony` les applique au thème Material.
+  2. **Rôles et bases :** `accent` (commandes et icônes) = `dominant` en clair, `selectionAccent` en sombre ; `strong` (valeurs et textes appuyés) = `dominantDeep` en clair, `bodyText` en sombre ; `active` (validation, focus, insertion, sélection) = `focusAccent` ; `muted` = `mutedText` ; sémantiques : Action terracotta `#C16B48`, cœur `#D32F2F`, alerte `#FF5252`.
+  3. **Seuils :** ratio WCAG ≥ **4,5** pour les rôles portant du texte ou de petites icônes, ≥ **3** pour le cœur (graphique), contre **chaque** surface de l'harmonie : `neutralSurface`, `card`, `chipFill`, `selectedRow`, `selectionSoft`, `master`, territoires composés à 60 % (CHR-02), `lightConvergence`.
+  4. **Ajustement minimal :** une couleur conforme reste inchangée. Sinon, les rôles d'identité glissent vers `bodyText` (puis noir ou blanc) ; les rôles sémantiques ne changent que de luminosité (teinte et saturation conservées).
+  5. **Surfaces inchangées :** `petroleum` / `petroleumDark` restent la dominante pour les fonds (bouton carré sélectionné, libellé posé sur `mint`, ombre de la cloche) ; AppBar, navigation, FAB et surfaces (CHR-01/02/03) ne changent pas.
+  6. **Titres et icônes d'arbre (V4-REF-16-C1) :** chaque couleur de la table A est résolue par `HarmonyForegrounds.titles` au seuil **4,5** sur toutes les surfaces ci-dessus, en ne modifiant que sa luminosité (teinte et saturation conservées, à l'arrondi 8 bits près) ; `ResolvedAppearanceColors.title` en est la source unique. Une couleur conforme reste exacte (Classique, Minéral…) ; les six rôles restent distincts. Mesure : 31 couleurs sur 126 ajustées, la plus forte étant Swing (≈ 26 % de luminosité).
+  7. **Traits de liaison (V4-REF-16-C1) :** le trait neutre (`treeGuide`) = `HarmonyForegrounds.treeStroke`, ≥ **3** sur les surfaces de l'arbre (`master`, territoires, `lightConvergence`) ; l'accent d'attache (`InventoryColors.guideAccentFor`, mélange titre legacy / trait inchangé) est porté au même seuil par la luminosité seule. Les couleurs legacy des accents sont conservées (CHR-04.3).
+  8. **Pastille chiffrée de la cloche (V4-REF-16-C1) :** terracotta à la luminosité la plus proche de `#C16B48` qui atteint **3** contre la dominante de l'AppBar et porte un chiffre à **4,5** (chiffre foncé `#1A1A1A` ou blanc, selon le meilleur contraste) ; `InventoryColors.bellBadge` / `onBellBadge`.
+  9. **Bouton plein (V4-REF-16-C1) :** fond `ColorScheme.primary`, libellé `onPrimary` ; inchangé en expression claire (dominante, `onDominant`) ; en expression sombre, la forme prend l'accent lisible et reste perceptible (≥ 3 sur `neutralSurface`).
+- **Conditions :** Toujours ; recalculé au changement d'harmonie (mémorisé par harmonie).
+- **Règles et paramètres :** `HarmonyForegrounds.textMinimum` = 4,5 ; `graphicMinimum` = 3.
+- **États :** clair / sombre.
+- **Exceptions :** la feuille de cloche emploie la terracotta sémantique `actionAccent`, l'arbre Actions le titre `action` de l'harmonie : distinction conservée (sémantique Action contre rôle d'arbre).
+- **Interactions :** CHR-01/02/03/04 ; TAC-13 (panneau de balayage) ; TAC-07 (fréquence `N🔔`) ; BIE-02 (valeurs) ; REL-05 (cloche).
+- **Applicabilité espaces :** Les quatre (**C**) et les fiches.
+- **Données / persistance :** — (dérivé de la préférence d'harmonie).
+- **Critères de conformité observables :** **Complet :** chaque rôle, chaque titre d'arbre, le trait neutre, les accents d'attache, la pastille et le bouton plein atteignent leur seuil dans les 21 harmonies (`harmony_foregrounds_test.dart`) ; commandes du balayage, `N🔔`, crayon, ✓ / ×, valeurs et sous-lignes visibles en harmonie sombre. **Incorrect :** premier plan égal à la dominante d'une harmonie sombre ; teinte sémantique perdue (cœur non rouge, Action non terracotta).
+- **Références :** `harmony_foregrounds.dart` ; `app_theme.dart` ; V4-REF-16.
+- **Statut décision :** Retenu (V4-REF-16 ; titres, traits, pastille et bouton plein : V4-REF-16-C1). Réalisé en code et en test ; qualification sur appareil et réception attendues.
+
 # 16. Navigation et conservation des contextes
 
 ### NAV-01 — Barre à quatre destinations
@@ -2180,8 +2218,8 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
 - **Finalité :** Ne pas perdre scroll / expand.
 - **Besoin :** Continuité.
 - **Justification :** V4-11.
-- **Comportement attendu :** État par espace conservé à la navigation.
-- **Conditions :** Changement d’onglet.
+- **Comportement attendu :** État par espace conservé à la navigation. Un changement de profil (ENV-01) ouvre les espaces du profil activé à leur état initial ; il est refusé tant qu'une saisie est ouverte, qui n'est donc jamais perdue.
+- **Conditions :** Changement d’onglet ; changement de profil.
 - **Règles et paramètres :** —
 - **États :** —
 - **Exceptions :** —
@@ -2197,8 +2235,8 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
 - **Finalité :** Depuis notif / cloche.
 - **Besoin :** Prise de connaissance.
 - **Justification :** §10.1.
-- **Comportement attendu :** Ouvre fiche action ; acquitte si Consulter.
-- **Conditions :** `reminder_id`.
+- **Comportement attendu :** Ouvre fiche action ; acquitte si Consulter. Rappel d'un autre profil : ce profil est d'abord activé (ENV-01, RAP-04 point 9).
+- **Conditions :** `reminder_id`, ou clé native `<profil>:<rappel>` (RAP-05).
 - **Règles et paramètres :** —
 - **États :** —
 - **Exceptions :** —
@@ -2218,7 +2256,7 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
 - **Finalité :** Vérité locale.
 - **Besoin :** Offline.
 - **Justification :** V3/V4.
-- **Comportement attendu :** `schemaVersion` 25 ; Engine only writes ; `from < 20` recreate.
+- **Comportement attendu :** `schemaVersion` 25 ; Engine only writes ; `from < 20` recreate. **Une base par profil** (ENV-01) : Domestique à l'emplacement historique, Entreprise sous `profiles/business/` ; mêmes schéma et moteur ; aucune requête ne lit deux bases.
 - **Conditions :** App.
 - **Règles et paramètres :** —
 - **États :** —
@@ -2235,16 +2273,16 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
 - **Finalité :** Export / import local.
 - **Besoin :** Portabilité et récupération.
 - **Justification :** V2 M5.2/M5.3-A (protocole) ; V3-05 ; V4 (data schema **10** courant).
-- **Comportement attendu :** Format 2 ; data schema courant **10** (imports 1–10) ; SHA-256 payload ; médias référencés ; dictionnaire/glyphes **hors** backup. Restauration : confirmation explicite ; journal **`pending` → remplacement SQLite → `db_ready` → vérif médias → `committed`** ; échec avant remplacement = inventaire antérieur conservé ; recovery selon état. Post-restore rappels : `cancelAll` + `reconcile`. Export SAF non chiffré averti.
+- **Comportement attendu :** Format 2 ; data schema courant **10** (imports 1–10) ; SHA-256 payload ; médias référencés ; dictionnaire/glyphes **hors** backup ; orientation (`environment.contexts`, ENV-01), liens d'identité des structures (`environment.links`, ENV-03), confirmation des structures (`environment.unconfirmed`, `environment.confirmation`, ENV-06) et révision de structure (`environment.structure`, ENV-02) exportés et restaurés avec les autres préférences, sans changement de format ; la clé retirée `environment.stock_suggestions` (V4-REF-18) d'une sauvegarde antérieure est restaurée telle quelle et ignorée (V4-REF-19). **Portée : le profil actif** — l'export contient ses seules données (nom de fichier suggéré `inventory-<profil>-<date>`) ; la restauration remplace sa base, ses médias et ses préférences, jamais celles de l'autre profil. Toute sauvegarde, y compris antérieure aux profils, peut être restaurée dans l'un ou l'autre profil ; la confirmation nomme le profil remplacé et avertit, en couleur d'erreur, quand l'orientation de la sauvegarde ne comprend pas l'usage du profil (rien n'est converti). Restauration : confirmation explicite ; journal **`pending` → remplacement SQLite → `db_ready` → vérif médias → `committed`** ; échec avant remplacement = inventaire antérieur conservé ; recovery selon état. Post-restore rappels : annulation des seuls rappels du profil restauré + `reconcile` de ce profil. Export SAF non chiffré averti.
 - **Conditions :** Paramètres.
 - **Règles et paramètres :** Plafond sécurité historique 512 Mio (V2) ; chemins relatifs sanitizés.
 - **États :** pending / db_ready / committed / unreliable
-- **Exceptions :** Import V1 sans médias conservé (compat).
-- **Interactions :** Scheduler ; médias BIE-05/06.
+- **Exceptions :** Import V1 sans médias conservé (compat). Normalisations d'import limitées aux formats qui les justifient : Contenant historique → bien contenant sans valorisation (V1) ; valorisation financière de 0 $ → aucune **uniquement** pour les données de schéma 1 (défaut de création antérieur à dev-17, `RET-43`) ; à partir du schéma 2, toute valorisation enregistrée (aucune, 0 $, montant, sentimentale) est restituée à l'identique (BIE-02, V4.1-REF-22).
+- **Interactions :** Scheduler ; médias BIE-05/06 ; valorisation BIE-02.
 - **Applicabilité espaces :** —
 - **Données / persistance :** Fichier + staging
 - **Critères de conformité observables :**
-  - **Complet :** roundtrip métier + médias ; recovery ne laisse pas d’écritures en `unreliable` non signalé.
+  - **Complet :** roundtrip métier + médias, valorisations comprises (0 $ explicite conservé) ; recovery ne laisse pas d’écritures en `unreliable` non signalé.
   - **Incorrect :** succès UI avant `committed` ; perte silencieuse si échec mid-restore.
 - **Références :** `backup_contract` ; M5.2 ; M5.3-A
 - **Statut décision :** Retenu
@@ -2254,7 +2292,7 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
 - **Finalité :** Harmonie choisie.
 - **Besoin :** Personnalisation.
 - **Justification :** UX-03.
-- **Comportement attendu :** Drift appearance + miroir launch.
+- **Comportement attendu :** Drift appearance + miroir launch. **Par profil** (ENV-01) : chaque base garde son harmonie ; seule celle du profil actif est appliquée et recopiée dans le miroir de lancement ; un changement de profil applique la sienne.
 - **Conditions :** Paramètres.
 - **Règles et paramètres :** —
 - **États :** —
@@ -2272,20 +2310,147 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
 
 ### PAR-01 — Écran Paramètres
 
-- **Finalité :** Réglages.
-- **Besoin :** Contrôle utilisateur.
-- **Justification :** V3/V4.
-- **Comportement attendu :** Apparence 21 harmonies ; Rappels (capacités / essai) ; sauvegarde / restauration.
-- **Conditions :** Menu.
-- **Règles et paramètres :** —
-- **États :** —
-- **Exceptions :** —
-- **Interactions :** CHR ; RAP-05
+- **Finalité :** Réglages, diagnostic des rappels, opérations sur les données et accès à l'assistance.
+- **Besoin :** Contrôle utilisateur ; vue d'ensemble de l'état sans parcourir une page unique.
+- **Justification :** V3/V4 ; organisation hiérarchique (audit `v4.1-ux-aud-01`, arbitrages A1 à A7 du propriétaire, 19 décembre 2026 ; **RET-46**, **RET-47**).
+- **Comportement attendu :**
+  1. **Accueil.** Menu ⋮ → Paramètres ouvre une page d'accueil qui ne modifie rien : une ligne par rubrique (icône, titre, résumé d'état succinct, chevron), répartie en groupes qui ne sont que des séparations visuelles, sans niveau de navigation supplémentaire. Ordre : **Préférences** (Profil, Apparence) ; **Rappels et notifications** ; **Données** (Sauvegarde et restauration) ; **Assistance** (Aide, À propos). Les résumés sont relus au retour d'une page et au retour au premier plan.
+  2. **Profil** (page dédiée, remplace la page Orientation, **RET-49**). Correspondances en attente (« À relier », par espace) en tête de page ; explication ; les deux profils (ENV-01), l'actif marqué, « Ouvrir » sur l'autre, « Pas encore créé » s'il n'existe pas ; indicateur pendant l'activation ; refus et échecs signalés par message (MSG-01). Résumé : nom du profil actif ; nombre d'éléments à relier, signalé en couleur d'erreur.
+  3. **Apparence** (page dédiée). 21 harmonies par famille, application immédiate (SAU-03). Résumé : nom et aperçu chromatique de l'harmonie courante.
+  4. **Rappels et notifications** (page dédiée). Diagnostic des capacités de présentation, sans réglage propre à Inventory (les rappels se règlent depuis l'action, FIC-04) : groupes **Essentiel** (Notifications, Horaires précis, Fonctionnement en arrière-plan), **Présentation** (Bannière de notification, Son, Vibration, Écran verrouillé, Bannière persistante), **Contexte** (Ne pas déranger, Transitions d'écran) ; renvois vers les réglages Android et relecture au retour ; essai (immédiat, différé, retrait). L'« Alerte plein écran système », non utilisée (RAP-05), n'est pas présentée (**RET-47**). Résumé : « Tout est disponible », ou les insuffisances essentielles distinguées des options limitées ou désactivées ; un statut illisible (« À vérifier ») n'est pas une insuffisance.
+  5. **Sauvegarde et restauration** (page dédiée). Portée : le profil actif seulement (SAU-02). Chaque commande sous son explication ; échecs et avertissements persistants sous la commande concernée, « Réessayer » pour la restauration (MSG-01). Pas de résumé d'état (aucune information existante).
+  6. **Aide, À propos** : pages inchangées ; l'Aide reste aussi atteignable par le menu ⋮ (IDN-04).
+- **Conditions :** Menu ⋮, dans les quatre espaces.
+- **Règles et paramètres :** Une page par responsabilité ; l'accueil ne porte aucune commande.
+- **États :** Opération de sauvegarde ou de restauration en cours : quitter la page est refusé (retour système ou flèche), avec un message temporaire ; possible dès la fin de l'opération.
+- **Exceptions :** Contrôleur de profils, scope d'apparence ou planificateur absents (tests) : la rubrique correspondante n'est pas affichée.
+- **Interactions :** CHR ; ENV-01 à ENV-03 ; RAP-05 ; SAU-02 ; SAU-03 ; MSG-01.
 - **Applicabilité espaces :** —
-- **Données / persistance :** Préférences
-- **Critères de conformité observables :** Sections accessibles.
-- **Références :** `settings_screen` ; RAP-04-C7
-- **Statut décision :** Retenu
+- **Données / persistance :** Préférences ; aucun état propre aux Paramètres.
+- **Critères de conformité observables :**
+  - **Complet :** accueil sans commande, groupes et résumés présents ; chaque rubrique ouvre sa page ; comportements de Profil, d'Apparence, de diagnostic et de sauvegarde inchangés ; retour refusé pendant une opération.
+  - **Incorrect :** commande de sauvegarde ou de restauration visible hors de sa page ; carte « Alerte plein écran système » ; niveau de navigation pour un groupe ; page quittée pendant une opération.
+- **Références :** `settings_screen` (accueil) ; `lib/app/settings/` ; RAP-04-C7 ; `v4.1-ux-aud-01` et son complément `-c1`.
+- **Statut décision :** Retenu ; organisation hiérarchique approuvée le 19 décembre 2026 (A1 à A7). Actualisation de l'Aide reportée à la fin de la consolidation (A7).
+
+---
+
+# 18 bis. Environnement utilisateur et assistance
+
+Ces entrées (V4-REF-17) aident à construire l'environnement matériel sans mode, édition ni séparation de données. Elles sont distinctes de l'onboarding guidé, qui reste reporté (REP-03).
+
+### ENV-01 — Profils Domestique et Entreprise
+
+- **Finalité :** Séparer deux inventaires d'usage différent dans une seule application, sans mélange de données ni mécanisme parallèle.
+- **Besoin :** Tenir un inventaire domestique et un inventaire d'entreprise indépendants, et passer de l'un à l'autre sans réinstallation.
+- **Justification :** V4-REF-17 (contextes d'usage) ; V4-REF-21 (orientation obligatoire, **RET-40**) ; conception `v4.1-ref-aud-01` (décisions D0 à D11) et arbitrages du propriétaire du 19 décembre 2026 (D0, D3, D6, D10), réalisés par `v4.1-ref-aud-01-c1` (**RET-48**, **RET-49**).
+- **Comportement attendu :**
+  1. **Deux profils fixes**, **Domestique** et **Entreprise** : ni création, ni renommage, ni suppression, ni profil supplémentaire. Un seul est **actif** à la fois ; toute l'application (quatre espaces, fiches, Paramètres, sauvegarde) porte sur lui.
+  2. **Indépendance.** Chaque profil a sa propre base, ses médias (photos, documents), ses préférences — orientation, liens et confirmation des structures (ENV-02/03/06), apparence (SAU-03) — et ses rappels. Aucune donnée métier ne passe d'un profil à l'autre : ni copie, ni propagation, ni transfert, ni migration.
+  3. **Première utilisation.** Sans aucune base existante, Inventory demande de **choisir un profil** (choix exclusif, « Commencer ») avant tout autre écran ; seul le profil choisi est créé. L'autre est créé à sa **première activation**, vierge.
+  4. **Constitution initiale.** Un profil créé vierge reçoit l'orientation de son usage — Domestique : **Maison ou appartement** ; Entreprise : **Entreprise** — et sa structure de base (ENV-02), une seule fois. Un inventaire déjà commencé (contenu utilisateur) n'est ni orienté ni constitué.
+  5. **Changement de profil.** Paramètres › **Profil** (PAR-01) : les deux profils, l'actif marqué, « Ouvrir » sur l'autre (« Pas encore créé » s'il n'existe pas). Le changement est **refusé avec un message** tant qu'une fiche, une saisie ou une édition de la cloche est ouverte, ou qu'une activation est en cours. Après changement : arborescences du profil, à leur état initial de navigation (NAV-02), apparence du profil, message de confirmation.
+  6. **Marqueur.** Le nom du profil actif figure en permanence, discrètement, sous le titre de l'AppBar, dans les quatre espaces.
+  7. **Profil retenu.** Le dernier profil actif est rouvert au démarrage suivant.
+- **Conditions :** Choix à la première utilisation : aucune base de profil présente. Changement : Paramètres › Profil, ou Consulter d'un rappel de l'autre profil (RAP-04, RAP-05).
+- **Règles et paramètres :** Le registre des profils mémorise les profils créés et le profil actif ; il est écrit atomiquement. **Registre illisible** : aucun inventaire de remplacement n'est créé ; Inventory propose d'ouvrir l'une des bases présentes, sinon de choisir un profil si aucune base n'existe. **Base d'un profil créé introuvable** : signalée ; elle n'est jamais recréée silencieusement, l'autre base peut être ouverte. **Échec d'activation** : le profil précédent reste ouvert, message. Base historique (antérieure aux profils, sans registre) : adoptée comme profil Domestique, données inchangées.
+- **États :** profil non créé · créé, inactif · actif ; registre absent · valide · illisible.
+- **Exceptions :** Aucune migration ni redistribution des données existantes (D3) : une base historique devient Domestique telle quelle, y compris une orientation Entreprise déjà enregistrée. Les valeurs retirées **Travail autonome** et **Organisation** (**RET-35**) restent conservées et lues, jamais proposées. Restauration d'une sauvegarde : SAU-02.
+- **Interactions :** ENV-02 ; ENV-03 ; ENV-06 ; PAR-01 ; SAU-01 à SAU-03 ; RAP-04 ; RAP-05 ; NAV-02 ; NAV-03.
+- **Applicabilité espaces :** Transversale (les quatre espaces).
+- **Données / persistance :** Registre `profiles.json` (support de l'application) ; base et médias de Domestique à la racine historique, d'Entreprise sous `profiles/business/` ; `app_preferences` clé `environment.contexts` dans chaque base (valeurs : `personal`, `professional`, `business`, `organization`) ; aucun schéma nouveau.
+- **Critères de conformité observables :**
+  - **Complet :** choix exclusif sur installation vierge, un seul profil créé ; l'autre créé à sa première activation, vierge et constitué pour son usage ; aucune donnée visible dans l'autre profil ; changement refusé pendant une saisie ; marqueur toujours présent ; profil rouvert au redémarrage ; registre illisible sans création silencieuse.
+  - **Incorrect :** inventaire de remplacement créé sur registre illisible ou base manquante ; donnée, média, préférence ou rappel d'un profil visible ou modifié dans l'autre ; saisie perdue par un changement de profil ; sélecteur d'orientation multiple ; troisième profil.
+- **Références :** `InventoryProfile`, `ProfileStorage`, `ProfileRegistry` (`lib/core/profiles/`) ; `ProfileController`, `ProfileSession`, `profile_screens` (`lib/app/profiles/`) ; `profile_settings_page` ; `profiles_test`.
+- **Statut décision :** Retenu — V4-REF-17 ; V4-REF-21 (**RET-40**, remplacé) ; profils D0 à D11 (`v4.1-ref-aud-01`, 19 décembre 2026 ; **RET-48**, **RET-49**).
+- **Implémentation :** `v4.1-ref-aud-01-c1` ; qualification : rapport correspondant (tests, compilation ; réception sur appareil en attente).
+
+### ENV-02 — Structures hiérarchiques de base de Stock, Biens et À acheter
+
+- **Finalité :** Donner aux trois espaces matériels un point de départ réel, aussitôt utilisable, sans imposer de structure définitive.
+- **Besoin :** Ranger dès la première création dans un lieu familier, et retrouver ce lieu dans l'arborescence de chaque espace.
+- **Justification :** V4-REF-17 (catalogue) ; V4-REF-19 (constitution initiale ; remplace les lieux virtuels, **RET-28**) ; V4-REF-19-C1 (référentiels hiérarchiques distinguant emplacements et biens contenants, **RET-31**) ; V4-REF-20 (constitution complémentaire de Biens et À acheter, constitution unique, nature, **RET-35**, **RET-36**, **RET-37**) ; V4-REF-21-C1 (une branche par orientation sous Inventaire, **RET-41**).
+- **Comportement attendu :** Catalogue unique de lieux, réutilisé par la constitution, la propagation, la reconnaissance et l'assistance. Chaque lieu a une **identité**, une **nature** — **emplacement** (pièce, zone) ou **bien contenant** (meuble, appareil : un bien qui contient) —, le cas échéant un **lieu parent**, et un nom par espace (« Chambre » dans Stock, « Chambre principale » dans Biens et À acheter). Référentiels sobres par orientation, chacun dans sa **branche** : un **emplacement parent d'orientation**, du nom de l'orientation, directement sous la racine permanente Inventaire de chaque espace, contient les lieux du référentiel (V4-REF-21-C1, **RET-41**). C'est un emplacement ordinaire du référentiel — lié par identité dans les trois espaces, non confirmé à sa constitution, librement renommable, déplaçable et supprimable — soumis aux mêmes règles de constitution unique, de confirmation et de propagation que les autres lieux. Orientations cumulées : deux branches distinctes sous Inventaire.
+  - **Maison ou appartement** (emplacement parent « Maison ou appartement ») — Stock : Cuisine (emplacement) › Réfrigérateur, Garde-manger (biens contenants) ; Chambre (emplacement) › Bureau, Commode (biens contenants) ; Salon, Salle de bain, Buanderie (emplacements). Biens : Cuisine, Chambre principale, Chambre secondaire, Salon, Salle de bain, Buanderie (emplacements). À acheter : l'union, chaque lieu une fois, hiérarchie et natures du référentiel (Cuisine › Réfrigérateur, Garde-manger ; Chambre principale › Bureau, Commode ; Chambre secondaire ; Salon ; Salle de bain ; Buanderie).
+  - **Entreprise** (emplacement parent « Entreprise ») — Stock : Accueil ; Administration › Armoire à fournitures ; Entrepôt › Rayonnage ; Expédition ; Salle de pause. Biens : Accueil, Administration, Entrepôt, Salle de pause, Salle de réunion. À acheter : l'union.
+
+  **Trois notions distinctes (V4-REF-21).** Le **référentiel initial** est la définition, dans le catalogue de code, des lieux de base de chaque orientation et de chaque espace : ce n'est pas une donnée de l'inventaire et il ne modifie rien par lui-même. Les **structures constituées** sont les nœuds ordinaires créés ou adoptés une seule fois à partir de lui, liés par identité (ENV-03) et **non confirmés** — titre en italique — tant qu'aucune intervention effective ne les a touchés (ENV-06). Les **structures de l'utilisateur** sont celles qu'il a confirmées par l'usage ou créées lui-même : affichées normalement, jamais modifiées par la constitution, la propagation ni le suivi (ENV-03). Un élément passe de la deuxième à la troisième catégorie, jamais l'inverse.
+
+  Les biens contenants de Stock ne sont pas imposés à Biens ; ils y apparaissent quand ils servent (ENV-03). Orientations cumulées : union dans l'ordre du catalogue, chaque lieu une fois par espace. Les lieux de Travail autonome et d'Organisation (retirés, ENV-01) et Garage, Espace de travail, Production restent au catalogue pour la **reconnaissance** et l'identité, jamais constitués. Les noms des biens contenants du catalogue sont distincts (LIN-02). La constitution crée des **nœuds ordinaires** de la nature du lieu — emplacements, ou contenants (Stock et À acheter sans quantité, Biens quantité 1 sans valorisation) — marqués « fiche non consultée » (DON-06) et **non confirmés** (ENV-06) : consultables, renommables, déplaçables, supprimables, pouvant recevoir contenu et sous-éléments ; aucune catégorie permanente ne les distingue. Seul un lien d'identité (ENV-03) mémorise d'où ils viennent.
+- **Conditions :** Constitution initiale d'un profil vierge, selon l'orientation de son usage (ENV-01 point 4, **RET-48**) ; restauration ou démarrage pour la correction des structures antérieures ci-dessous.
+- **Règles et paramètres :** **Constitution unique.** Chaque élément d'un référentiel initial est constitué automatiquement **une seule fois** par espace : son lien est conservé durablement, indépendamment de son nom, de sa position, de sa nature et de son existence ; il n'est jamais recréé — revalidation, changement d'orientation, renommage, déplacement, suppression —, ni ses sous-lieux après suppression d'un parent ; ces garanties traversent sauvegardes et restaurations. Parcours des lieux parents d'abord, Stock puis Biens puis À acheter. Pour chaque lieu non lié, parmi les emplacements et contenants actifs **directement sous le nœud du lieu parent** (la racine de l'espace pour l'emplacement d'orientation ; le nœud lié du parent, où que l'utilisateur l'ait déplacé), ainsi que, pour un lieu situé directement dans l'emplacement d'orientation, **directement sous la racine** de l'espace (la pièce que l'utilisateur y a déjà créée tient lieu de celle du référentiel ; plusieurs candidats entre ces deux niveaux → signalé) : unique nœud **de la nature du lieu** portant ce nom ou un synonyme → **adopté** (lié, ni renommé, ni déplacé, ni converti) ; nœud du même nom d'**une autre nature** → signalé, jamais adopté ni converti (**RET-37**) ; plusieurs → signalé, ni choisi ni créé ; aucun → créé, sauf bien contenant de Biens dont le nom de bien est déjà pris (LIN-02) → signalé. Un nœud déjà lié à un autre lieu du catalogue n'est jamais candidat ; un nœud déjà lié à une structure de l'utilisateur (ENV-03) l'est, les deux identités n'en formant plus qu'une (celle du catalogue) lorsqu'elles ne désignent jamais deux nœuds d'un même espace. Les sous-lieux d'un lieu supprimé, ambigu ou non contenant ne sont ni créés ni adoptés. Correspondance de nom insensible à la casse, aux accents et au pluriel ; synonymes catalogués (Frigo, Cellier, Chambre à coucher, Chambre d'amis, Réception…). Un homonyme situé dans une autre branche est un lieu distinct. Résultat restitué par espace : créés, reconnus, signalés ; « déjà en place » sinon. **Structure plate antérieure** (V4-REF-19, Stock, **une seule fois**, tant que la préférence `environment.structure` n'indique pas une constitution hiérarchique) : chaque nœud lié **non personnalisé** d'une orientation proposée — emplacement directement sous la racine, au nom du lieu, sans icône ni photo ; son contenu n'est pas une personnalisation — est rangé sous le nœud de son lieu parent et prend la nature du lieu, identité, contenu et liens conservés ; son élément Biens intact est réaligné de même. Le « Bureau » domestique plat (lien `office`) devient le bureau de la Chambre (lien `desk`) lorsque Travail autonome n'a jamais été déclaré ; un Bureau de Chambre déjà constitué n'est retiré au profit de l'ancien que s'il est intact, à sa place ; un Bureau de Chambre personnalisé ou de l'utilisateur est conservé et l'ancien reste tel quel. Les nœuds plats d'une orientation retirée ne sont ni déplacés ni convertis. Nœud renommé, déplacé, orné ou ambigu : ni déplacé ni converti. **Structure antérieure aux branches d'orientation** (V4-REF-19-C2 à V4-REF-21, **une seule fois**, tant que `environment.structure` n'indique pas `oriented`) : dans chaque espace, chaque nœud lié d'un lieu de l'emplacement d'orientation resté **directement sous la racine** est rangé dans l'emplacement d'orientation, constitué à la place de la première de ces pièces ou adopté (un « Maison » ou « Entreprise » de l'utilisateur sous la racine) ; identité, nom, nature, contenu, liens et état de confirmation conservés — une pièce déjà confirmée confirme son nouveau parent (ENV-06) ; une pièce déplacée ailleurs par l'utilisateur reste où elle est ; si toutes les pièces liées de l'orientation ont été supprimées ou déplacées dans un espace, aucun emplacement d'orientation vide n'y est créé. Cette correction s'applique au démarrage et après une restauration, sans rien créer d'autre — ni lieu jamais constitué, ni orientation jamais validée — ; elle s'applique aussi à la validation suivante pour une structure plate (V4-REF-19), composée avec le réalignement ci-dessus. Après cette constitution, rien n'est plus réaligné ni rattaché.
+- **États :** lieu non constitué · constitué (lié), non confirmé ou confirmé (ENV-06).
+- **Exceptions :** Rien n'est constitué dans Actions ; cocher sans valider, retirer une orientation ou tourner l'écran ne constitue ni ne réorganise rien ; la constitution ne propage rien (ENV-03).
+- **Interactions :** ENV-01 ; ENV-03 ; ENV-04 ; ENV-06 ; DON-06 ; LIN-02 ; BIE-08 ; PAR-01.
+- **Applicabilité espaces :** Stock, Biens, À acheter.
+- **Données / persistance :** `nodes` ordinaires ; liens `environment.links` (ENV-03) ; `environment.unconfirmed` (ENV-06) ; `environment.structure` ; catalogue de code.
+- **Critères de conformité observables :**
+  - **Complet :** dans les trois arborescences dès la validation, une branche par orientation directement sous Inventaire, hiérarchie et natures du référentiel à l'intérieur ; structures antérieures rattachées une fois sans doublon ; Biens sans les contenants de Stock ; À acheter sans doublon ; aucun doublon ni recréation à la répétition ; personnalisations et suppressions respectées ; inventaire organisé inchangé hors ajouts.
+  - **Incorrect :** lieu virtuel ou ligne de présentation ; groupe de suggestions ; recréation d'un lieu renommé, déplacé ou supprimé ; doublon d'un homonyme du même parent ; adoption ou conversion d'un nœud d'une autre nature ; choix arbitraire entre homonymes ; lieu d'orientation constitué directement sous Inventaire ; emplacement d'orientation vide recréé, ou pièce replacée après un choix de l'utilisateur ; constitution pour une orientation retirée ; création dans Actions.
+- **Références :** `EnvironmentCatalog.baseFor` ; `CataloguePlace.nameIn` ; `EnvironmentConstitution.resolve` / `uniting` ; `InventoryEngine.constituteEnvironment` / `reviseEnvironmentStructure` ; `CataloguePlace.orientation` ; `environment_stock_structure_test` ; `environment_constitution_test` ; `environment_catalog_test`. Dépendances au mono-environnement : rapport V4-REF-19 §13.
+- **Statut décision :** Retenu — V4-REF-17 ; constitution V4-REF-19 (**RET-28**) ; hiérarchie V4-REF-19-C1 (**RET-31**) ; compatibilité des structures plates V4-REF-19-C2 (**RET-34**) ; trois espaces, constitution unique, nature V4-REF-20 (**RET-35**, **RET-36**, **RET-37**) ; trois notions distinctes V4-REF-21 ; branches d'orientation V4-REF-21-C1 (**RET-41**)
+
+### ENV-03 — Identité des structures et propagation entre les espaces
+
+- **Finalité :** Qu'un lieu réel de l'utilisateur existe dans chaque espace où il sert, une seule fois, avec la même identité, sans écraser ses choix.
+- **Besoin :** Ni recréation, ni doublon, ni association arbitraire ; cohérence structurelle de Biens, Stock et À acheter.
+- **Justification :** V4-REF-17 ; identité V4-REF-18 (**RET-26**) ; continuité à l'usage V4-REF-19 (**RET-29**) ; continuité hiérarchique V4-REF-19-C1 (**RET-33**) ; propagation structurelle V4-REF-20 (**RET-36**, **RET-38**, **RET-39**).
+- **Comportement attendu :** Chaque structure — emplacement ou bien contenant — constituée, adoptée, créée ou confirmée par l'utilisateur est **liée** à son nœud dans chaque espace sous une identité : le lieu du catalogue ou, pour une structure de l'utilisateur, l'identifiant de son nœud d'origine ; renommage, déplacement, changement de nature et suppression la conservent. **Référentiel structurel évolutif :** référentiels initiaux (ENV-02), structures confirmées par l'usage (ENV-06) et structures créées par l'utilisateur. **Propagation :** après une intervention de l'utilisateur qui crée une structure, y ajoute un élément, la renomme, la déplace ou en change une caractéristique — création, acquisition, déplacement de produit ou de sous-arbre, fiche —, les structures de sa branche (ses ancêtres emplacements et contenants, et elle-même) sont établies dans les deux autres espaces, du haut vers le bas, dans la même transaction, **identité, nature et hiérarchie conservées** : correspondant déjà lié → réutilisé ; sinon, sous le correspondant du parent, unique nœud disponible de même nature portant ce nom ou un synonyme → adopté ; aucun → créé, nœud ordinaire « fiche non consultée » et non confirmé (bien contenant de Biens : quantité 1, sans valorisation, **valorisable ensuite**). Exemples : Lait rangé dans Stock Cuisine › Réfrigérateur → Biens Cuisine (base, réutilisée) › Réfrigérateur (créé) ; À acheter l'a déjà ; Cave créée dans Stock → Cave dans Biens et À acheter. Les **produits, biens simples, besoins, valeurs et actions ne sont jamais propagés** ; le produit Stock reste dans Stock. Chaque espace garde ses particularités (valorisation, niveaux, besoins). **Suivi :** les correspondants encore **non confirmés** suivent le renommage, le déplacement (sous le correspondant du nouveau parent) et la conversion d'emplacement en bien contenant de leur source, sans être confirmés ; un correspondant **confirmé** appartient à l'utilisateur : jamais modifié.
+- **Conditions :** Validation effective de l'opération ; aucune écriture à la consultation ni à la sélection. Seulement lorsqu'un référentiel structurel existe (au moins une structure de base constituée une fois) : sans orientation, les espaces restent indépendants. La constitution et la propagation elles-mêmes ne déclenchent aucune propagation.
+- **Règles et paramètres :** Correspondant déjà lié, même supprimé depuis : jamais recréé, et rien n'est propagé sous lui (**RET-39**). Un bien contenant de Biens n'est adopté que sous le correspondant de son parent (**RET-38**). Plusieurs candidats, nœud du même nom d'une autre nature, ou nom de bien déjà pris (LIN-02) : branche **en attente** dans cet espace, jamais d'association arbitraire ni de doublon ; signalée dans Paramètres (« À relier », avec l'espace, en tête de la page Profil et dénombrée sur l'accueil, PAR-01) et retentée au prochain usage. Une structure déjà liée sous une autre identité est réutilisée lorsque les deux identités ne désignent jamais deux nœuds d'un même espace (une seule identité subsiste, celle du catalogue le cas échéant) ; deux éléments distincts de l'utilisateur gardent chacun leur correspondant. L'opération elle-même n'est jamais refusée pour cette raison. Supprimer une source ne supprime pas ses correspondants. La conversion d'un contenant en bien simple et le réordonnancement des frères ne sont pas propagés. Les structures des versions antérieures sont propagées à leur prochaine utilisation, sans migration de masse. Échec de l'opération : annulation complète, propagation comprise.
+- **États :** non établi · en attente (ambiguïté, nature, LIN-02) · établi (lié).
+- **Exceptions :** Lors du réalignement unique d'une structure plate (ENV-02), l'élément Biens intact est rangé sous l'élément Biens de son parent et prend la nature du nœud Stock ; une branche réalignée qui contient déjà des produits est propagée.
+- **Interactions :** DON-02 ; DON-06 ; ACH-03 ; REL-04 ; ENV-02 ; ENV-04 ; ENV-06 ; LIN-02 (jamais contournée) ; BIE-02 ; BIE-08 ; OUV-01 (non tranché : la résolution n'exige pas l'unicité des noms d'emplacements).
+- **Applicabilité espaces :** Stock, Biens, À acheter (dans les deux sens).
+- **Données / persistance :** `app_preferences` clé `environment.links` (espace → identité → nœud ; identité = lieu du catalogue ou `u:<nœud d'origine>` ; JSON tolérant ; lien vers un nœud absent conservé comme trace de la suppression). Sauvegardés et restaurés comme les autres préférences, sans changement de schéma ni de format.
+- **Critères de conformité observables :**
+  - **Complet :** seule la branche utilisée établie, hiérarchie et natures conservées ; correspondants existants réutilisés ; suppressions respectées ; correspondants non confirmés suivant leur source, confirmés intacts ; liens conservés à la sauvegarde ; attente signalée.
+  - **Incorrect :** propagation d'un produit, besoin, valeur ou action ; propagation par la constitution, la consultation ou sans orientation ; synchronisation systématique ; nature convertie ; doublon d'un homonyme ou d'un nom de bien ; association à l'un de plusieurs candidats ou par seul nom à un nœud d'une autre nature ; recréation après suppression ; modification d'un correspondant confirmé ; échec de l'opération de l'utilisateur à cause de la propagation.
+- **Références :** `InventoryEngine._propagate` / `_followCorrespondents` / `pendingCorrespondences` / `correspondingPosition` / `placeOfLinkedNodes` ; `EnvironmentConstitution.resolve` / `uniting` ; `EnvironmentLinks.merging` ; `environment_stock_structure_test`.
+- **Statut décision :** Retenu — V4-REF-17 ; identité V4-REF-18 (**RET-26**) ; continuité à l'usage V4-REF-19 (**RET-29**) ; continuité hiérarchique V4-REF-19-C1 (**RET-33**) ; réalignement V4-REF-19-C2 (**RET-34**) ; propagation structurelle V4-REF-20 (**RET-36**, **RET-38**, **RET-39**)
+
+### ENV-04 — Présélection prédictive de la position
+
+- **Finalité :** Placer d'emblée un objet là où il se range d'après son nom.
+- **Besoin :** Gagner du temps sans perdre le contrôle.
+- **Justification :** V4-REF-17 ; présélection directe V4-REF-19 (**RET-30**) ; destinations hiérarchiques V4-REF-19-C1 ; position correspondante à l'acquisition V4-REF-20 ; réutilise le résolveur de concepts (ICO-01, LIN-04).
+- **Comportement attendu :** Le concept élu pour le titre désigne des **genres de lieux** par ordre de pertinence (Café → garde-manger, cuisine ; Lait → réfrigérateur, cuisine ; Shampooing → salle de bain ; Papier imprimante → armoire à fournitures, bureau ; Chemise → commode, chambre ; Perceuse → armoire à outils, atelier…), rapprochés des **nœuds réels** — emplacements et biens contenants — par lien d'identité, sinon par nom ou synonyme selon leur nature (« Bureau » emplacement = pièce de travail ; bien contenant = meuble). Des lieux de structures différentes peuvent partager un genre. Entre plusieurs nœuds du meilleur genre, celui dont un ancêtre est lui aussi adapté l'emporte (le réfrigérateur de la cuisine plutôt que celui du garage). Ainsi Café → Cuisine › Garde-manger ; Lait → Cuisine › Réfrigérateur ; Shampooing → Salle de bain. Lorsque le meilleur groupe correspond à **un seul** nœud, il est **présélectionné directement dans le champ Position existant** ; jusqu'à trois nœuds adaptés restent proposés sous le sélecteur, libellés avec leur parent (« Cuisine › Réfrigérateur »). Tant que l'utilisateur n'a pas choisi, la présélection suit le nom ; sans correspondance, la position par défaut revient. Tout choix explicite (sélecteur, proposition, `+`) est définitif pour la fiche. Même logique (`InventoryParentField`) à la création et à l'acquisition. **À l'acquisition**, la position qui correspond **par identité** au lieu du besoin dans l'espace de destination (ENV-03 : correspondant de la structure la plus proche du besoin qui en a un) est proposée en premier et présélectionnée ; une présélection par le nom n'est retenue qu'à l'intérieur de cette position.
+- **Conditions :** Création depuis « Ajouter » sans parent contextuel (Biens, Stock) ; acquisition (toujours). Un parent contextuel (ajout dans un emplacement) n'est jamais remplacé : propositions seulement.
+- **Règles et paramètres :** Ne choisit jamais l'espace (Biens/Stock) ; n'écrase ni information existante ni choix de l'utilisateur. Meilleur groupe ambigu : aucune présélection, homonymes proposés et libellés par leur chemin. La nature du produit filtre les positions possibles. Nom vidé (« créer et continuer ») : position conservée. La correspondance d'acquisition ne repose jamais sur le seul nom.
+- **États :** position par défaut · présélectionnée · choisie.
+- **Exceptions :** Emplacements (type) non assistés ; titre sans concept et besoin sans structure correspondante : aucune proposition ; modification de fiche et besoins À acheter : sans assistance.
+- **Interactions :** ICO-01 ; LIN-04 ; ENV-02 ; ENV-03 ; FIC-02 ; ACH-03 ; REL-04.
+- **Applicabilité espaces :** Biens, Stock.
+- **Données / persistance :** Aucune (table d'affinités de code ; liens ENV-03 lus).
+- **Critères de conformité observables :**
+  - **Complet :** exemples présélectionnés ; position correspondante à l'acquisition ; choix libre et préservé ; abstention si ambigu ou inconnu.
+  - **Incorrect :** second moteur sémantique ; destination virtuelle ; position ou espace imposés ou changés après un choix.
+- **Références :** `EnvironmentAffinity.preselect` / `suggest` ; `InventoryParentField.preselectFromName` / `correspondenceSourceId` ; `InventoryEngine.correspondingPosition` ; `InventoryIconResolver.resolveKey` ; `environment_assistance_test`.
+- **Statut décision :** Retenu — V4-REF-17 ; présélection directe V4-REF-19 (**RET-30**) ; destinations hiérarchiques V4-REF-19-C1 ; correspondance d'acquisition V4-REF-20
+
+### ENV-05 — Arborescence Stock assistée
+
+- **Statut décision :** **Retiré — V4-REF-19** (**RET-28**). Le groupe « Emplacements suggérés » de l'arborescence Stock, son seuil de repli automatique et sa préférence (`environment.stock_suggestions`) sont remplacés par la structure de base réelle (ENV-02). La clé éventuellement présente dans une base ou une sauvegarde antérieure est ignorée, sans effet ni erreur. Historique : rapport V4-REF-18.
+
+### ENV-06 — Confirmation progressive des structures
+
+- **Finalité :** Distinguer, sans les séparer, les structures que l'utilisateur a faites siennes de celles proposées automatiquement.
+- **Besoin :** Voir ce qui n'a encore jamais servi, sans geste, écran ni parcours supplémentaire.
+- **Justification :** V4-REF-20.
+- **Comportement attendu :** Les éléments générés automatiquement — constitution (ENV-02) ou propagation (ENV-03) — sont **réels mais non confirmés**. Ils sont confirmés par une **intervention effective** de l'utilisateur : renommage, déplacement, ajout d'un élément à l'intérieur (création, acquisition, déplacement vers lui), modification effective d'une caractéristique (icône, photo, quantité, valorisation, document…). La confirmation remonte aux **ancêtres** (une branche utilisée est réelle) ; elle ne descend pas et ne touche ni les frères ni les correspondants des autres espaces. Un déplacement confirme l'élément et sa nouvelle branche, pas l'ancienne. Un élément créé par l'utilisateur est confirmé d'emblée. Indication visuelle discrète : **titre en italique** dans l'arborescence et dans les chemins compactés, même couleur et même graisse ; libellé d'accessibilité « (proposé) ».
+- **Conditions :** Effective = l'état enregistré du nœud change.
+- **Règles et paramètres :** Ne confirment pas : constitution, propagation, suivi d'une source (ENV-03), consultation de la fiche, dépliage d'une branche, sélection, réordonnancement des frères, validation d'une fiche sans changement. Distinct de « fiche non consultée » (DON-06) : chacun se lève indépendamment. Aucun nouveau parcours obligatoire ; personnalisation et suppression restent libres.
+- **États :** non confirmé · confirmé.
+- **Exceptions :** Inventaire d'une version antérieure : à la première constitution de cette version, les éléments liés encore exactement tels que constitués (nom et nature du lieu, sous le parent attendu, sans icône, photo, valorisation, document, action ni contenu autre que d'autres éléments de base) sont enregistrés non confirmés ; les autres, et les ancêtres de tout élément touché ou garni, sont confirmés ; une seule fois.
+- **Interactions :** ENV-02 ; ENV-03 ; DON-06 ; ARB-05 ; ARB-06 ; SAU-02.
+- **Applicabilité espaces :** Stock, Biens, À acheter.
+- **Données / persistance :** `app_preferences` clés `environment.unconfirmed` (liste des nœuds non confirmés) et `environment.confirmation` (enregistrement initial fait) ; sauvegardées et restaurées avec les autres préférences, sans changement de schéma ni de format ; valeur illisible = tout confirmé, rien perdu.
+- **Critères de conformité observables :**
+  - **Complet :** éléments générés en italique, droits après intervention effective, ancêtres compris ; consultation et dépliage sans effet ; état conservé à la sauvegarde.
+  - **Incorrect :** confirmation par consultation, constitution ou propagation ; nouveau geste, dialogue ou écran ; confusion avec DON-06 ; élément de l'utilisateur affiché comme proposé.
+- **Références :** `InventoryNode.awaitingConfirmation` ; `InventoryEngine._confirmBranch` / `_isEffectiveChange` / `_registerFormerBaseNodes` / `unconfirmedNodeIds` ; `inventoryTitleFontStyle` ; `environment_stock_structure_test` ; `environment_assistance_test`.
+- **Statut décision :** Retenu — V4-REF-20
 
 ---
 
@@ -2407,7 +2572,7 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
 - **Besoin :** Réduire la hauteur tout en permettant l’inspection d’un segment.
 - **Justification :** V4-08-C2 ; V4-11-C1. **V4-REF-06-C2** conserve ces règles et les applique selon la structure, la visibilité et le déploiement, dans les quatre espaces (**ARB-05**, **RET-19**).
 - **Comportement attendu :**
-  1. **Éligibilité :** nœud structural (emplacement, contenant ou racine) qui, dans la visibilité et le déploiement courants, n’a pas à occuper une ligne propre, et qui n’est pas en révélation temporaire. Dans la projection Actions, un nœud qui héberge directement des actions n’est pas éligible. La présence de feuilles d’action plus bas dans le sous-arbre ne suffit pas à l’exclure (V4-11-C1).
+  1. **Éligibilité :** nœud structural (emplacement ou contenant ; jamais la racine, qui garde sa ligne — ARB-05.7, **RET-21**) qui, dans la visibilité et le déploiement courants, n’a pas à occuper une ligne propre, et qui n’est pas en révélation temporaire. Dans la projection Actions, un nœud qui héberge directement des actions n’est pas éligible. La présence de feuilles d’action plus bas dans le sous-arbre ne suffit pas à l’exclure (V4-11-C1).
   2. **Ligne propre :** nœud déplié qui affiche déjà un enfant matériel autre qu’un simple emplacement intermédiaire, ou plusieurs enfants. Il sort alors de la chaîne et conserve titre, icône et compteur (**ARB-06**).
   3. **Formation :** chaînes consécutives éligibles de longueur ≥ 2, affichées `A › B › C`. Seuil établi en V4-08-C1 et conservé.
   4. **Séparation :** toucher un segment le révèle temporairement. Une interaction ailleurs recondense la chaîne (V4-08-C2).
@@ -2416,7 +2581,7 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
 - **Conditions :** Les quatre espaces, dès qu’une chaîne éligible existe.
 - **Règles et paramètres :** `nestBoost = longueur − 1` ; ancrage vertical des chaînes (V4-11-C2). Chaque segment reste nommé.
 - **États :** condensé · segment révélé · ligne propre.
-- **Exceptions :** Chaîne de longueur 1 : pas de chemin. Opérations interdites sur un chemin Actions : `+`, balayage, déplacement.
+- **Exceptions :** Chaîne de longueur 1 : pas de chemin. Aucune commande individuelle sur un chemin, dans les quatre espaces (ARB-05.8) ; dépôt sur un segment permis hors Actions. Racine : jamais condensée.
 - **Interactions :** ARB-05 ; ARB-06 ; ARB-17 ; CHR ; expansion.
 - **Applicabilité espaces :** Les quatre (**ARB-05**)
 - **Données / persistance :** Présentation seulement.
@@ -2680,9 +2845,10 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
 - **Comportement attendu :** Multi-documents Biens ; types **PDF/JPEG/PNG/WebP** ; max **15 Mo** ; copie fidèle sans recompression ; ouverture lecture seule via app Android (pas de lecteur interne) ; `node_documents` CASCADE ; icône sous-ligne si présents ; titre UI « Photo et document » / bouton Reçus.
 - **Conditions :** Item Biens.
 - **Règles et paramètres :** Message si > 15 Mo ; tmp nettoyés.
+  - **Intégrité de l’enregistrement (D09-37, V4-REF-15-C1).** Les fichiers nouveaux sont copiés dans le dossier permanent avant la validation, la copie temporaire restant en place ; le nœud et ses documents (et la photo) sont validés dans **une seule transaction** ; les fichiers qui ne sont plus référencés (document retiré, photo remplacée ou retirée) et les copies temporaires ne sont supprimés qu’**après** la validation. En cas d’échec : aucune modification partielle, aucune référence vers un fichier absent, documents et photo existants conservés, copies nouvelles retirées, saisie conservée, nouvelle tentative sans doublon. L’annulation n’altère rien. Au démarrage, les copies temporaires laissées par une interruption sont balayées ; aucun fichier permanent n’est supprimé par ce balayage.
 - **États :** 0..n docs
-- **Exceptions :** —
-- **Interactions :** ARB-19 ; SAU-02.
+- **Exceptions :** Après une interruption entre la copie et la validation (ou entre la validation et la suppression d’un fichier remplacé), un fichier permanent non référencé peut subsister : aucune perte, encombrement seulement (limite consignée en V4-REF-15-C1).
+- **Interactions :** ARB-19 ; SAU-02 (une référence vers un fichier absent bloquerait l’export) ; FIC-01.
 - **Applicabilité espaces :** Biens (**S**)
 - **Données / persistance :** `node_documents` + fichiers
 - **Critères de conformité observables :**
@@ -2732,7 +2898,7 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
 - **Finalité :** Transformer un besoin en bien ou stock.
 - **Besoin :** Combler un manque.
 - **Justification :** V2 M2.2 (D03–D06) ; V3 ; contrats §4.8.
-- **Comportement attendu :** RTL Acheter → quantité acquise ; destination **Biens ou Stock** ; **partiel** / **complet** ; Biens : crée bien distinct, valorisation explicite ; **prix payé ≠ valeur** (D06) ; Stock nouveau → niveau **1** ; Stock existant → conserver **ou** remettre à 1 (D03) ; transaction unique ; rappel besoin legacy supprimé ; `purchase_events`.
+- **Comportement attendu :** Entrées : RTL **Acquérir vers Biens** ou **Acquérir vers Stock** (destination présélectionnée, V4-REF-16) ; fiche du besoin, commandes **Acquérir vers Biens** et **Acquérir vers Stock** (mêmes destinations et mêmes icônes que le balayage ; aucune destination présumée, V4-REF-16-C1, RET-24). Écran unique → quantité acquise ; destination **Biens ou Stock**, modifiable sur l'écran ; **partiel** / **complet** ; Biens : crée bien distinct, valorisation explicite ; **prix payé ≠ valeur** (D06) ; Stock nouveau → niveau **1** ; Stock existant → conserver **ou** remettre à 1 (D03) ; transaction unique ; rappel besoin legacy supprimé ; `purchase_events`. Position : la présélection désigne l'emplacement réel le mieux adapté au besoin (ENV-04, même logique qu'à la création) au lieu du premier emplacement ; un choix explicite n'est jamais remplacé ; acquérir dans un emplacement de base de Stock établit la continuité Biens (ENV-03) ; l'espace reste celui choisi (V4-REF-17, V4-REF-19).
 - **Conditions :** Need À acheter.
 - **Règles et paramètres :** Garde anti double soumission ; échec → besoin inchangé. **Homonyme Biens :** refus `duplicateGoodsName` tant qu’un bien actif homonyme existe — **pas** d’association explicite livrée (ACT-03) → **OUV-09**.
 - **États :** partial / complete
@@ -2752,7 +2918,7 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
 - **Finalité :** Renoncer à un besoin.
 - **Besoin :** Nettoyer la liste.
 - **Justification :** V3 ; §4.8.
-- **Comportement attendu :** RTL Abandonner ; retire le besoin ; supprime rappel besoin legacy si présent.
+- **Comportement attendu :** Commande **Abandonner** de la fiche du besoin, avec confirmation (le balayage RTL ne la porte plus depuis V4-REF-16, RET-23) ; retire le besoin ; supprime rappel besoin legacy si présent. Distinct de Supprimer (TAC-05).
 - **Conditions :** Need.
 - **Règles et paramètres :** —
 - **États :** —
@@ -2832,17 +2998,41 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
 - **Finalité :** Feedback sans pousser le layout.
 - **Besoin :** Erreurs et succès spéciaux uniquement.
 - **Justification :** V3-06-F ; 06-H.
-- **Comportement attendu :** `SnackBar` **flottant** (remplace MaterialBanner) ; **pas** de snackbar de succès ordinaire (la ligne créée/modifiée est la confirmation) ; erreurs et succès « spéciaux » seulement ; **aucune bulle descriptive** (Tooltip) sur `+`/crayon/swipe — Semantics statiques.
-- **Conditions :** Mutations arbre / Engine.
-- **Règles et paramètres :** Distinct de la cloche rappels (V4).
-- **États :** —
-- **Exceptions :** —
+- **Comportement attendu :** **bulle d'information** compacte immédiatement sous l'AppBar, au format graphique de la bulle des rappels (largeur, marges, bordure, rayon, surface et contraste de l'harmonie) ; hauteur ajustée au contenu ; sans titre, sans flèche vers la cloche, sans bouton de fermeture ; apparition automatique à l'émission, **disparition après 3 s** ; un nouveau message **remplace** le précédent (aucun empilement) ; la bulle ne déplace pas l'arbre et laisse passer les gestes vers le contenu. **Pas** de message de succès ordinaire (la ligne créée/modifiée est la confirmation) ; erreurs et succès « spéciaux » seulement ; **aucune bulle descriptive** (Tooltip) sur `+`/crayon/swipe — Semantics statiques. Canal commun à tous les écrans (arbres, fiches, Paramètres, confirmations d'opérations).
+- **Conditions :** Mutations arbre / Engine ; résultats d'opérations (sauvegarde, restauration, validations).
+- **Règles et paramètres :** Distinct de la cloche rappels (V4) : seule la présentation est partagée ; états, déclencheurs, persistance et interventions restent propres à chaque bulle. Durée 3 s ; annonce en région vivante (accessibilité).
+- **États :** absente ; visible (3 s, relancées par un nouveau message) ; retrait animé.
+- **Exceptions :** les décisions (confirmations, choix) restent des dialogues ; les erreurs bloquantes et avertissements importants qui appellent une action restent affichés à leur emplacement avec leur intervention (Paramètres : échec ou écriture non vérifiée de la sauvegarde ; échec ou refus de la restauration, avec « Réessayer »).
 - **Interactions :** TAC-10 ; RAP-04 (canal distinct)
 - **Applicabilité espaces :** Les quatre (arbre)
 - **Données / persistance :** N/A
-- **Critères de conformité observables :** Pas de MaterialBanner poussant l’arbre ; pas de Tooltip « Ajouter… ».
-- **Références :** V3-06-F/H ; ARCH-04-C1
+- **Critères de conformité observables :** Pas de MaterialBanner poussant l’arbre ; pas de Tooltip « Ajouter… » ; aucun message d'information persistant ni bouton « Fermer le message » ; bulle absente 3 s après l'émission ; une seule bulle à la fois.
+- **Références :** V3-06-F/H ; ARCH-04-C1 ; harmonisation des messages internes (post-V4.1-REF-22) ; harmonisation des dialogues (MSG-02)
 - **Statut décision :** Retenu
+
+### MSG-02 — Dialogues de confirmation, d'avertissement et de décision
+
+- **Finalité :** Demander une décision sans encombrer l'écran ni dépayser l'utilisateur.
+- **Besoin :** Dialogues compacts, cohérents entre parcours équivalents, lisibles dans les 21 harmonies.
+- **Justification :** Mandat « Harmonisation générale des dialogues et messages internes » (19 décembre 2026, post-V4.1-REF-22) ; **RET-51**.
+- **Comportement attendu :**
+  1. **Un seul format** pour tous les dialogues d'Inventory : surface des bulles de l'AppBar (carte, bordure, rayon et ombre de l'harmonie, MSG-01), titre court, texte, puis une rangée de commandes alignée à droite — commande secondaire (Annuler, Continuer la saisie…) en texte, commande principale pleine.
+  2. **Compacité** : hauteur ajustée au contenu, marges réduites ; un contenu trop long défile dans le dialogue, qui reste dans l'écran.
+  3. **Position** : le centre de la commande principale est placé au **milieu vertical de l'écran**, quelle que soit la hauteur du dialogue, tant que celui-ci tient entre les marges ; sinon il est borné aux marges (barres système et clavier exclus).
+  4. **Couleurs** : surface, textes, bordures et boutons de l'harmonie active ; voile d'arrière-plan teinté par la dominante profonde de l'harmonie (partagé avec les feuilles modales).
+  5. **Proportionnalité des suppressions** : les commandes de suppression (élément, action, photo, document, abandon d'un besoin ou des modifications) utilisent la **couleur principale de l'harmonie active** plutôt qu'un fond rouge systématique ; le rôle d'erreur reste disponible pour les erreurs et situations d'attention particulière (ex. remplacement intégral de l'inventaire par restauration, avertissement d'orientation). La confirmation de suppression d'un élément ou d'une action est proportionnée : **une seule confirmation** si l'élément est vide et sans information complémentaire renseignée (les valeurs automatiques, initiales ou techniques et les structures proposées par défaut ne comptent pas comme fiche renseignée) ; **une seconde confirmation explicite** indiquant la perte des informations associées lorsque la fiche contient des informations utilisateur (note/état, valorisation, objectif, photo, document, icône manuelle, achat/code-barres, quantité > 1, référence Stock, prix cible À acheter ; ou précisions / rappel pour une action). Les protections métier existantes (interdiction de supprimer un emplacement ou contenant non vide, ou un élément portant des actions) demeurent inchangées.
+- **Conditions :** Toute confirmation, tout avertissement ou choix modal.
+- **Règles et paramètres :** Les confirmations existantes et leurs effets sont inchangés (Annuler ou toucher le voile = aucune opération) ; une seule réponse prise en compte. La bulle des rappels, la fiche de report native et les feuilles (icônes) gardent leur comportement propre.
+- **États :** —
+- **Exceptions :** —
+- **Interactions :** MSG-01 ; CHR-06 ; SAU-02 ; FIC-01 ; TAC-*.
+- **Applicabilité espaces :** Les quatre ; Paramètres.
+- **Données / persistance :** N/A
+- **Critères de conformité observables :**
+  - **Complet :** aucun dialogue générique Material ; commande principale à mi-hauteur pour un dialogue court comme pour un dialogue de plusieurs lignes ; dialogue très long borné et défilant ; rôle d'erreur sur toutes les opérations destructives ; voile teinté par l'harmonie.
+  - **Incorrect :** dialogue à la présentation générique, espacements Material par défaut ; suppression présentée comme une commande ordinaire ; voile noir indépendant de l'harmonie.
+- **Références :** `inventory_dialog.dart` (`InventoryDialog`, `showInventoryDialog`, `confirmInventoryAction`) ; `inventory_dialog_test`.
+- **Statut décision :** Retenu — harmonisation des dialogues (19 décembre 2026).
 
 ### INV-05 — Données UI retirées non abandonnées
 
@@ -2887,12 +3077,43 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
 | RET-18 | Ancêtre À acheter déplié = icône seule (titre et compteur seulement en accessibilité) | **Remplacé** | Titre, icône et compteur restent visibles au déploiement | ARB-06 ; V4-REF-06-C2 |
 | RET-19 | Compactage de chemins réservé à Actions | **Remplacé** (portée) | Même mécanisme dans les quatre espaces ; règles de chaîne conservées ; hors Actions = évolution à réaliser | ARB-05 ; ARB-16 ; V4-REF-06-C2 |
 | RET-20 | Protection fondée sur le brouillon « non vide » ; renommage modifié non protégé ; geste concurrent refusé sans signal | **Remplacé** | Critère « modifié » (création non vide ; renommage différent du nom d'origine) ; geste refusé avec révélation et focus du champ ; champ non modifié jetable | TAC-09 §4 ; TAC-10.6 ; OUV-05 ; V4-REF-13-C1 |
+| RET-22 | Retrait d’un rappel enregistré depuis la fiche Action immédiat, avant l’enregistrement du reste de la fiche (FIC-04 §8 antérieur) | **Remplacé** | Retrait différé jusqu’à la validation, appliqué dans la même transaction ; annulation et échec conservent le rappel ; annulation Android après la validation | FIC-04 §8 ; V4-REF-15-C1 (A2) |
+| RET-23 | Balayage RTL d’un besoin À acheter : **Acheter** (« Acheté », destination Biens présélectionnée) · **Abandonner** (« Non acheté ») | **Remplacé** | **Acquérir vers Biens** · **Acquérir vers Stock**, chacun avec sa destination présélectionnée ; abandon conservé dans la fiche du besoin | TAC-06 §4 ; ACH-01/03/04 ; V4-REF-16 |
+| RET-24 | Fiche du besoin : commande unique **Acheté**, destination Biens présélectionnée | **Remplacé** | **Acquérir vers Biens** · **Acquérir vers Stock** dans la fiche, comme au balayage ; destination toujours explicite ; « Abandonner » conservé | ACH-03 ; V4-REF-16-C1 |
+| RET-26 | Lieu suggéré masqué et réutilisé dès qu'un emplacement **de n'importe quelle profondeur** porte son nom ou un synonyme (V4-REF-17) | **Remplacé** | Représentation par identité (lien de matérialisation) puis contexte (racine de l'espace) ; homonymes de branches distinctes coexistants ; ambiguïté à la racine refusée | ENV-02 ; ENV-03 ; V4-REF-18 |
+| RET-28 | Lieux suggérés **virtuels** : destinations « suggéré » du sélecteur de position et de l'assistance (V4-REF-17), groupe « Emplacements suggérés » de l'arborescence Stock avec son seuil de repli et sa préférence `environment.stock_suggestions` (ENV-05, V4-REF-18), matérialisation à la validation (`parentSuggestion`, `destinationSuggestion`, refus `ambiguousSuggestedLocation`) | **Remplacé** | Structure de base de Stock **réelle**, constituée à la validation de l'orientation initiale ou par commande de Paramètres, sans recréation ni doublon ; sélecteur limité aux emplacements réels | ENV-02 ; ENV-05 (retiré) ; FIC-02 ; SAU-02 ; V4-REF-19 |
+| RET-29 | Lieu matérialisé en Stock établi **aussitôt** dans Biens (ENV-03, V4-REF-17/18) | **Remplacé** | Continuité vers Biens à la première utilisation effective d'un emplacement de base (contenu placé) ; ambiguïté en attente, signalée, jamais arbitrée | ENV-03 ; V4-REF-19 |
+| RET-30 | Fiche de création : assistance de destination par **propositions seulement**, position courante conservée (ENV-04, V4-REF-17) | **Remplacé** | Présélection directe dans le champ Position lorsque la correspondance est unique, sans parent contextuel, révocable et jamais imposée après un choix ; même logique qu'à l'acquisition | ENV-04 ; V4-REF-19 |
+| RET-31 | Structure de base **plate** de Stock (V4-REF-19) : listes d'emplacements sous la racine (Réfrigérateur, Garde-manger, Salle de bain, Buanderie, Bureau ; Bureau, Atelier, Véhicule, Réserve ; Entrepôt, Réception, Production, Expédition, Maintenance), tous de nature emplacement ; trois familles (« Entreprise et organisation » réunies) | **Remplacé** | Référentiels **hiérarchiques** distinguant emplacements et biens contenants, quatre environnements (Maison ou appartement, Travail autonome, Entreprise, Organisation) ; structures plates existantes conservées telles quelles (liens, nature, position) | ENV-01 ; ENV-02 ; V4-REF-19-C1 |
+| RET-32 | Commande « Préparer les emplacements de base » de Paramètres ; cases d'orientation appliquées immédiatement sans constitution (V4-REF-19) | **Remplacé** | « Valider » de Paramètres enregistre l'orientation et constitue automatiquement, comme l'invite de première utilisation ; répétable sans doublon | ENV-01 ; ENV-02 ; PAR-01 ; V4-REF-19-C1 |
+| RET-33 | Continuité vers Biens **du seul lieu de base racine**, établi comme emplacement sous la racine Biens, déclenchée par tout contenu non emplacement (V4-REF-19) | **Remplacé** | Continuité **hiérarchique** de la branche utilisée, nature de chaque nœud Stock conservée, déclenchée par le rangement d'un produit ; bien contenant identifié par son nom (LIN-02) | ENV-03 ; V4-REF-19-C1 |
+| RET-35 | Quatre environnements proposés (Maison ou appartement, Travail autonome, Entreprise, Organisation) ; constitution limitée à Stock (V4-REF-19-C1) | **Remplacé** | Deux orientations proposées (Maison ou appartement, Entreprise), constituant Stock, Biens et À acheter ; Travail autonome et Organisation retirés des propositions, valeurs enregistrées et données constituées conservées, plus rien constitué pour elles | ENV-01 ; ENV-02 ; V4-REF-20 |
+| RET-36 | « Rien n'est constitué dans Biens ni À acheter » ; Biens vide tant qu'aucun produit n'est rangé ; continuité Stock → Biens seule, déclenchée par le rangement d'un produit dans une branche de base (V4-REF-19, V4-REF-19-C1) | **Remplacé** | Référentiels propres à Biens et À acheter constitués à la validation ; propagation structurelle entre les trois espaces, déclenchée par toute intervention effective de l'utilisateur sur une structure, structures de l'utilisateur comprises | ENV-02 ; ENV-03 ; V4-REF-20 |
+| RET-37 | Homonyme d'une autre nature **adopté**, nature conservée, à la constitution (V4-REF-19-C1, V4-REF-19-C2) | **Remplacé** | Seul un nœud de la nature du lieu est adopté ; un homonyme d'une autre nature est signalé, jamais adopté ni converti | ENV-02 ; ENV-03 ; V4-REF-20 |
+| RET-38 | Bien contenant de Biens adopté s'il est l'unique bien de ce nom **n'importe où** dans Biens, sans être déplacé (V4-REF-19-C1) | **Remplacé** | Adopté seulement sous le correspondant de son parent ; un bien de ce nom ailleurs met la branche en attente (LIN-02) | ENV-03 ; V4-REF-20 |
+| RET-39 | Élément Biens d'un ancêtre supprimé : la branche « se rattache plus haut » (V4-REF-19-C1) | **Remplacé** | Une suppression arrête la propagation : rien n'est recréé ni propagé sous un correspondant supprimé | ENV-03 ; V4-REF-20 |
+| RET-40 | Invite d'orientation de première utilisation **facultative** : « Commencer sans orientation », fermeture de l'invite valant « sans orientation » (V4-REF-17 à V4-REF-20) | **Remplacé** | Sur un inventaire vierge, au moins une orientation est obligatoire ; l'invite ne se ferme que par « Valider » ; « sans orientation » subsiste pour les inventaires existants et par Paramètres | ENV-01 ; V4-REF-21 |
+| RET-41 | Lieux de premier niveau d'un référentiel (Cuisine, Accueil…) constitués **directement sous la racine** Inventaire de chaque espace, orientations cumulées mêlées au même niveau (V4-REF-19 à V4-REF-21) | **Remplacé** | Un emplacement parent par orientation (« Maison ou appartement », « Entreprise ») directement sous Inventaire, contenant ses lieux ; structures déjà constituées rattachées une seule fois, identités, contenu, liens et interventions conservés | ENV-02 ; V4-REF-21-C1 |
+| RET-42 | Typographie d'affichage des titres : capitale initiale de **chaque** mot entièrement en minuscules (« Salle De Bain », « Huile D'olive ») — V3-02, `InventoryName.display` jusqu'à V4-REF-21-C1 | **Remplacé** | Casse de phrase : capitale initiale du seul premier mot, mots suivants dans leur casse enregistrée ; stockage, unicité et icônes inchangés | LIN-01 ; V4.1-REF-22 |
+| RET-43 | Restauration : toute valorisation financière de 0 $ lue comme « aucune », quel que soit le format de la sauvegarde (`normalizeLegacyNode`, V2 ; règle issue de la migration dev-17 des 0 $ implicites V1) | **Remplacé** | 0 $ explicite restitué à l'identique ; la lecture « aucune » est limitée aux données de schéma 1 (V1), où 0 $ était le défaut de création | BIE-02 ; SAU-02 ; V4.1-REF-22 |
+| RET-44 | Typographie d'affichage des titres : casse de phrase (capitale initiale du seul premier mot, V4.1-REF-22) | **Remplacé** | Capitalisation sélective des titres (FR / EN / ES) : majuscule initiale sur chaque mot significatif, mots de liaison en minuscules, formes élidées (`d'`, `l'`) traitées, mots déjà dotés d'une majuscule préservés | LIN-01 ; ajustement post-V4.1-REF-22 |
+| RET-45 | Messages d'information internes en `SnackBar` flottant en bas d'écran, avec action « Fermer le message » rendant le message persistant (Flutter 3.44) ; confirmations de sauvegarde et de restauration répétées en texte permanent dans Paramètres | **Remplacé** | Bulle d'information temporaire sous l'AppBar, au format de la bulle des rappels, sans fermeture manuelle, retirée après 3 s, remplacée sans empilement ; seuls les échecs et avertissements de sauvegarde/restauration restent affichés dans Paramètres | MSG-01 ; harmonisation post-V4.1-REF-22 |
+| RET-46 | Paramètres en **page unique** : Aide et À propos en tête, puis Orientation, Apparence, Rappels et textes de sauvegarde à la suite ; boutons Sauvegarder et Restaurer **ancrés en pied** de page, séparés de leurs explications ; section « Rappels » (V3/V4, RAP-04-C7, V4-REF-17) | **Remplacé** | Accueil à rubriques avec résumés d'état, groupes visuels (Préférences, Rappels et notifications, Données, Assistance) et une page dédiée par responsabilité ; commandes de données dans leur page, sous leur explication ; « Rappels et notifications » ; retour refusé pendant une opération | PAR-01 ; ENV-01 ; ENV-03 ; audit `v4.1-ux-aud-01` (A1, A3, A5) |
+| RET-48 | Invite d'orientation de première utilisation (sélection multiple de Maison ou appartement et Entreprise, « Valider » obligatoire, RET-40) et constitution à la validation | **Remplacé** | Choix exclusif d'un profil à la première utilisation ; constitution initiale selon l'usage du profil, une seule fois, sur base vierge | ENV-01 ; ENV-02 ; `v4.1-ref-aud-01` (D4, D5) |
+| RET-49 | Page Paramètres › Orientation : sélecteur multiple des orientations et commande « Valider » (V4-REF-17 à V4.1 `ux-aud-01-c1`) | **Remplacé** | Page Paramètres › Profil (deux profils fixes, « Ouvrir ») ; « À relier » conservé en tête de page | PAR-01 ; ENV-01 ; `v4.1-ref-aud-01` (D11) |
+| RET-51 | Dialogues Material génériques (`AlertDialog`, marges et position par défaut, voile noir) ; suppression d'une action, abandon d'un besoin, abandon des modifications et retrait d'une photo ou d'un document présentés comme des commandes ordinaires | **Remplacé** | Format unique `InventoryDialog` (MSG-02) : compact, commande principale à mi-hauteur de l'écran, voile de l'harmonie ; rôle d'erreur pour toutes les opérations destructives | MSG-02 ; harmonisation des dialogues |
+| RET-50 | Planification native identifiée par l'identifiant du rappel seul ; annulation globale (`cancelAll`) au démarrage et après restauration | **Remplacé** | Clé `<profil>:<rappel>` ; annulation et reconstruction par profil ; clés sans profil lues comme Domestique et retirées à sa reconstruction | RAP-05 ; SAU-02 ; `v4.1-ref-aud-01` (D6) |
+| RET-47 | Carte de diagnostic « Alerte plein écran système » (statut fixe « Non utilisée ») dans Paramètres (RAP-04-C7) | **Retiré** | Aucune présentation utilisateur ; la capacité reste non utilisée (RAP-05) et la lecture native `fullScreenAlertStatus` subsiste sans affichage | PAR-01 ; RAP-05 ; audit `v4.1-ux-aud-01` (A4) |
+| RET-34 | Structure plate de V4-REF-19 **conservée telle quelle** à la validation hiérarchique : liens « conservés » laissant Réfrigérateur et Garde-manger emplacements racine, Cuisine vide, Bureau racine doublé par Chambre › Bureau (V4-REF-19-C1) | **Remplacé** | Réalignement unique des nœuds plats non personnalisés (parent et nature du référentiel, identité et contenu conservés), reprise du Bureau domestique par la Chambre, Biens réaligné ; personnalisés et ambigus intacts | ENV-02 ; ENV-03 ; V4-REF-19-C2 |
+| RET-25 | Titres d'arbre affichés tels que la table A ; traits de liaison et pastille de la cloche hors du mécanisme de lisibilité | **Remplacé** | Table A = couleurs d'identité, résolues en luminosité au seuil 4,5 ; trait neutre, accents d'attache et pastille à leur seuil (CHR-06.6 à 9) | CHR-04 ; CHR-06 ; V4-REF-16-C1 |
+| RET-27 | Bord gauche des territoires chromatiques au début de l'icône de la ligne de tête (`4 + 8 + indentForDepth(depth)`) | **Remplacé** | Bord gauche sur l'axe vertical du trait de branchement du groupe (`guideAxisX(depth − 1)`), plafonné au bord de l'icône ; branchements, indentation, couleurs et hauteurs inchangés | CHR-02 ; V4-REF-18-C1 |
+| RET-21 | Racine éligible au compactage (ARB-16.1 « emplacement, contenant ou racine ») ; chemin « Inventaire › … » possible | **Remplacé** | Racine toujours sur sa ligne, avec titre, compteur et commandes ; descendants condensés | ARB-05.7 ; ARB-16.1 ; OUV-10 ; V4-REF-14-C1 |
 | REP-01 | Windows autonome | **Reporté** | — | V3 |
 | REP-02 | Sync multi-appareils | **Reporté** | — | V3/V4 |
-| REP-03 | Onboarding guidé | **Reporté** | Orientation Onboarding.md | GOV |
+| REP-03 | Onboarding guidé | **Reporté** | Orientation Onboarding.md. L'orientation ENV-01 (V4-REF-17 ; obligatoire à la première utilisation depuis V4-REF-21) est distincte et limitée : elle ne guide aucun parcours | GOV |
 | REP-04 | OCR / photo assist V5 | **Reporté** | V5 blueprint | V5 |
 | REP-05 | Assistance durées V4-06 | **Reporté** | Non engagé | invetory-v4 §9 |
-| OUV-01 | Unicité noms emplacements | **Ouvert** | — | ACT-02 |
+| OUV-01 | Unicité noms emplacements | **Ouvert** | — La constitution et la continuité n'en dépendent pas (identité et contexte, ENV-02/03, V4-REF-18/19 : homonymes signalés, jamais arbitrés) ; homonymes d'emplacements toujours admis | ACT-02 |
 | OUV-02 | Branches Actions devenues inutiles | **Ouvert** | — | invetory-v4 §12 |
 | OUV-03 | Interrupteur Paramètres « infos avancées » | **Résolu V3** (ARCH-04 : option **supprimée**) ; colonnes barcode/purchase = **INV-05** (conservées) | — | V3 ARCH-04 |
 | OUV-04 | Expansion initiale exacte (emplacements vs contenants) | **Ouvert** | Textes V2 UX-ARB-02 ambigus ; V3 expansion silencieuse sans figer l’état initial exact | V2 C2 ; V3 STAB |
@@ -2901,10 +3122,10 @@ Minima sur les 21 harmonies : 5.90 · 8.82 · 5.00 · 3.99 · 3.46.
 | OUV-07 / **Q3** | Cycle rapide `N🔔` contre roulette 1..90 | **Résolu C2** | Roulette = norme ; cycle non réintroduit. Dette éditoriale des textes qui décrivent encore le cycle | FIC-05 ; TAC-07 ; V4-REF-06-C2 |
 | OUV-08 | Conservation d’un titre d’action personnalisé lors d’un changement d’objectif | **Ouvert** | Norme établie = réécriture au libellé d’objectif (V4-13). Conserver le titre saisi exigerait une décision nouvelle | BIE-03 ; V4-13 |
 | OUV-09 | Association explicite d’un bien homonyme à l’acquisition (hors fiche Action) | **Ouvert** | Refus si un bien actif homonyme existe ; pas de parcours « associer à l’existant » | ACH-03 ; E14 |
-| OUV-10 | Commandes portées par un chemin matériel (Biens, Stock, À acheter) | **Ouvert** | ARB-05 n’exclut `+`, balayage et déplacement que pour les chemins Actions. Implémentation V4-REF-14 : sur un chemin matériel, seuls la révélation d’un segment et le dépôt dans un segment ; `+`, balayage et départ de déplacement sur le segment révélé. Conséquence observée : une racine condensée (« Inventaire › Costco ») ne montre pas son `+` avant révélation | ARB-05 ; ARB-16 ; V4-REF-14 |
+| OUV-10 | Commandes portées par un chemin matériel (Biens, Stock, À acheter) | **Résolu V4-REF-14-C1** | Racine jamais condensée, `+` toujours accessible (RET-21) ; aucune commande individuelle sur un chemin, révélation préalable ; dépôt sur un segment conservé ; surfaces tactiles étendues (ARB-05.7 à 9) | ARB-05 ; ARB-16 ; V4-REF-14 ; V4-REF-14-C1 |
 | **Q1** | Titre et compteur d’un ancêtre À acheter déplié | **Résolu C2** | Ils restent visibles. Icon-only = RET-18 | ARB-06 |
 | **Q2** | Changement d’objectif : actualiser l’action ou la supprimer puis la recréer | **Résolu C2** | Actualisation en place (V4-13). Le contrat §3.4 qui dit encore l’inverse = dette éditoriale Q7 | BIE-03 |
-| **Q4** / A5 | Configurer le rappel dans la fiche sans activation préalable dans l’arbre | **Résolu C2** | La fiche le permet à la création et à la modification. Le balayage reste un raccourci. Implémentation de la fiche = à réaliser | FIC-04 |
+| **Q4** / A5 | Configurer le rappel dans la fiche sans activation préalable dans l’arbre | **Résolu C2** | La fiche le permet à la création et à la modification. Le balayage reste un raccourci. Implémentation de la fiche réalisée en code (V4-REF-15) ; qualification sur appareil en attente | FIC-04 |
 | **Q5** | Surfaces de désactivation, de réactivation et de report dans l’application | **Ouvert** | Le report depuis la notification existe. Désactiver sans supprimer, réactiver autrement que par une nouvelle activation, et reporter depuis la bulle ou la fiche : pas de décision suffisante. C2 ne les crée pas | RAP-02 ; RAP-10 ; FIC-04 |
 | **Q6** | Dépassement 2000 car. précisions : refuser vs tronquer | **Ouvert** | T1–T4 = réserves de lecture, non des décisions | OBJ-01 |
 
@@ -2956,6 +3177,10 @@ Légende : **C** commun obligatoire · **A** commun adapté · **S** spécifique
 | Niveaux stock | N | S | N | N |
 | Indicateur vert | C | C | C | C |
 | Sélecteur position | C | C | C | A (cible) |
+| Structure de base (ENV-02) | A | A | A | N |
+| Propagation structurelle (ENV-03) | C | C | C | N |
+| Confirmation progressive (ENV-06) | C | C | C | N |
+| Présélection de la position (ENV-04) | A | A | N | N |
 | Recherche AppBar | C | C | C | N |
 | Path formation / révélation (ARB-16) | A — évolution à réaliser | A — évolution à réaliser | A — évolution à réaliser | A — présent (lecture C1) |
 | Déploiement progressif (ARB-17) | A | A | A | S |
@@ -2964,7 +3189,7 @@ Légende : **C** commun obligatoire · **A** commun adapté · **S** spécifique
 | Acquisition / abandon | N | N | S | N |
 | Précisions multi-puces | N | N | N | S |
 | Fréquence rappel (roulette 1..90 ; fiche ou ligne) | N | N | N | S |
-| Activation rappel dans la fiche (FIC-04) | N | N | N | S — évolution à réaliser |
+| Activation rappel dans la fiche (FIC-04) | N | N | N | S — réalisée en code (V4-REF-15) |
 
 Les **S** qui demeurent sont des particularités métier (objectifs Biens, niveaux Stock, projection Actions, pas de déplacement en Actions). Le compactage de chemins et l’identité au déploiement ne sont plus des **S** d’espace. Une case « évolution à réaliser » est une exigence dont le code lu en C1 ne montre pas encore la réalisation.
 
@@ -2978,7 +3203,7 @@ Les **S** qui demeurent sont des particularités métier (objectifs Biens, nivea
 | Objectif bien | Action | set objective | origin | Crée / in-place / retire (V4-13) | DB actions |
 | Action | Projection | reload | path | Recalcule rows | UI |
 | Swipe rappel | Reminder | activer | 7 j, 08:00 | même enregistrement que la fiche | reminders + planification |
-| Fiche Action | Reminder | activer ou modifier | 1..90, heure, minute | parcours complet FIC-04 ; évolution à réaliser pour l’activation initiale | reminders + planification |
+| Fiche Action | Reminder | activer ou modifier | 1..90, heure, minute | parcours complet FIC-04, écrit avec l’action dans la même transaction (V4-REF-15) | reminders + planification |
 | Reminder due | Notif/Cloche | échéance | attention | Présentation | OS+DB |
 | Consulter | Reminder | fiche | ack | Retire surfaces | acknowledged_* |
 | Acquisition | Biens/Stock | validate | mapping | Crée/lie | DB |
@@ -2997,7 +3222,7 @@ Les **S** qui demeurent sont des particularités métier (objectifs Biens, nivea
 | A2 | « Consultation sans effet » vs RAP-04-C1 | Norme = **acquittement** Consulter/Vu (RET-08) ; ouvrir/fermer bulle ≠ ack. | RAP-03, RAP-04/07 | Q7 |
 | A3 | Report « 1 jour » vs minutes | Norme = **minutes** (RET-06). | RAP-02 | Q7 |
 | A4 | Note contrat §4.6 « panneau jours » | Note périmée **et** trompeuse : panneau minutes **inatteignable** (Q5). | RAP-02 | Q5 + Q7 |
-| A5 / **Q4** | Temporalité fiche avant activation | **Résolu C2.** La fiche active et configure à la création et à la modification, sans balayage préalable. Le balayage reste le raccourci. | FIC-04 | Réalisation fiche non établie |
+| A5 / **Q4** | Temporalité fiche avant activation | **Résolu C2.** La fiche active et configure à la création et à la modification, sans balayage préalable. Le balayage reste le raccourci. | FIC-04 | Réalisée en code (V4-REF-15) |
 | C-ARB-05 | Exclusivité path Actions | **Portée remplacée en C2** (**RET-19**). Les règles de chaîne restent. V4-08-C2 reste l’origine du mécanisme, limitée alors à Actions. | ARB-05, ARB-16 | Réalisation hors Actions |
 | C-ARB-06 / **Q1** | Icon-only = disparition ? | **Résolu C2.** Titre, icône et compteur restent au déploiement (**RET-18**). Le nœud reste dans la liste, comme déjà en V4-08-C2. | ARB-06, ACH-02 | Code encore icon-only |
 | C-ARB-07 | Compteurs incomplets | **Résolu** V4-12 → ARB-18 (E1–E11). | ARB-07, ARB-18 | — |
@@ -3060,11 +3285,30 @@ Les **S** qui demeurent sont des particularités métier (objectifs Biens, nivea
 | Swipe branches Actions | absent | Absent — conforme ACT |
 | Edit info branch Actions | `showEditButton: false` | Absent — documenté |
 | N🔔 si rappel actif | présent | Intégré |
-| Temporalité fiche Action | sélecteurs si un rappel existe déjà ; pas d’activation dans la fiche de création | **Divergence** avec FIC-04 (C2) : évolution approuvée non réalisée. Le balayage 7 j reste conforme à RAP-06 |
-| Config rappel | balayage, roulette, fiche si le rappel existe | Parcours rapide intégré. Activation initiale dans la fiche : **absente** (FIC-04) |
-| Path hors Actions | `TreePathCompaction` / `TreePathRow` dans Biens, Stock, À acheter (V4-REF-14) | Intégré (ARB-05). Commandes sur un chemin matériel : **OUV-10** |
+| Temporalité fiche Action | « Activer le rappel » en création et en modification ; brouillon validé avec l’action en une transaction (V4-REF-15) | Intégré (FIC-04) ; qualification sur appareil en attente. Le balayage 7 j reste conforme à RAP-06 |
+| Config rappel | balayage, roulette, fiche (activation comprise) | Intégré (FIC-04, IDN-04) |
+| Path hors Actions | `TreePathCompaction` / `TreePathRow` dans Biens, Stock, À acheter (V4-REF-14) ; racine exclue et surfaces tactiles étendues (V4-REF-14-C1) | Intégré (ARB-05, ARB-16) |
 | toBuyIconOnly | retiré (V4-REF-14) ; titre, icône, `(N)` au déploiement | Intégré (ARB-06) |
 | Libellés du balayage (TAC-05) | Actions « Modifier » et matériel « Supprimer la fiche » remplacés par **Renommer** / **Supprimer** ; confirmation Actions « Retirer cette action ? » devenue « Supprimer cette action ? » (le retrait est l’opération distincte de Biens) — V4-REF-14 ; icônes et opérations inchangées | Intégré (D09-14) |
+| Balayage RTL besoin (TAC-06 §4) | `_acquireFromSwipe(node, destination)` → `PurchaseAcquireScreen(initialDestination)` ; slots Biens / Stock ; `_abandonFromSwipe` retiré (V4-REF-16) | Intégré ; qualification sur appareil en attente |
+| Lisibilité des premiers plans (CHR-06) | `HarmonyForegrounds` ; alias de premier plan dans `InventoryColors` ; `ColorScheme.primary` sombre = `accent` (V4-REF-16) ; titres résolus, `treeStroke`, `guideAccentFor` borné, `bellBadge`, bouton plein `primary` (V4-REF-16-C1) | Intégré ; qualification sur appareil en attente |
+| Acquisition depuis la fiche du besoin (ACH-03) | `_openAcquire(destination)` ; commandes Acquérir vers Biens / Stock ; `PurchaseAcquireScreen.initialDestination` obligatoire (V4-REF-16-C1) | Intégré ; qualification sur appareil en attente |
+| Orientation (ENV-01) | `EnvironmentPreferences` (`app_preferences`, une par base de profil), `EnvironmentScope` ; orientation fixée par la constitution initiale du profil (`ProfileSession.constituteIfBlank`). Invite `showFirstUseOrientation` et page Orientation **retirées** (`RET-48`, `RET-49`) | Intégré ; tests ; compilé `14219`, non installé ; réception en attente |
+| Structure de base de Stock (ENV-02) | `EnvironmentCatalog` hiérarchique (`type`, `parent`, `kind`) ; `InventoryEngine.constituteStockStructure` (parents d'abord, `_insertBaseNode`) ; validation de l'orientation (V4-REF-19, V4-REF-19-C1) | Intégré ; tests moteur et widget ; réalignement des structures plates (V4-REF-19-C2) ; installé 14215, non exercé sur l'inventaire de l'appareil (données utilisateur) ; réception en attente |
+| Identité et continuité Biens (ENV-03) | `EnvironmentLinks` (`environment.links`) ; `_establishGoodsContinuity` hiérarchique (création de produit, acquisition, `_writeMove`) ; `pendingGoodsContinuity` (V4-REF-18/19/19-C1) | Intégré ; tests moteur et sauvegarde ; installé 14215 |
+| Présélection de la position (ENV-04) | `EnvironmentAffinity.preselect` / `suggest` (genres, départage hiérarchique) ; `InventoryParentField.preselectFromName`, libellés « Parent › Nom » ; création (`assistPosition`) et acquisition (V4-REF-19, V4-REF-19-C1) | Intégré ; tests widget ; installé 14215 ; réception en attente |
+| Arborescence Stock assistée (ENV-05) | Retirée V4-REF-19 (`TreeSuggestedRows`, `environment.stock_suggestions`) | Retiré (RET-28) |
+| Trois espaces, deux orientations (ENV-01/02, V4-REF-20) | `EnvironmentCatalog.baseFor`, `UsageContext.offered`, `InventoryEngine.constituteEnvironment` | Intégré ; tests moteur, catalogue et widget ; installé 14216, non exercé sur l'inventaire de l'appareil (données utilisateur) ; réception en attente |
+| Branches d'orientation (ENV-02, V4-REF-21-C1) | `CataloguePlace.orientation` (`home`, `company`) ; `_constitute` (candidats racine des pièces d'orientation, `_orientationMembersAtRoot`, `_attachToOrientation`) ; `reviseEnvironmentStructure` au démarrage et après restauration (`InventoryApp`) ; révision `environment.structure` = `oriented` | Intégré ; suite complète ; installé 14218 (V4.1-REF-22) ; rattachement unique observé sur l'appareil (« Maison ou appartement » sous Inventaire, six pièces) ; réception en attente |
+| Fidélité des valorisations restaurées (BIE-02, SAU-02, V4.1-REF-22) | `BackupPayload.normalizeLegacyNode(…, dataSchemaVersion)` : 0 $ → aucune pour le schéma 1 seulement | Intégré ; test d'aller-retour des quatre états ; installé 14218 ; réception en attente |
+| Bulle d'information temporaire (MSG-01) | `showInventoryMessage` : bulle unique en overlay racine sous l'AppBar, contenant visuel partagé avec la bulle des rappels (`inventory_bubble.dart`), 3 s, remplacement sans empilement, gestes transmis au contenu ; Paramètres limité aux échecs et avertissements (`RET-45`) | Intégré ; tests widget ciblés ; **non compilé ni installé** (prochaine livraison cumulative) ; réception en attente |
+| Profils Domestique et Entreprise (ENV-01, SAU-01 à 03, RAP-04/05) | `ProfileRegistry`, `ProfileStorage`, `ProfileController`, `ProfileSession` ; écrans de première utilisation et de récupération ; page Profil ; marqueur dans l'AppBar ; cloche transversale `BellReminderSource` ; clés natives `ReminderNativeKey` et `ReminderSqliteBridge.resolve` ; sauvegarde du profil actif (`RET-48` à `RET-50`) | Intégré depuis `14220` (`main.dart` sans base fixe ; `14219` laissait les profils inaccessibles) ; suite complète et tests Android exécutés ; installé sur l'appareil de référence, base réinitialisée ; réception en attente |
+| Dialogues (MSG-02) | `InventoryDialog`, `showInventoryDialog`, `confirmInventoryAction` ; 12 dialogues migrés (arbres, Actions, fiches, Paramètres) ; voile `InventoryColors.scrim` partagé avec les feuilles modales ; bouton compact sélectionné en `onPetroleum` au lieu du blanc fixe (`RET-51`) | Intégré ; tests ciblés ; non compilé (prochaine livraison cumulative) ; réception en attente |
+| Paramètres hiérarchiques (PAR-01) | `settings_screen` (accueil, résumés relus au retour et au premier plan) ; pages `lib/app/settings/` (Orientation, Apparence, Rappels et notifications, Sauvegarde et restauration ; `SettingsPageScaffold`, `SettingsGroupHeader`) ; classement des capacités `ReminderCapabilities` partagé par la page et le résumé ; `PopScope` pendant une opération de sauvegarde ; carte plein écran retirée (`RET-46`, `RET-47`) | Intégré ; tests widget ciblés ; **non compilé ni installé** (prochaine livraison cumulative) ; réception en attente. Aide non actualisée (A7, report) |
+| Capitalisation sélective des titres (LIN-01) | `InventoryName.display` : mots significatifs capitalisés, mots de liaison FR/EN/ES en minuscules, élisions (`d'`, `l'`) traitées, mots contenant déjà une majuscule préservés (remplace la casse de phrase V4.1-REF-22, `RET-44`) | Intégré ; tests unitaires et widget ciblés ; **non compilé ni installé** (prochaine livraison cumulative) ; réception en attente |
+| Propagation structurelle (ENV-03, V4-REF-20) | `_propagate` (création, acquisition, déplacement, `_writeNode`), `_followCorrespondents`, `EnvironmentConstitution.uniting`, `pendingCorrespondences` ; remplace `_establishGoodsContinuity` | Intégré ; tests moteur ; installé 14216 ; réception en attente |
+| Confirmation progressive (ENV-06, V4-REF-20) | `environment.unconfirmed`, `_confirmBranch`, `_isEffectiveChange`, `_registerFormerBaseNodes`, `InventoryNode.awaitingConfirmation`, titre italique (`inventoryTitleFontStyle`) | Intégré ; tests moteur, sauvegarde et widget ; installé 14216 ; réception en attente |
+| Position correspondante à l'acquisition (ENV-04, V4-REF-20) | `InventoryParentField.correspondenceSourceId`, `InventoryEngine.correspondingPosition` | Intégré ; tests moteur et widget ; réception en attente |
 | Report minutes UI | presets | Intégré |
 | reminderEligible nœuds | `false` | Intégré |
 | Path formation/stand-alone | `TreePathCompaction.condense` / `mustStandAlone` (socle, V4-REF-14 ; anciennement `_canJoinPath` / `_mustStandAlone` dans Actions) | Intégré (ARB-16) |
@@ -3072,7 +3316,9 @@ Les **S** qui demeurent sont des particularités métier (objectifs Biens, nivea
 | Compteurs titre + ensure* | `directChildCount` | Intégré (ARB-18) |
 | Objectif change in-place | `_syncObjectiveActions` | Intégré (BIE-03) |
 | Précisions multi-puces | `ActionNotes` + UI C1 | Intégré (OBJ-03) |
-| Fiche temporelle si reminder | `reminder != null` | Présent pour un rappel déjà créé. **Insuffisant** au regard de FIC-04 (activation dans la fiche) — Q4 résolu, réalisation ouverte |
+| Fiche temporelle si reminder | `_reminderOn` (rappel enregistré non retiré, ou brouillon) ; retrait appliqué à la validation (V4-REF-15-C1) | Intégré (FIC-04, V4-REF-15, V4-REF-15-C1) |
+| Validation sans modification effective | Fiche Action `_dirty`, fiches matérielles `_hasChanges` (valeurs interprétées) : fermeture sans écriture | Intégré (FIC-01 §1, V4-REF-15-C1) |
+| Documents et photo d’un Bien | Copie vers le dossier permanent, nœud et documents dans une transaction (`createNode` / `updateAndOptionallyMove` avec `documents`), suppressions après validation, balayage des temporaires au démarrage | Intégré (BIE-06, D09-37, V4-REF-15-C1) |
 | Cycle vs roulette | roulette utilisée ; cycle encore dans le code sans appelant d’interface ; panneau jours/semaines inatteignable | Conforme à FIC-05 pour l’usage. Cycle = dette, non norme |
 | Tap trailing `N🔔` | roulette ; `cycleReminderInterval` sans appelant d’interface | **Conforme** à la roulette. Q3 résolu. Le code mort du cycle et les textes de contrat qui le décrivent encore sont une dette, non une norme |
 | Titre action après changement objectif | réécrit au libellé d’objectif | Conforme à V4-13 / BIE-03. Q2 résolu. OUV-08 ouvert si l’on voulait conserver un titre personnalisé |
@@ -3094,18 +3340,18 @@ Les **S** qui demeurent sont des particularités métier (objectifs Biens, nivea
 |---|---|
 | Disparition commandes arbre Actions | Non régression non autorisée pour `+`/swipe branches : **retraits volontaires**. Leaves conservent swipe. |
 | Disparition cloche Actions | N🔔 présent si rappel **actif** ; absence sans rappel = **C7**. Cloche AppBar présente. |
-| Disparition paramètres temporels fiche | Présents si un rappel existe. Absents à la création et avant le balayage. Depuis C2, cette absence est un écart à **FIC-04**, non la norme. |
-| Impossibilité configurer rappel | Le balayage puis la roulette et la fiche d’un rappel existant permettent de configurer. L’activation initiale dans la fiche, exigée par FIC-04, n’est pas réalisée. |
+| Disparition paramètres temporels fiche | Présents si un rappel existe. Absents à la création et avant le balayage jusqu’à V4-REF-15, qui ajoute l’activation dans la fiche (**FIC-04**). |
+| Impossibilité configurer rappel | Le balayage puis la roulette et la fiche permettent de configurer ; depuis V4-REF-15, la fiche active aussi un rappel absent (**FIC-04**). |
 | Incohérences compactage | La norme C2 attend le mécanisme dans les quatre espaces. Seul Actions le réalise à la lecture C1. Ce n’est plus une particularité volontaire. |
 | Disparition emplacements À acheter | Les nœuds restent. Les titres des ancêtres dépliés sont masqués. C2 exige qu’ils restent visibles (**ARB-06**). |
 
-**Lecture V4-REF-09 (17 déc. 2026) :** les lignes ci-dessus ont été réexaminées. Les écarts confirmés et les écarts nouvellement révélés figurent au [registre des divergences V4-REF-09](../rapport-v4/_v4-ref-09/registre-divergences.md) (`D09-nn`). Cela vaut en particulier pour la ligne « Objectif change in-place » : le changement est intégré en SQLite, mais la planification Android n’est pas réalignée (D09-04, D09-05). Le registre ne modifie pas la norme.
+**Lecture V4-REF-09 (17 déc. 2026) :** les lignes ci-dessus ont été réexaminées. Les écarts confirmés et les écarts nouvellement révélés figurent au [registre des divergences V4-REF-09](../rapport-v4.1/_v4-ref-09/registre-divergences.md) (`D09-nn`). Cela vaut en particulier pour la ligne « Objectif change in-place » : le changement est intégré en SQLite, mais la planification Android n’est pas réalignée (D09-04, D09-05). Le registre ne modifie pas la norme.
 
 ---
 
 # Annexe B — Index
 
-IDN-01…04 · DON-01…06 · ARB-01…19 · TAC-01…15 · BIE-01…08 · STO-01…03 · ACH-01…04 · ACT-01…07 · REL-01…05 · FIC-01…05 · OBJ-01…03 · RAP-01…12 · REC-01…02 · ICO-01…05 · LIN-01…04 · MED-01 · MSG-01 · CHR-01…05 · NAV-01…03 · SAU-01…03 · PAR-01 · DEM-01…02 · INV-01…05 · RET-01…19 · REP · OUV (§21).
+IDN-01…04 · DON-01…06 · ARB-01…19 · TAC-01…15 · BIE-01…08 · STO-01…03 · ACH-01…04 · ACT-01…07 · REL-01…05 · FIC-01…05 · OBJ-01…03 · RAP-01…12 · REC-01…02 · ICO-01…05 · LIN-01…04 · MED-01 · MSG-01 · CHR-01…06 · NAV-01…03 · SAU-01…03 · PAR-01 · DEM-01…02 · INV-01…05 · RET-01…23 · REP · OUV (§21).
 
 **Total après C2 :** les entrées C1, plus IDN-04. Aucun identifiant renommé. 21 harmonies · matrices · relations · contradictions · correspondance REF-05 · modalités.
 
