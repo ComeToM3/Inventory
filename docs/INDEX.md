@@ -1,6 +1,6 @@
 # Inventory — Point d’entrée et gouvernance documentaire
 
-**Date :** 17 décembre 2026 · établi par **V4-REF-07** · règles d’ingénierie et cycle 4.1 : **V4-REF-08** · identification des travaux 4.1, cycle et version (§6.6) : **V4-REF-21** (18 décembre 2026) · dossier `rapport-v4.1/` et identifiants `V4.1-REF-nn` : **V4.1-REF-22** (18 décembre 2026)  
+**Date :** 17 décembre 2026 · établi par **V4-REF-07** · règles d’ingénierie et cycle 4.1 : **V4-REF-08** · identification des travaux 4.1, cycle et version (§6.6) : **V4-REF-21** (18 décembre 2026) · dossier `rapport-v4.1/` et identifiants `V4.1-REF-nn` : **V4.1-REF-22** (18 décembre 2026) · clôture officielle de V4 et référence technique V5 (§6.7) : 19 décembre 2026  
 **Rôle :** point d’entrée unique du patrimoine documentaire d’Inventory. Permet d’identifier, sans reconstruire l’historique, les documents à consulter, leur autorité, leur statut et le cycle de vie des connaissances.
 
 ---
@@ -12,7 +12,7 @@
 | Comprendre le fonctionnement attendu (exigences, gestes, espaces, rappels, harmonies) | [`Inventory-Referentiel-Fonctionnel-Permanent.md`](inventory-documents-directeurs/Inventory-Referentiel-Fonctionnel-Permanent.md) | [`v4-contrats-actions-rappels.md`](v4-contrats-actions-rappels.md) pour le détail technique/métier des rappels |
 | Vérifier la finalité, les principes UX ou la sobriété de conception | [`docs/inventory-documents-directeurs/`](inventory-documents-directeurs/) (Philosophie, UX, Fondements, Pérennité) | — |
 | Intervenir en ingénierie, tests ou qualification Android | [`.cursor/rules/inventory-project.mdc`](../.cursor/rules/inventory-project.mdc) (règles Inventory) · [`.cursor/rules/inventory-engineering.mdc`](../.cursor/rules/inventory-engineering.mdc) (référentiel universel) | [`testing.md`](testing.md) · [`dev-adb.md`](dev-adb.md) |
-| Connaître le cycle en cours et ses limites | §6 ci-dessous (Inventory 4.1) | Annexe A du référentiel permanent (divergences) |
+| Connaître l’état du cycle et le point de départ de V5 | §6.7 ci-dessous (V4 et 4.1 clos, référence `v5-base`) | [`rapport-v5/v5-suivi-consolidation.md`](rapport-v5/v5-suivi-consolidation.md) (réserves transférées) · Annexe A du référentiel permanent |
 | Comprendre une décision ancienne, une preuve ou une disposition remplacée | [`INDEX-ARCHIVES.md`](INDEX-ARCHIVES.md) | Section 21 (`RET`/`REP`/`OUV`) du référentiel permanent |
 | Évaluer une orientation future (V5, guidage, distribution, pilote) | [`Inventory-V5-Blueprint.md`](Inventory-V5-Blueprint.md) · directeurs prospectifs | **Jamais** interpréter comme mandat actif sans décision explicite |
 
@@ -97,8 +97,8 @@ Les procédures de niveau 3 détaillent l’exécution ; leurs interdits essenti
 | Document | Statut | Responsabilité / successeur |
 |---|---|---|
 | [`invetory-v4.md`](invetory-v4.md) | **Partiellement obsolète** | Blueprint de cycle V4. Successeur normatif : référentiel permanent (bandeau posé en V4-REF-07) |
-| [`rapport-v4.1/`](rapport-v4.1/) | **Actif et applicable** (rapports du cycle courant) | Rapports des mandats Inventory 4.1 : V4-REF-08 à V4-REF-21-C1 (identifiants et noms conservés) puis `V4.1-REF-nn` ; registre et équivalences au §6.6 |
-| [`Inventory-V5-Blueprint.md`](Inventory-V5-Blueprint.md) | **Expérimental ou prospectif** | Vision V5 (acquisition documentaire numérique, Analyse) ; principes computationnels et informationnels au §12 bis (V5-REF-04 ; mesure stricte V5-REF-04-C1) ; Analyse, espace à arborescence propre, et réception documentaire externe validées (V5-REF-05-C1) ; identité et position communes des biens, conception fonctionnelle close sans arbitrage résiduel (V5-REF-06-C1) ; conception technique établie sous réserves (V5-REF-07). Hors périmètre courant tant que non mandaté |
+| [`rapport-v4.1/`](rapport-v4.1/) | **Historique pertinent** (cycle 4.1 clos le 19/12/2026, §6.7) | Rapports des mandats Inventory 4.1 : V4-REF-08 à V4-REF-21-C1 (identifiants et noms conservés) puis `V4.1-REF-nn` ; registre et équivalences au §6.6 |
+| [`Inventory-V5-Blueprint.md`](Inventory-V5-Blueprint.md) | **Expérimental ou prospectif** | Vision V5 (acquisition documentaire numérique, Analyse) ; principes computationnels et informationnels au §12 bis (V5-REF-04 ; mesure stricte V5-REF-04-C1) ; Analyse, espace à arborescence propre, et réception documentaire externe validées (V5-REF-05-C1) ; identité et position communes des biens, conception fonctionnelle close sans arbitrage résiduel (V5-REF-06-C1) ; conception technique établie sous réserves (V5-REF-07), référence de préparation de l’implémentation ; RT1 levée et E0 satisfaite par la clôture de V4 (§6.7). Implémentation par étapes E1 à E8, chacune sur mandat |
 | [`projet-pilote/Inventory-Pilot-Collective-Kitchen.md`](projet-pilote/Inventory-Pilot-Collective-Kitchen.md) | **Expérimental ou prospectif** | Cas d’usage prospectif en cuisine collective. Aucune exigence logicielle |
 
 ### 4.5 Archives historiques (racine `docs/` et sous-dossiers)
@@ -110,7 +110,7 @@ Voir [`INDEX-ARCHIVES.md`](INDEX-ARCHIVES.md) pour les notices détaillées, les
 - [`Inventory-resume-avancement-v1-v4.md`](Inventory-resume-avancement-v1-v4.md) (**Historique pertinent** — instantané technique à `2.0.0+6131`)
 - [`blueprint.md`](blueprint.md), [`road-sheet-v1.md`](road-sheet-v1.md), [`essential-doc.md`](essential-doc.md), `raodmap-v1/` (**Entièrement remplacés** — origine V1)
 - `Maquette d’interface de Inventory.png` (**Historique pertinent** — artefact visuel initial)
-- `rapport-v1/` (38 rapports), `rapport-v2/` (45), `rapport-v3/` (44), `rapport-v4/` (128 rapports du cycle V4 ; les 26 rapports et l’annexe `_v4-ref-09/` du cycle 4.1 qui y étaient rangés ont été regroupés dans `rapport-v4.1/` le 18/12/2026, voir §6.6), `rapport-v5/` (28 recherches/expérimentations V5-00 à V5-02 et V5-01-C1 à C21 dont C12-R, 12 rapports de référence V5-REF-01 audit rétrospectif, V5-REF-02 conservation, V5-REF-02-C1 sécurisation et sauvegarde chiffrée vérifiée, V5-REF-03 qualification matérielle Windows, V5-REF-04 vision computationnelle et informationnelle, V5-REF-04-C1 requalification métrique stricte, V5-REF-05 conception initiale du cinquième espace, V5-REF-05-C1 consolidation d'Analyse, V5-REF-05-C2 arbitrages finaux d'Analyse, V5-REF-06 versionnement et publication, V5-REF-06-C1 harmonisation structurelle et clôture fonctionnelle d'Analyse et V5-REF-07 conception technique d'Analyse, 1 rapport V4 rangé là `verification-consolidation-composantes-v4.md` ; point d’entrée du patrimoine expérimental : [`rapport-v5/README.md`](rapport-v5/README.md), statut recherche sans autorité normative) + leurs dossiers d’annexes `_*/`.
+- `rapport-v1/` (38 rapports), `rapport-v2/` (45), `rapport-v3/` (44), `rapport-v4/` (128 rapports du cycle V4 ; les 26 rapports et l’annexe `_v4-ref-09/` du cycle 4.1 qui y étaient rangés ont été regroupés dans `rapport-v4.1/` le 18/12/2026, voir §6.6), `rapport-v5/` (28 recherches/expérimentations V5-00 à V5-02 et V5-01-C1 à C21 dont C12-R, 12 rapports de référence V5-REF-01 audit rétrospectif, V5-REF-02 conservation, V5-REF-02-C1 sécurisation et sauvegarde chiffrée vérifiée, V5-REF-03 qualification matérielle Windows, V5-REF-04 vision computationnelle et informationnelle, V5-REF-04-C1 requalification métrique stricte, V5-REF-05 conception initiale du cinquième espace, V5-REF-05-C1 consolidation d'Analyse, V5-REF-05-C2 arbitrages finaux d'Analyse, V5-REF-06 versionnement et publication, V5-REF-06-C1 harmonisation structurelle et clôture fonctionnelle d'Analyse et V5-REF-07 conception technique d'Analyse, le registre [`v5-suivi-consolidation.md`](rapport-v5/v5-suivi-consolidation.md) des réserves transférées de V4, 1 rapport V4 rangé là `verification-consolidation-composantes-v4.md` ; point d’entrée du patrimoine expérimental : [`rapport-v5/README.md`](rapport-v5/README.md), statut recherche sans autorité normative) + leurs dossiers d’annexes `_*/`.
 
 ---
 
@@ -136,9 +136,9 @@ Voir [`INDEX-ARCHIVES.md`](INDEX-ARCHIVES.md) pour les notices détaillées, les
 
 ---
 
-## 6. Cycle courant — Inventory 4.1
+## 6. Cycle Inventory 4.1 (clos)
 
-**Ouvert par :** V4-REF-08 (17 décembre 2026), ouverture documentaire uniquement. **État :** ouvert, non réceptionné.
+**Ouvert par :** V4-REF-08 (17 décembre 2026), ouverture documentaire uniquement. **État :** **clos** le 19 décembre 2026 par décision du propriétaire, avec le cycle V4 (§6.7) ; livraisons non réceptionnées, réserves transférées à V5.
 
 ### 6.1 Finalité
 
@@ -317,14 +317,26 @@ Les identifiants `V4-REF-08` à `V4-REF-21-C1` restent valides dans le référen
 | V4.1-REF-22 · correction (dialogues) | Harmonisation des dialogues et messages internes | — | Intégré ; tests ciblés ; non compilé |
 | `v4.1-ref-aud-01` (hors série) | Conception des profils Domestique et Entreprise | — | Documentaire ; décisions rendues (D0, D3, D6, D10) |
 | `v4.1-ref-aud-01` · C1 (hors série) | Profils Domestique et Entreprise : réalisation | 14219 · 14220 | 14219 installé : profils inaccessibles (`main.dart`, base fixe) ; 14220 corrigé, installé sur base réinitialisée ; choix initial à confirmer en réception |
+| Clôture V4 (hors série) | Clôture officielle de V4 et de 4.1, versionnement, référence V5 | — (APK debug compilé, non installé) | Suite complète, analyse, compilation, tests Android ; publié |
 
-Aucune livraison n’est consignée comme **réceptionnée** par le propriétaire. Le cycle reste ouvert.
+Aucune livraison n’est consignée comme **réceptionnée** par le propriétaire. Le cycle a été clos par sa décision sans cette réception ; les qualifications et réceptions manquantes sont transférées à V5 (§6.7).
 
 **Document hors série.** [`v4-ref-13-audit-retrospectif-patrimoine-logiciel.md`](rapport-v4.1/v4-ref-13-audit-retrospectif-patrimoine-logiciel.md) est un audit indépendant du 18/12/2026. Il a pris le numéro 13 comme simple classement (son en-tête le précise) avant le mandat V4-REF-13. Ce n’est pas un mandat. **V4-REF-13 désigne exclusivement** la consolidation des sessions et des brouillons. Le fichier n’est pas renommé, pour préserver ses références.
 
 **Document hors série.** [`v4.1-ux-aud-01-audit-fonctionnel-ergonomique-parametres.md`](rapport-v4.1/v4.1-ux-aud-01-audit-fonctionnel-ergonomique-parametres.md) : audit des Paramètres et proposition de réorganisation (19/12/2026), reçu sans identifiant de mandat ; arbitrages A1 à A7 rendus le même jour. Réalisation : [`v4.1-ux-aud-01-c1-reorganisation-parametres.md`](rapport-v4.1/v4.1-ux-aud-01-c1-reorganisation-parametres.md) — accueil à rubriques avec résumés d'état, pages Orientation, Apparence, Rappels et notifications, Sauvegarde et restauration ; carte plein écran retirée ; retour refusé pendant une sauvegarde (`PAR-01`, `ENV-01`, `ENV-03`, `RET-46`, `RET-47`). Intégré ; 25 tests ciblés ; non compilé ni installé (prochaine livraison cumulative) ; Aide à actualiser en fin de consolidation (A7).
 
 **Document hors série.** [`v4.1-ref-aud-01-separation-profils-domestique-entreprise.md`](rapport-v4.1/v4.1-ref-aud-01-separation-profils-domestique-entreprise.md) : conception de profils indépendants Domestique et Entreprise (19/12/2026), reçu sans identifiant de mandat. Recommande une base et une racine de stockage par profil (schéma et format de sauvegarde inchangés), révisant la piste de V4-REF-19 §13.5. Fonctionnalité nouvelle hors périmètre de 4.1 sans décision (§6.3) ; décisions D0 à D11 en attente. Documentaire ; aucun code modifié.
+
+### 6.7 Clôture officielle de V4 et référence technique V5 (19 décembre 2026)
+
+**Décision :** le propriétaire a ordonné la clôture officielle du cycle V4, consolidation 4.1 comprise, et l’établissement d’une référence technique versionnée pour V5. Rapport : [`v4.1-ref-cloture-v4-reference-v5.md`](rapport-v4.1/v4.1-ref-cloture-v4-reference-v5.md).
+
+- **Clôture :** V4 et 4.1 sont clos. La clôture n’équivaut ni à la réception des livraisons ni à la qualification sur appareil des comportements testés. Les conditions de « clôture proposée » du §6.4 ne sont pas toutes remplies ; elles deviennent des réserves suivies en V5.
+- **Référence technique V5 :** étiquette Git annotée `v5-base`, publiée sur `origin`. Elle porte le code 4.1 complet (profils, persistance, sauvegarde, restauration, documents), les références normatives et rapports 4.1, et V5-REF-07. Schéma 25, sauvegarde format 2 / données 10, `pubspec` `2.0.0+6196` inchangés.
+- **Acquis applicables :** référentiel permanent et contrat Actions et rappels, dans leur état à `v5-base` ; règles d’ingénierie §4.3.
+- **Préparation de l’implémentation :** [V5-REF-07](rapport-v5/v5-ref-07-conception-technique-analyse.md). Sa réserve RT1 (versionner les travaux 4.1 avant E1) est **levée** ; l’étape E0 est **satisfaite** pour le versionnement. L’autorisation du schéma 26, des données de sauvegarde 11 et des `versionCode` sera portée par le mandat E1 (V5-REF-07 §15.3). RT2 et RT3 restent ouvertes.
+- **Réserves transférées :** [`rapport-v5/v5-suivi-consolidation.md`](rapport-v5/v5-suivi-consolidation.md), avec provenance, état et conséquence. Aucune n’est résolue par la clôture ; aucune ne bloque E1.
+- **Arbitrages ouverts :** `OUV-01`, `OUV-02`, `OUV-04`, `OUV-06`, `OUV-08`, `OUV-09`, `Q5`, `Q6`, `X2`, `X3` restent ouverts.
 
 ---
 

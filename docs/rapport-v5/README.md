@@ -30,13 +30,14 @@ Pour comprendre le patrimoine :
   - la sauvegarde (données 11), la réception Android et la continuité Windows ;
   - les étapes d'implémentation E0 à E8.
 
-  Verdict : prête sous réserves techniques identifiées. Non publiée à sa livraison.
+  Verdict : prête sous réserves techniques identifiées. Non publiée à sa livraison ; versionnée et publiée par la clôture officielle de V4 (19 décembre 2026), qui lève RT1 et satisfait E0 pour le versionnement ;
+- les réserves héritées de V4 et 4.1 sont suivies dans [`v5-suivi-consolidation.md`](v5-suivi-consolidation.md). La référence technique de départ de l'implémentation est l'étiquette Git `v5-base`.
 
 ## 1. Où se trouve le patrimoine
 
 | Élément | Emplacement | État au 2026-12-19 |
 |---|---|---|
-| Rapports V5 | `docs/rapport-v5/` (branche `main`) | 28 rapports de recherche et d'expérimentation, publiés sur `origin/main` (commit `b6934d3`, dépôt public). V5-REF-01 à V5-REF-05-C1 et ce point d'entrée sont **publiés** sur `origin/main` depuis V5-REF-06 ([rapport](v5-ref-06-consolidation-versionnement-publication.md)) ; V5-REF-05-C2 et V5-REF-06-C1 le sont depuis V5-REF-06-C1. Dans C21, un nom de personne est occulté depuis le commit `610ce05`, désormais publié, mais il **subsiste dans l'historique publié** (commit `b6934d3` et antérieurs) |
+| Rapports V5 | `docs/rapport-v5/` (branche `main`) | 28 rapports de recherche et d'expérimentation, publiés sur `origin/main` (commit `b6934d3`, dépôt public). V5-REF-01 à V5-REF-05-C1 et ce point d'entrée sont **publiés** sur `origin/main` depuis V5-REF-06 ([rapport](v5-ref-06-consolidation-versionnement-publication.md)) ; V5-REF-05-C2 et V5-REF-06-C1 le sont depuis V5-REF-06-C1 ; V5-REF-07 et le registre de suivi, depuis la clôture de V4 (étiquette `v5-base`). Dans C21, un nom de personne est occulté depuis le commit `610ce05`, désormais publié, mais il **subsiste dans l'historique publié** (commit `b6934d3` et antérieurs) |
 | Vision V5 | [`../Inventory-V5-Blueprint.md`](../Inventory-V5-Blueprint.md) | Prospectif, non mandaté. Principes computationnels et informationnels au §12 bis (V5-REF-04 ; mesure stricte V5-REF-04-C1). Conception fonctionnelle d'Analyse close (V5-REF-06-C1), sans arbitrage résiduel ; conception technique établie (V5-REF-07), implémentation soumise à mandat |
 | Laboratoire | Worktree `Inventory-v5-01`, branche locale `experiment/v5-01` @ `082794e`, dossier `experiments/v5_01_lab/` | **Versionné localement** (5 commits V5-REF-02-C1, puis 2 commits V5-REF-04-C1 : résultats V5-REF-03 et renotation stricte ; 3 955 fichiers suivis sous `experiments/`), exclusions actives (`experiments/.gitignore`). **Jamais poussé ; non publiable en l'état** : `tooling/c21_annotate.py` contient des données tirées de documents restreints |
 | Sauvegarde indépendante | Clé USB Lexar 32 Go (FAT32), dossier `Inventory-V5-sauvegarde-20261219/` | Archive chiffrée (GnuPG, AES-256), 3 volumes, 11,6 Go : 7 108 fichiers (T1, T2, T3 utiles, T4, manifestes, rapports V5, bundle Git), plus un bundle complémentaire. Complément 2 (V5-REF-04-C1) : archive chiffrée de 374 Mo (résultats V5-REF-03 et V5-REF-04-C1, moteurs llama.cpp, documents V5, bundles incrémentaux du laboratoire et de `main`). **Restaurations vérifiées** le 2026-12-19. Phrase secrète unique, détenue par le propriétaire seul |

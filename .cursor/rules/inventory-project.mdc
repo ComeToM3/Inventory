@@ -158,7 +158,9 @@ Proportionner le volume ; ne pas recopier les références courantes.
 
 ## 11. Cycle courant
 
-Cycle en cours : **Inventory 4.1** — consolidation et maturation du patrimoine existant. Finalité, périmètre et conditions de clôture : `docs/INDEX.md` §6. L'ouverture du cycle n'autorise aucune fonctionnalité nouvelle ni aucun changement de version applicative.
+Le cycle **V4**, consolidation **Inventory 4.1** comprise, est **officiellement clos** depuis le 19 décembre 2026 (`docs/INDEX.md` §6.7). La référence technique de départ de V5 est l'étiquette Git `v5-base`. L'implémentation V5 suit les étapes E1 à E8 de V5-REF-07, chacune sur mandat explicite. Les réserves transférées sont suivies dans `docs/rapport-v5/v5-suivi-consolidation.md`. Les sections ci-dessus restent applicables ; les conventions des rapports de mandats V5 restent à fixer par le propriétaire.
+
+Rappel du cycle 4.1 : consolidation et maturation du patrimoine existant, sans fonctionnalité nouvelle ni changement de version applicative (finalité et périmètre : `docs/INDEX.md` §6).
 
 Le cycle fonctionnel n'est pas la version technique. « Inventory 4.1 » désigne un périmètre de travaux et de décisions. La version technique se compose de trois éléments :
 
