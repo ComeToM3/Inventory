@@ -33,6 +33,28 @@ Pour comprendre le patrimoine :
   Verdict : prête sous réserves techniques identifiées. Non publiée à sa livraison ; versionnée et publiée par la clôture officielle de V4 (19 décembre 2026), qui lève RT1 et satisfait E0 pour le versionnement ;
 - les réserves héritées de V4 et 4.1 sont suivies dans [`v5-suivi-consolidation.md`](v5-suivi-consolidation.md). La référence technique de départ de l'implémentation est l'étiquette Git `v5-base`.
 
+**Implémentation V5.** Les rapports des mandats d'implémentation (`V5-DEV-nn`) et de consolidation (`V5-CONS-nn`) sont rangés dans ce dossier. Contrairement au patrimoine expérimental, ils décrivent le code du produit ; registre : [`../INDEX.md`](../INDEX.md) §6.8.
+
+- [V5-DEV-01](v5-dev-01-fondations-informationnelles-documents-migration.md) — étape E1 : schéma 26, documents partagés, acquisitions, migration transactionnelle, sauvegarde données 11. Aucun parcours exposé ; non installé.
+- [V5-DEV-02](v5-dev-02-domaine-analyse-reprise-acquisitions.md) — étape E2 : règles d'Analyse en Dart pur (appartenance, agrégation, doublons, intégrité), opérations du moteur, reprise journalisée des acquisitions, continuité S-12. Aucun parcours exposé ; non installé.
+- [V5-DEV-03](v5-dev-03-integration-structurelle-analyse.md) — étape E3 : Analyse cinquième destination, en lecture, sur le socle arborescent commun ; projection sélective, agrégats et états, consultation des acquisitions, historique, actualisation sans redémarrage. Captures d'environnement de test dans `_v5-dev-03/` ; non installé.
+- [V5-DEV-04](v5-dev-04-parcours-acquisition-patrimoine-documentaire.md) — étape E4 : fiche d'acquisition (création, modification, correction), commande « Analyse » du balayage des biens, qualification, association et dissociation des documents, « À traiter » espace de traitement, conservation des originaux, achat d'À acheter écrit dans Analyse, conséquences affichées avant toute suppression. Captures d'environnement de test dans `_v5-dev-04/` ; non installé.
+- [V5-DEV-05](v5-dev-05-organisation-structurelle-analyse-patrimoine-immateriel.md) — étape E5 : organisation propre d'Analyse, « Services » au premier besoin, rattachement aux biens, continuité bidirectionnelle, indicateur d'acquisition dans Biens, terminaison et suppression avec conservation des documents. Captures d'environnement de test dans `_v5-dev-05/` ; non installé.
+- [V5-CONS-01](v5-cons-01-securisation-donnees-premiere-livraison-android.md) — sécurisation du patrimoine réel, qualification de la migration 25 → 26 et de la reprise sur copie, première installation cumulative `versionCode` 14222. Réception utilisateur en attente ; E6 non engagée.
+- [V5-CONS-02](v5-cons-02-reconciliation-reserves-preparation-reception.md) — réconciliation des réserves depuis la clôture de V4. Réception d’Analyse chargé reportée après l’aide et une qualification développeur. Aucune correction engagée.
+- [V5-CONS-03](v5-cons-03-consolidation-technique-documentaire.md) — aide, référentiel, contrôles de migration et dettes ciblées. Non compilé ni installé. Qualification physique préparée, non engagée.
+- [V5-CONS-04](v5-cons-04-continuite-chromatique-demarrage.md) — continuité chromatique au démarrage : splash, logo et chargement selon l’harmonie du dernier profil actif. Non compilé ni installé.
+- [V5-CONS-05](v5-cons-05-identite-scoopinventorybox.md) — identité ScoopInventoryBox : cube isométrique, viseur, animation de chargement. Non compilé ni installé à la livraison du code.
+- [V5-CONS-06](v5-cons-06-continuite-visuelle-demarrage.md) — continuité visuelle du démarrage : splash natif sans logo final, animation Flutter dès l’entrée. Installé 14224.
+- [V5-CONS-07](v5-cons-07-simplification-demarrage.md) — simplification du démarrage : pose finale dès le splash natif, sans animation. Installé 14230.
+- [V5-CONS-08](v5-cons-08-harmonisation-proportions-rendu-natif.md) — proportions et rendu natif : zone sûre splash, logo plus sobre, lanceur moins occupant. Installé 14234 ; cold start 14234 non observé.
+- [V5-CONS-09](v5-cons-09-presentation-matricielle-harmonies.md) — grille compacte des harmonies dans Apparence. Installé 14235 ; grille non observée sur appareil.
+- [V5-CONS-09-C1](v5-cons-09-c1-correction-graphique-harmonies.md) — fond dominant, trois cercles, noms sans troncature, quatre colonnes. Installé 14236 ; observé sur Motorola.
+- [V5-CONS-10](v5-cons-10-gestion-assistee-sauvegardes.md) — gestion assistée des sauvegardes : état de protection, dossier dédié, export des profils existants. Compilé, non installé.
+- [V5-CONS-11](v5-cons-11-structures-initiales-pedagogiques.md) — structures initiales pédagogiques : arbres distincts Biens et Stock, éléments simples, inventaires existants inchangés. Suite complète réussie ; installé ensuite en 14238 après réinitialisation autorisée.
+- [V5-CONS-12](v5-cons-12-rappels-ergonomie-tactile.md) — configuration assistée des rappels et ergonomie tactile de l’arborescence. Suite complète réussie ; installé 14239 ; aperçu et rangées observés sur Motorola.
+- [V5-CONS-13](v5-cons-13-qualification-physique-patrimoine-isole.md) — qualification physique sur patrimoine isolé. Mandat reçu comme V5-CONS-04. Appareil déjà en 14239 ; Analyse chargé observé ; Domestique conservé ; réception non acquise.
+
 ## 1. Où se trouve le patrimoine
 
 | Élément | Emplacement | État au 2026-12-19 |
