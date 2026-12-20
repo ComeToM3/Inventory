@@ -20,6 +20,8 @@ enum InventoryErrorCode {
   invalidStockUnit,
   invalidPurchaseQuantity,
   invalidPurchaseDestination,
+  /// Paid price for several units without saying unit or total (S-13).
+  paidPriceScopeRequired,
   invalidFinancialValue,
   invalidSentimentalValue,
   financialTotalOverflow,
@@ -39,6 +41,15 @@ enum InventoryErrorCode {
   invalidReminderInterval,
   invalidReminderSnooze,
   invalidReminderTarget,
+  /// Analyse (V5): acquisition, document or link absent.
+  acquisitionNotFound,
+  documentNotFound,
+  /// Analyse: currency, date, scale, amount or quantity refused.
+  invalidAcquisitionData,
+  /// Analyse: a line may only target an active good or Analyse element.
+  invalidAcquisitionSubject,
+  /// Analyse: a host must be an active good; only Analyse elements are hosted.
+  invalidAnalysisHost,
   invalidStoredData,
   constraintViolation,
   storageFailure,

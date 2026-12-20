@@ -14,6 +14,10 @@ import '../core/reminders/reminder_scheduler.dart';
 import 'actions/action_creation_screen.dart';
 import 'actions/actions_tree_controller.dart';
 import 'actions/actions_tree_screen.dart';
+import 'analysis/analysis_history_screen.dart';
+import 'analysis/analysis_subject_screen.dart';
+import 'analysis/analysis_tree_controller.dart';
+import 'analysis/analysis_tree_screen.dart';
 import 'app_strings.dart';
 import 'app_theme.dart';
 import 'help_screen.dart';
@@ -39,7 +43,8 @@ const _spaces = [
 ];
 
 const _actionsTabIndex = 3;
-const _tabCount = 4;
+const _analysisTabIndex = 4;
+const _tabCount = 5;
 
 /// Ignore horizontal swipes that start near the screen edge (system back).
 const _edgeBackGuard = 28.0;
@@ -84,6 +89,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   late final ActionsTreeController _actionsController;
   final _actionsTreeKey = GlobalKey<ActionsTreeScreenState>();
   final _actionsNavKey = GlobalKey<NavigatorState>();
+  late final AnalysisTreeController _analysisController;
+  final _analysisTreeKey = GlobalKey<AnalysisTreeScreenState>();
   var _actionsFormParked = false;
   /// When true, form routes stay mounted but the tree is shown (UX-03 §4).
   /// Action whose edit fiche is the top Actions route, if any.
@@ -108,8 +115,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
   bool get _isActions => _spaceIndex == _actionsTabIndex;
 
+  bool get _isAnalysis => _spaceIndex == _analysisTabIndex;
+
+  /// Projections of Biens without their own tree controller.
+  bool get _isProjection => _isActions || _isAnalysis;
+
   InventorySpace get _space =>
-      _isActions ? InventorySpace.goods : _spaces[_spaceIndex];
+      _isProjection ? InventorySpace.goods : _spaces[_spaceIndex];
 
   InventoryTreeController get _activeController => _controllers[_space]!;
 
@@ -119,9 +131,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   InventoryTreeController get _stockController =>
       _controllers[InventorySpace.stock]!;
 
-  bool get _isStock => !_isActions && _space == InventorySpace.stock;
+  bool get _isStock => !_isProjection && _space == InventorySpace.stock;
 
-  bool get _isToBuy => !_isActions && _space == InventorySpace.toBuy;
+  bool get _isToBuy => !_isProjection && _space == InventorySpace.toBuy;
 
   bool get _canMutateSpace => true;
 
@@ -132,16 +144,22 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       _actionsNavKey.currentState?.canPop() ?? false;
 
   bool _formsVisible(InventorySpace space) =>
-      !_isActions && _navCanPop(space) && !(_parkedForms[space] ?? false);
+      !_isProjection && _navCanPop(space) && !(_parkedForms[space] ?? false);
 
   bool get _actionsFormsVisible =>
       _isActions && _actionsNavCanPop && !_actionsFormParked;
 
-  bool get _spaceHasOverlay =>
-      _isActions ? _actionsFormsVisible : _formsVisible(_spaces[_spaceIndex]);
+  bool get _spaceHasOverlay => _isAnalysis
+      ? false
+      : _isActions
+      ? _actionsFormsVisible
+      : _formsVisible(_spaces[_spaceIndex]);
 
-  String get _spaceLabel =>
-      _isActions ? AppStrings.spaceActions : AppStrings.labelForSpace(_space);
+  String get _spaceLabel => _isAnalysis
+      ? AppStrings.spaceAnalysis
+      : _isActions
+      ? AppStrings.spaceActions
+      : AppStrings.labelForSpace(_space);
 
   void _syncOverlayChrome() {
     if (mounted) setState(() {});
@@ -163,6 +181,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       for (final space in _spaces) space: GlobalKey<NavigatorState>(),
     };
     _actionsController = ActionsTreeController(widget.engine);
+    // Read on first display of Analyse, then only when a source changed.
+    _analysisController = AnalysisTreeController(widget.engine);
     for (final controller in _controllers.values) {
       controller.loadRoots();
     }
@@ -241,6 +261,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       controller.dispose();
     }
     _actionsController.dispose();
+    _analysisController.dispose();
     super.dispose();
   }
 
@@ -305,6 +326,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       controller.resetAfterRestore();
     }
     _actionsController.resetAfterRestore();
+    _analysisController.resetAfterRestore();
     _parkedForms.clear();
     _actionsFormParked = false;
     if (mounted) setState(() {});
@@ -379,7 +401,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       final action = await widget.engine.getAction(actionId);
       final target = await widget.engine.getNode(action.targetNodeId);
       if (!mounted) return;
-      setState(() => _spaceIndex = _actionsTabIndex);
+      _showSpace(_actionsTabIndex);
       _syncOverlayChrome();
       await _startActionEdit(action, target, keepOpenForms: true);
       unawaited(_refreshBellIndicator());
@@ -512,7 +534,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     }
     if (entry.space == BellReminderEntry.spaceActions) {
       _popAllSpacesToRoot();
-      setState(() => _spaceIndex = _actionsTabIndex);
+      _showSpace(_actionsTabIndex);
       _syncOverlayChrome();
       final actionId = entry.actionId;
       if (actionId == null) return;
@@ -524,7 +546,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     final spaceIndex = _spaces.indexOf(space);
     if (spaceIndex < 0) return;
     _popAllSpacesToRoot();
-    setState(() => _spaceIndex = spaceIndex);
+    _showSpace(spaceIndex);
     _syncOverlayChrome();
     final nodeId = entry.nodeId;
     if (nodeId == null) return;
@@ -550,6 +572,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
   Future<void> _openHistory() async {
     final rootNav = Navigator.of(context, rootNavigator: true);
+    if (_isAnalysis) {
+      await rootNav.push<void>(
+        MaterialPageRoute(
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: const Text(AppStrings.history)),
+            body: AnalysisHistoryScreen(controller: _analysisController),
+          ),
+        ),
+      );
+      return;
+    }
     if (_isStock) {
       await rootNav.push<void>(
         MaterialPageRoute(
@@ -628,6 +661,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     InventoryNode? initialParent,
   }) async {
     if (!_canMutateSpace) return;
+    if (_isAnalysis) {
+      await _analysisTreeKey.currentState?.startRootCreation();
+      return;
+    }
     final nav = _navKeys[space]?.currentState;
     if (nav == null) return;
 
@@ -746,23 +783,68 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     if (message != null) showInventoryMessage(context, message);
   }
 
+  /// « Analyse » from the Biens swipe (V5-DEV-04 §3.2): acquisitions and
+  /// documents of [node] over Biens, which stays where it was.
+  Future<void> _openAnalysisOfGood(InventoryNode node) =>
+      AnalysisSubjectScreen.open(
+        context,
+        engine: widget.engine,
+        nodeId: node.id,
+        onOpenGoodSheet: _openGoodSheetOverAnalysis,
+      );
+
+  /// Bien sheet opened from Analyse, above it: rename, move, documents and
+  /// qualification keep their Biens rules (§3.9).
+  Future<void> _openGoodSheetOverAnalysis(String nodeId) async {
+    final InventoryNode node;
+    try {
+      node = await widget.engine.getNode(nodeId);
+    } catch (_) {
+      if (mounted) showInventoryMessage(context, AppStrings.nodeUnavailable);
+      return;
+    }
+    if (!mounted) return;
+    final saved = await Navigator.of(context, rootNavigator: true)
+        .push<Object?>(
+          MaterialPageRoute(
+            builder: (_) => InventoryCreationScreen(
+              controller: _goodsController,
+              type: node.type,
+              existing: node,
+              goodsController: _goodsController,
+              stockController: _stockController,
+            ),
+          ),
+        );
+    if (!mounted || saved == null || saved == false) return;
+    final tree = _treeKeys[InventorySpace.goods]?.currentState;
+    if (saved == 'deleted' || saved == 'withdrawn') {
+      tree?.clearPhase(node.id);
+    } else {
+      tree?.settleAfterMutation(nodeId: node.id, parentId: node.parentId);
+    }
+    unawaited(_actionsController.reload());
+    final message = switch (saved) {
+      'withdrawn' => AppStrings.withdrawSuccess,
+      'deleted' => AppStrings.deleteSuccess,
+      _ => null,
+    };
+    if (message != null) showInventoryMessage(context, message);
+  }
+
   void _onSpaceSelected(int index) {
     if (index == _spaceIndex) {
       if (_isActions && _actionsNavCanPop && !_actionsFormParked) {
         setState(() => _actionsFormParked = true);
-      } else if (!_isActions &&
+      } else if (!_isProjection &&
           _navCanPop(_space) &&
           !(_parkedForms[_space] ?? false)) {
         setState(() => _parkedForms[_space] = true);
       }
       return;
     }
-    if (!_isActions) {
-      _treeKeys[_space]?.currentState?.clearTransientUi();
-    } else {
-      _actionsTreeKey.currentState?.clearTransientUi();
-    }
-    setState(() => _spaceIndex = index);
+    _clearCurrentTransientUi();
+    _showSpace(index);
     // Refresh goods levels and action data in place, keeping expansion
     // (V4-11) — goods edited elsewhere must appear at once (D09-35).
     if (index == _actionsTabIndex) {
@@ -774,15 +856,28 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     final next = (_spaceIndex + delta) % _tabCount;
     final index = next < 0 ? next + _tabCount : next;
     if (index == _spaceIndex) return;
-    if (!_isActions) {
-      _treeKeys[_space]?.currentState?.clearTransientUi();
-    } else {
-      _actionsTreeKey.currentState?.clearTransientUi();
-    }
-    setState(() => _spaceIndex = index);
+    _clearCurrentTransientUi();
+    _showSpace(index);
     if (index == _actionsTabIndex) {
       unawaited(_actionsController.reload());
     }
+  }
+
+  void _clearCurrentTransientUi() {
+    if (_isAnalysis) {
+      _analysisTreeKey.currentState?.clearTransientUi();
+    } else if (_isActions) {
+      _actionsTreeKey.currentState?.clearTransientUi();
+    } else {
+      _treeKeys[_space]?.currentState?.clearTransientUi();
+    }
+  }
+
+  /// Analyse reads its sources only while shown, and again on its next
+  /// display when they changed meanwhile.
+  void _showSpace(int index) {
+    setState(() => _spaceIndex = index);
+    _analysisController.setActive(index == _analysisTabIndex);
   }
 
   /// FAB / free create — no préassociation (V4-ACT-06).
@@ -804,7 +899,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     bool includeContextAsTarget = false,
   }) async {
     if (_spaceIndex != _actionsTabIndex) {
-      setState(() => _spaceIndex = _actionsTabIndex);
+      _showSpace(_actionsTabIndex);
       await _actionsController.reloadActionsOnly();
     }
     final nav = _actionsNavKey.currentState;
@@ -931,7 +1026,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       return;
     }
     if (_treeKeys.values.any((key) => key.currentState?.blocksSpaceSwipe ?? false) ||
-        (_actionsTreeKey.currentState?.blocksSpaceSwipe ?? false)) {
+        (_actionsTreeKey.currentState?.blocksSpaceSwipe ?? false) ||
+        (_analysisTreeKey.currentState?.blocksSpaceSwipe ?? false)) {
       return;
     }
     final vx = details.primaryVelocity ?? 0;
@@ -957,6 +1053,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
           onEditNode: (node) => unawaited(_startEdit(space: space, node: node)),
           onCreateAction: space == InventorySpace.goods
               ? (node) => unawaited(_startActionCreationForGoods(node))
+              : null,
+          onOpenAnalysis: space == InventorySpace.goods
+              ? (node) => unawaited(_openAnalysisOfGood(node))
               : null,
           goodsController: _goodsController,
           stockController: _stockController,
@@ -1079,7 +1178,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                   ),
                 ),
               ),
-            if (_canMutateSpace && !_spaceHasOverlay && !_isActions)
+            if (_canMutateSpace && !_spaceHasOverlay && !_isProjection)
               Semantics(
                 button: true,
                 label: AppStrings.search,
@@ -1105,7 +1204,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                   }
                 },
                 itemBuilder: (context) => [
-                  if (_canMutateSpace && !_isActions)
+                  if (_canMutateSpace && (!_isProjection || _isAnalysis))
                     const PopupMenuItem(
                       value: 'root',
                       child: Text(AppStrings.add),
@@ -1135,6 +1234,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
               children: [
                 for (final space in _spaces) _buildSpaceBody(space),
                 _buildActionsBody(),
+                AnalysisTreeScreen(
+                  key: _analysisTreeKey,
+                  controller: _analysisController,
+                  onOpenGoodSheet: _openGoodSheetOverAnalysis,
+                  onGoodsChanged: () => unawaited(
+                    _goodsController.refreshLoadedChildren(),
+                  ),
+                ),
               ],
             ),
             if (_bellDrawerOpen) ...[
@@ -1198,6 +1305,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                 icon: Icon(Icons.flag_outlined),
                 selectedIcon: Icon(Icons.flag),
                 label: AppStrings.spaceActions,
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.insights_outlined),
+                selectedIcon: Icon(Icons.insights),
+                label: AppStrings.spaceAnalysis,
               ),
             ],
           ),

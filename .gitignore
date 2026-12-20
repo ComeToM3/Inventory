@@ -33,6 +33,7 @@ android/key.properties
 # Local inventory data and exported backups
 *.db
 *.sqlite
+!test/fixtures/**/*.sqlite
 *.sqlite3
 *.db-wal
 *.db-shm

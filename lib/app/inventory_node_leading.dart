@@ -27,8 +27,9 @@ class InventoryNodeLeading extends StatelessWidget {
   final List<InventoryNode>? directChildren;
   final bool isActionLeaf;
 
-  /// Slightly compact so parent→child indent can stay tight (C7 geometry).
-  static const size = 18.0;
+  /// Tree leading glyph. Raised with the main row (V5-CONS-12); indent
+  /// geometry stays on [TreeHierarchy.indentPerLevel].
+  static const size = 21.0;
 
   @override
   Widget build(BuildContext context) {

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_strings.dart';
 
-/// Short in-app help (DEV-30). No onboarding, no network.
+/// In-app help. Progressive, no onboarding, no network.
 class HelpScreen extends StatelessWidget {
   const HelpScreen({super.key});
 
@@ -17,29 +17,45 @@ class HelpScreen extends StatelessWidget {
           children: [
             Text(AppStrings.helpIntro, style: textTheme.bodyMedium),
             const SizedBox(height: 20),
-            _HelpSection(
-              title: AppStrings.helpOrgTitle,
-              body: AppStrings.helpOrgBody,
+            const _HelpSection(
+              title: AppStrings.helpSpacesTitle,
+              body: AppStrings.helpSpacesBody,
             ),
-            _HelpSection(
-              title: AppStrings.helpBrowseTitle,
-              body: AppStrings.helpBrowseBody,
+            const _HelpSection(
+              title: AppStrings.helpTreeTitle,
+              body: AppStrings.helpTreeBody,
             ),
-            _HelpSection(
-              title: AppStrings.helpMoveTitle,
-              body: AppStrings.helpMoveBody,
+            const _HelpSection(
+              title: AppStrings.helpGoodsTitle,
+              body: AppStrings.helpGoodsBody,
             ),
-            _HelpSection(
-              title: AppStrings.helpManageTitle,
-              body: AppStrings.helpManageBody,
+            const _HelpSection(
+              title: AppStrings.helpStockTitle,
+              body: AppStrings.helpStockBody,
             ),
-            _HelpSection(
-              title: AppStrings.helpBackupTitle,
-              body: AppStrings.helpBackupBody,
+            const _HelpSection(
+              title: AppStrings.helpBuyTitle,
+              body: AppStrings.helpBuyBody,
             ),
-            _HelpSection(
+            const _HelpSection(
+              title: AppStrings.helpActionsTitle,
+              body: AppStrings.helpActionsBody,
+            ),
+            const _HelpSection(
+              title: AppStrings.helpAnalysisTitle,
+              body: AppStrings.helpAnalysisBody,
+            ),
+            const _HelpSection(
+              title: AppStrings.helpHistoryTitle,
+              body: AppStrings.helpHistoryBody,
+            ),
+            const _HelpSection(
               title: AppStrings.helpProfilesTitle,
               body: AppStrings.helpProfilesBody,
+            ),
+            const _HelpSection(
+              title: AppStrings.helpBackupTitle,
+              body: AppStrings.helpBackupBody,
             ),
           ],
         ),

@@ -246,7 +246,7 @@ class BackupRestorer {
     InventoryDatabase database,
   ) async {
     final nodes = await database.select(database.nodes).get();
-    final documents = await database.select(database.nodeDocuments).get();
+    final documents = await database.select(database.documents).get();
     final paths = <String>{};
     for (final node in nodes) {
       final photo = node.photoRelPath;
@@ -282,21 +282,11 @@ class BackupRestorer {
 
   Future<void> _verifyMatchesSnapshot(BackupSnapshot snapshot) async {
     final current = await BackupSnapshotReader(_db).read();
-    // Historical category rows and show_advanced_by_default are not re-persisted.
-    final expectedPrefs = [
-      for (final row in snapshot.appPreferences)
-        if (row['key'] != 'show_advanced_by_default') row,
-    ];
+    // Historical category rows are not re-persisted.
     if (current.inventory['id'] != snapshot.inventory['id'] ||
-        current.nodes.length != snapshot.nodes.length ||
         current.categories.isNotEmpty ||
         current.nodeCategories.isNotEmpty ||
-        current.stockMovements.length != snapshot.stockMovements.length ||
-        current.purchaseEvents.length != snapshot.purchaseEvents.length ||
-        current.appPreferences.length != expectedPrefs.length ||
-        current.nodeDocuments.length != snapshot.nodeDocuments.length ||
-        current.actions.length != snapshot.actions.length ||
-        current.reminders.length != snapshot.reminders.length) {
+        !current.hasPersistedCountsOf(snapshot)) {
       throw const BackupException(BackupErrorCode.restoreFailed);
     }
   }

@@ -1,3 +1,4 @@
+import 'analysis/analysis_records.dart' show DocumentQualification;
 import 'inventory_exception.dart';
 import 'stock_quantity.dart';
 
@@ -5,11 +6,18 @@ import 'stock_quantity.dart';
 enum InventorySpace {
   goods('goods'),
   stock('stock'),
-  toBuy('to_buy');
+  toBuy('to_buy'),
+
+  /// Analyse (V5): own structure and immaterial elements. Not exposed in the
+  /// interface before its mandate; never part of environment propagation.
+  analysis('analysis');
 
   const InventorySpace(this.storageValue);
 
   final String storageValue;
+
+  /// Spaces that share environment structures (ENV-*): Analyse is excluded.
+  static const environmentSpaces = [goods, stock, toBuy];
 
   static InventorySpace parse(String raw) {
     for (final value in InventorySpace.values) {
@@ -293,7 +301,8 @@ class InventoryNodeDetails {
   final List<InventoryNode> path;
 }
 
-/// Supporting document attached to a goods item (file on disk, metadata in DB).
+/// Document linked to a goods item (file on disk, metadata in DB). [id] is
+/// the shared document's id; [sortIndex] is the order of this link.
 class NodeDocument {
   const NodeDocument({
     required this.id,
@@ -304,6 +313,7 @@ class NodeDocument {
     required this.byteSize,
     required this.sortIndex,
     required this.createdAt,
+    this.qualification = DocumentQualification.unqualified,
   });
 
   final String id;
@@ -314,6 +324,40 @@ class NodeDocument {
   final int byteSize;
   final int sortIndex;
   final DateTime createdAt;
+  final DocumentQualification qualification;
+}
+
+/// What an error deletion of a node removes or moves (V5-REF-07 §5.3),
+/// shown before the user confirms it.
+class NodeDeletionImpact {
+  const NodeDeletionImpact({
+    this.removedAcquisitions = 0,
+    this.sharedAcquisitions = 0,
+    this.keptDocuments = 0,
+    this.documentsToPending = 0,
+    this.rehostedElements = 0,
+  });
+
+  /// Acquisitions whose lines all concern the node: deleted.
+  final int removedAcquisitions;
+
+  /// Acquisitions shared with other elements: only the node's lines go.
+  final int sharedAcquisitions;
+
+  /// Documents dissociated by the deletion; every one is kept.
+  final int keptDocuments;
+
+  /// Among [keptDocuments], those left without association (« À traiter »).
+  final int documentsToPending;
+
+  /// Analyse elements hosted on the node, placed in « Services ».
+  final int rehostedElements;
+
+  bool get isEmpty =>
+      removedAcquisitions == 0 &&
+      sharedAcquisitions == 0 &&
+      keptDocuments == 0 &&
+      rehostedElements == 0;
 }
 
 /// Spec used when syncing documents after a form save.
@@ -324,6 +368,8 @@ class NodeDocumentWrite {
     required this.relPath,
     required this.mimeType,
     required this.byteSize,
+    this.contentSha256,
+    this.qualification,
   });
 
   /// Non-null when keeping an already persisted document.
@@ -332,6 +378,13 @@ class NodeDocumentWrite {
   final String relPath;
   final String mimeType;
   final int byteSize;
+
+  /// Lowercase hex SHA-256 of a new document's file, when computed.
+  final String? contentSha256;
+
+  /// Explicit qualification (V5-REF-06-C1 §3.5). Null keeps a persisted
+  /// document's qualification and leaves a new one `unqualified`.
+  final DocumentQualification? qualification;
 }
 
 class InventorySearchCriteria {

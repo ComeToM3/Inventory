@@ -5,7 +5,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -29,12 +28,15 @@ import java.io.FileOutputStream
 import java.io.IOException
 
 class MainActivity : FlutterActivity() {
+    private val launchChannelName = "io.github.cometom3.inventory/launch"
     private val channelName = "io.github.cometom3.inventory/documents"
     private val reminderEventsChannelName =
         "io.github.cometom3.inventory/reminder_events"
     private val createDocumentRequest = 39121
     private val openDocumentRequest = 39122
+    private val pickBackupFolderRequest = BackupFolderBridge.pickRequest
     private var pendingPickerResult: MethodChannel.Result? = null
+    private var pendingFolderPick = false
     private var reminderEvents: MethodChannel? = null
     private var pendingReminderId: String? = null
     private var flutterReady = false
@@ -61,12 +63,16 @@ class MainActivity : FlutterActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Select the LaunchTheme for the mirrored harmony before the system splash
-        // is installed (Android 12+ reads splash attrs from the Activity theme).
+        // Window chrome for this launch. Android 12+ starting window uses the
+        // theme persisted by setSplashScreenTheme on the previous session.
         setTheme(HarmonyLaunchCache.launchThemeRes(this))
         installSplashScreen()
         applyCachedLaunchChrome()
+        persistSplashScreenTheme()
         super.onCreate(savedInstanceState)
+        // Flutter applies NormalTheme after the engine starts; keep the window
+        // on the mirrored harmony rather than the Minéral fallback.
+        applyCachedLaunchChrome()
     }
 
     /**
@@ -82,9 +88,20 @@ class MainActivity : FlutterActivity() {
                 HarmonyLaunchCache.DEFAULT_DOMINANT
             }
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
-        window.statusBarColor = dominant
+        val deepRaw = HarmonyLaunchCache.dominantDeepColor(this)
+        val dominantDeep =
+            if (HarmonyLaunchCache.isValidArgb(deepRaw)) {
+                deepRaw
+            } else {
+                HarmonyLaunchCache.DEFAULT_DOMINANT_DEEP
+            }
+        window.statusBarColor = dominantDeep
         window.navigationBarColor = dominant
-        window.setBackgroundDrawable(ColorDrawable(dominant))
+        // Keep the centered ScoopInventoryBox until Flutter paints; a solid
+        // dominant fill would blank the mark between splash and first frame.
+        window.setBackgroundDrawableResource(
+            HarmonyLaunchCache.launchBackgroundRes(this),
+        )
         WindowCompat.setDecorFitsSystemWindows(window, true)
         val controller = WindowInsetsControllerCompat(window, window.decorView)
         // Dominants are deep; keep light system icons for readability.
@@ -96,8 +113,35 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /**
+     * Android 12+ reads the starting-window theme before [onCreate]. Persisting
+     * the mirrored [LaunchTheme] here makes the next cold start use it.
+     * [android.window.SplashScreen.setSplashScreenTheme] does not restyle the
+     * splash already on screen.
+     */
+    private fun persistSplashScreenTheme() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        splashScreen.setSplashScreenTheme(HarmonyLaunchCache.launchThemeRes(this))
+    }
+
+    override fun onStop() {
+        persistSplashScreenTheme()
+        super.onStop()
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, launchChannelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "persistSplashTheme" -> {
+                        persistSplashScreenTheme()
+                        applyCachedLaunchChrome()
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         ReminderMethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             activityProvider = { this },
@@ -326,6 +370,115 @@ class MainActivity : FlutterActivity() {
                         }
                     }
 
+                    "pickBackupFolder" -> {
+                        if (pendingPickerResult != null) {
+                            result.error("BUSY", "A document picker is already open.", null)
+                            return@setMethodCallHandler
+                        }
+                        pendingPickerResult = result
+                        pendingFolderPick = true
+                        startActivityForResult(
+                            BackupFolderBridge.pickIntent(),
+                            pickBackupFolderRequest,
+                        )
+                    }
+
+                    "describeBackupFolder" -> {
+                        val tree = call.argument<String>("uri")
+                        val folder = call.argument<String>("folderUri")
+                        if (tree.isNullOrBlank()) {
+                            result.error("INVALID", "uri is required.", null)
+                            return@setMethodCallHandler
+                        }
+                        try {
+                            val treeUri = Uri.parse(tree)
+                            val described =
+                                if (folder.isNullOrBlank()) {
+                                    BackupFolderBridge.describe(contentResolver, treeUri)
+                                } else {
+                                    BackupFolderBridge.describeStored(
+                                        contentResolver,
+                                        treeUri,
+                                        Uri.parse(folder),
+                                    )
+                                }
+                            result.success(described)
+                        } catch (error: Exception) {
+                            result.error("UNREADABLE", error.message, null)
+                        }
+                    }
+
+                    "listBackupFolder" -> {
+                        val tree = call.argument<String>("uri")
+                        val folder = call.argument<String>("folderUri")
+                        if (tree.isNullOrBlank() || folder.isNullOrBlank()) {
+                            result.error("INVALID", "uri and folderUri are required.", null)
+                            return@setMethodCallHandler
+                        }
+                        try {
+                            result.success(
+                                BackupFolderBridge.listNames(
+                                    contentResolver,
+                                    Uri.parse(tree),
+                                    Uri.parse(folder),
+                                ),
+                            )
+                        } catch (error: Exception) {
+                            result.error("UNREADABLE", error.message, null)
+                        }
+                    }
+
+                    "createBackupInFolder" -> {
+                        val tree = call.argument<String>("uri")
+                        val folder = call.argument<String>("folderUri")
+                        val name = call.argument<String>("name")
+                        val mimeType =
+                            call.argument<String>("mimeType") ?: "application/octet-stream"
+                        if (tree.isNullOrBlank() || folder.isNullOrBlank() || name.isNullOrBlank()) {
+                            result.error("INVALID", "uri, folderUri and name are required.", null)
+                            return@setMethodCallHandler
+                        }
+                        try {
+                            val created =
+                                BackupFolderBridge.createFile(
+                                    contentResolver,
+                                    Uri.parse(tree),
+                                    Uri.parse(folder),
+                                    name,
+                                    mimeType,
+                                )
+                            BackupFolderBridge.persistDocument(contentResolver, created)
+                            result.success(created.toString())
+                        } catch (error: Exception) {
+                            result.error("WRITE_FAILED", error.message, null)
+                        }
+                    }
+
+                    "documentAvailable" -> {
+                        val uriValue = call.argument<String>("uri")
+                        if (uriValue.isNullOrBlank()) {
+                            result.error("INVALID", "uri is required.", null)
+                            return@setMethodCallHandler
+                        }
+                        result.success(
+                            BackupFolderBridge.documentAvailable(
+                                contentResolver,
+                                Uri.parse(uriValue),
+                            ),
+                        )
+                    }
+
+                    "openBackupFolder" -> {
+                        val folder = call.argument<String>("folderUri")
+                        if (folder.isNullOrBlank()) {
+                            result.error("INVALID", "folderUri is required.", null)
+                            return@setMethodCallHandler
+                        }
+                        result.success(
+                            BackupFolderBridge.openFolder(this, Uri.parse(folder)),
+                        )
+                    }
+
                     else -> result.notImplemented()
                 }
             }
@@ -397,16 +550,32 @@ class MainActivity : FlutterActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != createDocumentRequest && requestCode != openDocumentRequest) {
+        if (requestCode != createDocumentRequest &&
+            requestCode != openDocumentRequest &&
+            requestCode != pickBackupFolderRequest
+        ) {
             return
         }
         val pending = pendingPickerResult
+        val folderPick = pendingFolderPick
         pendingPickerResult = null
+        pendingFolderPick = false
         if (pending == null) return
-        if (resultCode != Activity.RESULT_OK || data?.data == null) {
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) {
             pending.success(null)
-        } else {
-            pending.success(data.data.toString())
+            return
         }
+        if (folderPick || requestCode == pickBackupFolderRequest) {
+            try {
+                BackupFolderBridge.persistTree(this, uri)
+                pending.success(BackupFolderBridge.describe(contentResolver, uri))
+            } catch (error: Exception) {
+                pending.error("UNREADABLE", error.message, null)
+            }
+            return
+        }
+        BackupFolderBridge.persistDocument(contentResolver, uri)
+        pending.success(uri.toString())
     }
 }

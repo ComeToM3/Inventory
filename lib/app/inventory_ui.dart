@@ -126,7 +126,8 @@ Color inventoryLegacyTitleColor(
     return switch (space) {
       InventorySpace.stock => InventoryColors.titleStockProduct,
       InventorySpace.toBuy => InventoryColors.titleToBuyNeed,
-      InventorySpace.goods => InventoryColors.titleItem,
+      InventorySpace.goods ||
+      InventorySpace.analysis => InventoryColors.titleItem,
     };
   }
   return switch (type) {

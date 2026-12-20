@@ -35,7 +35,7 @@ import 'inventory_dialog.dart';
 /// Hierarchy geometry — shared [TreeHierarchy] (V4-03-C3).
 const _priceColumnWidth = TreeHierarchy.priceColumnWidth;
 const _actionColumnWidth = TreeHierarchy.actionColumnWidth;
-const _heartGlyphSize = 20.0;
+const _heartGlyphSize = TreeHierarchy.heartGlyphSize;
 
 /// Local aliases — single source of truth is [TreeGesturePolicy].
 const _expandHoverDelay = TreeGesturePolicy.expandHoverDelay;
@@ -116,6 +116,7 @@ class InventoryTreeScreen extends StatefulWidget {
     this.onAddChild,
     this.onEditNode,
     this.onCreateAction,
+    this.onOpenAnalysis,
     this.goodsController,
     this.stockController,
   });
@@ -129,6 +130,10 @@ class InventoryTreeScreen extends StatefulWidget {
 
   /// V4-ACT-06: Biens trailing swipe « Créer une action » (does not change objective).
   final ValueChanged<InventoryNode>? onCreateAction;
+
+  /// V5-DEV-04: Biens trailing swipe « Analyse » — acquisitions and
+  /// documents of the good. Opening writes nothing.
+  final ValueChanged<InventoryNode>? onOpenAnalysis;
   final InventoryTreeController? goodsController;
   final InventoryTreeController? stockController;
 
@@ -683,21 +688,31 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
   Future<void> _deleteFromSwipe(InventoryNode node) async {
     _closeSwipe();
     var hasUserDetails = node.hasUserSheetDetails;
-    if (!hasUserDetails &&
-        node.space == InventorySpace.goods &&
-        node.type.isItem) {
+    NodeDeletionImpact? impact;
+    if (node.space == InventorySpace.goods && node.type.isItem) {
+      if (!hasUserDetails) {
+        try {
+          hasUserDetails = await widget.controller.hasDocuments(node.id);
+        } catch (_) {
+          hasUserDetails = false;
+        }
+      }
+      // Consequences in Analyse, shown before confirmation (S-50).
       try {
-        hasUserDetails = await widget.controller.hasDocuments(node.id);
+        impact = await widget.controller.readDeletionImpact(node.id);
       } catch (_) {
-        hasUserDetails = false;
+        impact = null;
       }
       if (!mounted) return;
     }
+    final consequences = impact == null || impact.isEmpty
+        ? ''
+        : '\n\n${AppStrings.deletionImpact(impact)}';
     final confirmed = await confirmInventoryDeletion(
       context,
       title: AppStrings.confirmDelete,
       message: '${AppStrings.deleteConfirmation}\n\n'
-          '« ${inventoryDisplayName(node.name)} »',
+          '« ${inventoryDisplayName(node.name)} »$consequences',
       hasUserDetails: hasUserDetails,
     );
     if (!mounted || !confirmed) return;
@@ -1810,6 +1825,15 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
                                       widget.onCreateAction!(entry.node);
                                     }
                                   : null,
+                          onSwipeAnalysis:
+                              swipeable &&
+                                      _swipeHasWithdraw(entry.node) &&
+                                      widget.onOpenAnalysis != null
+                                  ? () {
+                                      _ix.closeSwipe();
+                                      widget.onOpenAnalysis!(entry.node);
+                                    }
+                                  : null,
                           onSwipeWithdraw:
                               swipeable && _swipeHasWithdraw(entry.node)
                                   ? () => unawaited(
@@ -2165,6 +2189,7 @@ class _TreeItem extends StatefulWidget {
     this.onSwipeRename,
     this.onSwipeObjective,
     this.onSwipeCreateAction,
+    this.onSwipeAnalysis,
     this.onSwipeWithdraw,
     this.onSwipeDelete,
     this.onSwipeAcquire,
@@ -2216,6 +2241,7 @@ class _TreeItem extends StatefulWidget {
   final VoidCallback? onSwipeRename;
   final ValueChanged<ItemObjective>? onSwipeObjective;
   final VoidCallback? onSwipeCreateAction;
+  final VoidCallback? onSwipeAnalysis;
   final VoidCallback? onSwipeWithdraw;
   final VoidCallback? onSwipeDelete;
   final ValueChanged<InventorySpace>? onSwipeAcquire;
@@ -2305,6 +2331,7 @@ class _TreeItemState extends State<_TreeItem> {
     final onSwipeRename = widget.onSwipeRename;
     final onSwipeObjective = widget.onSwipeObjective;
     final onSwipeCreateAction = widget.onSwipeCreateAction;
+    final onSwipeAnalysis = widget.onSwipeAnalysis;
     final onSwipeWithdraw = widget.onSwipeWithdraw;
     final onSwipeDelete = widget.onSwipeDelete;
     final onSwipeAcquire = widget.onSwipeAcquire;
@@ -2705,7 +2732,7 @@ class _TreeItemState extends State<_TreeItem> {
                             child: Center(
                               child: valuationEditing
                                   ? SizedBox(
-                                      height: _QuickAddRow._rouletteHeight,
+                                      height: TreeHierarchy.rouletteHeight,
                                       width: priceColumnWidth,
                                       child: valuationIsSentimental
                                           ? GestureDetector(
@@ -2746,8 +2773,8 @@ class _TreeItemState extends State<_TreeItem> {
                                               enabled:
                                                   !widget.valuationSaving,
                                               showChrome: false,
-                                              viewportHeight: _QuickAddRow
-                                                  ._rouletteHeight,
+                                              viewportHeight:
+                                                  TreeHierarchy.rouletteHeight,
                                               itemExtent: _QuickAddRow
                                                   ._rouletteItemExtent,
                                               semanticsLabel:
@@ -2770,18 +2797,18 @@ class _TreeItemState extends State<_TreeItem> {
                                             ),
                                     )
                                   : showLevel
-                                  ? TreeTrailingButton(
-                                      onPressed:
-                                          enabled && dragging == null
-                                          ? onCycleStockLevel
-                                          : null,
+                                  ? _ValuationValuePress(
+                                      enabled:
+                                          enabled && dragging == null,
+                                      onTap: onCycleStockLevel,
+                                      semanticsLabel: level.label,
                                       child: Text(
                                         level.label,
                                         style: TextStyle(
                                           fontWeight: FontWeight.w700,
-                                          fontSize: 12,
-                                          color:
-                                              InventoryColors.strong,
+                                          fontSize: TreeHierarchy
+                                              .characteristicFontSize,
+                                          color: InventoryColors.strong,
                                         ),
                                       ),
                                     )
@@ -2817,6 +2844,8 @@ class _TreeItemState extends State<_TreeItem> {
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                           fontWeight: FontWeight.w600,
+                                          fontSize: TreeHierarchy
+                                              .characteristicFontSize,
                                           color:
                                               InventoryColors.strong,
                                         ),
@@ -2922,6 +2951,13 @@ class _TreeItemState extends State<_TreeItem> {
                         icon: Icons.flag_outlined,
                         onPressed: onSwipeCreateAction,
                       ),
+                    // Same icon as the Analyse navigation destination.
+                    if (onSwipeAnalysis != null)
+                      TreeSwipeAction(
+                        semanticsLabel: AppStrings.analysisCommand,
+                        icon: Icons.insights_outlined,
+                        onPressed: onSwipeAnalysis,
+                      ),
                   ],
                   if (onSwipeAcquire != null) ...[
                     // Same icons as the Biens / Stock navigation destinations.
@@ -2996,6 +3032,11 @@ class _TreeItemState extends State<_TreeItem> {
                                         node.type.isItem
                                     ? () => controller.nodeHasDocuments(node.id)
                                     : null,
+                            loadHasAcquisition:
+                                node.space == InventorySpace.goods &&
+                                        node.type.isItem
+                                    ? () => controller.hasAcquisitionInfo(node.id)
+                                    : null,
                           ),
                   ),
                   // Reminder editor owns its trailing confirmations (same
@@ -3005,7 +3046,7 @@ class _TreeItemState extends State<_TreeItem> {
                   if (!reminderEditing)
                     SizedBox(
                       width: actionColumnWidth,
-                      height: 34,
+                      height: TreeHierarchy.secondaryRowHeight,
                       child: onEdit == null
                           ? null
                           : Center(
@@ -3089,8 +3130,14 @@ class _ValuationEditButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         child: SizedBox(
           width: TreeHierarchy.actionColumnWidth,
-          height: 40,
-          child: Center(child: Icon(icon, size: 18, color: color)),
+          height: TreeHierarchy.minRowHeight,
+          child: Center(
+            child: Icon(
+              icon,
+              size: TreeHierarchy.characteristicIconSize,
+              color: color,
+            ),
+          ),
         ),
       ),
     );
@@ -3122,7 +3169,7 @@ class _ValuationValuePress extends StatelessWidget {
     final canHold = enabled && onMediumHold != null;
     Widget content = SizedBox(
       width: TreeHierarchy.priceColumnWidth,
-      height: 40,
+      height: TreeHierarchy.minRowHeight,
       child: Center(child: child),
     );
     if (canTap || canHold) {
@@ -3180,8 +3227,8 @@ class _QuickAddRow extends StatelessWidget {
   final VoidCallback onSubmit;
   final VoidCallback onClose;
 
-  static const _rouletteHeight = 34.0;
-  static const _rouletteItemExtent = 17.0;
+  static const _rouletteHeight = TreeHierarchy.rouletteHeight;
+  static const _rouletteItemExtent = 20.0;
 
   bool get _showFinancialRoulette =>
       !rename && space == InventorySpace.goods && type.isItem;

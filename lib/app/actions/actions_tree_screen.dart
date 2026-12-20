@@ -1526,7 +1526,7 @@ class _ActionsInfoStrip extends StatelessWidget {
               const SizedBox(width: TreeHierarchy.reminderColumnWidth),
             SizedBox(
               width: TreeHierarchy.actionColumnWidth,
-              height: 34,
+              height: TreeHierarchy.secondaryRowHeight,
               child: Center(
                 child: TreeTrailingButton(
                   semanticsLabel: AppStrings.edit,

@@ -79,7 +79,7 @@ void main() {
     final bytes = await exporter.buildFileBytes();
     final decoded = BackupCodec.decodeAndVerify(bytes);
     expect(decoded.header.dataSchemaVersion, backupDataSchemaVersion);
-    expect(backupDataSchemaVersion, 10);
+    expect(backupDataSchemaVersion, 11);
 
     final target = InventoryEngine(
       targetDb,

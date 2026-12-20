@@ -41,19 +41,9 @@ abstract final class BackupCodec {
       throw const BackupException(BackupErrorCode.mediaMissing);
     }
 
-    final effective = BackupSnapshot(
-      inventory: snapshot.inventory,
-      nodes: snapshot.nodes,
-      categories: snapshot.categories,
-      nodeCategories: snapshot.nodeCategories,
-      stockMovements: snapshot.stockMovements,
-      purchaseEvents: snapshot.purchaseEvents,
-      appPreferences: snapshot.appPreferences,
-      nodeDocuments: snapshot.nodeDocuments,
-      actions: snapshot.actions,
-      reminders: snapshot.reminders,
-      mediaFiles: [for (final item in mediaEntries) item.entry],
-    );
+    final effective = snapshot.withMediaFiles([
+      for (final item in mediaEntries) item.entry,
+    ]);
     final jsonUtf8 = _utf8.encode(jsonEncode(_payloadObject(effective)));
     if (effective.nodes.length > backupMaxNodes) {
       throw const BackupException(BackupErrorCode.limitExceeded);
@@ -99,19 +89,9 @@ abstract final class BackupCodec {
       }
     }
 
-    final effective = BackupSnapshot(
-      inventory: snapshot.inventory,
-      nodes: snapshot.nodes,
-      categories: snapshot.categories,
-      nodeCategories: snapshot.nodeCategories,
-      stockMovements: snapshot.stockMovements,
-      purchaseEvents: snapshot.purchaseEvents,
-      appPreferences: snapshot.appPreferences,
-      nodeDocuments: snapshot.nodeDocuments,
-      actions: snapshot.actions,
-      reminders: snapshot.reminders,
-      mediaFiles: [for (final item in media) item.entry],
-    );
+    final effective = snapshot.withMediaFiles([
+      for (final item in media) item.entry,
+    ]);
     final jsonUtf8 = _utf8.encode(jsonEncode(_payloadObject(effective)));
 
     final payloadFile = File('${outFile.path}.payload');
@@ -255,7 +235,11 @@ abstract final class BackupCodec {
       'stock_movements': snapshot.stockMovements,
       'purchase_events': snapshot.purchaseEvents,
       'app_preferences': snapshot.appPreferences,
-      'node_documents': snapshot.nodeDocuments,
+      'documents': snapshot.documents,
+      'document_links': snapshot.documentLinks,
+      'acquisitions': snapshot.acquisitions,
+      'acquisition_lines': snapshot.acquisitionLines,
+      'acquisition_field_states': snapshot.acquisitionFieldStates,
       'actions': snapshot.actions,
       'reminders': snapshot.reminders,
       'media_files': [
@@ -476,7 +460,13 @@ abstract final class BackupCodec {
     };
     final expectedV5 = {...expectedV2, 'actions'};
     final expectedV6 = {...expectedV5, 'reminders'};
-    final expected = dataSchemaVersion >= 6
+    final expectedV11 = {
+      ...expectedV6.difference(const {'node_documents'}),
+      ..._schema11Tables.keys,
+    };
+    final expected = dataSchemaVersion >= 11
+        ? expectedV11
+        : dataSchemaVersion >= 6
         ? expectedV6
         : dataSchemaVersion >= 5
         ? expectedV5
@@ -554,6 +544,9 @@ abstract final class BackupCodec {
       if (dataSchemaVersion >= 9) {
         nodeOptional.add('awaiting_sheet_consultation');
       }
+      if (dataSchemaVersion >= 11) {
+        nodeRequired.add('host_node_id');
+      }
     }
 
     for (final row in nodes) {
@@ -617,17 +610,23 @@ abstract final class BackupCodec {
         'key',
         'value',
       });
-      _requireListOfMaps(payload['node_documents'], const {
-        'id',
-        'inventory_id',
-        'node_id',
-        'display_name',
-        'rel_path',
-        'mime_type',
-        'byte_size',
-        'sort_index',
-        'created_at',
-      });
+      if (dataSchemaVersion >= 11) {
+        for (final table in _schema11Tables.entries) {
+          _requireListOfMaps(payload[table.key], table.value.toSet());
+        }
+      } else {
+        _requireListOfMaps(payload['node_documents'], const {
+          'id',
+          'inventory_id',
+          'node_id',
+          'display_name',
+          'rel_path',
+          'mime_type',
+          'byte_size',
+          'sort_index',
+          'created_at',
+        });
+      }
       if (dataSchemaVersion >= 5) {
         final actions = payload['actions'];
         if (actions is! List) {
@@ -700,6 +699,14 @@ abstract final class BackupCodec {
       }
     }
   }
+
+  static const _schema11Tables = {
+    'documents': backupDocumentColumns,
+    'document_links': backupDocumentLinkColumns,
+    'acquisitions': backupAcquisitionColumns,
+    'acquisition_lines': backupAcquisitionLineColumns,
+    'acquisition_field_states': backupAcquisitionFieldStateColumns,
+  };
 
   static void _requireListOfMaps(
     Object? raw,

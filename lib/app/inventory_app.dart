@@ -10,6 +10,7 @@ import '../core/domain/title_orthography.dart';
 import '../core/reminders/reminder_scheduler.dart';
 import 'appearance/appearance_scope.dart';
 import 'appearance/chromatic_harmony.dart';
+import 'appearance/inventory_launch_mark.dart';
 import 'environment/environment_scope.dart';
 import 'app_strings.dart';
 import 'app_theme.dart';
@@ -19,11 +20,7 @@ import 'profiles/profile_screens.dart';
 import 'profiles/profile_session.dart';
 
 class InventoryApp extends StatefulWidget {
-  const InventoryApp({
-    super.key,
-    this.database,
-    this.initialHarmony,
-  });
+  const InventoryApp({super.key, this.database, this.initialHarmony});
 
   /// Single fixed Domestique base (smoke tests); profiles otherwise.
   final InventoryDatabase? database;
@@ -89,7 +86,8 @@ class _InventoryAppState extends State<InventoryApp> {
         unawaited(_scheduler.cancelProfile(profile.storageValue));
       }
       unawaited(_scheduler.reconcileAll());
-      final pendingKey = await _scheduler.consumePendingNotificationReminderId();
+      final pendingKey = await _scheduler
+          .consumePendingNotificationReminderId();
       if (pendingKey != null) await _profiles.routeLaunchReminder(pendingKey);
     } on Exception {
       debugPrint('Rappels non rétablis au démarrage.');
@@ -106,6 +104,7 @@ class _InventoryAppState extends State<InventoryApp> {
     await session.appearance.load();
     await session.environment.load();
     await session.reviseEnvironmentStructure();
+    await session.repriseAcquisitions();
   }
 
   @override
@@ -137,12 +136,29 @@ class _InventoryAppState extends State<InventoryApp> {
     home: home,
   );
 
-  Widget _booting(ResolvedAppearanceColors colors) => Scaffold(
-    backgroundColor: colors.chrome.dominant,
-    body: Center(
-      child: CircularProgressIndicator(color: colors.chrome.onDominant),
-    ),
-  );
+  Widget _booting(ResolvedAppearanceColors colors) {
+    // Native splash is centered on the physical screen. With
+    // `setDecorFitsSystemWindows(true)`, the Flutter view can be shorter than
+    // the display (navigation bar outside the view, bottom inset unreported).
+    return Builder(
+      builder: (context) {
+        final view = View.of(context);
+        final screenH =
+            view.display.size.height / view.display.devicePixelRatio;
+        final viewH = MediaQuery.sizeOf(context).height;
+        final dy = viewH <= 0 ? 0.0 : (screenH - viewH) / 2;
+        return ColoredBox(
+          color: colors.chrome.dominant,
+          child: Center(
+            child: Transform.translate(
+              offset: Offset(0, dy),
+              child: InventoryLaunchMark(colors: colors),
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -237,7 +253,9 @@ class _RecoveryScreen extends StatelessWidget {
                 FilledButton(
                   onPressed: busy ? null : (blocking ? onRetry : onAcknowledge),
                   child: Text(
-                    blocking ? AppStrings.retry : AppStrings.recoveryAcknowledge,
+                    blocking
+                        ? AppStrings.retry
+                        : AppStrings.recoveryAcknowledge,
                   ),
                 ),
               ],

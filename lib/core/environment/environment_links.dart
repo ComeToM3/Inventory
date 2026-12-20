@@ -66,7 +66,7 @@ final class EnvironmentLinks {
   EnvironmentLinks? merging(String keep, String absorbed) {
     if (keep == absorbed) return this;
     var result = this;
-    for (final space in InventorySpace.values) {
+    for (final space in InventorySpace.environmentSpaces) {
       if (nodeFor(space, absorbed) == null) continue;
       if (nodeFor(space, keep) != null) return null;
       result = result.transferring(space, absorbed, keep);
@@ -85,7 +85,7 @@ final class EnvironmentLinks {
     }
     if (decoded is! Map) return empty;
     final result = <InventorySpace, Map<String, String>>{};
-    for (final space in InventorySpace.values) {
+    for (final space in InventorySpace.environmentSpaces) {
       final entries = decoded[space.storageValue];
       if (entries is! Map) continue;
       result[space] = {

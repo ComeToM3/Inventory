@@ -19,6 +19,18 @@ void main() {
       prefs.getInt(HarmonyLaunchCache.keyDominant),
       HarmonyChromePalettes.nocturne.dominant.toARGB32(),
     );
+    expect(
+      prefs.getInt(HarmonyLaunchCache.keyDominantDeep),
+      HarmonyChromePalettes.nocturne.dominantDeep.toARGB32(),
+    );
+    expect(
+      prefs.getInt(HarmonyLaunchCache.keyOnDominant),
+      HarmonyChromePalettes.nocturne.onDominant.toARGB32(),
+    );
+    expect(
+      prefs.getInt(HarmonyLaunchCache.keySelectionAccent),
+      HarmonyChromePalettes.nocturne.selectionAccent.toARGB32(),
+    );
   });
 
   test('loadHarmonyId reads synced value and falls back via parse', () async {

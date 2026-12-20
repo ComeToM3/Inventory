@@ -130,7 +130,7 @@ void main() {
     final fridge = (await engine.getChildren(kitchen.id))
         .singleWhere((n) => n.name == 'Réfrigérateur');
     await engine.createNode(
-      name: 'Lait',
+      name: 'Beurre',
       type: NodeType.item,
       space: InventorySpace.stock,
       parentId: fridge.id,

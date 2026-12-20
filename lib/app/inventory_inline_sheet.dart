@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/domain/inventory_engine.dart';
@@ -21,6 +23,7 @@ class InventoryInlineSheet extends StatefulWidget {
     this.editLabel,
     this.showEditButton = true,
     this.loadHasDocuments,
+    this.loadHasAcquisition,
     this.engine,
     this.subtreeTotalLabel,
   });
@@ -37,6 +40,10 @@ class InventoryInlineSheet extends StatefulWidget {
 
   /// Goods items only; omitted → no document indicator.
   final Future<bool> Function()? loadHasDocuments;
+
+  /// Goods items only; omitted → no Analyse indicator. True when the good
+  /// has its own acquisition information, documents or not.
+  final Future<bool> Function()? loadHasAcquisition;
 
   /// When set, shows a read-only reminder status chip if a reminder exists.
   final InventoryEngine? engine;
@@ -69,11 +76,28 @@ class InventoryInlineSheet extends StatefulWidget {
 class _InventoryInlineSheetState extends State<InventoryInlineSheet> {
   bool _hasDocuments = false;
   var _docsLoaded = false;
+  bool _hasAcquisition = false;
+  StreamSubscription<void>? _analysisWatch;
 
   @override
   void initState() {
     super.initState();
     _refreshDocuments();
+    _refreshAcquisition();
+    final engine = widget.engine;
+    if (engine != null &&
+        (widget.loadHasAcquisition != null || widget.loadHasDocuments != null)) {
+      _analysisWatch = engine.watchAnalysisSources().listen((_) {
+        unawaited(_refreshDocuments());
+        unawaited(_refreshAcquisition());
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_analysisWatch?.cancel());
+    super.dispose();
   }
 
   @override
@@ -83,6 +107,25 @@ class _InventoryInlineSheetState extends State<InventoryInlineSheet> {
         oldWidget.node.photoRelPath != widget.node.photoRelPath ||
         oldWidget.node.objective != widget.node.objective) {
       _refreshDocuments();
+      _refreshAcquisition();
+    }
+  }
+
+  Future<void> _refreshAcquisition() async {
+    final load = widget.loadHasAcquisition;
+    final eligible =
+        widget.node.space == InventorySpace.goods && widget.node.type.isItem;
+    if (!eligible || load == null) {
+      if (mounted && _hasAcquisition) setState(() => _hasAcquisition = false);
+      return;
+    }
+    try {
+      final has = await load();
+      if (!mounted) return;
+      setState(() => _hasAcquisition = has);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _hasAcquisition = false);
     }
   }
 
@@ -141,10 +184,22 @@ class _InventoryInlineSheetState extends State<InventoryInlineSheet> {
           color: InventoryColors.accent,
         ),
       if (showDocs)
-        Icon(
-          Icons.attach_file,
-          size: 18,
-          color: InventoryColors.accent,
+        Semantics(
+          label: AppStrings.documentsIndicator,
+          child: Icon(
+            Icons.attach_file,
+            size: 18,
+            color: InventoryColors.accent,
+          ),
+        ),
+      if (_hasAcquisition)
+        Semantics(
+          label: AppStrings.acquisitionIndicator,
+          child: Icon(
+            Icons.insights_outlined,
+            size: 18,
+            color: InventoryColors.accent,
+          ),
         ),
       if (totalLabel.isNotEmpty)
         Text(

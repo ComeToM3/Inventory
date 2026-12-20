@@ -84,8 +84,8 @@ void main() {
       final after = await _tableFingerprint(fixture.database);
       expect(after, before);
 
-      final text = utf8.decode(bytes);
-      expect(text.startsWith('INVENTORY-BACKUP\n'), isTrue);
+      const magic = 'INVENTORY-BACKUP\n';
+      expect(utf8.decode(bytes.sublist(0, magic.length)), magic);
       expect(decoded.header.formatId, backupFormatId);
       expect(decoded.header.formatVersion, backupFormatVersion);
       expect(decoded.header.dataSchemaVersion, backupDataSchemaVersion);
@@ -105,7 +105,11 @@ void main() {
         'stock_movements',
         'purchase_events',
         'app_preferences',
-        'node_documents',
+        'documents',
+        'document_links',
+        'acquisitions',
+        'acquisition_lines',
+        'acquisition_field_states',
         'actions',
         'reminders',
         'media_files',
@@ -302,15 +306,29 @@ void main() {
         nodes: nodes,
         categories: const [],
         nodeCategories: const [],
-        nodeDocuments: [
+        documents: [
           {
             'id': '00000000-0000-4000-8000-000000000099',
             'inventory_id': base.inventory['id'],
-            'node_id': item.id,
-            'display_name': 'facture.pdf',
             'rel_path': docEntry.relPath,
+            'display_name': 'facture.pdf',
             'mime_type': 'application/pdf',
             'byte_size': docBytes.length,
+            'content_sha256': docEntry.sha256,
+            'qualification': 'unqualified',
+            'origin': 'fiche',
+            'source_ref': null,
+            'created_at': fixedNow.toIso8601String(),
+            'updated_at': fixedNow.toIso8601String(),
+          },
+        ],
+        documentLinks: [
+          {
+            'id': '00000000-0000-4000-8000-000000000098',
+            'inventory_id': base.inventory['id'],
+            'document_id': '00000000-0000-4000-8000-000000000099',
+            'node_id': item.id,
+            'acquisition_id': null,
             'sort_index': 0,
             'created_at': fixedNow.toIso8601String(),
           },
@@ -350,7 +368,8 @@ void main() {
         nodes: snapshot.nodes,
         categories: const [],
         nodeCategories: const [],
-        nodeDocuments: snapshot.nodeDocuments,
+        documents: snapshot.documents,
+        documentLinks: snapshot.documentLinks,
         mediaFiles: [photoEntry],
       );
       expect(

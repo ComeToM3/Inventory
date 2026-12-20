@@ -39,9 +39,12 @@ abstract final class BackupMedia {
   /// Root of the active profile: a backup covers that profile only.
   static Future<Directory> supportDirectory() => ProfileStorage.activeRoot();
 
-  static Future<File> resolveInSupport(String relPath) async {
+  static Future<File> resolveInSupport(
+    String relPath, {
+    Directory? root,
+  }) async {
     assertSafeRelPath(relPath);
-    return File(p.join((await supportDirectory()).path, relPath));
+    return File(p.join((root ?? await supportDirectory()).path, relPath));
   }
 
   static Future<Directory> stagingRoot() async {
@@ -96,9 +99,10 @@ abstract final class BackupMedia {
 
   /// Collects referenced media from the live support directory.
   static Future<List<({BackupMediaManifestEntry entry, File file})>>
-      collectReferenced({
+  collectReferenced({
     required Iterable<String?> photoRelPaths,
     required Iterable<String> documentRelPaths,
+    Directory? root,
   }) async {
     final ordered = <String>[];
     final seen = <String>{};
@@ -120,7 +124,7 @@ abstract final class BackupMedia {
 
     final out = <({BackupMediaManifestEntry entry, File file})>[];
     for (final relPath in ordered) {
-      final file = await resolveInSupport(relPath);
+      final file = await resolveInSupport(relPath, root: root);
       if (!await file.exists()) {
         throw const BackupException(BackupErrorCode.mediaMissing);
       }

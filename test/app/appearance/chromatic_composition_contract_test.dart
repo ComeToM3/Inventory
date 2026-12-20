@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory/app/appearance/chromatic_harmony.dart';
 import 'package:inventory/app/appearance/tree_zone_surface.dart';
+import 'package:inventory/app/tree/tree_hierarchy.dart';
 
 /// Reference composition for one pixel (V4-UX-02-C1 §3.3).
 Color composePixel({
@@ -79,14 +80,14 @@ void main() {
       compositionWidth: 400,
       priceColumnWidth: 56,
     );
-    expect(wide, closeTo(400 - 56 - 40, 0.01));
+    expect(wide, closeTo(400 - 56 - TreeHierarchy.actionColumnWidth, 0.01));
 
     // Values later than 79%: force width so trailing is small
     final lateValues = TreeZoneGeometry.lightFullX(
       compositionWidth: 500,
       priceColumnWidth: 20,
     );
-    // trailing 20+40=60 → values at 440; 79% of 500 = 395 → use 395
+    // trailing 20+actionColumnWidth → values later than 79%; 79% of 500 = 395
     expect(lateValues, closeTo(500 * 0.79, 0.01));
 
     // Viewport width with scroll trailing inset
@@ -95,7 +96,10 @@ void main() {
       priceColumnWidth: 56,
       trailingContentInset: 8,
     );
-    expect(inset, closeTo(400 - 8 - 56 - 40, 0.01));
+    expect(
+      inset,
+      closeTo(400 - 8 - 56 - TreeHierarchy.actionColumnWidth, 0.01),
+    );
   });
 
   test('horizontal light path never introduces foreign hue vs lerp', () {

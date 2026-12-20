@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../core/domain/analysis/analysis_records.dart';
 import '../core/domain/inventory_models.dart';
 import 'app_strings.dart';
 
 /// Compact list of supporting documents in the goods advanced section
-/// (M4.2-B / UX-CORR-03). Add action lives on the shared media row.
+/// (M4.2-B / UX-CORR-03). Add action lives on the shared media row. Each
+/// document shows its qualification, which its menu changes (R1).
 class GoodsDocumentsField extends StatelessWidget {
   const GoodsDocumentsField({
     super.key,
@@ -13,13 +15,17 @@ class GoodsDocumentsField extends StatelessWidget {
     required this.busy,
     required this.onOpen,
     required this.onRemove,
+    required this.onQualify,
   });
 
   final List<GoodsDocumentListItem> documents;
   final bool enabled;
   final bool busy;
   final ValueChanged<GoodsDocumentListItem> onOpen;
+
+  /// Dissociation of a saved document, withdrawal of a pending copy.
   final ValueChanged<GoodsDocumentListItem> onRemove;
+  final void Function(GoodsDocumentListItem, DocumentQualification) onQualify;
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +34,7 @@ class GoodsDocumentsField extends StatelessWidget {
     if (documents.isEmpty && !busy) {
       return const SizedBox.shrink();
     }
+    final canAct = enabled && !busy;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -41,13 +48,48 @@ class GoodsDocumentsField extends StatelessWidget {
                   : Icons.insert_drive_file_outlined,
             ),
             title: Text(doc.displayName, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text(AppStrings.documentSizeLabel(doc.byteSize)),
-            trailing: IconButton(
-              tooltip: AppStrings.removeDocument,
-              onPressed: enabled && !busy ? () => onRemove(doc) : null,
-              icon: const Icon(Icons.close),
+            subtitle: Text(
+              '${AppStrings.documentSizeLabel(doc.byteSize)} · '
+              '${AppStrings.documentQualificationLabel(doc.qualification)}',
             ),
-            onTap: enabled && !busy ? () => onOpen(doc) : null,
+            trailing: PopupMenuButton<_DocumentMenu>(
+              enabled: canAct,
+              tooltip: AppStrings.documentQualifyAs,
+              onSelected: (choice) => switch (choice) {
+                _DocumentMenu.proof => onQualify(
+                  doc,
+                  DocumentQualification.purchaseProof,
+                ),
+                _DocumentMenu.other => onQualify(
+                  doc,
+                  DocumentQualification.other,
+                ),
+                _DocumentMenu.remove => onRemove(doc),
+              },
+              itemBuilder: (context) => [
+                CheckedPopupMenuItem(
+                  value: _DocumentMenu.proof,
+                  checked:
+                      doc.qualification == DocumentQualification.purchaseProof,
+                  child: const Text(AppStrings.documentPurchaseProof),
+                ),
+                CheckedPopupMenuItem(
+                  value: _DocumentMenu.other,
+                  checked: doc.qualification == DocumentQualification.other,
+                  child: const Text(AppStrings.documentOther),
+                ),
+                const PopupMenuDivider(),
+                PopupMenuItem(
+                  value: _DocumentMenu.remove,
+                  child: Text(
+                    doc.isPending
+                        ? AppStrings.removeDocument
+                        : AppStrings.documentDissociate,
+                  ),
+                ),
+              ],
+            ),
+            onTap: canAct ? () => onOpen(doc) : null,
           ),
         if (busy) ...[
           const SizedBox(height: 8),
@@ -68,6 +110,8 @@ class GoodsDocumentsField extends StatelessWidget {
   }
 }
 
+enum _DocumentMenu { proof, other, remove }
+
 /// UI row for either a saved [NodeDocument] or a pending local copy.
 class GoodsDocumentListItem {
   const GoodsDocumentListItem({
@@ -75,17 +119,22 @@ class GoodsDocumentListItem {
     required this.displayName,
     required this.mimeType,
     required this.byteSize,
+    this.qualification = DocumentQualification.unqualified,
     this.saved,
     this.pendingRelPath,
     this.pendingTempPath,
   });
 
-  factory GoodsDocumentListItem.saved(NodeDocument doc) {
+  factory GoodsDocumentListItem.saved(
+    NodeDocument doc, {
+    DocumentQualification? qualification,
+  }) {
     return GoodsDocumentListItem(
       key: 'saved-${doc.id}',
       displayName: doc.displayName,
       mimeType: doc.mimeType,
       byteSize: doc.byteSize,
+      qualification: qualification ?? doc.qualification,
       saved: doc,
     );
   }
@@ -94,6 +143,9 @@ class GoodsDocumentListItem {
   final String displayName;
   final String mimeType;
   final int byteSize;
+
+  /// As shown in the sheet, requalification included.
+  final DocumentQualification qualification;
   final NodeDocument? saved;
   final String? pendingRelPath;
   final String? pendingTempPath;

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
 import '../domain/uuid_generator.dart';
@@ -149,6 +150,7 @@ class GoodsDocumentStore {
         extension: ext,
         mimeType: mimeForExtension(ext),
         byteSize: size,
+        contentSha256: (await sha256.bind(dest.openRead()).first).toString(),
       );
     } on GoodsDocumentException {
       await deleteTemp(dest);
@@ -218,6 +220,7 @@ class PendingDocumentCopy {
     required this.extension,
     required this.mimeType,
     required this.byteSize,
+    this.contentSha256,
   });
 
   final File tempFile;
@@ -225,6 +228,9 @@ class PendingDocumentCopy {
   final String extension;
   final String mimeType;
   final int byteSize;
+
+  /// Lowercase hex SHA-256 of the copied bytes.
+  final String? contentSha256;
 }
 
 enum GoodsDocumentError {

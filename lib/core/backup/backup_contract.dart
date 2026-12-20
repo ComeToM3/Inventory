@@ -24,8 +24,11 @@ const backupMinFormatVersion = 1;
 /// Schema 8 = schema 7 + optional `reminder_hour` / `reminder_minute` on reminders (V4-RAP-01).
 /// Schema 9 = schema 8 + optional `awaiting_sheet_consultation` on nodes and actions (V4-ACT-05).
 /// Schema 10 = schema 9 + optional `acknowledged_occurrence_at` on reminders (V4-RAP-04-C2).
-/// Imports accept 1–10.
-const backupDataSchemaVersion = 10;
+/// Schema 11 = schema 10 − `node_documents` + `documents`, `document_links`,
+/// `acquisitions`, `acquisition_lines`, `acquisition_field_states`, and
+/// `host_node_id` on nodes (V5-DEV-01; `analysis` space).
+/// Imports accept 1–11.
+const backupDataSchemaVersion = 11;
 const backupMinDataSchemaVersion = 1;
 const backupFileExtension = 'invbackup';
 const backupMimeType = 'application/octet-stream';
@@ -198,6 +201,77 @@ class BackupMediaManifestEntry {
   }
 }
 
+/// Columns of the data 11 tables, in export order (JSON keys = SQL names).
+const backupDocumentColumns = [
+  'id',
+  'inventory_id',
+  'rel_path',
+  'display_name',
+  'mime_type',
+  'byte_size',
+  'content_sha256',
+  'qualification',
+  'origin',
+  'source_ref',
+  'created_at',
+  'updated_at',
+];
+const backupDocumentLinkColumns = [
+  'id',
+  'inventory_id',
+  'document_id',
+  'node_id',
+  'acquisition_id',
+  'sort_index',
+  'created_at',
+];
+const backupAcquisitionColumns = [
+  'id',
+  'inventory_id',
+  'acquired_on',
+  'supplier',
+  'reference',
+  'currency',
+  'amount_scale',
+  'subtotal_amount',
+  'tax_amount',
+  'fees_amount',
+  'total_amount',
+  'origin',
+  'source_ref',
+  'review_state',
+  'duplicate_of_id',
+  'created_at',
+  'updated_at',
+];
+const backupAcquisitionLineColumns = [
+  'id',
+  'inventory_id',
+  'acquisition_id',
+  'subject_node_id',
+  'description',
+  'reference',
+  'quantity_value',
+  'quantity_scale',
+  'quantity_unit',
+  'unit_amount',
+  'line_amount',
+  'line_tax',
+  'sort_index',
+  'created_at',
+  'updated_at',
+];
+const backupAcquisitionFieldStateColumns = [
+  'id',
+  'inventory_id',
+  'acquisition_id',
+  'line_id',
+  'field',
+  'state',
+  'provenance',
+  'detail',
+];
+
 class BackupSnapshot {
   const BackupSnapshot({
     required this.inventory,
@@ -207,7 +281,11 @@ class BackupSnapshot {
     this.stockMovements = const [],
     this.purchaseEvents = const [],
     this.appPreferences = const [],
-    this.nodeDocuments = const [],
+    this.documents = const [],
+    this.documentLinks = const [],
+    this.acquisitions = const [],
+    this.acquisitionLines = const [],
+    this.acquisitionFieldStates = const [],
     this.actions = const [],
     this.reminders = const [],
     this.mediaFiles = const [],
@@ -220,10 +298,64 @@ class BackupSnapshot {
   final List<Map<String, Object?>> stockMovements;
   final List<Map<String, Object?>> purchaseEvents;
   final List<Map<String, Object?>> appPreferences;
-  final List<Map<String, Object?>> nodeDocuments;
+
+  /// Shared documents, linked or not. Data < 11 `node_documents` rows are
+  /// converted on import.
+  final List<Map<String, Object?>> documents;
+  final List<Map<String, Object?>> documentLinks;
+  final List<Map<String, Object?>> acquisitions;
+  final List<Map<String, Object?>> acquisitionLines;
+  final List<Map<String, Object?>> acquisitionFieldStates;
   final List<Map<String, Object?>> actions;
   final List<Map<String, Object?>> reminders;
   final List<BackupMediaManifestEntry> mediaFiles;
+
+  BackupSnapshot withMediaFiles(List<BackupMediaManifestEntry> media) =>
+      BackupSnapshot(
+        inventory: inventory,
+        nodes: nodes,
+        categories: categories,
+        nodeCategories: nodeCategories,
+        stockMovements: stockMovements,
+        purchaseEvents: purchaseEvents,
+        appPreferences: appPreferences,
+        documents: documents,
+        documentLinks: documentLinks,
+        acquisitions: acquisitions,
+        acquisitionLines: acquisitionLines,
+        acquisitionFieldStates: acquisitionFieldStates,
+        actions: actions,
+        reminders: reminders,
+        mediaFiles: media,
+      );
+
+  /// Whether this snapshot, read back from SQLite, holds as many rows of
+  /// each persisted table as [source].
+  bool hasPersistedCountsOf(BackupSnapshot source) {
+    final mine = _persistedCounts;
+    final expected = source._persistedCounts;
+    for (var i = 0; i < mine.length; i++) {
+      if (mine[i] != expected[i]) return false;
+    }
+    return true;
+  }
+
+  /// Categories and `show_advanced_by_default` are never re-persisted.
+  List<int> get _persistedCounts => [
+    nodes.length,
+    stockMovements.length,
+    purchaseEvents.length,
+    appPreferences
+        .where((row) => row['key'] != 'show_advanced_by_default')
+        .length,
+    documents.length,
+    documentLinks.length,
+    acquisitions.length,
+    acquisitionLines.length,
+    acquisitionFieldStates.length,
+    actions.length,
+    reminders.length,
+  ];
 }
 
 class BackupFile {

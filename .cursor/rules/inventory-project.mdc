@@ -123,6 +123,13 @@ Cycle 4.1 :
 - Chaque livraison s'inscrit au registre de `docs/INDEX.md` §6.6.
 - Un document sans mandat numéroté (audit, étude) ne prend pas un numéro libre de la série. Il se rattache au mandat dont il relève, avec le suffixe `-aud-nn`.
 
+Cycle V5 (fixé par V5-DEV-01) :
+
+- Familles de mandats : `V5-REF-nn` pour les références, la conception et la gouvernance ; `V5-DEV-nn` pour l'implémentation ; `V5-CONS-nn` pour la consolidation et les corrections. Compléments : suffixes `-C1`, `-C2`…
+- Les rapports résident dans `docs/rapport-v5/`, nommés `v5-<famille>-<nn>[-c<n>]-<objet-kebab>.md` (par exemple `v5-dev-01-…`, `v5-cons-01-c1-…`). L'en-tête porte « Cycle : Inventory V5 ».
+- La nomenclature expérimentale existante (`v5-00-*`, `v5-01-c<n>-*`, `v5-02-*`) est conservée telle quelle ; elle ne reçoit pas de nouveau mandat d'implémentation.
+- Chaque livraison s'inscrit au registre V5 de `docs/INDEX.md` ; les réserves sont suivies dans `docs/rapport-v5/v5-suivi-consolidation.md`.
+
 Un rapport significatif est compréhensible sans la mémoire de son auteur. Selon la pertinence, il documente :
 
 1. Besoin et finalité.
@@ -158,7 +165,7 @@ Proportionner le volume ; ne pas recopier les références courantes.
 
 ## 11. Cycle courant
 
-Le cycle **V4**, consolidation **Inventory 4.1** comprise, est **officiellement clos** depuis le 19 décembre 2026 (`docs/INDEX.md` §6.7). La référence technique de départ de V5 est l'étiquette Git `v5-base`. L'implémentation V5 suit les étapes E1 à E8 de V5-REF-07, chacune sur mandat explicite. Les réserves transférées sont suivies dans `docs/rapport-v5/v5-suivi-consolidation.md`. Les sections ci-dessus restent applicables ; les conventions des rapports de mandats V5 restent à fixer par le propriétaire.
+Le cycle **V4**, consolidation **Inventory 4.1** comprise, est **officiellement clos** depuis le 19 décembre 2026 (`docs/INDEX.md` §6.7). La référence technique de départ de V5 est l'étiquette Git `v5-base`. L'implémentation V5 suit les étapes E1 à E8 de V5-REF-07, chacune sur mandat explicite. Les réserves transférées sont suivies dans `docs/rapport-v5/v5-suivi-consolidation.md`. Les sections ci-dessus restent applicables ; les conventions des mandats et rapports V5 figurent au §8.
 
 Rappel du cycle 4.1 : consolidation et maturation du patrimoine existant, sans fonctionnalité nouvelle ni changement de version applicative (finalité et périmètre : `docs/INDEX.md` §6).
 

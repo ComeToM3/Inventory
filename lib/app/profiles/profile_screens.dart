@@ -119,7 +119,7 @@ class ProfileRecoveryScreen extends StatelessWidget {
         ? AppStrings.profileRegistryUnreadable
         : missing != null
         ? AppStrings.profileMissing(missing)
-        : AppStrings.profileStartFailed;
+        : controller.openFailure ?? AppStrings.profileStartFailed;
     final available = [
       for (final profile in InventoryProfile.values)
         if (controller.available.contains(profile)) profile,

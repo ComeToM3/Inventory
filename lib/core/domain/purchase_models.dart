@@ -29,6 +29,15 @@ enum StockAcquireMode {
   resetToFull,
 }
 
+/// What a paid price covers when more than one unit is bought (S-13).
+enum PaidPriceScope {
+  /// Price of one unit.
+  unit,
+
+  /// Price of all the units bought.
+  total,
+}
+
 class PurchaseLedgerEntry {
   const PurchaseLedgerEntry({
     required this.id,

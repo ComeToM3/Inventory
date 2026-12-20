@@ -53,12 +53,22 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
   InventoryNode? _destinationParent;
   InventoryNode? _existingStockProduct;
   var _valuationMode = InventoryValuationMode.none;
+
+  /// What the paid price covers; asked only when it can be ambiguous.
+  PaidPriceScope? _paidScope;
   var _saving = false;
   String? _errorMessage;
   List<InventoryNode> _stockProducts = const [];
   var _loadingProducts = false;
 
   int get _maxQuantity => widget.need.quantity ?? 1;
+
+  /// A price paid for several goods may be per unit or for all of them: the
+  /// acquisition must not guess (S-13).
+  bool get _needsPaidScope =>
+      _destination == InventorySpace.goods &&
+      _quantity > 1 &&
+      _paidController.text.trim().isNotEmpty;
 
   bool get _needsParent =>
       _destination == InventorySpace.goods ||
@@ -174,6 +184,9 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
     if (paidRaw.isNotEmpty && parseCadCents(paidRaw) == null) {
       return AppStrings.amountInvalid;
     }
+    if (_needsPaidScope && _paidScope == null) {
+      return AppStrings.paidPriceScopeRequired;
+    }
     if (_destination == InventorySpace.goods) {
       switch (_valuationMode) {
         case InventoryValuationMode.none:
@@ -212,6 +225,7 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
             ? _stockMode
             : StockAcquireMode.createNew,
         paidPriceCents: parseCadCents(_paidController.text),
+        paidPriceScope: _needsPaidScope ? _paidScope : null,
         goodsValuation:
             _destination == InventorySpace.goods ? _valuation : null,
       );
@@ -249,6 +263,8 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
           InventoryErrorCode.invalidPurchaseDestination =>
             AppStrings.chooseStockProduct,
           InventoryErrorCode.invalidFinancialValue => AppStrings.amountInvalid,
+          InventoryErrorCode.paidPriceScopeRequired =>
+            AppStrings.paidPriceScopeRequired,
           _ => AppStrings.purchaseError,
         };
       });
@@ -500,13 +516,45 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
               decoration: const InputDecoration(
                 contentPadding: EdgeInsets.symmetric(horizontal: 12),
               ),
-              onChanged: (_) {
-                if (_errorMessage != null) {
-                  setState(() => _errorMessage = null);
-                }
-              },
+              onChanged: (_) => setState(() => _errorMessage = null),
             ),
           ),
+          if (_needsPaidScope) ...[
+            const SizedBox(height: 12),
+            Text(
+              AppStrings.paidPriceScope,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            const SizedBox(height: 6),
+            SizedBox(
+              height: valuationControlHeight,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (scope, label) in const [
+                    (PaidPriceScope.unit, AppStrings.paidPriceUnit),
+                    (PaidPriceScope.total, AppStrings.paidPriceTotal),
+                  ]) ...[
+                    if (scope == PaidPriceScope.total) const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton(
+                        style: inventoryGoodsOutlinedStyle(
+                          selected: _paidScope == scope,
+                        ),
+                        onPressed: _saving
+                            ? null
+                            : () => setState(() {
+                                _paidScope = scope;
+                                _errorMessage = null;
+                              }),
+                        child: Text(label),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

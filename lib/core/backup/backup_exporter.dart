@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import '../database/inventory_database.dart';
 import 'backup_codec.dart';
 import 'backup_contract.dart';
+import 'backup_file_name.dart';
 import 'backup_snapshot_reader.dart';
 
 typedef DocumentDestinationPicker =
@@ -31,7 +32,8 @@ class BackupExporter {
     DateTime Function()? clock,
     Future<Directory> Function()? temporaryDirectory,
     this.fileLabel,
-  }) : _reader = reader ?? BackupSnapshotReader(database),
+    Directory? mediaRoot,
+  }) : _reader = reader ?? BackupSnapshotReader(database, mediaRoot: mediaRoot),
        _clock = clock ?? DateTime.now,
        _temporaryDirectory = temporaryDirectory ?? getTemporaryDirectory;
 
@@ -50,7 +52,6 @@ class BackupExporter {
     DocumentBytesReader? readDestination,
     DocumentFileReader? readDestinationFile,
   }) async {
-    File? tempFile;
     try {
       final suggestedName = _suggestedFileName(_clock().toUtc(), fileLabel);
       final uri = await pickDestination(
@@ -61,6 +62,38 @@ class BackupExporter {
         return const BackupExportResult(outcome: BackupExportOutcome.cancelled);
       }
 
+      return exportToUri(
+        uri: uri,
+        displayName: suggestedName,
+        writeDestination: writeDestination,
+        writeDestinationFile: writeDestinationFile,
+        readDestination: readDestination,
+        readDestinationFile: readDestinationFile,
+      );
+    } on BackupException catch (error) {
+      return BackupExportResult(
+        outcome: BackupExportOutcome.failed,
+        errorCode: error.code,
+      );
+    } on Exception {
+      return const BackupExportResult(
+        outcome: BackupExportOutcome.failed,
+        errorCode: BackupErrorCode.serializationFailed,
+      );
+    }
+  }
+
+  /// Writes a verified backup to an already chosen destination.
+  Future<BackupExportResult> exportToUri({
+    required String uri,
+    required String displayName,
+    DocumentBytesWriter? writeDestination,
+    DocumentFileWriter? writeDestinationFile,
+    DocumentBytesReader? readDestination,
+    DocumentFileReader? readDestinationFile,
+  }) async {
+    File? tempFile;
+    try {
       tempFile = await buildTempFile();
       BackupCodec.decodeAndVerify(await tempFile.readAsBytes());
 
@@ -68,10 +101,7 @@ class BackupExporter {
         if (writeDestinationFile != null) {
           await writeDestinationFile(uri: uri, path: tempFile.path);
         } else if (writeDestination != null) {
-          await writeDestination(
-            uri: uri,
-            bytes: await tempFile.readAsBytes(),
-          );
+          await writeDestination(uri: uri, bytes: await tempFile.readAsBytes());
         } else {
           return const BackupExportResult(
             outcome: BackupExportOutcome.failed,
@@ -88,7 +118,7 @@ class BackupExporter {
       if (readDestinationFile == null && readDestination == null) {
         return BackupExportResult(
           outcome: BackupExportOutcome.writtenUnverified,
-          displayName: suggestedName,
+          displayName: displayName,
         );
       }
 
@@ -98,7 +128,7 @@ class BackupExporter {
           if (remotePath == null) {
             return BackupExportResult(
               outcome: BackupExportOutcome.writtenUnverified,
-              displayName: suggestedName,
+              displayName: displayName,
             );
           }
           final remoteFile = File(remotePath);
@@ -117,7 +147,7 @@ class BackupExporter {
           if (remote == null) {
             return BackupExportResult(
               outcome: BackupExportOutcome.writtenUnverified,
-              displayName: suggestedName,
+              displayName: displayName,
             );
           }
           final localBytes = await tempFile.readAsBytes();
@@ -131,7 +161,7 @@ class BackupExporter {
         }
         return BackupExportResult(
           outcome: BackupExportOutcome.verified,
-          displayName: suggestedName,
+          displayName: displayName,
         );
       } on BackupException catch (error) {
         return BackupExportResult(
@@ -141,7 +171,7 @@ class BackupExporter {
       } on Exception {
         return BackupExportResult(
           outcome: BackupExportOutcome.writtenUnverified,
-          displayName: suggestedName,
+          displayName: displayName,
         );
       }
     } on BackupException catch (error) {
@@ -232,14 +262,8 @@ class BackupExporter {
     }
   }
 
-  static String _suggestedFileName(DateTime utc, String? label) {
-    String two(int value) => value.toString().padLeft(2, '0');
-    final stamp =
-        '${utc.year}${two(utc.month)}${two(utc.day)}-'
-        '${two(utc.hour)}${two(utc.minute)}${two(utc.second)}';
-    final prefix = label == null ? 'inventory' : 'inventory-$label';
-    return '$prefix-$stamp.$backupFileExtension';
-  }
+  static String _suggestedFileName(DateTime utc, String? label) =>
+      BackupFileName.suggested(when: utc.toLocal(), profileLabel: label);
 
   static bool _sameBytes(List<int> left, List<int> right) {
     if (left.length != right.length) return false;

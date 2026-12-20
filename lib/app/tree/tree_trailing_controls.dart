@@ -28,7 +28,7 @@ class TreeTrailingButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         child: SizedBox(
           width: TreeHierarchy.actionColumnWidth,
-          height: 40,
+          height: TreeHierarchy.minRowHeight,
           child: Center(child: child),
         ),
       ),
@@ -53,8 +53,8 @@ class TreeTrailingButton extends StatelessWidget {
 class TreeStrokePlusIcon extends StatelessWidget {
   const TreeStrokePlusIcon({super.key});
 
-  static const size = 18.0;
-  static const stroke = 2.2;
+  static const size = 21.0;
+  static const stroke = 2.4;
 
   @override
   Widget build(BuildContext context) {
@@ -73,8 +73,9 @@ class TreeStrokePlusIcon extends StatelessWidget {
 
 /// Compact frequency + bell for configured reminders (V4-05-C4 / C5).
 ///
-/// Shows interval days only — not relevance / next due. Tap cycles presets
-/// (1→3→7→14→30). [effective] false mutes without hiding frequency.
+/// Shows interval days only — not relevance / next due. Tap opens the
+/// interval wheel. [effective] false mutes without hiding frequency.
+/// Touch surface fills the reminder column and the main row height.
 class ReminderFrequencyTrailing extends StatelessWidget {
   const ReminderFrequencyTrailing({
     super.key,
@@ -92,34 +93,50 @@ class ReminderFrequencyTrailing extends StatelessWidget {
     final color = effective
         ? InventoryColors.strong
         : InventoryColors.mutedText;
-    return TreeTrailingButton(
-      semanticsLabel: AppStrings.reminderFrequencyTrailingSemantics(
+    Widget button = Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(8),
+        child: SizedBox(
+          width: TreeHierarchy.reminderColumnWidth,
+          height: TreeHierarchy.minRowHeight,
+          child: Center(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '$intervalDays',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: TreeHierarchy.characteristicFontSize,
+                    color: color,
+                  ),
+                ),
+                const SizedBox(width: 2),
+                Icon(
+                  effective
+                      ? Icons.notifications_outlined
+                      : Icons.notifications_off_outlined,
+                  size: TreeHierarchy.characteristicIconSize,
+                  color: color,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    return Semantics(
+      label: AppStrings.reminderFrequencyTrailingSemantics(
         intervalDays,
         effective: effective,
       ),
-      onPressed: onPressed,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '$intervalDays',
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 12,
-              color: color,
-            ),
-          ),
-          const SizedBox(width: 1),
-          Icon(
-            effective
-                ? Icons.notifications_outlined
-                : Icons.notifications_off_outlined,
-            size: 14,
-            color: color,
-          ),
-        ],
-      ),
+      button: true,
+      enabled: onPressed != null,
+      excludeSemantics: true,
+      child: button,
     );
   }
 }

@@ -1,4 +1,5 @@
 import '../core/domain/action_models.dart';
+import '../core/domain/analysis/analysis_records.dart';
 import '../core/domain/inventory_models.dart';
 import '../core/domain/inventory_name.dart';
 import '../core/domain/purchase_models.dart';
@@ -12,6 +13,7 @@ abstract final class AppStrings {
   static const spaceGoods = 'Biens';
   static const spaceStock = 'Stock';
   static const spaceToBuy = 'À acheter';
+  static const spaceAnalysis = 'Analyse';
   static const spaceActions = 'Actions';
   static const actionsNeedGoods =
       'Associez un bien existant ou créez-en un nouveau (+).';
@@ -37,14 +39,11 @@ abstract final class AppStrings {
   static const quickAddGoods = 'Créer un bien';
 
   static String actionOriginLabel(ActionOrigin origin) => switch (origin) {
-        ActionOrigin.manual => actionOriginManual,
-        ActionOrigin.objectiveSell =>
-          '$actionOriginObjective · $objectiveSell',
-        ActionOrigin.objectiveDonate =>
-          '$actionOriginObjective · $objectiveDonate',
-        ActionOrigin.objectiveRepair =>
-          '$actionOriginObjective · $objectiveRepair',
-      };
+    ActionOrigin.manual => actionOriginManual,
+    ActionOrigin.objectiveSell => '$actionOriginObjective · $objectiveSell',
+    ActionOrigin.objectiveDonate => '$actionOriginObjective · $objectiveDonate',
+    ActionOrigin.objectiveRepair => '$actionOriginObjective · $objectiveRepair',
+  };
 
   static const reminderCycleHint = 'Parcourir la fréquence';
 
@@ -55,6 +54,7 @@ abstract final class AppStrings {
     final state = effective ? reminderEnabled : reminderDisabled;
     return '$reminderConfigured · $days $reminderUnitDays · $state · $reminderCycleHint';
   }
+
   static const deleteActionTitle = 'Supprimer cette action ?';
   static const deleteActionBody =
       'L’intention sera supprimée. L’élément matériel est conservé.';
@@ -83,7 +83,8 @@ abstract final class AppStrings {
   static const reminderSaveError = 'Impossible d’enregistrer ce rappel.';
   static const bellTitle = 'Rappels';
   static const bellTooltip = 'Rappels à échéance';
-  static const bellEmpty = 'Aucun rappel ne demande actuellement votre attention.';
+  static const bellEmpty =
+      'Aucun rappel ne demande actuellement votre attention.';
   static const bellSectionToday = 'Aujourd’hui';
   static const bellSectionPrevious = 'Rappels précédents';
   static const bellSeen = 'Vu';
@@ -171,6 +172,7 @@ abstract final class AppStrings {
     final state = enabled ? reminderEnabled : reminderDisabled;
     return '$reminderConfigured · ${display.value} $unit · $state';
   }
+
   static const confirm = 'Confirmer';
   static const search = 'Recherche';
   static const history = 'Historique';
@@ -185,7 +187,10 @@ abstract final class AppStrings {
   static String pendingCorrespondencesCount(int count) =>
       count == 1 ? '1 élément à relier' : '$count éléments à relier';
   static const remindersSummaryAllAvailable = 'Tout est disponible';
-  static String remindersSummary({required int essential, required int optional}) {
+  static String remindersSummary({
+    required int essential,
+    required int optional,
+  }) {
     final parts = [
       if (essential > 0)
         essential == 1
@@ -200,6 +205,7 @@ abstract final class AppStrings {
     if (essential == 0 && optional == 0) return remindersSummaryAllAvailable;
     return parts.join(' · ');
   }
+
   static const remindersGroupEssential = 'Essentiel';
   static const remindersGroupPresentation = 'Présentation';
   static const remindersGroupContext = 'Contexte';
@@ -214,8 +220,7 @@ abstract final class AppStrings {
   };
   static String profileDescription(InventoryProfile profile) =>
       switch (profile) {
-        InventoryProfile.domestic =>
-          'Logement, biens et provisions du foyer.',
+        InventoryProfile.domestic => 'Logement, biens et provisions du foyer.',
         InventoryProfile.business =>
           'Locaux, équipements et fournitures de l’entreprise.',
       };
@@ -225,13 +230,15 @@ abstract final class AppStrings {
       'apparence et ses sauvegardes. Les rappels des deux restent actifs et '
       's’affichent ensemble, chacun avec son profil.';
   static const profileStructureHelp =
-      'À sa création, chaque inventaire reçoit une seule fois quelques pièces '
-      'et rangements de base, réunis dans un emplacement propre à son usage '
-      '(par exemple Maison ou appartement, avec sa Cuisine, son Réfrigérateur '
-      'et son Garde-manger), et Inventory propose une position quand vous '
-      'ajoutez un objet. Ces éléments proposés restent en italique tant que '
-      'vous ne les avez pas utilisés ou modifiés. Tout est à vous : renommez, '
-      'déplacez ou supprimez librement ; un élément supprimé ne revient pas.';
+      'À sa création, chaque inventaire reçoit une seule fois une arborescence '
+      'de départ, réunie dans un emplacement propre à son usage : trois '
+      'emplacements, cinq contenants et cinq éléments simples, distincts dans '
+      'Biens et dans Stock (par exemple Maison ou appartement, Chambre '
+      'principale, Bureau, Ordinateur). Inventory propose une position quand '
+      'vous ajoutez un objet. Ces éléments proposés restent en italique tant '
+      'que vous ne les avez pas utilisés ou modifiés. Tout est à vous : '
+      'renommez, déplacez ou supprimez librement ; un élément supprimé ne '
+      'revient pas.';
   static const profileActive = 'Ouvert';
   static const profileNotCreated = 'Créé à sa première ouverture.';
   static const profileOpen = 'Ouvrir';
@@ -261,8 +268,8 @@ abstract final class AppStrings {
   static String profileOpenOther(InventoryProfile profile) =>
       'Ouvrir ${profileLabel(profile)}';
   static String backupProfileScope(InventoryProfile profile) =>
-      'Sauvegarde et restauration concernent l’inventaire '
-      '${profileLabel(profile)} seulement.';
+      'La restauration concerne l’inventaire ${profileLabel(profile)} '
+      'seulement. Chaque profil existant se sauvegarde dans son propre fichier.';
   static String restoreTargetProfile(InventoryProfile profile) =>
       'Inventaire remplacé : ${profileLabel(profile)}.';
   static String restoreOtherUsage(String usages) =>
@@ -312,19 +319,18 @@ abstract final class AppStrings {
     final text = parts.join(' · ');
     return '${text[0].toUpperCase()}${text.substring(1)}.';
   }
+
   static String pendingCorrespondences(
     List<({InventorySpace space, String name})> pending,
   ) =>
-      'À relier : ${[
-        for (final entry in pending)
-          '${InventoryName.display(entry.name)} dans ${spaceLabel(entry.space)}',
-      ].join(', ')}. Ce nom y désigne déjà plusieurs éléments, un élément '
+      'À relier : ${[for (final entry in pending) '${InventoryName.display(entry.name)} dans ${spaceLabel(entry.space)}'].join(', ')}. Ce nom y désigne déjà plusieurs éléments, un élément '
       'd’une autre nature ou un autre bien ; renommez ou fusionnez-les pour '
       'qu’Inventory sache lequel utiliser.';
   static String spaceLabel(InventorySpace space) => switch (space) {
     InventorySpace.goods => spaceGoods,
     InventorySpace.stock => spaceStock,
     InventorySpace.toBuy => spaceToBuy,
+    InventorySpace.analysis => spaceAnalysis,
   };
   static const remindersPresentationSection = 'Rappels et notifications';
   static const remindersPresentationHelp =
@@ -332,6 +338,42 @@ abstract final class AppStrings {
       'Un réglage favorable n’assure pas que vous verrez ou entendrez chaque '
       'rappel : le téléphone et ses modes (silence, écran verrouillé, '
       'économies d’énergie) restent déterminants.';
+  static const remindersPreviewTitle = 'Aperçu d’un rappel';
+  static const remindersPreviewHelp =
+      'Exemple représentatif : le titre de l’action et le bien associé. '
+      'Android et le constructeur contrôlent l’apparence réelle.';
+  static const remindersPreviewAction = 'Nettoyer le réfrigérateur';
+  static const remindersPreviewGood = 'Réfrigérateur';
+  static const remindersPreviewApp = 'Inventory';
+  static const remindersPreviewConsult = 'Consulter';
+  static const remindersPreviewSnooze = 'Reporter';
+  static const remindersPreviewSeen = 'Vu';
+  static const remindersPreviewHidden =
+      'Les notifications sont désactivées : ce rappel ne s’afficherait pas '
+      'hors de l’application. La cloche reste disponible dans Inventory.';
+  static const remindersPreviewSilent =
+      'Le rappel peut s’afficher, sans le son du canal.';
+  static const remindersPreviewNoVibration =
+      'Le rappel peut s’afficher, sans vibration.';
+  static const remindersPreviewBannerLimited =
+      'La bannière en haut de l’écran peut être absente ou plus discrète.';
+  static const remindersPreviewExactLimited =
+      'L’échéance peut partir avec un léger décalage.';
+  static const remindersPreviewBackgroundLimited =
+      'Les économies d’énergie peuvent retarder le déclenchement.';
+  static const remindersPreviewDndLimited =
+      'Ne pas déranger peut réduire ou bloquer le son et la vibration.';
+  static const remindersPreviewLockscreenUnknown =
+      'L’affichage sur l’écran verrouillé dépend d’un réglage du téléphone, '
+      'que Inventory ne peut pas lire.';
+  static const remindersPreviewOverlayOff =
+      'Sans bannière persistante, la notification et la cloche restent le filet.';
+  static const remindersGroupEssentialHelp =
+      'Sans ces capacités, un rappel peut manquer ou arriver en retard.';
+  static const remindersGroupPresentationHelp =
+      'Ces préférences changent la façon dont le rappel se présente, pas son existence.';
+  static const remindersGroupContextHelp =
+      'Ces conditions du téléphone influencent le moment ou le signal, sans remplacer les capacités essentielles.';
   static const remindersStatusAvailable = 'Disponible';
   static const remindersStatusLimited = 'Limité';
   static const remindersStatusDisabled = 'Désactivé';
@@ -341,6 +383,26 @@ abstract final class AppStrings {
   static const remindersCapNotificationsBenefit =
       'Sans elles, Inventory ne peut pas afficher de rappel hors de l’application. '
       'La cloche reste disponible dans Inventory.';
+  static const remindersCapNotificationsOff =
+      'Intervention : ouvrez les réglages et autorisez les notifications d’Inventory.';
+  static const remindersCapExactOff =
+      'Intervention : autorisez les horaires précis. Sinon Inventory programme de façon approximative.';
+  static const remindersCapBackgroundOff =
+      'Intervention : ouvrez les réglages de batterie si des échéances manquent. Inventory ne force aucune exemption.';
+  static const remindersCapBannerOff =
+      'Intervention : ouvrez les réglages du canal Rappels et rétablissez la bannière.';
+  static const remindersCapSoundOff =
+      'Intervention : ouvrez les réglages du canal Rappels et rétablissez le son.';
+  static const remindersCapVibrationOff =
+      'Intervention : ouvrez les réglages du canal Rappels et rétablissez la vibration.';
+  static const remindersCapLockscreenOff =
+      'Intervention : suivez le guide, puis essayez un rappel écran verrouillé.';
+  static const remindersCapOverlayOff =
+      'Intervention : autorisez la bannière persistante si vous voulez garder le rappel au-dessus des autres applications.';
+  static const remindersCapDndOff =
+      'Intervention : ouvrez Ne pas déranger si les rappels restent trop discrets.';
+  static const remindersCapUsageOff =
+      'Intervention facultative : autorisez les transitions d’écran pour affiner une restitution silencieuse.';
   static const remindersCapNativeBanner = 'Bannière de notification';
   static const remindersCapNativeBannerBenefit =
       'Permet l’apparition en haut de l’écran à l’échéance, selon le téléphone.';
@@ -394,8 +456,7 @@ abstract final class AppStrings {
       'Envoie une présentation d’essai avec les mêmes mécanismes que vos '
       'rappels, sans créer de bien, d’action ni de rappel permanent.';
   static const remindersTrialStart = 'Essayer maintenant';
-  static const remindersTrialDeferred =
-      'Essayer dans environ 1 minute';
+  static const remindersTrialDeferred = 'Essayer dans environ 1 minute';
   static const remindersTrialDeferredHelp =
       'Programmation réelle différée : verrouillez le téléphone ou quittez '
       'Inventory avant l’échéance pour observer la présentation.';
@@ -502,6 +563,7 @@ abstract final class AppStrings {
     }
     return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} Mo';
   }
+
   static const inventoryEmpty = 'Aucun emplacement pour le moment.';
   static const stockEmpty = 'Aucun produit en stock pour le moment.';
   static const toBuyEmpty = 'Aucun besoin à acheter pour le moment.';
@@ -533,13 +595,13 @@ abstract final class AppStrings {
   static const chooseStockProduct = 'Choisir un produit existant';
   static const purchaseQuantity = 'Quantité acquise';
   static const goodsValuationOnPurchase = 'Valorisation du bien';
-  static String labelForPurchaseEvent(PurchaseEventType type) =>
-      switch (type) {
-        PurchaseEventType.acquire => 'Achat',
-        PurchaseEventType.abandon => 'Abandon',
-      };
+  static String labelForPurchaseEvent(PurchaseEventType type) => switch (type) {
+    PurchaseEventType.acquire => 'Achat',
+    PurchaseEventType.abandon => 'Abandon',
+  };
   static const stockQuantity = 'Quantité de référence';
-  static const stockReferenceInvalid = 'Indiquez un entier ≥ 1, ou laissez vide.';
+  static const stockReferenceInvalid =
+      'Indiquez un entier ≥ 1, ou laissez vide.';
   static const stockRemainingLevel = 'Niveau restant';
   static const stockMovements = 'Historique';
   static const stockHistoryEmpty = 'Aucun changement pour le moment.';
@@ -547,24 +609,25 @@ abstract final class AppStrings {
   static const newStockProductTitle = 'Nouveau produit';
   static const stockLevelUpdated = 'Niveau mis à jour.';
   static String stockLevelChange(String from, String to) => '$from → $to';
-  static String labelForStockMovement(StockMovementType type) =>
-      switch (type) {
-        StockMovementType.initial => 'Création',
-        StockMovementType.supply => 'Approvisionnement',
-        StockMovementType.consume => 'Consommation',
-        StockMovementType.correct => 'Changement de niveau',
-      };
+  static String labelForStockMovement(StockMovementType type) => switch (type) {
+    StockMovementType.initial => 'Création',
+    StockMovementType.supply => 'Approvisionnement',
+    StockMovementType.consume => 'Consommation',
+    StockMovementType.correct => 'Changement de niveau',
+  };
 
   static String emptyMessageForSpace(InventorySpace space) => switch (space) {
     InventorySpace.goods => inventoryEmpty,
     InventorySpace.stock => stockEmpty,
     InventorySpace.toBuy => toBuyEmpty,
+    InventorySpace.analysis => inventoryEmpty,
   };
 
   static String labelForSpace(InventorySpace space) => switch (space) {
     InventorySpace.goods => spaceGoods,
     InventorySpace.stock => spaceStock,
     InventorySpace.toBuy => spaceToBuy,
+    InventorySpace.analysis => spaceAnalysis,
   };
   static const inventoryLoading = 'Chargement de l’inventaire…';
   static const inventoryReadError = 'Impossible de charger l’inventaire.';
@@ -574,6 +637,7 @@ abstract final class AppStrings {
   static const locationType = 'Emplacement';
   static const itemType = 'Bien simple';
   static const itemContainerType = 'Bien-contenant';
+
   /// Unified goods creation entry (UX-01); internal types unchanged.
   static const goodsItemType = 'Bien';
   static const goodsItemExample = 'Ex. : Livre, Câble, Armoire, Boîte';
@@ -764,6 +828,7 @@ abstract final class AppStrings {
         '(emplacement : $locationLabel). '
         'Qualifiez le nom pour en créer un autre, ou associez l’existant.';
   }
+
   static const deleteHasChildren =
       'Cet élément contient encore d’autres éléments. '
       'Déplacez ou traitez d’abord son contenu, puis reprenez la suppression.';
@@ -783,7 +848,55 @@ abstract final class AppStrings {
   static const withdrawalReasonBreakage = 'Bris';
   static const withdrawalReasonSale = 'Vente';
 
+  static const backupProtectionTitle = 'État de protection';
+  static const backupLocationTitle = 'Emplacement des sauvegardes';
   static const saveInventory = 'Sauvegarder l’inventaire';
+  static const saveAllProfiles = 'Sauvegarder tous les profils';
+  static String saveProfile(InventoryProfile profile) =>
+      'Sauvegarder ${profileLabel(profile)}';
+  static const backupChooseFolder = 'Choisir l’emplacement';
+  static const backupChangeFolder = 'Modifier l’emplacement';
+  static const backupOpenFolder = 'Ouvrir le dossier';
+  static const backupFolderMissing =
+      'Aucun dossier dédié n’est encore choisi. L’emplacement privilégié est '
+      'Documents/Inventory/Sauvegardes.';
+  static const backupFolderUnavailable =
+      'Le dossier de sauvegarde n’est plus accessible. Choisissez-en un autre '
+      'ou une destination pour ce fichier.';
+  static const backupFolderOnDevice = 'Fichiers conservés sur cet appareil.';
+  static const backupFolderExternal =
+      'Copies sur un support ou un fournisseur externe.';
+  static const backupFolderOpenFailed =
+      'Impossible d’ouvrir le dossier. Son emplacement reste indiqué ci-dessus.';
+  static const backupNoFile = 'Aucun fichier de sauvegarde disponible.';
+  static const backupNeedsRefresh = 'Une nouvelle sauvegarde est nécessaire.';
+  static const backupInvite =
+      'Des données ont changé depuis la dernière sauvegarde. '
+      'Vous pouvez les sauvegarder dans Paramètres.';
+  static const backupSummaryNone = 'Aucune sauvegarde disponible';
+  static const backupSummaryCurrent = 'Sauvegarde à jour';
+  static const backupSummaryStale = 'Sauvegarde à actualiser';
+  static const backupSummaryInaccessible = 'Sauvegarde inaccessible';
+  static String backupLastSaved(String day) => 'Dernière sauvegarde : $day.';
+  static String backupFileReady(String name, {required bool onDevice}) =>
+      onDevice
+      ? 'Fichier disponible sur l’appareil : $name.'
+      : 'Fichier disponible hors de l’appareil : $name.';
+  static String backupFileMissing(String name) =>
+      'Fichier introuvable : $name.';
+  static String backupKindLabel(String kind) => switch (kind) {
+    'current' => 'À jour',
+    'stale' => 'À actualiser',
+    'inaccessible' => 'Inaccessible',
+    _ => 'Aucune sauvegarde',
+  };
+  static String backupProfileResult(String label, String outcome) =>
+      '$label : $outcome';
+  static const backupOutcomeVerified = 'sauvegardé';
+  static const backupOutcomeUnverified = 'écrit, non vérifié';
+  static const backupOutcomeFailed = 'échec';
+  static const backupOutcomeCancelled = 'annulé';
+  static const backupOutcomeMissing = 'profil introuvable, rien n’a été créé';
   static const backupPrivacyTitle = 'Fichier non chiffré';
   static const backupPrivacyMessage =
       'La sauvegarde contient l’inventaire complet : emplacements, biens, '
@@ -839,8 +952,7 @@ abstract final class AppStrings {
   static const recoveryNotApplied =
       'La restauration n’a pas été appliquée. Votre inventaire précédent '
       'est conservé.';
-  static const recoveryCompleted =
-      'La restauration a été effectuée.';
+  static const recoveryCompleted = 'La restauration a été effectuée.';
   static const recoveryUnreliable =
       'L’inventaire n’a pas pu être vérifié. Les écritures sont bloquées. '
       'Conservez vos fichiers et restaurez depuis une sauvegarde valide.';
@@ -905,14 +1017,13 @@ abstract final class AppStrings {
   /// List trailing price, e.g. `25 $` or `1 250 $` (no decimals when whole).
   static String listPrice(int totalCents) {
     final dollars = totalCents ~/ 100;
-    final formatted = dollars
-        .toString()
-        .replaceAllMapped(
-          RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
-          (m) => '${m[1]} ',
-        );
+    final formatted = dollars.toString().replaceAllMapped(
+      RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]} ',
+    );
     return '$formatted \$';
   }
+
   static String historyReasonDate(
     WithdrawalReason? reason,
     DateTime? withdrawnAt,
@@ -985,44 +1096,367 @@ abstract final class AppStrings {
 
   static const helpTitle = 'Aide';
   static const helpIntro =
-      'Rappels courts pour utiliser Inventory. Les gestes ont été validés '
-      'sur émulateur ; confirmez-les sur votre téléphone si besoin.';
-  static const helpOrgTitle = 'Organisation';
-  static const helpOrgBody =
-      '• Emplacement : endroit (pièce, meuble…).\n'
-      '• Bien simple : objet inventorié.\n'
-      '• Bien-contenant : objet avec sa propre valeur éventuelle, '
-      'qui peut aussi contenir d’autres biens.\n'
-      'Tout s’organise en arbre : un parent reçoit des enfants.';
-  static const helpBrowseTitle = 'Consultation';
-  static const helpBrowseBody =
-      'Le chevron d’un emplacement ou d’un bien-contenant ouvre ou ferme '
-      'ses enfants. Sur un emplacement, toucher la ligne fait de même. '
-      'Sur un bien (simple ou contenant), toucher la ligne ouvre ou ferme '
-      'les informations complémentaires, sans changer l’état des enfants. '
-      'Le crayon mène à la modification.';
-  static const helpMoveTitle = 'Déplacement';
-  static const helpMoveBody =
-      'Appui long, maintenir, glisser, relâcher. Relâchez entre deux lignes '
-      'pour changer l’ordre ; sur un emplacement ou un bien-contenant pour '
-      'changer de parent. Un bandeau « Racine de l’inventaire » apparaît pour '
-      'les éléments qui peuvent y revenir.';
-  static const helpManageTitle = 'Gestion';
-  static const helpManageBody =
-      'Ajoutez depuis le bouton + ou le + d’une ligne. '
-      'Modifiez depuis le résumé. '
-      'Supprimez ou retirez un bien (avec motif) en balayant la ligne '
-      'vers la droite. L’historique liste les biens retirés.';
+      'Inventory tient la mémoire de ce que vous possédez, consommez, '
+      'devez acheter, comptez faire, et de ce que vos acquisitions ont coûté. '
+      'Cinq espaces se complètent : Biens, Stock, À acheter, Actions et Analyse. '
+      'Chacun reste utile même si les autres sont peu remplis. '
+      'Tout est conservé sur cet appareil.';
+  static const helpSpacesTitle = 'Les cinq espaces';
+  static const helpSpacesBody =
+      '• Biens : lieux et objets, leur place et leur valeur actuelle.\n'
+      '• Stock : produits et quantités restantes.\n'
+      '• À acheter : besoins, jusqu’à l’acquisition vers Biens ou Stock.\n'
+      '• Actions : intentions liées à un bien, avec un rappel si vous le souhaitez.\n'
+      '• Analyse : acquisitions, documents et éléments immatériels, '
+      'avec le coût payé, distinct de la valeur actuelle.\n'
+      'La barre du bas change d’espace. Un balayage sur cette barre fait de même.';
+  static const helpTreeTitle = 'Arbre et gestes communs';
+  static const helpTreeBody =
+      'Chaque espace s’organise en arbre. Le chevron ouvre ou ferme une branche. '
+      'Un appui un peu plus long ouvre les informations de la ligne ; le crayon mène à la fiche.\n'
+      'Le + d’une ligne, ou le bouton Ajouter, ouvre la création complète. '
+      'Trois appuis rapides sur une ligne créent un frère, en ne demandant que le nom.\n'
+      'Appui long, puis glisser : relâchez entre deux lignes pour changer l’ordre, '
+      'ou sur un contenant pour changer de place.\n'
+      'Balayez une ligne vers la droite pour les commandes : renommer, et selon l’espace retirer ou supprimer. '
+      'Le balayage seul n’exécute rien : touchez ensuite la commande.';
+  static const helpGoodsTitle = 'Biens';
+  static const helpGoodsBody =
+      'Un emplacement reçoit des enfants. Un bien simple est un objet. '
+      'Un bien-contenant a sa propre valeur éventuelle et peut aussi contenir d’autres biens.\n'
+      'La valeur actuelle se règle sur la ligne ou dans la fiche. '
+      'Balayez un bien vers la gauche pour un objectif, pour créer une action, ou pour ouvrir son Analyse.\n'
+      'La sous-ligne peut montrer la photo, les documents et, s’il y en a, les informations d’acquisition. '
+      'Retirer un bien, avec un motif, le sort de l’inventaire sans l’effacer. '
+      'Supprimer est réservé à une saisie faite par erreur ; les conséquences sont affichées avant confirmation.';
+  static const helpStockTitle = 'Stock';
+  static const helpStockBody =
+      'Le Stock suit des produits, pas les biens durables. '
+      'Le niveau restant se règle sur la ligne. '
+      'L’historique d’un produit liste ses mouvements. '
+      'Un produit de Stock n’entre pas dans Analyse.';
+  static const helpBuyTitle = 'À acheter';
+  static const helpBuyBody =
+      'Un besoin décrit ce qu’il faut acquérir. '
+      'Balayez-le vers la gauche, ou ouvrez sa fiche, pour l’acquérir vers Biens ou vers Stock. '
+      'La destination se confirme sur l’écran d’acquisition. '
+      'Vers Biens, un prix pour plusieurs unités demande si le montant vaut pour une unité ou pour toute la quantité. '
+      'L’acquisition vers Biens apparaît aussitôt dans Analyse. '
+      'L’abandon d’un besoin se fait depuis sa fiche.';
+  static const helpActionsTitle = 'Actions et rappels';
+  static const helpActionsBody =
+      'Une action est une intention liée à un bien. '
+      'Trois appuis sur une action créent une action sœur pour le même bien.\n'
+      'Un rappel se règle depuis la ligne, la fiche ou la cloche. '
+      'La cloche réunit les rappels à échéance. Vu et Consulter les prennent en compte ; Consulter ouvre la fiche. '
+      'Les notifications dépendent des autorisations Android. Paramètres › Rappels et notifications en montre un aperçu et l’état de chaque capacité.';
+  static const helpAnalysisTitle = 'Analyse, acquisitions et documents';
+  static const helpAnalysisBody =
+      'Analyse montre les biens qui ont une acquisition ou une preuve d’achat, '
+      'et les regroupements ou éléments que vous y organisez. '
+      'Un bien qui porte un élément, sans acquisition propre, n’a pas les mêmes commandes qu’un bien acquis.\n'
+      'Le montant affiché est un coût d’acquisition, dans sa devise. '
+      'Un signe indique un total partiel, une valeur à vérifier ou un montant inconnu. '
+      'Le détail exact est dans la consultation.\n'
+      'Une acquisition se crée ou se corrige depuis la consultation du bien. '
+      'Un document s’ajoute depuis un bien, qualifié facture ou autre document. '
+      'Le dissocier conserve l’original : sans autre lien, il passe dans « À traiter ». '
+      'Seul un effacement explicite, confirmé, supprime le fichier.\n'
+      'Terminer retire un élément de l’arbre actif et conserve acquisitions et documents. '
+      '« Services » reçoit un élément créé sans autre place.';
+  static const helpHistoryTitle = 'Historique';
+  static const helpHistoryBody =
+      'L’historique des Biens liste les biens retirés. '
+      'Celui d’Analyse liste les biens retirés et les éléments terminés. '
+      'Le Stock a l’historique des mouvements de chaque produit.';
   static const helpBackupTitle = 'Sauvegarde';
   static const helpBackupBody =
-      'Dans Paramètres : exportez un fichier .invbackup, puis conservez-le '
-      'hors de l’application. La sauvegarde et la restauration portent sur '
-      'le profil actif ; la restauration remplace tout son inventaire '
-      '(pas de fusion).';
+      'Dans Paramètres, l’état de protection de chaque profil existant indique '
+      'si une sauvegarde est à jour, à actualiser, inaccessible ou absente. '
+      'Un historique d’export ne suffit pas : le fichier doit encore être '
+      'disponible. Vous pouvez sauvegarder un profil ou tous les profils ; '
+      'chaque profil produit son propre fichier .invbackup, de préférence dans '
+      'Documents/Inventory/Sauvegardes. La restauration porte sur le profil '
+      'actif et remplace tout son inventaire (pas de fusion). Les fichiers ne '
+      'sont pas chiffrés par Inventory.';
   static const helpProfilesTitle = 'Profils';
   static const helpProfilesBody =
       'Deux inventaires indépendants : Domestique et Entreprise. Le profil '
       'actif est indiqué sous le titre ; changez-le dans Paramètres › Profil. '
       'La cloche réunit les rappels des deux profils : Consulter ouvre le '
       'profil du rappel.';
+  static const migrationBlockedIntegrity =
+      'L’inventaire n’a pas pu être vérifié. La mise à jour n’a pas commencé. '
+      'Aucune donnée n’a été modifiée.';
+  static const migrationBlockedRestore =
+      'Une restauration est inachevée. La mise à jour attend qu’elle soit '
+      'résolue. Aucune donnée n’a été modifiée.';
+  static const migrationBlockedSpace =
+      'L’espace disponible ne suffit pas pour préparer la mise à jour. '
+      'Aucune donnée n’a été modifiée. Libérez de l’espace, puis relancez '
+      'l’application.';
+  static const migrationBlockedWrite =
+      'L’inventaire ne peut pas être écrit sur cet appareil. La mise à jour '
+      'n’a pas commencé. Aucune donnée n’a été modifiée.';
+  static const migrationBlockedCopy =
+      'La copie de sûreté n’a pas pu être constituée ni vérifiée. '
+      'Aucune donnée n’a été modifiée.';
+
+  // --- Analyse (V5-DEV-03): read-only consultation ---
+  static const analysisEmpty = 'Aucune acquisition enregistrée dans ce profil.';
+  static const analysisReadError = 'Impossible de charger Analyse.';
+  static const analysisRepriseIncomplete =
+      'La reprise des achats existants n’a pas abouti : Analyse peut être '
+      'incomplète.';
+  static const analysisRepriseRetry = 'Relancer la reprise';
+  static const analysisRepriseRetryFailed =
+      'La reprise n’a pas abouti. Analyse reste incomplète.';
+  static String analysisRepriseEventsWithoutGood(int count) => count <= 1
+      ? '$count achat d’À acheter sans bien existant n’a pas été repris.'
+      : '$count achats d’À acheter sans bien existant n’ont pas été repris.';
+  static const analysisPending = 'À traiter';
+  static const analysisPendingNote =
+      'Documents associés à aucun bien ni à aucune acquisition.';
+  static const analysisUnknownAmount = 'montant inconnu';
+  static const analysisNoAmount = 'Aucun montant';
+  static const analysisNotProvided = 'Non renseigné';
+  static const analysisStateIncomplete = 'incomplet';
+  static const analysisStateUncertain = 'à vérifier';
+  static const analysisStateComputed = 'calculé';
+  static const analysisStateCorrected = 'corrigé';
+  static const analysisStateProposed = 'proposé';
+  static const analysisOtherCurrencies = 'autres devises';
+  static const analysisOwnCost = 'Coût propre';
+  static const analysisBranchCost = 'Branche';
+  static const analysisCostNote =
+      'Coût d’acquisition payé, distinct de la valeur actuelle.';
+  static const analysisHostNote =
+      'Porte des éléments d’Analyse ; aucune acquisition propre.';
+  static const analysisAncestorNote =
+      'Position commune avec Biens ; aucune acquisition propre.';
+  static const analysisGroupingNote = 'Regroupement d’Analyse.';
+  static const analysisAcquisitions = 'Acquisitions';
+  static const analysisDocuments = 'Documents';
+  static const analysisShared = 'acquisition partagée';
+  static String analysisShare(String amount) => 'part de cet élément : $amount';
+  static const analysisPossibleDuplicate = 'doublon possible';
+  static const analysisActiveLines = 'Éléments actifs';
+  static const analysisHistoricalLinesInActive =
+      'Éléments retirés ou terminés des mêmes acquisitions';
+  static const analysisUnattributedLines = 'Lignes non attribuées';
+  static const analysisNonVentilated = 'Non ventilé (taxes, frais, écarts)';
+  static const analysisActiveTotal = 'Total des acquisitions actives';
+  static const analysisUnassignedTotal = 'Acquisitions sans élément';
+  static const analysisHistoricalTotal = 'Dépenses historiques';
+  static const analysisCumulativeTotal = 'Dépenses cumulées';
+  static const analysisUndatedTotal = 'dont non datées';
+  static const analysisAcquisition = 'Acquisition';
+  static const analysisDate = 'Date';
+  static const analysisSupplier = 'Fournisseur ou lieu';
+  static const analysisReference = 'Référence';
+  static const analysisCurrency = 'Devise';
+  static const analysisLines = 'Lignes';
+  static const analysisUnattributed = 'Non attribuée';
+  static const analysisQuantity = 'Quantité';
+  static const analysisUnitAmount = 'Prix unitaire';
+  static const analysisLineAmount = 'Montant';
+  static const analysisLineTax = 'Taxe';
+  static const analysisLineCost = 'Coût';
+  static const analysisSubtotal = 'Sous-total';
+  static const analysisTax = 'Taxes';
+  static const analysisFees = 'Frais';
+  static const analysisTotal = 'Total';
+  static const analysisProvenance = 'Provenance';
+  static const analysisReviewState = 'État';
+  static const analysisUndated = 'Non datée';
+  static const analysisPurchaseProof = 'facture ou reçu';
+  static const analysisSubjectWithdrawn = 'retiré';
+  static const analysisSubjectEnded = 'terminé';
+  static const analysisReviewToReview = 'À vérifier';
+  static const analysisReviewConfirmed = 'Établie';
+  static const analysisReviewProposed = 'Proposée';
+  static const analysisOriginManual = 'Saisie manuelle';
+  static const analysisOriginDocument = 'Document';
+  static const analysisOriginToBuy = 'Achat d’À acheter';
+  static const analysisOriginLegacy =
+      'Anciens champs d’achat du bien (reprise)';
+  static const analysisOriginEngine = 'Proposition du moteur';
+  static const analysisReasonPriceScope =
+      'Le prix repris peut couvrir une unité ou toute la quantité.';
+  static String analysisReasonInvalidDate(String original) =>
+      'Date d’origine illisible : « $original ».';
+  static const analysisDuplicateNote =
+      'Doublon possible : les deux acquisitions ne sont comptées qu’une fois '
+      'jusqu’à confirmation.';
+  static const analysisDuplicateWith = 'Voir l’autre acquisition';
+  static const analysisAcquisitionMissing = 'Cette acquisition n’existe plus.';
+  static const analysisHistoryEmpty =
+      'Aucune acquisition de bien retiré, d’élément terminé ou sans élément.';
+  static const analysisHistoricalAcquisitions =
+      'Biens retirés et éléments terminés';
+  static const analysisUnassignedAcquisitions = 'Acquisitions sans élément';
+  static const analysisTotals = 'Dépenses';
+
+  // --- Analyse (V5-DEV-04): acquisitions and documents ---
+  static const analysisCommand = 'Analyse';
+  static const documentsIndicator = 'Documents associés';
+  static const acquisitionIndicator = 'Informations d’acquisition';
+  static const analysisGrouping = 'Regroupement';
+  static const analysisElement = 'Élément';
+  static const analysisGroupingExample = 'Ex. : Logiciels';
+  static const analysisElementExample = 'Ex. : Hébergement web';
+  static const analysisMove = 'Déplacer';
+  static const analysisMoveTitle = 'Déplacer dans Analyse';
+  static const analysisMoveIncompatible =
+      'Cette destination n’est pas compatible.';
+  static const analysisEndTitle = 'Terminer cet élément ?';
+  static const analysisEndBody =
+      'Il quitte l’arborescence active. Son identité, ses acquisitions et ses '
+      'documents restent dans l’historique.';
+  static const analysisEndSuccess = 'Élément terminé.';
+  static const analysisEndHasChildren =
+      'Terminez ou déplacez d’abord ce qu’il contient.';
+  static const analysisChooseDestination = 'Choisir la destination';
+  static const analysisNewAcquisition = 'Nouvelle acquisition';
+  static const analysisEditAcquisition = 'Modifier l’acquisition';
+  static const analysisOpenSubject = 'Acquisitions et documents';
+  static const analysisOpenGoodSheet = 'Fiche du bien';
+  static const analysisPosition = 'Position';
+  static const analysisNotMember =
+      'Aucune acquisition ni preuve d’achat : ce bien n’apparaît pas encore '
+      'dans Analyse.';
+  static const analysisNoDocument = 'Aucun document.';
+  static const analysisAddLine = 'Ajouter une ligne';
+  static const analysisRemoveLine = 'Retirer la ligne';
+  static const analysisLineSubject = 'Élément';
+  static const analysisChooseSubject = 'Choisir l’élément';
+  static const analysisDescription = 'Description';
+  static const analysisUnit = 'Unité';
+  static const analysisDateClear = 'Effacer la date';
+  static const analysisAmountInvalid =
+      'Montant invalide : utilisez des chiffres, avec une virgule ou un point.';
+  static const analysisQuantityInvalid =
+      'Quantité invalide : un nombre supérieur à zéro.';
+  static const analysisUnitWithoutQuantity = 'Une unité demande une quantité.';
+  static const analysisCurrencyInvalid =
+      'Devise invalide : trois lettres (CAD, USD, EUR…).';
+  static const analysisSubjectUnavailable =
+      'Cet élément n’est plus disponible.';
+  static const analysisSaveError =
+      'Impossible d’enregistrer cette acquisition.';
+  static const analysisDiscardTitle = 'Abandonner cette acquisition ?';
+  static const analysisEditDiscardTitle = 'Abandonner les modifications ?';
+  static const analysisDeleteAcquisition = 'Supprimer l’acquisition';
+  static const analysisDeleteAcquisitionTitle = 'Supprimer cette acquisition ?';
+  static String analysisDeleteAcquisitionBody({
+    required int elements,
+    required int documents,
+    required List<String> leaving,
+  }) => [
+    elements > 1
+        ? 'Ses lignes concernent $elements éléments : toutes sont supprimées.'
+        : 'Ses lignes sont supprimées.',
+    if (documents > 0)
+      documents == 1
+          ? 'Son document est conservé ; sans autre association, il passe '
+                'dans « À traiter ».'
+          : 'Ses $documents documents sont conservés ; sans autre '
+                'association, ils passent dans « À traiter ».',
+    if (leaving.isNotEmpty) analysisLeavingSentence(leaving),
+  ].join('\n\n');
+  static const analysisDeleteError =
+      'Impossible de supprimer cette acquisition.';
+  static const analysisConfirmDistinct = 'Ce ne sont pas des doublons';
+  static const analysisKeepThisOne = 'Garder l’autre, supprimer celle-ci';
+  static const analysisDistinctConfirmed =
+      'Les deux acquisitions sont comptées.';
+  static const analysisOriginalValue = 'valeur d’origine';
+  static String analysisCorrectedFrom(String original, String provenance) =>
+      'Valeur d’origine : $original ($provenance).';
+  static String analysisLeavingSentence(List<String> names) => names.length == 1
+      ? '« ${names.single} » n’aura plus ni acquisition ni preuve d’achat : '
+            'il sortira d’Analyse.'
+      : '${names.map((n) => '« $n »').join(', ')} n’auront plus ni '
+            'acquisition ni preuve d’achat : ils sortiront d’Analyse.';
+  static const analysisLeavingTitle = 'Sortie d’Analyse';
+  static const analysisContinue = 'Continuer';
+
+  // Documents: qualification, association, conservation (R1, I7).
+  static const documentPurchaseProof = 'Facture ou reçu d’achat';
+  static const documentOther = 'Autre document';
+  static const documentUnqualified = 'Non qualifié';
+  static String documentQualificationLabel(DocumentQualification q) =>
+      switch (q) {
+        DocumentQualification.purchaseProof => documentPurchaseProof,
+        DocumentQualification.other => documentOther,
+        DocumentQualification.unqualified => documentUnqualified,
+      };
+  static const documentOpen = 'Ouvrir';
+  static const documentQualifyAs = 'Qualifier';
+  static const documentDissociate = 'Dissocier';
+  static const documentDissociateTitle = 'Dissocier ce document ?';
+  static const documentDissociateBody =
+      'Le document reste conservé. Sans autre association, il passe dans '
+      '« À traiter » d’Analyse.';
+  static const documentDissociateSheetBody =
+      'La dissociation sera appliquée à l’enregistrement de la fiche. Le '
+      'document reste conservé ; sans autre association, il passe dans '
+      '« À traiter » d’Analyse.';
+  static const documentAssociateGood = 'Associer à un bien ou un élément';
+  static const documentAssociateAcquisition = 'Associer à une acquisition';
+  static const documentPrepareAcquisition = 'Préparer une acquisition';
+  static const documentDelete = 'Supprimer définitivement';
+  static const documentDeleteTitle = 'Supprimer ce document ?';
+  static String documentDeleteBody({
+    required List<String> targets,
+    required List<String> leaving,
+  }) => [
+    'L’original et son fichier seront définitivement supprimés.',
+    if (targets.isNotEmpty)
+      'Associations retirées : ${targets.join(', ')}.'
+    else
+      'Ce document n’est associé à rien.',
+    if (leaving.isNotEmpty) analysisLeavingSentence(leaving),
+  ].join('\n\n');
+  static const documentDeleted = 'Document supprimé.';
+  static const documentActionError = 'Impossible de modifier ce document.';
+  static const documentAssociations = 'Associations';
+  static const documentNoAcquisition = 'Aucune acquisition à associer.';
+  static const documentAdd = 'Ajouter un document';
+  static const documentLinkPending = 'Associer un document « À traiter »';
+  static String documentAcquisitionTarget(String summary) =>
+      'acquisition $summary';
+
+  // Error deletion of a good: consequences shown before confirmation (S-50).
+  static String deletionImpact(NodeDeletionImpact impact) => [
+    if (impact.removedAcquisitions > 0)
+      impact.removedAcquisitions == 1
+          ? 'Son acquisition sera supprimée.'
+          : 'Ses ${impact.removedAcquisitions} acquisitions seront '
+                'supprimées.',
+    if (impact.sharedAcquisitions > 0)
+      impact.sharedAcquisitions == 1
+          ? 'Une acquisition partagée perdra seulement les lignes de ce bien.'
+          : '${impact.sharedAcquisitions} acquisitions partagées perdront '
+                'seulement les lignes de ce bien.',
+    if (impact.keptDocuments > 0)
+      impact.documentsToPending == 0
+          ? 'Ses documents sont conservés.'
+          : impact.documentsToPending == 1
+          ? 'Ses documents sont conservés ; 1 passe dans « À traiter ».'
+          : 'Ses documents sont conservés ; ${impact.documentsToPending} '
+                'passent dans « À traiter ».',
+    if (impact.rehostedElements > 0)
+      impact.rehostedElements == 1
+          ? 'L’élément d’Analyse qu’il porte passe dans « Services ».'
+          : 'Les ${impact.rehostedElements} éléments d’Analyse qu’il porte '
+                'passent dans « Services ».',
+  ].join('\n');
+
+  // Purchase from À acheter: what the paid price covers (S-13).
+  static const paidPriceScope = 'Le prix payé couvre';
+  static const paidPriceUnit = 'Une unité';
+  static const paidPriceTotal = 'Toute la quantité';
+  static const paidPriceScopeRequired =
+      'Précisez si le prix payé couvre une unité ou toute la quantité.';
 }

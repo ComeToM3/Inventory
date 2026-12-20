@@ -35,7 +35,7 @@ void main() {
     database = InventoryDatabase(NativeDatabase.memory());
     engine = InventoryEngine(database);
     preferences = EnvironmentPreferences(database);
-    for (final space in InventorySpace.values) {
+    for (final space in InventorySpace.environmentSpaces) {
       await engine.ensurePermanentRoot(space: space);
     }
   });
@@ -159,7 +159,7 @@ void main() {
 
       await tapCreate(tester);
       final pantry = await stockPlace(tester, '$m/Cuisine/Garde-manger');
-      expect(await names(tester, pantry.id), ['Café']);
+      expect(await names(tester, pantry.id), ['Riz', 'Café']);
       final goodsKitchen =
           await placeIn(tester, PermanentRoots.goodsId, '$m/Cuisine');
       final goodsPantry = (await childrenOf(tester, goodsKitchen.id)).single;
@@ -176,8 +176,8 @@ void main() {
       await stockCreation(tester);
       await typeName(tester, 'Lait');
       expect(chipSelected(tester, 'Cuisine › Réfrigérateur'), isTrue);
-      await typeName(tester, 'Papier imprimante');
-      expect(chipSelected(tester, 'Chambre › Bureau'), isTrue);
+      await typeName(tester, 'Riz');
+      expect(chipSelected(tester, 'Cuisine › Garde-manger'), isTrue);
       await typeName(tester, 'Shampooing');
       expect(chipSelected(tester, '$m › Salle de bain'), isTrue);
 
@@ -216,7 +216,7 @@ void main() {
       await typeName(tester, 'Café');
       expect(chipSelected(tester, 'Cuisine › Garde-manger'), isFalse);
       await tapCreate(tester);
-      expect(await names(tester, bath.id), ['Café']);
+      expect(await names(tester, bath.id), ['Armoire', 'Café']);
       await dispose(tester);
     });
 
@@ -273,14 +273,14 @@ void main() {
         ChromaticRole.containingGoods,
       ),
       (
-        '$m/Chambre/Commode',
+        '$m/Salle de bain/Armoire',
         AppStrings.itemContainerType,
         ChromaticRole.containingGoods,
       ),
       (
         '$m/Salle de bain',
         AppStrings.locationType,
-        ChromaticRole.intermediateLocation,
+        ChromaticRole.materialContext,
       ),
     ]) {
       testWidgets('$path : fiche « $label », rôle ${role.name}',
@@ -362,20 +362,18 @@ void main() {
       final bath = await stockPlace(tester, '$m/Salle de bain');
       expect(
         (await childrenOf(tester, bath.id)).map((n) => n.name),
-        ['Shampooing'],
+        ['Armoire', 'Shampooing'],
       );
       final goodsHouse = await placeIn(tester, PermanentRoots.goodsId, m);
       expect(
         (await childrenOf(tester, goodsHouse.id)).map((n) => n.name),
         [
-          'Cuisine',
           'Chambre principale',
-          'Chambre secondaire',
           'Salon',
+          'Garage',
           'Salle de bain',
-          'Buanderie',
         ],
-        reason: 'pièce déjà présente dans Biens : rien ajouté',
+        reason: 'pièce propagée dans Biens, structures déjà présentes',
       );
       await dispose(tester);
     });
@@ -410,8 +408,8 @@ void main() {
       await constitute(tester);
       final shampoo = await need(tester);
       await pumpAcquire(tester, shampoo, InventorySpace.goods);
-      expect(chipSelected(tester, '$m › Salle de bain'), isTrue,
-          reason: 'la pièce de base de Biens');
+      expect(chip('$m › Salle de bain'), findsNothing,
+          reason: 'Salle de bain n’est pas une pièce initiale de Biens');
 
       await tester.tap(find.text(AppStrings.destinationStock));
       await pumpFrames(tester, 10);
@@ -446,8 +444,8 @@ void main() {
     testWidgets('titre en italique tant que non confirmé, droit ensuite',
         (tester) async {
       await constitute(tester);
-      final garage = (await tester.runAsync(
-        () => engine.createUnderRoot(name: 'Garage', type: NodeType.location),
+      final cave = (await tester.runAsync(
+        () => engine.createUnderRoot(name: 'Cave', type: NodeType.location),
       ))!;
       final goods = InventoryTreeController(engine);
       addTearDown(goods.dispose);
@@ -457,7 +455,7 @@ void main() {
       );
       final house = inventoryDisplayName(m);
       expect(titleSlant(tester, house), FontStyle.italic);
-      expect(titleSlant(tester, garage.name), isNull);
+      expect(titleSlant(tester, cave.name), isNull);
       expect(find.bySemanticsLabel(RegExp('${RegExp.escape(house)}.*'
           '${RegExp.escape(AppStrings.unconfirmedNode)}')), findsOneWidget);
 
@@ -515,21 +513,18 @@ void main() {
       }
       expect(
         await names(tester, (await stockPlace(tester, m)).id),
-        ['Cuisine', 'Chambre', 'Salon', 'Salle de bain', 'Buanderie'],
+        ['Cuisine', 'Salle de bain', 'Buanderie'],
       );
       final kitchen = await stockPlace(tester, '$m/Cuisine');
       expect(
         await names(tester, kitchen.id),
-        ['Réfrigérateur', 'Garde-manger'],
+        ['Réfrigérateur', 'Garde-manger', 'Congélateur'],
       );
       final goodsHouse = await placeIn(tester, PermanentRoots.goodsId, m);
       expect(await names(tester, goodsHouse.id), [
-        'Cuisine',
         'Chambre principale',
-        'Chambre secondaire',
         'Salon',
-        'Salle de bain',
-        'Buanderie',
+        'Garage',
       ]);
       final toBuyHouse = await placeIn(tester, PermanentRoots.toBuyId, m);
       expect(await childrenOf(tester, toBuyHouse.id), hasLength(6));
@@ -544,11 +539,9 @@ void main() {
       expect(session.environment.contexts, {UsageContext.business});
       expect(await names(tester, PermanentRoots.stockId), ['Entreprise']);
       expect(await names(tester, (await stockPlace(tester, 'Entreprise')).id), [
-        'Accueil',
-        'Administration',
-        'Entrepôt',
-        'Expédition',
-        'Salle de pause',
+        'Réserve',
+        'Espace administratif',
+        "Espace d'entretien",
       ]);
     });
 

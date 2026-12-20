@@ -8,9 +8,12 @@ import 'backup_media.dart';
 
 /// Reads a transactionally consistent business snapshot for export.
 class BackupSnapshotReader {
-  BackupSnapshotReader(this._db);
+  BackupSnapshotReader(this._db, {this.mediaRoot});
 
   final InventoryDatabase _db;
+
+  /// Media root of the profile being read. Defaults to the active profile.
+  final Directory? mediaRoot;
 
   /// Reads SQLite business data. Media bytes are resolved only via
   /// [readWithMediaFiles] (export path).
@@ -21,10 +24,12 @@ class BackupSnapshotReader {
 
   /// Snapshot plus open media files for progressive encode.
   Future<
-      ({
-        BackupSnapshot snapshot,
-        List<({BackupMediaManifestEntry entry, File file})> media,
-      })> readWithMediaFiles() async {
+    ({
+      BackupSnapshot snapshot,
+      List<({BackupMediaManifestEntry entry, File file})> media,
+    })
+  >
+  readWithMediaFiles() async {
     final packed = await _readRows();
     final media = await BackupMedia.collectReferenced(
       photoRelPaths: [
@@ -32,31 +37,23 @@ class BackupSnapshotReader {
           node['photo_rel_path'] as String?,
       ],
       documentRelPaths: [
-        for (final doc in packed.snapshot.nodeDocuments)
-          doc['rel_path']! as String,
+        for (final doc in packed.snapshot.documents) doc['rel_path']! as String,
       ],
+      root: mediaRoot,
     );
-    final snapshot = BackupSnapshot(
-      inventory: packed.snapshot.inventory,
-      nodes: packed.snapshot.nodes,
-      categories: packed.snapshot.categories,
-      nodeCategories: packed.snapshot.nodeCategories,
-      stockMovements: packed.snapshot.stockMovements,
-      purchaseEvents: packed.snapshot.purchaseEvents,
-      appPreferences: packed.snapshot.appPreferences,
-      nodeDocuments: packed.snapshot.nodeDocuments,
-      actions: packed.snapshot.actions,
-      reminders: packed.snapshot.reminders,
-      mediaFiles: [for (final item in media) item.entry],
-    );
+    final snapshot = packed.snapshot.withMediaFiles([
+      for (final item in media) item.entry,
+    ]);
     return (snapshot: snapshot, media: media);
   }
 
   Future<
-      ({
-        BackupSnapshot snapshot,
-        List<({BackupMediaManifestEntry entry, File file})> media,
-      })> _readRows() async {
+    ({
+      BackupSnapshot snapshot,
+      List<({BackupMediaManifestEntry entry, File file})> media,
+    })
+  >
+  _readRows() async {
     try {
       final rows = await _db.transaction(() async {
         final inventory = await _db.select(_db.inventories).getSingleOrNull();
@@ -82,23 +79,41 @@ class BackupSnapshotReader {
         final preferences = await (_db.select(
           _db.appPreferences,
         )..orderBy([(row) => OrderingTerm.asc(row.key)])).get();
-        final documents =
-            await (_db.select(_db.nodeDocuments)..orderBy([
-                  (row) => OrderingTerm.asc(row.nodeId),
-                  (row) => OrderingTerm.asc(row.sortIndex),
-                  (row) => OrderingTerm.asc(row.id),
-                ]))
-                .get();
-        final actions =
-            await (_db.select(_db.inventoryActions)..orderBy([
-                  (row) => OrderingTerm.asc(row.id),
-                ]))
-                .get();
-        final reminders =
-            await (_db.select(_db.reminders)..orderBy([
-                  (row) => OrderingTerm.asc(row.id),
-                ]))
-                .get();
+        Future<List<Map<String, Object?>>> plainRows(
+          String table,
+          List<String> columns,
+        ) async => [
+          for (final row
+              in await _db
+                  .customSelect(
+                    'SELECT ${columns.join(', ')} FROM $table ORDER BY id',
+                  )
+                  .get())
+            Map<String, Object?>.of(row.data),
+        ];
+        final documents = await plainRows('documents', backupDocumentColumns);
+        final documentLinks = await plainRows(
+          'document_links',
+          backupDocumentLinkColumns,
+        );
+        final acquisitions = await plainRows(
+          'acquisitions',
+          backupAcquisitionColumns,
+        );
+        final acquisitionLines = await plainRows(
+          'acquisition_lines',
+          backupAcquisitionLineColumns,
+        );
+        final acquisitionFieldStates = await plainRows(
+          'acquisition_field_states',
+          backupAcquisitionFieldStateColumns,
+        );
+        final actions = await (_db.select(
+          _db.inventoryActions,
+        )..orderBy([(row) => OrderingTerm.asc(row.id)])).get();
+        final reminders = await (_db.select(
+          _db.reminders,
+        )..orderBy([(row) => OrderingTerm.asc(row.id)])).get();
 
         if (nodes.length > backupMaxNodes) {
           throw const BackupException(BackupErrorCode.limitExceeded);
@@ -111,6 +126,10 @@ class BackupSnapshotReader {
           purchaseEvents: purchaseEvents,
           preferences: preferences,
           documents: documents,
+          documentLinks: documentLinks,
+          acquisitions: acquisitions,
+          acquisitionLines: acquisitionLines,
+          acquisitionFieldStates: acquisitionFieldStates,
           actions: actions,
           reminders: reminders,
         );
@@ -160,6 +179,7 @@ class BackupSnapshotReader {
               'created_at': node.createdAt,
               'updated_at': node.updatedAt,
               'awaiting_sheet_consultation': node.awaitingSheetConsultation,
+              'host_node_id': node.hostNodeId,
             },
         ],
         // Categories removed from live schema (V3-ARCH-04); keep empty arrays
@@ -198,25 +218,13 @@ class BackupSnapshotReader {
         appPreferences: [
           for (final row in rows.preferences)
             if (row.key != 'show_advanced_by_default')
-              {
-                'key': row.key,
-                'value': row.value,
-              },
+              {'key': row.key, 'value': row.value},
         ],
-        nodeDocuments: [
-          for (final row in rows.documents)
-            {
-              'id': row.id,
-              'inventory_id': row.inventoryId,
-              'node_id': row.nodeId,
-              'display_name': row.displayName,
-              'rel_path': row.relPath,
-              'mime_type': row.mimeType,
-              'byte_size': row.byteSize,
-              'sort_index': row.sortIndex,
-              'created_at': row.createdAt,
-            },
-        ],
+        documents: rows.documents,
+        documentLinks: rows.documentLinks,
+        acquisitions: rows.acquisitions,
+        acquisitionLines: rows.acquisitionLines,
+        acquisitionFieldStates: rows.acquisitionFieldStates,
         actions: [
           for (final row in rows.actions)
             {

@@ -78,8 +78,9 @@ final class CataloguePlace {
   /// Other names designating the same place (« Frigo », « Salle d'eau »).
   final List<String> aliases;
 
-  /// Business nature of the node: a location (a room, an area) or a goods
-  /// container (a fridge, a dresser: a good that holds things).
+  /// Business nature of the node: a location (a room, an area), a goods
+  /// container (a fridge, a dresser: a good that holds things) or a simple
+  /// item (an example of what the container holds).
   final NodeType type;
 
   /// Catalogue place this one sits in within the base structure; null
@@ -96,20 +97,23 @@ final class CataloguePlace {
   /// Families whose base Stock structure includes this place.
   final Set<UsageContext> stockBaseFor;
 
-  /// Families whose base Biens structure includes this place: rooms and a
-  /// few significant goods, never every container of Stock.
+  /// Families whose base Biens structure includes this place.
   final Set<UsageContext> goodsBaseFor;
 
   /// Whether the base structure of [space] for [contexts] includes this
-  /// place; retired families give nothing. À acheter gathers the places of
-  /// Biens and Stock, each once.
+  /// place; retired families give nothing. À acheter gathers the
+  /// **structures** of Biens and Stock (locations and containers), each
+  /// once, never the simple items of those spaces.
   bool isBaseOf(InventorySpace space, Set<UsageContext> contexts) {
     bool among(Set<UsageContext> families) =>
         families.any((family) => family.proposed && contexts.contains(family));
     return switch (space) {
       InventorySpace.stock => among(stockBaseFor),
       InventorySpace.goods => among(goodsBaseFor),
-      InventorySpace.toBuy => among(stockBaseFor) || among(goodsBaseFor),
+      InventorySpace.toBuy =>
+        type != NodeType.item &&
+            (among(stockBaseFor) || among(goodsBaseFor)),
+      InventorySpace.analysis => false,
     };
   }
 
@@ -186,14 +190,21 @@ abstract final class EnvironmentCatalog {
 
   /// Catalogue order is the creation order of a base structure; a place
   /// always follows its [CataloguePlace.parent], whose offered families
-  /// include its own in each space. Names of goods containers are unique in the
-  /// catalogue: goods names are unique in Biens (LIN-02).
+  /// include its own in each space. Names of goods (containers and simple
+  /// items) constituted in Biens are unique there (LIN-02). Stock may hold
+  /// homonymous containers of distinct branches (« Armoire »).
   ///
-  /// Biens receives the rooms and the significant goods (a vehicle); the
-  /// containers of Stock reach Biens only when they are used (ENV-03).
+  /// Biens and Stock of a blank profile receive distinct pedagogical trees
+  /// of three locations, five containers and five simple items. Structures
+  /// of one space reach the other only when they are used (ENV-03). Simple
+  /// items are never propagated.
   ///
   /// Each offered orientation has its own branch: its [CataloguePlace.orientation]
   /// place under the permanent root, its places inside.
+  ///
+  /// Places of earlier referentials stay in the catalogue for identity and
+  /// recognition of inventories already constituted; they are no longer
+  /// given to a blank profile.
   static const all = <CataloguePlace>[
     // Maison ou appartement.
     CataloguePlace(
@@ -210,7 +221,6 @@ abstract final class EnvironmentCatalog {
       aliases: ['Coin cuisine', 'Cuisinette'],
       parent: 'home',
       stockBaseFor: _home,
-      goodsBaseFor: _home,
     ),
     CataloguePlace(
       id: 'fridge',
@@ -218,6 +228,13 @@ abstract final class EnvironmentCatalog {
       aliases: ['Frigo', 'Frigidaire', 'Réfrigérateur-congélateur'],
       type: NodeType.itemContainer,
       parent: 'kitchen',
+      stockBaseFor: _home,
+    ),
+    CataloguePlace(
+      id: 'milk',
+      name: 'Lait',
+      type: NodeType.item,
+      parent: 'fridge',
       stockBaseFor: _home,
     ),
     CataloguePlace(
@@ -229,12 +246,32 @@ abstract final class EnvironmentCatalog {
       stockBaseFor: _home,
     ),
     CataloguePlace(
+      id: 'rice',
+      name: 'Riz',
+      type: NodeType.item,
+      parent: 'pantry',
+      stockBaseFor: _home,
+    ),
+    CataloguePlace(
+      id: 'freezer',
+      name: 'Congélateur',
+      type: NodeType.itemContainer,
+      parent: 'kitchen',
+      stockBaseFor: _home,
+    ),
+    CataloguePlace(
+      id: 'frozen_vegetables',
+      name: 'Légumes surgelés',
+      type: NodeType.item,
+      parent: 'freezer',
+      stockBaseFor: _home,
+    ),
+    CataloguePlace(
       id: 'bedroom',
       name: 'Chambre',
       goodsName: 'Chambre principale',
       aliases: ['Chambre à coucher', 'Chambre des parents'],
       parent: 'home',
-      stockBaseFor: _home,
       goodsBaseFor: _home,
     ),
     CataloguePlace(
@@ -242,21 +279,14 @@ abstract final class EnvironmentCatalog {
       name: 'Bureau',
       type: NodeType.itemContainer,
       parent: 'bedroom',
-      stockBaseFor: _home,
+      goodsBaseFor: _home,
       takesOver: 'office',
     ),
     CataloguePlace(
-      id: 'dresser',
-      name: 'Commode',
-      type: NodeType.itemContainer,
-      parent: 'bedroom',
-      stockBaseFor: _home,
-    ),
-    CataloguePlace(
-      id: 'guest_bedroom',
-      name: 'Chambre secondaire',
-      aliases: ["Chambre d'amis", 'Deuxième chambre', 'Chambre 2'],
-      parent: 'home',
+      id: 'home_computer',
+      name: 'Ordinateur',
+      type: NodeType.item,
+      parent: 'desk',
       goodsBaseFor: _home,
     ),
     CataloguePlace(
@@ -264,7 +294,69 @@ abstract final class EnvironmentCatalog {
       name: 'Salon',
       aliases: ['Séjour', 'Salle de séjour'],
       parent: 'home',
-      stockBaseFor: _home,
+      goodsBaseFor: _home,
+    ),
+    CataloguePlace(
+      id: 'guitar_case',
+      name: 'Étui à guitare',
+      type: NodeType.itemContainer,
+      parent: 'living',
+      goodsBaseFor: _home,
+    ),
+    CataloguePlace(
+      id: 'guitar',
+      name: 'Guitare',
+      type: NodeType.item,
+      parent: 'guitar_case',
+      goodsBaseFor: _home,
+    ),
+    CataloguePlace(
+      id: 'bookshelf',
+      name: 'Bibliothèque',
+      type: NodeType.itemContainer,
+      parent: 'living',
+      goodsBaseFor: _home,
+    ),
+    CataloguePlace(
+      id: 'book',
+      name: 'Livre',
+      type: NodeType.item,
+      parent: 'bookshelf',
+      goodsBaseFor: _home,
+    ),
+    CataloguePlace(
+      id: 'garage',
+      name: 'Garage',
+      parent: 'home',
+      goodsBaseFor: _home,
+    ),
+    CataloguePlace(
+      id: 'weight_stand',
+      name: 'Support de musculation',
+      type: NodeType.itemContainer,
+      parent: 'garage',
+      goodsBaseFor: _home,
+    ),
+    CataloguePlace(
+      id: 'dumbbells',
+      name: 'Haltères',
+      type: NodeType.item,
+      parent: 'weight_stand',
+      goodsBaseFor: _home,
+    ),
+    CataloguePlace(
+      id: 'home_toolbox',
+      name: 'Coffre à outils',
+      type: NodeType.itemContainer,
+      parent: 'garage',
+      sharedKind: 'tools',
+      goodsBaseFor: _home,
+    ),
+    CataloguePlace(
+      id: 'home_drill',
+      name: 'Perceuse',
+      type: NodeType.item,
+      parent: 'home_toolbox',
       goodsBaseFor: _home,
     ),
     CataloguePlace(
@@ -273,14 +365,53 @@ abstract final class EnvironmentCatalog {
       aliases: ['Salle de bains', "Salle d'eau"],
       parent: 'home',
       stockBaseFor: _home,
-      goodsBaseFor: _home,
+    ),
+    CataloguePlace(
+      id: 'bath_cabinet',
+      name: 'Armoire',
+      type: NodeType.itemContainer,
+      parent: 'bathroom',
+      stockBaseFor: _home,
+    ),
+    CataloguePlace(
+      id: 'toothpaste',
+      name: 'Dentifrice',
+      type: NodeType.item,
+      parent: 'bath_cabinet',
+      stockBaseFor: _home,
     ),
     CataloguePlace(
       id: 'laundry',
       name: 'Buanderie',
       parent: 'home',
       stockBaseFor: _home,
-      goodsBaseFor: _home,
+    ),
+    CataloguePlace(
+      id: 'laundry_shelf',
+      name: 'Étagère',
+      type: NodeType.itemContainer,
+      parent: 'laundry',
+      stockBaseFor: _home,
+    ),
+    CataloguePlace(
+      id: 'laundry_soap',
+      name: 'Savon à lessive',
+      type: NodeType.item,
+      parent: 'laundry_shelf',
+      stockBaseFor: _home,
+    ),
+    // Places of the earlier domestic referential: identity conserved.
+    CataloguePlace(
+      id: 'dresser',
+      name: 'Commode',
+      type: NodeType.itemContainer,
+      parent: 'bedroom',
+    ),
+    CataloguePlace(
+      id: 'guest_bedroom',
+      name: 'Chambre secondaire',
+      aliases: ["Chambre d'amis", 'Deuxième chambre', 'Chambre 2'],
+      parent: 'home',
     ),
     // Travail autonome.
     CataloguePlace(
@@ -307,7 +438,7 @@ abstract final class EnvironmentCatalog {
     CataloguePlace(
       id: 'tool_cabinet',
       name: 'Armoire à outils',
-      aliases: ['Servante', 'Coffre à outils'],
+      aliases: ['Servante'],
       type: NodeType.itemContainer,
       parent: 'workshop',
       sharedKind: 'tools',
@@ -321,7 +452,7 @@ abstract final class EnvironmentCatalog {
       stockBaseFor: _freelance,
       goodsBaseFor: _freelance,
     ),
-    CataloguePlace(id: 'stockroom', name: 'Réserve', stockBaseFor: _freelance),
+    CataloguePlace(id: 'stockroom', name: 'Réserve'),
     // Entreprise.
     CataloguePlace(
       id: 'company',
@@ -332,19 +463,194 @@ abstract final class EnvironmentCatalog {
       goodsBaseFor: _business,
     ),
     CataloguePlace(
+      id: 'company_office',
+      name: 'Bureau',
+      parent: 'company',
+      goodsBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'workstation',
+      name: 'Poste de travail',
+      type: NodeType.itemContainer,
+      parent: 'company_office',
+      goodsBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'business_computer',
+      name: 'Ordinateur',
+      type: NodeType.item,
+      parent: 'workstation',
+      goodsBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'filing_cabinet',
+      name: 'Classeur',
+      type: NodeType.itemContainer,
+      parent: 'company_office',
+      goodsBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'documents',
+      name: 'Documents',
+      type: NodeType.item,
+      parent: 'filing_cabinet',
+      goodsBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'company_workshop',
+      name: 'Atelier',
+      parent: 'company',
+      goodsBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'business_toolbox',
+      name: 'Coffre à outils',
+      type: NodeType.itemContainer,
+      parent: 'company_workshop',
+      sharedKind: 'tools',
+      goodsBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'business_drill',
+      name: 'Perceuse',
+      type: NodeType.item,
+      parent: 'business_toolbox',
+      goodsBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'workbench',
+      name: 'Établi',
+      type: NodeType.itemContainer,
+      parent: 'company_workshop',
+      goodsBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'vise',
+      name: 'Étau',
+      type: NodeType.item,
+      parent: 'workbench',
+      goodsBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'warehouse',
+      name: 'Entrepôt',
+      parent: 'company',
+      goodsBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'handling_zone',
+      name: 'Zone de manutention',
+      type: NodeType.itemContainer,
+      parent: 'warehouse',
+      goodsBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'cart',
+      name: 'Chariot',
+      type: NodeType.item,
+      parent: 'handling_zone',
+      goodsBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'company_stockroom',
+      name: 'Réserve',
+      parent: 'company',
+      stockBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'reserve_shelf',
+      name: 'Étagère',
+      type: NodeType.itemContainer,
+      parent: 'company_stockroom',
+      stockBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'raw_materials',
+      name: 'Matières premières',
+      type: NodeType.item,
+      parent: 'reserve_shelf',
+      stockBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'storage_bin',
+      name: 'Bac de rangement',
+      type: NodeType.itemContainer,
+      parent: 'company_stockroom',
+      stockBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'packaging',
+      name: 'Emballages',
+      type: NodeType.item,
+      parent: 'storage_bin',
+      stockBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'admin_space',
+      name: 'Espace administratif',
+      parent: 'company',
+      stockBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'admin_cabinet',
+      name: 'Armoire',
+      type: NodeType.itemContainer,
+      parent: 'admin_space',
+      sharedKind: 'supplies',
+      stockBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'paper',
+      name: 'Papier',
+      type: NodeType.item,
+      parent: 'admin_cabinet',
+      stockBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'drawer',
+      name: 'Tiroir',
+      type: NodeType.itemContainer,
+      parent: 'admin_space',
+      stockBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'pens',
+      name: 'Stylos',
+      type: NodeType.item,
+      parent: 'drawer',
+      stockBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'cleaning_space',
+      name: "Espace d'entretien",
+      parent: 'company',
+      stockBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'cleaning_cabinet',
+      name: 'Armoire',
+      type: NodeType.itemContainer,
+      parent: 'cleaning_space',
+      stockBaseFor: _business,
+    ),
+    CataloguePlace(
+      id: 'disinfectant',
+      name: 'Désinfectant',
+      type: NodeType.item,
+      parent: 'cleaning_cabinet',
+      stockBaseFor: _business,
+    ),
+    // Places of the earlier business referential: identity conserved.
+    CataloguePlace(
       id: 'reception',
       name: 'Accueil',
       aliases: ['Réception'],
       parent: 'company',
-      stockBaseFor: _business,
-      goodsBaseFor: _business,
     ),
     CataloguePlace(
       id: 'administration',
       name: 'Administration',
       parent: 'company',
-      stockBaseFor: _business,
-      goodsBaseFor: _business,
     ),
     CataloguePlace(
       id: 'supplies_cabinet',
@@ -352,14 +658,6 @@ abstract final class EnvironmentCatalog {
       type: NodeType.itemContainer,
       parent: 'administration',
       sharedKind: 'supplies',
-      stockBaseFor: _business,
-    ),
-    CataloguePlace(
-      id: 'warehouse',
-      name: 'Entrepôt',
-      parent: 'company',
-      stockBaseFor: _business,
-      goodsBaseFor: _business,
     ),
     CataloguePlace(
       id: 'shelving',
@@ -367,21 +665,17 @@ abstract final class EnvironmentCatalog {
       aliases: ['Étagères'],
       type: NodeType.itemContainer,
       parent: 'warehouse',
-      stockBaseFor: _business,
     ),
     CataloguePlace(
       id: 'shipping',
       name: 'Expédition',
       parent: 'company',
-      stockBaseFor: _business,
     ),
     CataloguePlace(
       id: 'breakroom',
       name: 'Salle de pause',
       aliases: ['Cafétéria', 'Salle de repos'],
       parent: 'company',
-      stockBaseFor: _business,
-      goodsBaseFor: _business,
     ),
     // Organisation (association, école, collectivité).
     CataloguePlace(
@@ -403,7 +697,7 @@ abstract final class EnvironmentCatalog {
       name: 'Salle de réunion',
       parent: 'company',
       stockBaseFor: _organization,
-      goodsBaseFor: {UsageContext.business, UsageContext.organization},
+      goodsBaseFor: {UsageContext.organization},
     ),
     CataloguePlace(
       id: 'storage',
@@ -428,7 +722,6 @@ abstract final class EnvironmentCatalog {
       goodsBaseFor: _organization,
     ),
     // Semantic referential only: recognized among real locations.
-    CataloguePlace(id: 'garage', name: 'Garage'),
     CataloguePlace(id: 'workspace', name: 'Espace de travail'),
     CataloguePlace(id: 'production', name: 'Production'),
   ];

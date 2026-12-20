@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -14,7 +15,20 @@ import 'package:inventory/core/database/inventory_database.dart';
 import 'package:inventory/core/environment/environment_catalog.dart';
 import 'package:inventory/core/profiles/inventory_profile.dart';
 import 'package:inventory/core/reminders/reminder_scheduler.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakePaths extends PathProviderPlatform {
+  _FakePaths(this.root);
+  final Directory root;
+
+  @override
+  Future<String?> getApplicationSupportPath() async => root.path;
+
+  @override
+  Future<String?> getTemporaryPath() async => p.join(root.path, 'tmp');
+}
 
 /// PAR-01 — accueil des Paramètres, pages dédiées, résumés d'état, retour
 /// refusé pendant une sauvegarde ; page Profil (ENV-01).
@@ -74,8 +88,9 @@ void main() {
     await pumpFrames(tester, 4);
   }
 
-  testWidgets('accueil : groupes, rubriques, résumés ; aucune commande',
-      (tester) async {
+  testWidgets('accueil : groupes, rubriques, résumés ; aucune commande', (
+    tester,
+  ) async {
     await pumpSettings(tester);
 
     for (final label in [
@@ -124,12 +139,15 @@ void main() {
     await dispose(tester);
   });
 
-  testWidgets('pages Rappels et Apparence atteignables ; plein écran absent',
-      (tester) async {
+  testWidgets('pages Rappels et Apparence atteignables ; plein écran absent', (
+    tester,
+  ) async {
     await pumpSettings(tester);
     await tester.tap(find.text(AppStrings.remindersPresentationSection));
     await pumpFrames(tester, 20);
     expect(find.text(AppStrings.remindersGroupEssential), findsOneWidget);
+    expect(find.text(AppStrings.remindersPreviewAction), findsOneWidget);
+    expect(find.text(AppStrings.remindersPreviewGood), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text(AppStrings.remindersTrialTitle),
       300,
@@ -145,14 +163,26 @@ void main() {
     await dispose(tester);
   });
 
-  testWidgets('sauvegarde : retour refusé tant que l’export est en cours',
-      (tester) async {
+  testWidgets('sauvegarde : retour refusé tant que l’export est en cours', (
+    tester,
+  ) async {
+    final support = Directory.systemTemp.createTempSync('inventory_backup_ui_');
+    final previousPaths = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = _FakePaths(support);
+    addTearDown(() {
+      PathProviderPlatform.instance = previousPaths;
+      if (support.existsSync()) support.deleteSync(recursive: true);
+    });
     const channel = MethodChannel('io.github.cometom3.inventory/documents');
     final pick = Completer<Object?>();
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      channel,
-      (call) => call.method == 'createDocument' ? pick.future : null,
-    );
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) {
+      if (call.method == 'createDocument') return pick.future;
+      if (call.method == 'pickBackupFolder') return null;
+      if (call.method == 'documentAvailable') return Future<bool>.value(false);
+      return null;
+    });
     addTearDown(
       () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         channel,

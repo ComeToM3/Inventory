@@ -25,4 +25,25 @@
     <color name="splash_pivoine">#873D59</color>
     <color name="splash_lavande">#626183</color>
     <color name="splash_velours">#352332</color>
+    <color name="splash_jazz_deep">#252636</color>
+    <color name="splash_funk_deep">#28341F</color>
+    <color name="splash_swing_deep">#3C2A22</color>
+    <color name="splash_classique_deep">#1D3327</color>
+    <color name="splash_mineral_deep">#1E2E3D</color>
+    <color name="splash_graphite_deep">#222629</color>
+    <color name="splash_pigments_naturels_deep">#2E312B</color>
+    <color name="splash_encre_et_papier_deep">#1D2126</color>
+    <color name="splash_titane_deep">#242B33</color>
+    <color name="splash_porcelaine_deep">#303941</color>
+    <color name="splash_obsidienne_deep">#191B1D</color>
+    <color name="splash_nocturne_deep">#101624</color>
+    <color name="splash_eclipse_deep">#101113</color>
+    <color name="splash_midnight_jazz_deep">#1B1624</color>
+    <color name="splash_foret_nocturne_deep">#0F1C17</color>
+    <color name="splash_ambre_deep">#201814</color>
+    <color name="splash_rose_poudre_deep">#5A3A45</color>
+    <color name="splash_amethyste_deep">#3E2F4E</color>
+    <color name="splash_pivoine_deep">#5E2B3E</color>
+    <color name="splash_lavande_deep">#45445C</color>
+    <color name="splash_velours_deep">#281A26</color>
 </resources>

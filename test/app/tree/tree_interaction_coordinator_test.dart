@@ -59,7 +59,7 @@ void main() {
         name: 'Lampe',
       );
       expect(TreeGesturePolicy.leadingSwipeCount(item), 3);
-      expect(TreeGesturePolicy.trailingSwipeCount(item), 4);
+      expect(TreeGesturePolicy.trailingSwipeCount(item), 5);
     });
 
     test('permanent root is not swipeable', () {

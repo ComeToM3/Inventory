@@ -1042,7 +1042,7 @@ void main() {
       // Historical longer name may be re-saved unchanged.
       await database.customStatement(
         "UPDATE nodes SET name = ? WHERE id = ?",
-        ['${'b' * 90}', created.id],
+        ['b' * 90, created.id],
       );
       final kept = await engine.updateItemDetails(
         created.id,

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../domain/permanent_roots.dart';
 import 'backup_codec.dart';
 import 'backup_contract.dart';
 import 'backup_media.dart';
@@ -12,7 +13,20 @@ const _nodeTypes = {'location', 'container', 'item', 'item_container'};
 const _itemTypes = {'item', 'item_container'};
 const _containerTypes = {'location', 'container', 'item_container'};
 const _withdrawalReasons = {'loss', 'donation', 'breakage', 'sale'};
-const _spaces = {'goods', 'stock', 'to_buy'};
+const _spaces = {'goods', 'stock', 'to_buy', 'analysis'};
+const _documentQualifications = {'purchase_proof', 'other', 'unqualified'};
+const _documentOrigins = {'fiche', 'import', 'share', 'migration', 'restore'};
+const _acquisitionOrigins = {
+  'manual',
+  'document',
+  'to_buy',
+  'legacy_fields',
+  'engine',
+};
+const _reviewStates = {'confirmed', 'to_review', 'proposed'};
+const _fieldStates = {'uncertain', 'user_corrected', 'proposed'};
+final _datePattern = RegExp(r'^[0-9]{4}-[0-1][0-9]-[0-3][0-9]$');
+final _currencyPattern = RegExp(r'^[A-Z]{3}$');
 const _activeLike = {'active'};
 const _terminalStatuses = {'withdrawn', 'acquired', 'abandoned'};
 
@@ -71,7 +85,6 @@ abstract final class BackupPayload {
     final stockMovements = _optionalMapList(payload['stock_movements']);
     final purchaseEvents = _optionalMapList(payload['purchase_events']);
     final appPreferences = _optionalMapList(payload['app_preferences']);
-    final nodeDocuments = _optionalMapList(payload['node_documents']);
     final actions = dataSchemaVersion >= 5
         ? _optionalMapList(payload['actions'])
         : const <Map<String, Object?>>[];
@@ -99,6 +112,21 @@ abstract final class BackupPayload {
       throw const BackupException(BackupErrorCode.malformedPayload);
     }
 
+    final documents = dataSchemaVersion >= 11
+        ? _optionalMapList(payload['documents'])
+        : <Map<String, Object?>>[];
+    final documentLinks = dataSchemaVersion >= 11
+        ? _optionalMapList(payload['document_links'])
+        : <Map<String, Object?>>[];
+    if (dataSchemaVersion < 11) {
+      convertNodeDocuments(
+        _optionalMapList(payload['node_documents']),
+        mediaFiles: mediaFiles,
+        documents: documents,
+        links: documentLinks,
+      );
+    }
+
     final normalizedNodes = [
       for (final node in nodes)
         normalizeLegacyNode(
@@ -114,13 +142,70 @@ abstract final class BackupPayload {
       stockMovements: stockMovements,
       purchaseEvents: purchaseEvents,
       appPreferences: appPreferences,
-      nodeDocuments: nodeDocuments,
+      documents: documents,
+      documentLinks: documentLinks,
+      acquisitions: _optionalMapList(payload['acquisitions']),
+      acquisitionLines: _optionalMapList(payload['acquisition_lines']),
+      acquisitionFieldStates: _optionalMapList(
+        payload['acquisition_field_states'],
+      ),
       actions: actions,
       reminders: reminders,
       mediaFiles: mediaFiles,
     );
     validateBusinessRules(snapshot, requireMedia: true);
     return snapshot;
+  }
+
+  /// Data < 11 `node_documents`: one document per distinct file, the
+  /// earliest row (creation, then id) keeping its id, as in the schema 26
+  /// migration; one link per former row (same id, node and order). The
+  /// digest comes from the verified media manifest.
+  static void convertNodeDocuments(
+    List<Map<String, Object?>> rows, {
+    required List<BackupMediaManifestEntry> mediaFiles,
+    required List<Map<String, Object?>> documents,
+    required List<Map<String, Object?>> links,
+  }) {
+    final digests = {for (final entry in mediaFiles) entry.relPath: entry.sha256};
+    final earliest = [...rows]
+      ..sort((a, b) {
+        final byDate = '${a['created_at']}'.compareTo('${b['created_at']}');
+        return byDate != 0 ? byDate : '${a['id']}'.compareTo('${b['id']}');
+      });
+    final documentIdByPath = <Object?, Object?>{};
+    for (final row in earliest) {
+      documentIdByPath.putIfAbsent(row['rel_path'], () => row['id']);
+    }
+    for (final row in rows) {
+      final relPath = row['rel_path'];
+      final documentId = documentIdByPath[relPath];
+      if (documentId == row['id']) {
+        documents.add({
+          'id': row['id'],
+          'inventory_id': row['inventory_id'],
+          'rel_path': relPath,
+          'display_name': row['display_name'],
+          'mime_type': row['mime_type'],
+          'byte_size': row['byte_size'],
+          'content_sha256': digests[relPath],
+          'qualification': 'unqualified',
+          'origin': 'restore',
+          'source_ref': null,
+          'created_at': row['created_at'],
+          'updated_at': row['created_at'],
+        });
+      }
+      links.add({
+        'id': row['id'],
+        'inventory_id': row['inventory_id'],
+        'document_id': documentId,
+        'node_id': row['node_id'],
+        'acquisition_id': null,
+        'sort_index': row['sort_index'] ?? 0,
+        'created_at': row['created_at'],
+      });
+    }
   }
 
   /// Maps legacy Contenant rows, clears abandoned fields, and ensures `space`.
@@ -170,6 +255,7 @@ abstract final class BackupPayload {
     node.putIfAbsent('icon_key', () => null);
     // V4-ACT-05: pre-schema-9 backups → historical = already consulted.
     node.putIfAbsent('awaiting_sheet_consultation', () => false);
+    node.putIfAbsent('host_node_id', () => null);
     return node;
   }
 
@@ -243,27 +329,197 @@ abstract final class BackupPayload {
       }
     }
 
+    final documentIds = <String>{};
     final documentPaths = <String>{};
-    for (final row in snapshot.nodeDocuments) {
-      _requireUuid(row['id']);
-      if (row['inventory_id'] != inventoryId) {
-        throw const BackupException(BackupErrorCode.invalidBusinessData);
-      }
-      final nodeId = row['node_id'];
-      if (nodeId is! String || !nodeIds.contains(nodeId)) {
+    final documentSources = <String>{};
+    for (final row in snapshot.documents) {
+      _requireNewId(row, documentIds, inventoryId);
+      final relPath = row['rel_path'];
+      if (relPath is! String ||
+          !BackupMedia.isSafeRelPath(relPath) ||
+          !documentPaths.add(relPath)) {
         throw const BackupException(BackupErrorCode.invalidBusinessData);
       }
       _requireNonEmptyString(row['display_name']);
       _requireNonEmptyString(row['mime_type']);
+      final size = row['byte_size'];
+      if (size is! int || size <= 0) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      final digest = row['content_sha256'];
+      if (digest != null && (digest is! String || !_isHexSha256(digest))) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      _requireIn(row['qualification'], _documentQualifications);
+      _requireIn(row['origin'], _documentOrigins);
+      _requireUniqueSource(row, documentSources);
       _requireNonEmptyString(row['created_at']);
-      final relPath = row['rel_path'];
-      if (relPath is! String || !BackupMedia.isSafeRelPath(relPath)) {
+      _requireNonEmptyString(row['updated_at']);
+    }
+
+    final acquisitionIds = <String>{};
+    final acquisitionSources = <String>{};
+    for (final row in snapshot.acquisitions) {
+      _requireNewId(row, acquisitionIds, inventoryId);
+      final acquiredOn = row['acquired_on'];
+      if (acquiredOn != null &&
+          (acquiredOn is! String || !_datePattern.hasMatch(acquiredOn))) {
         throw const BackupException(BackupErrorCode.invalidBusinessData);
       }
-      if (row['byte_size'] is! int || (row['byte_size'] as int) <= 0) {
+      _optionalString(row['supplier']);
+      _optionalString(row['reference']);
+      final currency = row['currency'];
+      if (currency is! String || !_currencyPattern.hasMatch(currency)) {
         throw const BackupException(BackupErrorCode.invalidBusinessData);
       }
-      documentPaths.add(relPath);
+      final scale = row['amount_scale'];
+      if (scale is! int || scale < 0 || scale > 6) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      for (final key in const [
+        'subtotal_amount',
+        'tax_amount',
+        'fees_amount',
+        'total_amount',
+      ]) {
+        _optionalInt(row[key]);
+      }
+      _requireIn(row['origin'], _acquisitionOrigins);
+      _requireIn(row['review_state'], _reviewStates);
+      _requireUniqueSource(row, acquisitionSources);
+      _requireNonEmptyString(row['created_at']);
+      _requireNonEmptyString(row['updated_at']);
+    }
+    for (final row in snapshot.acquisitions) {
+      final duplicateOf = row['duplicate_of_id'];
+      if (duplicateOf != null &&
+          (duplicateOf is! String ||
+              duplicateOf == row['id'] ||
+              !acquisitionIds.contains(duplicateOf))) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+    }
+
+    final lineIds = <String>{};
+    final lineAcquisition = <String, String>{};
+    for (final row in snapshot.acquisitionLines) {
+      final id = _requireNewId(row, lineIds, inventoryId);
+      final acquisitionId = row['acquisition_id'];
+      if (acquisitionId is! String || !acquisitionIds.contains(acquisitionId)) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      lineAcquisition[id] = acquisitionId;
+      final subject = row['subject_node_id'];
+      if (subject != null &&
+          (subject is! String || !nodesById.containsKey(subject))) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      _optionalString(row['description']);
+      _optionalString(row['reference']);
+      final value = row['quantity_value'];
+      final scale = row['quantity_scale'];
+      final unit = row['quantity_unit'];
+      if (value == null) {
+        if (scale != null || unit != null) {
+          throw const BackupException(BackupErrorCode.invalidBusinessData);
+        }
+      } else if (value is! int ||
+          scale is! int ||
+          scale < 0 ||
+          scale > 6 ||
+          (unit != null && (unit is! String || unit.isEmpty))) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      _optionalInt(row['unit_amount']);
+      _optionalInt(row['line_amount']);
+      _optionalInt(row['line_tax']);
+      if (row['sort_index'] is! int) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      _requireNonEmptyString(row['created_at']);
+      _requireNonEmptyString(row['updated_at']);
+    }
+
+    final stateIds = <String>{};
+    final stateKeys = <String>{};
+    for (final row in snapshot.acquisitionFieldStates) {
+      _requireNewId(row, stateIds, inventoryId);
+      final acquisitionId = row['acquisition_id'];
+      if (acquisitionId is! String || !acquisitionIds.contains(acquisitionId)) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      final lineId = row['line_id'];
+      if (lineId != null &&
+          (lineId is! String || lineAcquisition[lineId] != acquisitionId)) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      final field = row['field'];
+      _requireNonEmptyString(field);
+      if (!stateKeys.add('$acquisitionId|${lineId ?? ''}|$field')) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      _requireIn(row['state'], _fieldStates);
+      _requireIn(row['provenance'], _acquisitionOrigins);
+      final detail = row['detail'];
+      if (detail != null) {
+        if (detail is! String) {
+          throw const BackupException(BackupErrorCode.invalidBusinessData);
+        }
+        try {
+          jsonDecode(detail);
+        } on FormatException {
+          throw const BackupException(BackupErrorCode.invalidBusinessData);
+        }
+      }
+    }
+
+    final linkIds = <String>{};
+    final linkPairs = <String>{};
+    for (final row in snapshot.documentLinks) {
+      _requireNewId(row, linkIds, inventoryId);
+      final documentId = row['document_id'];
+      if (documentId is! String || !documentIds.contains(documentId)) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      final nodeId = row['node_id'];
+      final acquisitionId = row['acquisition_id'];
+      if ((nodeId == null) == (acquisitionId == null)) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      if (nodeId != null &&
+          (nodeId is! String || !nodesById.containsKey(nodeId))) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      if (acquisitionId != null &&
+          (acquisitionId is! String ||
+              !acquisitionIds.contains(acquisitionId))) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      final target = nodeId == null ? 'a:$acquisitionId' : 'n:$nodeId';
+      if (!linkPairs.add('$documentId|$target')) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      if (row['sort_index'] is! int) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      _requireNonEmptyString(row['created_at']);
+    }
+
+    for (final node in snapshot.nodes) {
+      final hostId = node['host_node_id'];
+      if (hostId == null) continue;
+      final host = hostId is String ? nodesById[hostId] : null;
+      if (host == null ||
+          hostId == node['id'] ||
+          node['space'] != 'analysis' ||
+          node['node_type'] != 'item' ||
+          node['status'] != 'active' ||
+          node['parent_id'] != PermanentRoots.analysisId ||
+          host['space'] != 'goods' ||
+          !_itemTypes.contains(host['node_type']) ||
+          host['status'] != 'active') {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
     }
 
     const actionOrigins = {
@@ -323,7 +579,7 @@ abstract final class BackupPayload {
         throw const BackupException(BackupErrorCode.invalidBusinessData);
       }
       if (hasNode) {
-        final id = nodeId as String;
+        final id = nodeId;
         if (!nodeIds.contains(id) || !seenNodeReminder.add(id)) {
           throw const BackupException(BackupErrorCode.invalidBusinessData);
         }
@@ -526,6 +782,7 @@ abstract final class BackupPayload {
       throw const BackupException(BackupErrorCode.invalidBusinessData);
     }
 
+    _optionalString(node['host_node_id']);
     final isItem = _itemTypes.contains(type);
     final quantity = node['quantity'];
     final valueMode = node['value_mode'];
@@ -567,17 +824,30 @@ abstract final class BackupPayload {
       }
     }
 
+    if (space == 'analysis') {
+      if (type != 'location' && type != 'item') {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+      if (quantity != null ||
+          valueMode != null ||
+          financial != null ||
+          sentimental != null) {
+        throw const BackupException(BackupErrorCode.invalidBusinessData);
+      }
+    }
+
     if (status == 'active') {
       if (reason != null || withdrawnAt != null) {
         throw const BackupException(BackupErrorCode.invalidBusinessData);
       }
     } else if (status == 'withdrawn') {
-      if (!isItem ||
-          space != 'goods' ||
-          reason is! String ||
-          !_withdrawalReasons.contains(reason) ||
-          withdrawnAt is! String ||
-          withdrawnAt.isEmpty) {
+      final validReason = space == 'analysis'
+          ? type == 'item' && reason == 'ended'
+          : space == 'goods' &&
+                isItem &&
+                reason is String &&
+                _withdrawalReasons.contains(reason);
+      if (!validReason || withdrawnAt is! String || withdrawnAt.isEmpty) {
         throw const BackupException(BackupErrorCode.invalidBusinessData);
       }
     } else if (status == 'acquired' || status == 'abandoned') {
@@ -612,6 +882,43 @@ abstract final class BackupPayload {
 
   static void _requireNonEmptyString(Object? value) {
     if (value is! String || value.isEmpty) {
+      throw const BackupException(BackupErrorCode.invalidBusinessData);
+    }
+  }
+
+  /// Checks a row's id (UUID, unique in [seen]) and inventory; returns the id.
+  static String _requireNewId(
+    Map<String, Object?> row,
+    Set<String> seen,
+    Object? inventoryId,
+  ) {
+    final id = row['id'];
+    _requireUuid(id);
+    if (!seen.add(id! as String) || row['inventory_id'] != inventoryId) {
+      throw const BackupException(BackupErrorCode.invalidBusinessData);
+    }
+    return id as String;
+  }
+
+  static void _requireIn(Object? value, Set<String> allowed) {
+    if (value is! String || !allowed.contains(value)) {
+      throw const BackupException(BackupErrorCode.invalidBusinessData);
+    }
+  }
+
+  /// `source_ref` is null or non-empty, and unique with `origin`.
+  static void _requireUniqueSource(Map<String, Object?> row, Set<String> seen) {
+    final source = row['source_ref'];
+    if (source == null) return;
+    if (source is! String ||
+        source.isEmpty ||
+        !seen.add('${row['origin']}|$source')) {
+      throw const BackupException(BackupErrorCode.invalidBusinessData);
+    }
+  }
+
+  static void _optionalInt(Object? value) {
+    if (value != null && value is! int) {
       throw const BackupException(BackupErrorCode.invalidBusinessData);
     }
   }

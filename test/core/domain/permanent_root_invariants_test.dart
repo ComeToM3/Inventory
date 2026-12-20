@@ -113,11 +113,12 @@ void main() {
         .get();
     final names = tables.map((r) => r.read<String>('name')).toSet();
     expect(names.contains('nodes'), isTrue);
-    expect(names.contains('node_documents'), isTrue);
+    expect(names.contains('node_documents'), isFalse);
+    expect(names.contains('documents'), isTrue);
     expect(names.contains('categories'), isFalse);
     expect(names.contains('node_categories'), isFalse);
     // Schéma Drift courant (dérive documentée : l’attendu 21 était obsolète).
-    expect(database.schemaVersion, 25);
+    expect(database.schemaVersion, 26);
 
     final cols = await database
         .customSelect('PRAGMA table_info(app_preferences)')

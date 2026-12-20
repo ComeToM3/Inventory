@@ -32,33 +32,36 @@ void main() {
       [for (final p in places) p.id];
 
   group('EnvironmentCatalog', () {
-    test('maison : pièces, biens contenants rattachés à leur pièce', () {
+    test('maison : Stock pédagogique, trois niveaux', () {
       final places = EnvironmentCatalog.stockBaseFor({UsageContext.personal});
       expect(ids(places), [
         'home',
         'kitchen',
         'fridge',
+        'milk',
         'pantry',
-        'bedroom',
-        'desk',
-        'dresser',
-        'living',
+        'rice',
+        'freezer',
+        'frozen_vegetables',
         'bathroom',
+        'bath_cabinet',
+        'toothpaste',
         'laundry',
+        'laundry_shelf',
+        'laundry_soap',
       ]);
       final byId = {for (final p in places) p.id: p};
       expect(byId['fridge']!.parent, 'kitchen');
       expect(byId['fridge']!.type, NodeType.itemContainer);
-      expect(byId['desk']!.parent, 'bedroom');
-      expect(byId['desk']!.name, 'Bureau');
+      expect(byId['milk']!.parent, 'fridge');
+      expect(byId['milk']!.type, NodeType.item);
       expect(byId['kitchen']!.type, NodeType.location);
-      expect(byId['living']!.parent, 'home');
       expect(byId['home']!.parent, isNull);
     });
 
     test('V4-REF-21-C1 : une branche par orientation, ses lieux dedans', () {
       for (final context in UsageContext.offered) {
-        for (final space in InventorySpace.values) {
+        for (final space in InventorySpace.environmentSpaces) {
           final places = EnvironmentCatalog.baseFor(space, {context});
           final top = [for (final p in places) if (p.parent == null) p];
           expect(top, hasLength(1), reason: '$context ${space.name}');
@@ -86,7 +89,7 @@ void main() {
         UsageContext.professional,
         UsageContext.organization,
       ]) {
-        for (final space in InventorySpace.values) {
+        for (final space in InventorySpace.environmentSpaces) {
           expect(EnvironmentCatalog.baseFor(space, {retired}), isEmpty);
         }
         expect(EnvironmentCatalog.byId(retired == UsageContext.professional
@@ -95,7 +98,7 @@ void main() {
       }
     });
 
-    test('V4-REF-20 : Biens maison et entreprise, pièces seulement', () {
+    test('Biens maison et entreprise : hiérarchie pédagogique distincte', () {
       expect(
         [
           for (final p in EnvironmentCatalog.baseFor(
@@ -106,76 +109,125 @@ void main() {
         ],
         [
           'Maison ou appartement',
-          'Cuisine',
           'Chambre principale',
-          'Chambre secondaire',
+          'Bureau',
+          'Ordinateur',
           'Salon',
-          'Salle de bain',
-          'Buanderie',
+          'Étui à guitare',
+          'Guitare',
+          'Bibliothèque',
+          'Livre',
+          'Garage',
+          'Support de musculation',
+          'Haltères',
+          'Coffre à outils',
+          'Perceuse',
         ],
       );
-      for (final context in UsageContext.offered) {
-        final goods = EnvironmentCatalog.baseFor(InventorySpace.goods, {
-          context,
-        });
-        expect(goods, isNotEmpty);
-        expect(goods.every((p) => p.type == NodeType.location), isTrue);
-      }
+      expect(
+        [
+          for (final p in EnvironmentCatalog.baseFor(
+            InventorySpace.goods,
+            {UsageContext.business},
+          ))
+            p.nameIn(InventorySpace.goods),
+        ],
+        [
+          'Entreprise',
+          'Bureau',
+          'Poste de travail',
+          'Ordinateur',
+          'Classeur',
+          'Documents',
+          'Atelier',
+          'Coffre à outils',
+          'Perceuse',
+          'Établi',
+          'Étau',
+          'Entrepôt',
+          'Zone de manutention',
+          'Chariot',
+        ],
+      );
     });
 
-    test('V4-REF-20 : À acheter, union de Stock et Biens sans doublon', () {
+    test('À acheter : structures de Stock et Biens, sans éléments simples', () {
       for (final context in UsageContext.offered) {
         final toBuy = ids(
           EnvironmentCatalog.baseFor(InventorySpace.toBuy, {context}),
         );
         final union = {
-          ...ids(EnvironmentCatalog.baseFor(InventorySpace.stock, {context})),
-          ...ids(EnvironmentCatalog.baseFor(InventorySpace.goods, {context})),
+          ...ids(
+            EnvironmentCatalog.baseFor(InventorySpace.stock, {context})
+                .where((p) => p.type != NodeType.item),
+          ),
+          ...ids(
+            EnvironmentCatalog.baseFor(InventorySpace.goods, {context})
+                .where((p) => p.type != NodeType.item),
+          ),
         };
         expect(toBuy.toSet(), union);
         expect(toBuy, hasLength(union.length));
+        expect(
+          EnvironmentCatalog.baseFor(InventorySpace.toBuy, {context})
+              .every((p) => p.type != NodeType.item),
+          isTrue,
+        );
       }
     });
 
-    test('chaque référentiel : sobre, parents d’abord, natures valides', () {
+    test('chaque référentiel : trois niveaux, parents d’abord, natures valides',
+        () {
       for (final context in UsageContext.offered) {
-        final places = EnvironmentCatalog.stockBaseFor({context});
-        expect(places.length, inInclusiveRange(5, 10), reason: '$context');
-        final seen = <String>{};
-        for (final place in places) {
-          final parent = place.parent;
-          if (parent != null) {
-            expect(seen, contains(parent), reason: place.id);
-            expect(
-              EnvironmentCatalog.byId(parent)!.type.canContain,
-              isTrue,
-            );
-          }
+        for (final space in [InventorySpace.stock, InventorySpace.goods]) {
+          final places = EnvironmentCatalog.baseFor(space, {context});
           expect(
-            place.type,
-            anyOf(NodeType.location, NodeType.itemContainer),
+            places.where((p) => p.parent != null && p.type == NodeType.location),
+            hasLength(3),
+            reason: '$context ${space.name} emplacements',
           );
-          seen.add(place.id);
+          expect(
+            places.where((p) => p.type == NodeType.itemContainer),
+            hasLength(5),
+            reason: '$context ${space.name} contenants',
+          );
+          expect(
+            places.where((p) => p.type == NodeType.item),
+            hasLength(5),
+            reason: '$context ${space.name} éléments simples',
+          );
+          final seen = <String>{};
+          for (final place in places) {
+            final parent = place.parent;
+            if (parent != null) {
+              expect(seen, contains(parent), reason: place.id);
+              expect(
+                EnvironmentCatalog.byId(parent)!.type.canContain,
+                isTrue,
+              );
+            }
+            expect(
+              place.type,
+              anyOf(NodeType.location, NodeType.itemContainer, NodeType.item),
+            );
+            seen.add(place.id);
+          }
         }
-        expect(
-          places.where((p) => p.type == NodeType.location),
-          isNotEmpty,
-          reason: 'pas tout en biens contenants',
-        );
-        expect(
-          places.where((p) => p.type == NodeType.itemContainer),
-          isNotEmpty,
-          reason: 'pas tout en emplacements',
-        );
       }
     });
 
-    test('noms des biens contenants uniques (unicité des noms de biens)', () {
-      final names = [
-        for (final place in EnvironmentCatalog.all)
-          if (place.type.isItem) EnvironmentCatalog.placeKey(place.name),
-      ];
-      expect(names.toSet(), hasLength(names.length));
+    test('noms des biens constitués uniques dans Biens (LIN-02)', () {
+      for (final context in UsageContext.offered) {
+        final names = [
+          for (final place in EnvironmentCatalog.baseFor(
+            InventorySpace.goods,
+            {context},
+          ))
+            if (place.type.isItem)
+              EnvironmentCatalog.placeKey(place.nameIn(InventorySpace.goods)),
+        ];
+        expect(names.toSet(), hasLength(names.length), reason: '$context');
+      }
     });
 
     test('familles multiples : union sans doublon', () {
@@ -183,7 +235,7 @@ void main() {
         EnvironmentCatalog.stockBaseFor(UsageContext.values.toSet()),
       );
       expect(places.toSet(), hasLength(places.length));
-      expect(places, containsAll(['fridge', 'desk', 'shelving']));
+      expect(places, containsAll(['fridge', 'freezer', 'company_stockroom']));
       expect(places, isNot(contains('office')));
     });
 
@@ -195,10 +247,18 @@ void main() {
       final base = ids(
         EnvironmentCatalog.stockBaseFor(UsageContext.values.toSet()),
       );
-      for (final id in ['garage', 'workspace', 'production']) {
+      for (final id in ['workspace', 'production']) {
         expect(EnvironmentCatalog.byId(id), isNotNull);
         expect(base, isNot(contains(id)));
       }
+      expect(base, isNot(contains('garage')));
+      expect(
+        ids(EnvironmentCatalog.baseFor(
+          InventorySpace.goods,
+          {UsageContext.personal},
+        )),
+        contains('garage'),
+      );
     });
 
     test('clé de lieu : casse, accents, pluriels, alias', () {

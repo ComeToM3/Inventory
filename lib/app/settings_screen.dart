@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../core/backup/backup_protection.dart';
 import '../core/database/inventory_database.dart';
 import '../core/domain/inventory_engine.dart';
 import '../core/reminders/reminder_scheduler.dart';
@@ -9,7 +10,9 @@ import 'about_screen.dart';
 import 'app_strings.dart';
 import 'appearance/appearance_scope.dart';
 import 'appearance/chromatic_harmony.dart';
+import 'backup_assist_service.dart';
 import 'help_screen.dart';
+import 'inventory_messages.dart';
 import 'profiles/profile_controller.dart';
 import 'settings/appearance_settings_page.dart';
 import 'settings/backup_settings_page.dart';
@@ -46,6 +49,9 @@ class _SettingsScreenState extends State<SettingsScreen>
   var _pendingCount = 0;
   String? _remindersSummary;
   var _remindersEssentialMissing = false;
+  String? _backupSummary;
+  var _backupNeedsAttention = false;
+  var _inviteShown = false;
 
   @override
   void initState() {
@@ -66,7 +72,73 @@ class _SettingsScreenState extends State<SettingsScreen>
   }
 
   Future<void> _refresh() async {
-    await Future.wait([_loadPending(), _loadReminders()]);
+    await Future.wait([_loadPending(), _loadReminders(), _loadBackup()]);
+  }
+
+  Future<void> _loadBackup() async {
+    final assist = BackupAssistService();
+    List<BackupProfileTarget> targets = const [];
+    try {
+      targets = await assist.existingTargets(
+        activeDatabase: widget.database,
+        profiles: widget.profiles,
+        activeProfile: widget.profiles?.active,
+      );
+      final statuses = await assist.evaluate(targets);
+      if (!mounted) return;
+      setState(() {
+        _backupSummary = _summaryOf(statuses);
+        _backupNeedsAttention = statuses.any(
+          (status) => status.protection.needsBackup,
+        );
+      });
+      if (!_inviteShown) {
+        final relevant = await _inviteRelevant(statuses);
+        if (!relevant) return;
+        final message = await assist.invitation(statuses);
+        if (!mounted || message == null) return;
+        _inviteShown = true;
+        showInventoryMessage(context, message);
+      }
+    } on Exception {
+      // Informative only.
+    } finally {
+      await assist.release(targets);
+    }
+  }
+
+  Future<bool> _inviteRelevant(List<BackupProfileStatus> statuses) async {
+    for (final status in statuses) {
+      if (!status.protection.needsBackup) continue;
+      if (status.protection.kind != BackupProtectionKind.none) return true;
+    }
+    final engine = widget.engine;
+    if (engine == null) return statuses.any((s) => s.protection.needsBackup);
+    try {
+      return await engine.hasUserContent();
+    } on Exception {
+      return false;
+    }
+  }
+
+  String _summaryOf(List<BackupProfileStatus> statuses) {
+    if (statuses.isEmpty) return AppStrings.backupSummaryNone;
+    if (statuses.any(
+      (status) => status.protection.kind == BackupProtectionKind.inaccessible,
+    )) {
+      return AppStrings.backupSummaryInaccessible;
+    }
+    if (statuses.any(
+      (status) => status.protection.kind == BackupProtectionKind.none,
+    )) {
+      return AppStrings.backupSummaryNone;
+    }
+    if (statuses.any(
+      (status) => status.protection.kind == BackupProtectionKind.stale,
+    )) {
+      return AppStrings.backupSummaryStale;
+    }
+    return AppStrings.backupSummaryCurrent;
   }
 
   Future<void> _loadPending() async {
@@ -87,7 +159,8 @@ class _SettingsScreenState extends State<SettingsScreen>
     if (!mounted) return;
     setState(() {
       _remindersSummary = ReminderCapabilities.summary(caps);
-      _remindersEssentialMissing = ReminderCapabilities.countInsufficient(
+      _remindersEssentialMissing =
+          ReminderCapabilities.countInsufficient(
             caps,
             ReminderCapabilities.essentialKeys,
           ) >
@@ -96,9 +169,9 @@ class _SettingsScreenState extends State<SettingsScreen>
   }
 
   Future<void> _open(Widget page) async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (_) => page),
-    );
+    await Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => page));
     if (mounted) await _refresh();
   }
 
@@ -175,8 +248,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     width: 48,
                     height: 20,
                   ),
-                  onTap: () =>
-                      unawaited(_open(const AppearanceSettingsPage())),
+                  onTap: () => unawaited(_open(const AppearanceSettingsPage())),
                 ),
             ],
             if (scheduler != null) ...[
@@ -196,12 +268,15 @@ class _SettingsScreenState extends State<SettingsScreen>
             _row(
               icon: Icons.save_alt_outlined,
               title: AppStrings.backupSection,
+              subtitle: _backupSummary,
+              subtitleColor: _backupNeedsAttention ? error : null,
               onTap: () => unawaited(
                 _open(
                   BackupSettingsPage(
                     database: widget.database,
                     onInventoryRestored: widget.onInventoryRestored,
                     profile: profile,
+                    profiles: profiles,
                   ),
                 ),
               ),

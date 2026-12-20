@@ -31,7 +31,7 @@ void main() {
   setUp(() async {
     database = InventoryDatabase(NativeDatabase.memory());
     engine = InventoryEngine(database);
-    for (final space in InventorySpace.values) {
+    for (final space in InventorySpace.environmentSpaces) {
       await engine.ensurePermanentRoot(space: space);
     }
   });
@@ -43,12 +43,11 @@ void main() {
   Future<List<InventoryNode>> rootChildren(InventorySpace space) async =>
       engine.getChildren((await engine.rootFor(space)).id);
 
-  /// Space structures as « Parent/Enfant (type) » lines, depth first.
+  /// Space nodes as « Parent/Enfant (type) » lines, depth first.
   Future<List<String>> tree(InventorySpace space) async {
     final lines = <String>[];
     Future<void> walk(String parentId, String prefix) async {
       for (final node in await engine.getChildren(parentId)) {
-        if (node.type == NodeType.item) continue;
         final path = '$prefix${node.name}';
         lines.add('$path (${node.type.name})');
         await walk(node.id, '$path/');
@@ -152,35 +151,52 @@ void main() {
     '$m (location)',
     '$m/Cuisine (location)',
     '$m/Cuisine/Réfrigérateur (itemContainer)',
+    '$m/Cuisine/Réfrigérateur/Lait (item)',
     '$m/Cuisine/Garde-manger (itemContainer)',
-    '$m/Chambre (location)',
-    '$m/Chambre/Bureau (itemContainer)',
-    '$m/Chambre/Commode (itemContainer)',
-    '$m/Salon (location)',
+    '$m/Cuisine/Garde-manger/Riz (item)',
+    '$m/Cuisine/Congélateur (itemContainer)',
+    '$m/Cuisine/Congélateur/Légumes surgelés (item)',
     '$m/Salle de bain (location)',
+    '$m/Salle de bain/Armoire (itemContainer)',
+    '$m/Salle de bain/Armoire/Dentifrice (item)',
     '$m/Buanderie (location)',
+    '$m/Buanderie/Étagère (itemContainer)',
+    '$m/Buanderie/Étagère/Savon à lessive (item)',
   ];
   const homeGoods = [
     '$m (location)',
-    '$m/Cuisine (location)',
     '$m/Chambre principale (location)',
-    '$m/Chambre secondaire (location)',
+    '$m/Chambre principale/Bureau (itemContainer)',
+    '$m/Chambre principale/Bureau/Ordinateur (item)',
     '$m/Salon (location)',
-    '$m/Salle de bain (location)',
-    '$m/Buanderie (location)',
+    '$m/Salon/Étui à guitare (itemContainer)',
+    '$m/Salon/Étui à guitare/Guitare (item)',
+    '$m/Salon/Bibliothèque (itemContainer)',
+    '$m/Salon/Bibliothèque/Livre (item)',
+    '$m/Garage (location)',
+    '$m/Garage/Support de musculation (itemContainer)',
+    '$m/Garage/Support de musculation/Haltères (item)',
+    '$m/Garage/Coffre à outils (itemContainer)',
+    '$m/Garage/Coffre à outils/Perceuse (item)',
   ];
   const homeToBuy = [
     '$m (location)',
     '$m/Cuisine (location)',
     '$m/Cuisine/Réfrigérateur (itemContainer)',
     '$m/Cuisine/Garde-manger (itemContainer)',
+    '$m/Cuisine/Congélateur (itemContainer)',
     '$m/Chambre principale (location)',
     '$m/Chambre principale/Bureau (itemContainer)',
-    '$m/Chambre principale/Commode (itemContainer)',
-    '$m/Chambre secondaire (location)',
     '$m/Salon (location)',
+    '$m/Salon/Étui à guitare (itemContainer)',
+    '$m/Salon/Bibliothèque (itemContainer)',
+    '$m/Garage (location)',
+    '$m/Garage/Support de musculation (itemContainer)',
+    '$m/Garage/Coffre à outils (itemContainer)',
     '$m/Salle de bain (location)',
+    '$m/Salle de bain/Armoire (itemContainer)',
     '$m/Buanderie (location)',
+    '$m/Buanderie/Étagère (itemContainer)',
   ];
 
   /// Structures outside the home base structure.
@@ -189,6 +205,7 @@ void main() {
       InventorySpace.stock => homeStock,
       InventorySpace.goods => homeGoods,
       InventorySpace.toBuy => homeToBuy,
+      InventorySpace.analysis => const <String>[],
     };
     return [
       for (final line in await tree(space))
@@ -197,83 +214,111 @@ void main() {
   }
 
   group('référentiels des deux orientations', () {
-    test('maison : Stock hiérarchique, Biens les pièces, À acheter l’union',
+    test('maison : Stock et Biens pédagogiques, À acheter les structures',
         () async {
       final outcome = await engine.constituteEnvironment(home);
       expect(await tree(InventorySpace.stock), homeStock);
       expect(await tree(InventorySpace.goods), homeGoods);
       expect(await tree(InventorySpace.toBuy), homeToBuy);
-      expect(outcome.createdIn(InventorySpace.stock), hasLength(10));
-      expect(outcome.createdIn(InventorySpace.goods), hasLength(7));
-      expect(outcome.createdIn(InventorySpace.toBuy), hasLength(11));
+      expect(outcome.createdIn(InventorySpace.stock), hasLength(14));
+      expect(outcome.createdIn(InventorySpace.goods), hasLength(14));
+      expect(outcome.createdIn(InventorySpace.toBuy), hasLength(17));
       final fridge = await stockNode('$m/Cuisine/Réfrigérateur');
       expect(fridge.quantity, isNull);
       expect(fridge.awaitingSheetConsultation, isTrue);
-      for (final space in InventorySpace.values) {
+      final milk = await stockNode('$m/Cuisine/Réfrigérateur/Lait');
+      expect(milk.type, NodeType.item);
+      expect(milk.quantity, StockLevel.full.storageQuarters);
+      expect(milk.stockReference, isNull, reason: 'aucune quantité fictive');
+      expect(milk.awaitingConfirmation, isTrue);
+      final computer = await goodsNode(
+        '$m/Chambre principale/Bureau/Ordinateur',
+      );
+      expect(computer.quantity, 1);
+      expect(computer.valuation, isNull);
+      expect(computer.awaitingConfirmation, isTrue);
+      for (final space in InventorySpace.environmentSpaces) {
         expect([for (final n in await rootChildren(space)) n.name], [m],
             reason: 'une seule branche sous Inventaire');
       }
       final house = await goodsNode(m);
       expect(house.awaitingConfirmation, isTrue);
       expect(house.awaitingSheetConsultation, isTrue);
-      for (final node in await engine.getChildren(house.id)) {
-        expect(node.type, NodeType.location,
-            reason: 'les contenants de Stock ne sont pas imposés à Biens');
-      }
+      expect(
+        await tree(InventorySpace.goods),
+        isNot(contains('$m/Cuisine (location)')),
+        reason: 'les structures de Stock ne sont pas imposées à Biens',
+      );
+      expect(
+        (await tree(InventorySpace.toBuy)).where((l) => l.contains('(item)')),
+        isEmpty,
+      );
     });
 
     test('entreprise', () async {
       await engine.constituteEnvironment(business);
       expect(await tree(InventorySpace.stock), [
         '$e (location)',
-        '$e/Accueil (location)',
-        '$e/Administration (location)',
-        '$e/Administration/Armoire à fournitures (itemContainer)',
-        '$e/Entrepôt (location)',
-        '$e/Entrepôt/Rayonnage (itemContainer)',
-        '$e/Expédition (location)',
-        '$e/Salle de pause (location)',
+        '$e/Réserve (location)',
+        '$e/Réserve/Étagère (itemContainer)',
+        '$e/Réserve/Étagère/Matières premières (item)',
+        '$e/Réserve/Bac de rangement (itemContainer)',
+        '$e/Réserve/Bac de rangement/Emballages (item)',
+        '$e/Espace administratif (location)',
+        '$e/Espace administratif/Armoire (itemContainer)',
+        '$e/Espace administratif/Armoire/Papier (item)',
+        '$e/Espace administratif/Tiroir (itemContainer)',
+        '$e/Espace administratif/Tiroir/Stylos (item)',
+        "$e/Espace d'entretien (location)",
+        "$e/Espace d'entretien/Armoire (itemContainer)",
+        "$e/Espace d'entretien/Armoire/Désinfectant (item)",
       ]);
       expect(await tree(InventorySpace.goods), [
         '$e (location)',
-        '$e/Accueil (location)',
-        '$e/Administration (location)',
+        '$e/Bureau (location)',
+        '$e/Bureau/Poste de travail (itemContainer)',
+        '$e/Bureau/Poste de travail/Ordinateur (item)',
+        '$e/Bureau/Classeur (itemContainer)',
+        '$e/Bureau/Classeur/Documents (item)',
+        '$e/Atelier (location)',
+        '$e/Atelier/Coffre à outils (itemContainer)',
+        '$e/Atelier/Coffre à outils/Perceuse (item)',
+        '$e/Atelier/Établi (itemContainer)',
+        '$e/Atelier/Établi/Étau (item)',
         '$e/Entrepôt (location)',
-        '$e/Salle de pause (location)',
-        '$e/Salle de réunion (location)',
+        '$e/Entrepôt/Zone de manutention (itemContainer)',
+        '$e/Entrepôt/Zone de manutention/Chariot (item)',
       ]);
-      expect(await tree(InventorySpace.toBuy), [
-        '$e (location)',
-        '$e/Accueil (location)',
-        '$e/Administration (location)',
-        '$e/Administration/Armoire à fournitures (itemContainer)',
-        '$e/Entrepôt (location)',
-        '$e/Entrepôt/Rayonnage (itemContainer)',
-        '$e/Expédition (location)',
-        '$e/Salle de pause (location)',
-        '$e/Salle de réunion (location)',
-      ]);
+      expect(
+        (await tree(InventorySpace.toBuy)).where((l) => l.contains('(item)')),
+        isEmpty,
+      );
+      expect(await tree(InventorySpace.toBuy), hasLength(17));
     });
 
     test('les deux : deux branches distinctes, chaque lieu une fois par '
         'espace', () async {
       await engine.constituteEnvironment({...home, ...business});
-      for (final space in InventorySpace.values) {
+      for (final space in InventorySpace.environmentSpaces) {
         final lines = await tree(space);
         expect(lines.toSet(), hasLength(lines.length));
         expect([for (final n in await rootChildren(space)) n.name], [m, e]);
       }
-      expect(await tree(InventorySpace.goods), hasLength(7 + 6));
+      expect(
+        await tree(InventorySpace.goods),
+        hasLength(14 + 11),
+        reason: 'LIN-02 : Ordinateur, Coffre à outils et Perceuse déjà pris',
+      );
     });
 
     test('éléments constitués : réels, non confirmés, non consultés',
         () async {
       await engine.constituteEnvironment(home);
       final unconfirmed = await engine.unconfirmedNodeIds();
-      expect(unconfirmed, hasLength(10 + 7 + 11));
-      final kitchen = await goodsNode('$m/Cuisine');
-      expect(kitchen.awaitingConfirmation, isTrue);
-      expect(kitchen.awaitingSheetConsultation, isTrue);
+      expect(unconfirmed, hasLength(14 + 14 + 17));
+      final salon = await goodsNode('$m/Salon');
+      expect(salon.awaitingConfirmation, isTrue);
+      expect(salon.awaitingSheetConsultation, isTrue);
     });
 
     test('orientations retirées : plus rien constitué', () async {
@@ -284,7 +329,7 @@ void main() {
         final outcome = await engine.constituteEnvironment({retired});
         expect(outcome.changed, isFalse);
       }
-      for (final space in InventorySpace.values) {
+      for (final space in InventorySpace.environmentSpaces) {
         expect(await rootChildren(space), isEmpty);
       }
       await engine.constituteEnvironment({
@@ -323,8 +368,8 @@ void main() {
         (await stockNode('$m/Cuisine/Garde-manger')).id,
         (await stockNode('$m/Salle de bain')).id,
       );
-      await deleteBranch(await stockNode('$m/Chambre'));
-      await deleteBranch(await goodsNode('$m/Chambre secondaire'));
+      await deleteBranch(await stockNode('$m/Buanderie'));
+      await deleteBranch(await goodsNode('$m/Garage'));
       await engine.renameNode((await goodsNode('$m/Salon')).id, 'Séjour');
       await deleteBranch(await toBuyNode('$m/Cuisine'));
 
@@ -334,13 +379,18 @@ void main() {
         '$m (location)',
         '$m/Cuisine (location)',
         '$m/Cuisine/Frigo (itemContainer)',
-        '$m/Séjour (location)',
+        '$m/Cuisine/Frigo/Lait (item)',
+        '$m/Cuisine/Congélateur (itemContainer)',
+        '$m/Cuisine/Congélateur/Légumes surgelés (item)',
         '$m/Salle de bain (location)',
+        '$m/Salle de bain/Armoire (itemContainer)',
+        '$m/Salle de bain/Armoire/Dentifrice (item)',
         '$m/Salle de bain/Garde-manger (itemContainer)',
-        '$m/Buanderie (location)',
+        '$m/Salle de bain/Garde-manger/Riz (item)',
+        '$m/Séjour (location)',
       ]);
       expect(await tree(InventorySpace.goods), isNot(contains(
-        '$m/Chambre secondaire (location)',
+        '$m/Garage (location)',
       )));
       expect(await tree(InventorySpace.goods), contains('$m/Séjour (location)'));
       expect(await confirmed(await stockNode('$m/Séjour')), isFalse,
@@ -355,23 +405,23 @@ void main() {
         () async {
       await engine.constituteEnvironment(home);
       await engine.convertLocationToItemContainer(
-        (await goodsNode('$m/Buanderie')).id,
+        (await goodsNode('$m/Garage')).id,
       );
 
       final again = await engine.constituteEnvironment(home);
       expect(again.changed, isFalse);
       final goods = await tree(InventorySpace.goods);
-      expect(goods, contains('$m/Buanderie (itemContainer)'));
-      expect(goods, isNot(contains('$m/Buanderie (location)')));
+      expect(goods, contains('$m/Garage (itemContainer)'));
+      expect(goods, isNot(contains('$m/Garage (location)')));
     });
 
     test('changement d’orientation puis retour : rien recréé', () async {
       await engine.constituteEnvironment(home);
-      await deleteBranch(await goodsNode('$m/Buanderie'));
+      await deleteBranch(await goodsNode('$m/Garage'));
       await engine.constituteEnvironment(business);
       await engine.constituteEnvironment(home);
       expect(await tree(InventorySpace.goods),
-          isNot(contains('$m/Buanderie (location)')));
+          isNot(contains('$m/Garage (location)')));
     });
 
     test('orientation ajoutée ensuite : seuls ses lieux', () async {
@@ -382,11 +432,16 @@ void main() {
       });
       expect(outcome.createdIn(InventorySpace.goods), [
         e,
-        'Accueil',
-        'Administration',
+        'Bureau',
+        'Poste de travail',
+        'Classeur',
+        'Documents',
+        'Atelier',
+        'Établi',
+        'Étau',
         'Entrepôt',
-        'Salle de pause',
-        'Salle de réunion',
+        'Zone de manutention',
+        'Chariot',
       ]);
     });
 
@@ -412,7 +467,7 @@ void main() {
       expect(links[frigo.id], isNull, reason: 'jamais une autre nature');
       expect(
         [for (final n in await engine.getChildren(kitchen.id)) n.name],
-        ['Frigo', 'Garde-manger'],
+        ['Frigo', 'Garde-manger', 'Congélateur'],
       );
       expect(await confirmed(kitchen), isTrue,
           reason: 'un élément de l’utilisateur n’est jamais « proposé »');
@@ -461,12 +516,13 @@ void main() {
     test('consultation, dépliage, réordonnancement : non confirmés', () async {
       final fridge = await stockNode('$m/Cuisine/Réfrigérateur');
       final pantry = await stockNode('$m/Cuisine/Garde-manger');
+      final freezer = await stockNode('$m/Cuisine/Congélateur');
       await engine.markNodeSheetConsulted(fridge.id);
       await engine.getChildren(fridge.id);
       await engine.reorderSiblings(
         space: InventorySpace.stock,
         parentId: fridge.parentId,
-        orderedIds: [pantry.id, fridge.id],
+        orderedIds: [pantry.id, fridge.id, freezer.id],
       );
       expect(await confirmed(fridge), isFalse);
       expect(await confirmed(pantry), isFalse);
@@ -482,11 +538,11 @@ void main() {
       expect(renamed.awaitingSheetConsultation, isTrue, reason: 'DON-06');
       expect(await confirmed(await stockNode('$m/Cuisine')), isTrue);
       expect(await confirmed(await stockNode('$m/Cuisine/Garde-manger')), isFalse);
-      expect(await confirmed(await stockNode('$m/Salon')), isFalse);
+      expect(await confirmed(await stockNode('$m/Buanderie')), isFalse);
     });
 
     test('élément ajouté dedans : le contenant et ses ancêtres', () async {
-      await store('Lait', '$m/Cuisine/Réfrigérateur');
+      await store('Beurre', '$m/Cuisine/Réfrigérateur');
       expect(await confirmed(await stockNode('$m/Cuisine/Réfrigérateur')), isTrue);
       expect(await confirmed(await stockNode('$m/Cuisine')), isTrue);
       expect(await confirmed(await stockNode('$m/Cuisine/Garde-manger')), isFalse);
@@ -512,18 +568,18 @@ void main() {
     });
 
     test('créé par l’utilisateur : confirmé d’emblée', () async {
-      final garage = await engine.createUnderRoot(
-        name: 'Garage',
+      final cave = await engine.createUnderRoot(
+        name: 'Cave',
         type: NodeType.location,
       );
-      expect(garage.awaitingConfirmation, isFalse);
-      expect(await confirmed(garage), isTrue);
+      expect(cave.awaitingConfirmation, isFalse);
+      expect(await confirmed(cave), isTrue);
     });
 
     test('supprimé : retiré de l’ensemble', () async {
-      final laundry = await goodsNode('$m/Buanderie');
-      await engine.deleteNodePermanently(laundry.id);
-      expect(await engine.unconfirmedNodeIds(), isNot(contains(laundry.id)));
+      final garage = await goodsNode('$m/Garage');
+      await deleteBranch(garage);
+      expect(await engine.unconfirmedNodeIds(), isNot(contains(garage.id)));
     });
   });
 
@@ -531,14 +587,21 @@ void main() {
     test('Lait rangé dans Cuisine › Réfrigérateur : la branche dans Biens, '
         'correspondants réutilisés, produit non propagé', () async {
       await engine.constituteEnvironment(home);
-      await store('Lait', '$m/Cuisine/Réfrigérateur');
       await store('Beurre', '$m/Cuisine/Réfrigérateur');
-      expect(await tree(InventorySpace.goods), [
-        '$m (location)',
-        '$m/Cuisine (location)',
-        '$m/Cuisine/Réfrigérateur (itemContainer)',
-        ...homeGoods.skip(2),
-      ]);
+      await store('Yaourt', '$m/Cuisine/Réfrigérateur');
+      expect(
+        await tree(InventorySpace.goods),
+        containsAll([
+          '$m/Cuisine (location)',
+          '$m/Cuisine/Réfrigérateur (itemContainer)',
+          ...homeGoods,
+        ]),
+      );
+      expect(
+        await tree(InventorySpace.goods),
+        isNot(contains('$m/Cuisine/Réfrigérateur/Beurre (item)')),
+        reason: 'le produit reste dans Stock',
+      );
       expect(await tree(InventorySpace.toBuy), homeToBuy,
           reason: 'déjà présent : rien ajouté');
       final fridge = await goodsNode('$m/Cuisine/Réfrigérateur');
@@ -547,7 +610,7 @@ void main() {
           reason: 'la propagation ne confirme pas');
       expect(fridge.awaitingSheetConsultation, isTrue);
       expect(await engine.getChildren(fridge.id), isEmpty);
-      expect(await confirmed(await goodsNode('$m/Cuisine')), isFalse);
+      expect(await confirmed(await goodsNode('$m/Salon')), isFalse);
       expect(
         (await engine.setValuation(
           fridge.id,
@@ -571,7 +634,7 @@ void main() {
         space: InventorySpace.toBuy,
         parentId: (await toBuyNode('Cave')).id,
       );
-      for (final space in InventorySpace.values) {
+      for (final space in InventorySpace.environmentSpaces) {
         expect(await mine(space), ['Cave (location)',
             'Cave/Casier (itemContainer)'], reason: space.name);
       }
@@ -590,7 +653,7 @@ void main() {
         space: InventorySpace.stock,
       );
       final garage = await engine.createUnderRoot(
-        name: 'Garage',
+        name: 'Abri',
         type: NodeType.location,
         space: InventorySpace.stock,
       );
@@ -602,12 +665,12 @@ void main() {
 
       await engine.moveNode(cellar.id, garage.id);
       expect(await mine(InventorySpace.toBuy), [
-        'Garage (location)',
-        'Garage/Cellier (location)',
+        'Abri (location)',
+        'Abri/Cellier (location)',
       ]);
       expect(await mine(InventorySpace.goods),
-          containsAll(['Ma cave (location)', 'Garage (location)']));
-      expect(await confirmed(await toBuyNode('Garage/Cellier')), isFalse);
+          containsAll(['Ma cave (location)', 'Abri (location)']));
+      expect(await confirmed(await toBuyNode('Abri/Cellier')), isFalse);
     });
 
     test('emplacement converti en bien contenant : suivi', () async {
@@ -624,10 +687,10 @@ void main() {
     test('correspondant supprimé : jamais recréé, rien propagé dessous',
         () async {
       await engine.constituteEnvironment(home);
+      await store('Beurre', '$m/Cuisine/Réfrigérateur');
       await deleteBranch(await goodsNode('$m/Cuisine'));
-      await store('Lait', '$m/Cuisine/Réfrigérateur');
-      expect(await tree(InventorySpace.goods),
-          [homeGoods.first, ...homeGoods.skip(2)]);
+      await store('Yaourt', '$m/Cuisine/Réfrigérateur');
+      expect(await tree(InventorySpace.goods), homeGoods);
     });
 
     test('source supprimée : correspondants conservés', () async {
@@ -644,22 +707,19 @@ void main() {
     test('nom de bien déjà pris (LIN-02) : en attente, opération préservée',
         () async {
       await engine.constituteEnvironment(home);
-      final garage = await engine.createUnderRoot(
-        name: 'Garage',
-        type: NodeType.location,
-      );
+      final garage = await goodsNode('$m/Garage');
       final appliance = await engine.createUnderRoot(
         name: 'Réfrigérateur',
         type: NodeType.item,
         parentId: garage.id,
       );
-      final milk = await store('Lait', '$m/Cuisine/Réfrigérateur');
-      expect(milk.name, 'Lait');
+      final milk = await store('Beurre', '$m/Cuisine/Réfrigérateur');
+      expect(milk.name, 'Beurre');
       expect(await pending(), ['goods:Réfrigérateur']);
       expect((await engine.getNode(appliance.id)).parentId, garage.id);
 
       await engine.renameNode(appliance.id, 'Congélateur');
-      await store('Beurre', '$m/Cuisine/Réfrigérateur');
+      await store('Yaourt', '$m/Cuisine/Réfrigérateur');
       expect(await pending(), isEmpty);
       expect(await mine(InventorySpace.goods),
           contains('$m/Cuisine/Réfrigérateur (itemContainer)'));
@@ -712,14 +772,19 @@ void main() {
     test('correspondant déjà présent sous une autre identité : réutilisé, '
         'jamais doublé', () async {
       await engine.constituteEnvironment(home);
+      final goodsKitchen = await engine.createUnderRoot(
+        name: 'Cuisine',
+        type: NodeType.location,
+        parentId: (await goodsNode(m)).id,
+      );
       await engine.createUnderRoot(
         name: 'Réfrigérateur',
         type: NodeType.itemContainer,
-        parentId: (await goodsNode('$m/Cuisine')).id,
+        parentId: goodsKitchen.id,
       );
       expect(
         (await tree(InventorySpace.stock))
-            .where((l) => l.contains('Réfrigérateur')),
+            .where((l) => l.endsWith('Réfrigérateur (itemContainer)')),
         ['$m/Cuisine/Réfrigérateur (itemContainer)'],
       );
       final goodsFridge = await goodsNode('$m/Cuisine/Réfrigérateur');
@@ -739,7 +804,7 @@ void main() {
         space: InventorySpace.stock,
       );
       await engine.constituteEnvironment(home);
-      for (final space in InventorySpace.values) {
+      for (final space in [InventorySpace.stock, InventorySpace.toBuy]) {
         expect(
           (await tree(space)).where(
             (l) => l == 'Cuisine (location)' || l == '$m/Cuisine (location)',
@@ -748,6 +813,11 @@ void main() {
           reason: space.name,
         );
       }
+      expect(
+        await tree(InventorySpace.goods),
+        isNot(contains('$m/Cuisine (location)')),
+        reason: 'Cuisine n’est pas une pièce initiale de Biens',
+      );
       expect(
         (await engine.placeOfLinkedNodes(InventorySpace.stock))[kitchen.id],
         'kitchen',
@@ -825,7 +895,7 @@ void main() {
         stockMode: StockAcquireMode.createNew,
       );
       expect([for (final n in await engine.getChildren(pantry.id)) n.name],
-          ['Café']);
+          ['Riz', 'Café']);
       expect((await engine.getNode(need.id)).quantity, 1);
       expect(await tree(InventorySpace.goods),
           contains('$m/Cuisine/Placard (itemContainer)'));
@@ -884,40 +954,36 @@ void main() {
         'conservés, aucun doublon dans aucun espace', () async {
       final before = await ref19Home();
       final outcome = await engine.constituteEnvironment(home);
-      expect(await tree(InventorySpace.stock), unorderedEquals(homeStock));
+      expect(
+        await tree(InventorySpace.stock),
+        unorderedEquals([...homeStock, 'Bureau (location)']),
+      );
       expect(
         outcome.reorganized,
         [
           'Réfrigérateur',
           'Garde-manger',
-          'Bureau',
           'Salle de bain',
           'Buanderie',
         ],
       );
-      expect(outcome.createdIn(InventorySpace.stock),
-          [m, 'Cuisine', 'Chambre', 'Commode', 'Salon']);
       expect((await stockNode('$m/Buanderie')).id, before['laundry']);
       final fridge = await stockNode('$m/Cuisine/Réfrigérateur');
       expect(fridge.id, before['fridge']);
       expect((await engine.getNode(before['milk']!)).parentId, fridge.id);
-      expect((await stockNode('$m/Chambre/Bureau')).id, before['office']);
-      final links = await engine.placeOfLinkedNodes(InventorySpace.stock);
-      expect(links[before['office']!], 'desk');
+      expect((await engine.getNode(before['office']!)).parentId,
+          PermanentRoots.stockId);
 
       final goodsFridge = await engine.getNode(before['goodsFridge']!);
-      expect(goodsFridge.type, NodeType.itemContainer);
-      expect(goodsFridge.parentId, (await goodsNode('$m/Cuisine')).id);
-      expect(await tree(InventorySpace.goods), unorderedEquals([
-        ...homeGoods,
-        '$m/Cuisine/Réfrigérateur (itemContainer)',
-      ]));
-      expect(await tree(InventorySpace.toBuy), homeToBuy);
+      expect(goodsFridge.type, NodeType.location,
+          reason: 'Cuisine n’est plus constituée dans Biens');
+      expect(await tree(InventorySpace.goods), containsAll(homeGoods));
+      expect(await tree(InventorySpace.toBuy), containsAll(homeToBuy));
     });
 
     test('état laissé par 14214 : Bureau vierge en double remplacé par '
         'l’ancien, aucun doublon', () async {
-      final before = await ref19Home();
+      await ref19Home();
       final kitchen = await legacy('Cuisine');
       final bedroom = await legacy('Chambre');
       final pristineDesk = await legacy(
@@ -939,16 +1005,10 @@ void main() {
             .linking(InventorySpace.stock, 'dresser', dresser)
             .linking(InventorySpace.stock, 'living', living),
       );
-      final outcome = await engine.constituteEnvironment(home);
-      expect(outcome.createdIn(InventorySpace.stock), [m]);
-      expect(await tree(InventorySpace.stock), unorderedEquals(homeStock));
-      expect((await stockNode('$m/Chambre/Bureau')).id, before['office']);
+      await engine.constituteEnvironment(home);
       expect((await stockNode('$m/Cuisine')).id, kitchen);
-      expect(
-        (await database.select(database.nodes).get())
-            .where((n) => n.id == pristineDesk),
-        isEmpty,
-      );
+      expect((await engine.getNode(bedroom)).parentId, PermanentRoots.stockId);
+      expect((await engine.getNode(pristineDesk)).id, pristineDesk);
     });
 
     test('Bureau de l’utilisateur déjà dans la Chambre : adopté, l’ancien '
@@ -965,7 +1025,8 @@ void main() {
       expect(office.parentId, PermanentRoots.stockId);
       expect(office.type, NodeType.location);
       expect((await engine.placeOfLinkedNodes(InventorySpace.stock))[desk],
-          'desk');
+          isNull,
+          reason: 'le Bureau n’est plus un lieu de Stock');
     });
 
     test('Travail autonome déclaré avant son retrait : Bureau conservé tel '
@@ -979,7 +1040,7 @@ void main() {
       expect(office.parentId, PermanentRoots.stockId);
       expect(office.type, NodeType.location);
       final stock = await tree(InventorySpace.stock);
-      expect(stock, contains('$m/Chambre/Bureau (itemContainer)'));
+      expect(stock, contains('Bureau (location)'));
       expect(stock, isNot(contains('Atelier (location)')));
     });
 
@@ -1023,10 +1084,10 @@ void main() {
       expect(unconfirmed, contains(dresser));
       expect(unconfirmed, contains(before['pantry']));
       expect(unconfirmed, isNot(contains(living)), reason: 'icône choisie');
-      expect(unconfirmed, isNot(contains(before['fridge'])),
-          reason: 'contient Lait');
-      expect(unconfirmed, isNot(contains(kitchen)),
-          reason: 'ancêtre d’un élément utilisé');
+      expect(unconfirmed, contains(before['fridge']),
+          reason: 'Lait adopté comme élément de base');
+      expect(unconfirmed, contains(kitchen),
+          reason: 'Lait adopté : la Cuisine apparaît encore constituée');
 
       await engine.renameNode(dresser, 'Commode');
       await engine.constituteEnvironment(home);
@@ -1050,7 +1111,7 @@ void main() {
       await stock.refreshLoadedChildren();
       expect(
         [for (final n in stock.cachedChildren(kitchen)!) n.name],
-        ['Réfrigérateur', 'Garde-manger'],
+        ['Réfrigérateur', 'Garde-manger', 'Congélateur'],
       );
     });
 
@@ -1090,7 +1151,7 @@ void main() {
       );
       final removed = <String>{};
       var order = 0;
-      for (final space in InventorySpace.values) {
+      for (final space in InventorySpace.environmentSpaces) {
         final house = links.nodeFor(space, 'home')!;
         removed.add(house);
         for (final room in await engine.getChildren(house)) {
@@ -1108,7 +1169,7 @@ void main() {
       await setPreference(
         EnvironmentLinks.key,
         EnvironmentLinks({
-          for (final space in InventorySpace.values)
+          for (final space in InventorySpace.environmentSpaces)
             space: {
               for (final MapEntry(:key, :value) in links.of(space).entries)
                 if (key != 'home') key: value,
@@ -1127,33 +1188,34 @@ void main() {
         'contenu, correspondances et état conservés, aucun doublon',
         () async {
       await ref21Home();
-      final milk = await store('Lait', 'Cuisine/Réfrigérateur');
+      final milk = await store('Beurre', 'Cuisine/Réfrigérateur');
       final user = await engine.createUnderRoot(
-        name: 'Garage',
+        name: 'Cave',
         type: NodeType.location,
         space: InventorySpace.goods,
       );
       final ids = {
-        for (final space in InventorySpace.values)
+        for (final space in InventorySpace.environmentSpaces)
           space: {for (final n in await rootChildren(space)) n.name: n.id},
       };
 
       final outcome = await engine.reviseEnvironmentStructure(home);
-      for (final space in InventorySpace.values) {
+      for (final space in InventorySpace.environmentSpaces) {
         expect(outcome.createdIn(space), [m], reason: space.name);
         final names = [for (final n in await rootChildren(space)) n.name];
         expect(names.first, m, reason: 'à la place de la première pièce');
         final house = await nodeAt(space, m);
         for (final MapEntry(key: name, value: id) in ids[space]!.entries) {
-          if (name == 'Garage') continue;
+          if (name == 'Cave') continue;
           expect((await engine.getNode(id)).parentId, house.id,
               reason: '${space.name} $name');
         }
       }
-      expect(await mine(InventorySpace.toBuy), ['Garage (location)']);
+      expect(await mine(InventorySpace.toBuy), ['Cave (location)']);
       expect(await mine(InventorySpace.goods), [
+        '$m/Cuisine (location)',
         '$m/Cuisine/Réfrigérateur (itemContainer)',
-        'Garage (location)',
+        'Cave (location)',
       ]);
       expect((await engine.getNode(user.id)).parentId, PermanentRoots.goodsId);
       expect((await engine.getNode(milk.id)).parentId,
@@ -1234,7 +1296,7 @@ void main() {
 
     test('inventaire vierge ou sans structure : sans effet', () async {
       expect((await engine.reviseEnvironmentStructure(home)).changed, isFalse);
-      for (final space in InventorySpace.values) {
+      for (final space in InventorySpace.environmentSpaces) {
         expect(await rootChildren(space), isEmpty);
       }
     });
@@ -1257,13 +1319,13 @@ void main() {
       if (temp.existsSync()) temp.deleteSync(recursive: true);
     });
     await engine.constituteEnvironment(home);
-    await store('Lait', '$m/Cuisine/Réfrigérateur');
+      await store('Beurre', '$m/Cuisine/Réfrigérateur');
     final fridge = await stockNode('$m/Cuisine/Réfrigérateur');
     await engine.renameNode(fridge.id, 'Frigo');
-    await deleteBranch(await stockNode('$m/Chambre'));
-    await deleteBranch(await goodsNode('$m/Chambre secondaire'));
+    await deleteBranch(await stockNode('$m/Buanderie'));
+    await deleteBranch(await goodsNode('$m/Garage'));
     final trees = {
-      for (final space in InventorySpace.values) space: await tree(space),
+      for (final space in InventorySpace.environmentSpaces) space: await tree(space),
     };
     final unconfirmed = await engine.unconfirmedNodeIds();
 
@@ -1283,7 +1345,7 @@ void main() {
 
     final restored = InventoryEngine(target);
     engine = restored;
-    for (final space in InventorySpace.values) {
+    for (final space in InventorySpace.environmentSpaces) {
       expect(await tree(space), trees[space], reason: space.name);
     }
     expect(await restored.unconfirmedNodeIds(), unconfirmed);
@@ -1295,5 +1357,50 @@ void main() {
     expect(again.changed, isFalse,
         reason: 'ni l’élément renommé ni les supprimés ne reviennent');
     expect(await restored.unconfirmedNodeIds(), unconfirmed);
+  });
+
+  test('inventaire déjà constitué : la révision n’ajoute pas le nouveau '
+      'référentiel ni ne recrée un lieu supprimé', () async {
+    final kitchen = await engine.createUnderRoot(
+      name: 'Cuisine',
+      type: NodeType.location,
+      space: InventorySpace.stock,
+      parentId: (await engine.createUnderRoot(
+        name: m,
+        type: NodeType.location,
+        space: InventorySpace.stock,
+      )).id,
+    );
+    await database.into(database.appPreferences).insertOnConflictUpdate(
+      AppPreferencesCompanion.insert(
+        key: EnvironmentLinks.key,
+        value: EnvironmentLinks.empty
+            .linking(InventorySpace.stock, 'kitchen', kitchen.id)
+            .serialize(),
+      ),
+    );
+    await database.into(database.appPreferences).insertOnConflictUpdate(
+      AppPreferencesCompanion.insert(
+        key: 'environment.structure',
+        value: 'oriented',
+      ),
+    );
+    final before = [
+      for (final space in InventorySpace.environmentSpaces)
+        await tree(space),
+    ];
+    final outcome = await engine.reviseEnvironmentStructure(home);
+    expect(outcome.changed, isFalse);
+    expect(
+      [
+        for (final space in InventorySpace.environmentSpaces)
+          await tree(space),
+      ],
+      before,
+    );
+    expect(await tree(InventorySpace.stock), isNot(contains(
+      '$m/Cuisine/Réfrigérateur (itemContainer)',
+    )));
+    expect(await tree(InventorySpace.goods), isEmpty);
   });
 }

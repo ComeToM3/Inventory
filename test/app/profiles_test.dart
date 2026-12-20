@@ -77,7 +77,17 @@ void main() {
     }
     opened.clear();
     ProfileStorage.overrideSupportDirectory(null);
-    await support.delete(recursive: true);
+    // Windows : discardOrphanTemps (non attendu à l’ouverture) peut encore
+    // tenir `photos/` ou `documents/` ; quelques essais suffisent.
+    for (var attempt = 0; attempt < 8; attempt++) {
+      try {
+        if (await support.exists()) await support.delete(recursive: true);
+        break;
+      } on FileSystemException {
+        if (attempt == 7) rethrow;
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+      }
+    }
   });
 
   InventoryDatabase openBase(InventoryProfile profile) {
@@ -117,7 +127,10 @@ void main() {
       scheduler: scheduler,
       openDatabase: openBase,
     );
-    addTearDown(c.dispose);
+    addTearDown(() async {
+      await c.close();
+      c.dispose();
+    });
     return c;
   }
 

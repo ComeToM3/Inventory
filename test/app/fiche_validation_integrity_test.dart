@@ -13,6 +13,7 @@ import 'package:inventory/app/inventory_creation_screen.dart';
 import 'package:inventory/app/inventory_tree_controller.dart';
 import 'package:inventory/app/inventory_ui.dart';
 import 'package:inventory/core/backup/backup_media.dart';
+import 'package:inventory/core/domain/analysis/analysis_records.dart';
 import 'package:inventory/core/database/inventory_database.dart';
 import 'package:inventory/core/domain/inventory_engine.dart';
 import 'package:inventory/core/domain/inventory_models.dart';
@@ -587,7 +588,7 @@ void main() {
       picker.next = source;
       tester
           .widget<GoodsMainPhotoField>(find.byType(GoodsMainPhotoField))
-          .onPickDocument();
+          .onPickDocument(DocumentQualification.other);
       await pumpFrames(tester, 20);
     }
 
@@ -598,7 +599,7 @@ void main() {
       field.onRemove(field.documents.firstWhere((doc) => doc.saved != null));
       await pumpFrames(tester);
       await tester.tap(
-        find.widgetWithText(FilledButton, AppStrings.removeDocument),
+        find.widgetWithText(FilledButton, AppStrings.documentDissociate),
       );
       await pumpFrames(tester);
     }
@@ -618,7 +619,7 @@ void main() {
     Future<void> expectBackupReadable(WidgetTester tester) async {
       await tester.runAsync(() async {
         final nodes = await database.select(database.nodes).get();
-        final docs = await database.select(database.nodeDocuments).get();
+        final docs = await database.select(database.documents).get();
         await BackupMedia.collectReferenced(
           photoRelPaths: [for (final node in nodes) node.photoRelPath],
           documentRelPaths: [for (final doc in docs) doc.relPath],
@@ -627,7 +628,7 @@ void main() {
     }
 
     const failDocumentInsert =
-        "CREATE TRIGGER zz_fail_doc BEFORE INSERT ON node_documents "
+        "CREATE TRIGGER zz_fail_doc BEFORE INSERT ON documents "
         "BEGIN SELECT RAISE(ABORT, 'zz'); END;";
 
     testWidgets('modification en échec : documents, photo et saisie '
@@ -680,7 +681,11 @@ void main() {
       expect([for (final doc in docs) doc.displayName], ['zz-facture.pdf'],
           reason: 'un seul document, sans doublon');
       expect(supportFile(docs.single.relPath).readAsStringSync(), 'facture');
-      expect(filesIn('documents'), [docs.single.relPath]);
+      expect(
+        filesIn('documents'),
+        unorderedEquals(['documents/zz-ancien.pdf', docs.single.relPath]),
+        reason: 'le document dissocié reste conservé (I7, V5-DEV-04)',
+      );
       expect(filesIn('documents/tmp'), isEmpty);
       await expectBackupReadable(tester);
     });

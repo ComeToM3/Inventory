@@ -2,6 +2,7 @@ package io.github.cometom3.inventory
 
 import android.content.Context
 import android.graphics.Color
+import androidx.annotation.DrawableRes
 import androidx.annotation.StyleRes
 
 /**
@@ -15,6 +16,7 @@ object HarmonyLaunchCache {
     private const val PREFS = "FlutterSharedPreferences"
     private const val KEY_HARMONY = "flutter.appearance.harmony"
     private const val KEY_DOMINANT = "flutter.appearance.harmony_dominant"
+    private const val KEY_DOMINANT_DEEP = "flutter.appearance.harmony_dominant_deep"
     private const val KEY_CARD = "flutter.appearance.harmony_card"
     private const val KEY_OUTLINE = "flutter.appearance.harmony_outline"
     private const val KEY_BODY_TEXT = "flutter.appearance.harmony_body_text"
@@ -26,6 +28,7 @@ object HarmonyLaunchCache {
 
     /** Minéral dominant — AppearanceDefaults fallback. */
     const val DEFAULT_DOMINANT: Int = 0xFF293E52.toInt()
+    const val DEFAULT_DOMINANT_DEEP: Int = 0xFF1E2E3D.toInt()
     private const val DEFAULT_CARD: Int = 0xFFFAFBFD.toInt()
     private const val DEFAULT_OUTLINE: Int = 0xFFD4DCE4.toInt()
     private const val DEFAULT_BODY_TEXT: Int = 0xFF1E293B.toInt()
@@ -74,7 +77,35 @@ object HarmonyLaunchCache {
             "velours" to R.style.LaunchTheme_velours,
         )
 
+    private val launchBackgrounds: Map<String, Int> =
+        mapOf(
+            "jazz" to R.drawable.launch_background_jazz,
+            "funk" to R.drawable.launch_background_funk,
+            "swing" to R.drawable.launch_background_swing,
+            "classique" to R.drawable.launch_background_classique,
+            "mineral" to R.drawable.launch_background_mineral,
+            "graphite" to R.drawable.launch_background_graphite,
+            "pigments_naturels" to R.drawable.launch_background_pigments_naturels,
+            "encre_et_papier" to R.drawable.launch_background_encre_et_papier,
+            "titane" to R.drawable.launch_background_titane,
+            "porcelaine" to R.drawable.launch_background_porcelaine,
+            "obsidienne" to R.drawable.launch_background_obsidienne,
+            "nocturne" to R.drawable.launch_background_nocturne,
+            "eclipse" to R.drawable.launch_background_eclipse,
+            "midnight_jazz" to R.drawable.launch_background_midnight_jazz,
+            "foret_nocturne" to R.drawable.launch_background_foret_nocturne,
+            "ambre" to R.drawable.launch_background_ambre,
+            "rose_poudre" to R.drawable.launch_background_rose_poudre,
+            "amethyste" to R.drawable.launch_background_amethyste,
+            "pivoine" to R.drawable.launch_background_pivoine,
+            "lavande" to R.drawable.launch_background_lavande,
+            "velours" to R.drawable.launch_background_velours,
+        )
+
     fun dominantColor(context: Context): Int = readColor(context, KEY_DOMINANT, DEFAULT_DOMINANT)
+
+    fun dominantDeepColor(context: Context): Int =
+        readColor(context, KEY_DOMINANT_DEEP, DEFAULT_DOMINANT_DEEP)
 
     fun chrome(context: Context): NativeChrome {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -121,6 +152,12 @@ object HarmonyLaunchCache {
     @StyleRes
     fun launchThemeRes(context: Context): Int {
         return launchThemes[harmonyId(context)] ?: R.style.LaunchTheme_mineral
+    }
+
+    @DrawableRes
+    fun launchBackgroundRes(context: Context): Int {
+        return launchBackgrounds[harmonyId(context)]
+            ?: R.drawable.launch_background_mineral
     }
 
     fun isValidArgb(color: Int): Boolean = Color.alpha(color) >= 0x80

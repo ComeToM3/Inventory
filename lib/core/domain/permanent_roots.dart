@@ -8,6 +8,7 @@ abstract final class PermanentRoots {
   static const goodsId = '00000000-0000-4000-8000-000000000010';
   static const stockId = '00000000-0000-4000-8000-000000000011';
   static const toBuyId = '00000000-0000-4000-8000-000000000012';
+  static const analysisId = '00000000-0000-4000-8000-000000000013';
 
   /// Default display/storage name for a newly created permanent root.
   static const defaultName = 'Inventaire';
@@ -16,10 +17,11 @@ abstract final class PermanentRoots {
     InventorySpace.goods => goodsId,
     InventorySpace.stock => stockId,
     InventorySpace.toBuy => toBuyId,
+    InventorySpace.analysis => analysisId,
   };
 
   static bool isPermanentId(String id) =>
-      id == goodsId || id == stockId || id == toBuyId;
+      id == goodsId || id == stockId || id == toBuyId || id == analysisId;
 
   static bool isPermanentNode(InventoryNode node) =>
       isPermanentId(node.id) &&

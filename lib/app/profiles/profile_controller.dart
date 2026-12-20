@@ -76,6 +76,7 @@ class ProfileController extends ChangeNotifier {
   var _phase = ProfilePhase.starting;
   var _available = <InventoryProfile>{};
   InventoryProfile? _missing;
+  String? _openFailure;
   var _busy = false;
   String? _pendingReminderId;
   String? _pendingMessage;
@@ -90,6 +91,12 @@ class ProfileController extends ChangeNotifier {
   ProfileSession? get activeSession =>
       _active == null ? null : _sessions[_active];
 
+  /// Open session of [profile], if that profile has already been opened.
+  ProfileSession? sessionFor(InventoryProfile profile) => _sessions[profile];
+
+  /// Profiles recorded as created on this device.
+  Set<InventoryProfile> get createdProfiles => Set.unmodifiable(_created);
+
   /// Engines of every open profile (reminder surface of the bell).
   Iterable<InventoryEngine> get engines =>
       _sessions.values.map((session) => session.engine);
@@ -99,6 +106,9 @@ class ProfileController extends ChangeNotifier {
 
   /// Profile whose base is missing in [ProfilePhase.failed], if any.
   InventoryProfile? get missing => _missing;
+
+  /// Cause shown when opening failed before the inventory could be used.
+  String? get openFailure => _openFailure;
 
   bool isCreated(InventoryProfile profile) =>
       _created.contains(profile) || _sessions.containsKey(profile);
@@ -129,7 +139,11 @@ class ProfileController extends ChangeNotifier {
     return message;
   }
 
-  void _setPending(InventoryProfile profile, {String? reminderId, String? message}) {
+  void _setPending(
+    InventoryProfile profile, {
+    String? reminderId,
+    String? message,
+  }) {
     _pendingFor = profile;
     _pendingReminderId = reminderId;
     _pendingMessage = message;
@@ -158,6 +172,7 @@ class ProfileController extends ChangeNotifier {
     _busy = true;
     _phase = ProfilePhase.starting;
     _missing = null;
+    _openFailure = null;
     notifyListeners();
     try {
       final fixed = fixedDatabase;
@@ -199,6 +214,7 @@ class ProfileController extends ChangeNotifier {
       }
     } on Exception catch (error) {
       debugPrint('Profils : ouverture impossible ($error).');
+      _openFailure = migrationOpenFailure(error);
       await _closeAll();
       _phase = ProfilePhase.failed;
     } finally {
@@ -219,6 +235,7 @@ class ProfileController extends ChangeNotifier {
       await _enter(profile);
     } on Exception catch (error) {
       debugPrint('Profils : ouverture impossible ($error).');
+      _openFailure = migrationOpenFailure(error);
       await _closeAll();
       _phase = ProfilePhase.failed;
     } finally {
@@ -238,6 +255,7 @@ class ProfileController extends ChangeNotifier {
       await _openExisting(_available, profile);
     } on Exception catch (error) {
       debugPrint('Profils : ouverture impossible ($error).');
+      _openFailure = migrationOpenFailure(error);
       await _closeAll();
       _phase = ProfilePhase.failed;
     } finally {
@@ -442,6 +460,26 @@ class ProfileController extends ChangeNotifier {
     unawaited(_closeAll());
     super.dispose();
   }
+
+  /// Closes every open session and waits until the bases are released.
+  /// [dispose] cannot wait; tests that delete the files afterwards use this.
+  Future<void> close() => _closeAll();
+}
+
+/// Maps a schema 26 refusal to the sentence shown at opening.
+String? migrationOpenFailure(Object error) {
+  final migration = switch (error) {
+    SchemaMigrationException() => error,
+    _ => null,
+  };
+  return switch (migration?.userMessage) {
+    SchemaMigrationMessages.integrity => AppStrings.migrationBlockedIntegrity,
+    SchemaMigrationMessages.restore => AppStrings.migrationBlockedRestore,
+    SchemaMigrationMessages.space => AppStrings.migrationBlockedSpace,
+    SchemaMigrationMessages.write => AppStrings.migrationBlockedWrite,
+    SchemaMigrationMessages.copy => AppStrings.migrationBlockedCopy,
+    _ => null,
+  };
 }
 
 class _ProfileBellSource implements BellReminderSource {

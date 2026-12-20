@@ -10,6 +10,11 @@ import '../environment/environment_catalog.dart';
 import '../environment/environment_constitution.dart';
 import '../environment/environment_links.dart';
 import 'action_models.dart';
+import 'analysis/acquisition_reprise.dart';
+import 'analysis/analysis_projection.dart';
+import 'analysis/analysis_records.dart';
+import 'analysis/analysis_view.dart';
+import 'analysis/decimal_amount.dart';
 import 'inventory_exception.dart';
 import 'inventory_models.dart';
 import 'inventory_name.dart';
@@ -22,9 +27,13 @@ import 'system_locations.dart';
 import 'title_orthography.dart';
 import 'uuid_generator.dart';
 
+part 'inventory_engine_analysis.dart';
+
 /// Optional OS reconciliation after reminder domain mutations (outside SQLite).
 typedef ReminderScheduleHook =
     Future<void> Function(ReminderScheduleRequest request);
+
+typedef _LinkedDocument = ({DocumentLinkRow link, DocumentRow document});
 
 class ReminderScheduleRequest {
   const ReminderScheduleRequest({
@@ -514,6 +523,10 @@ class InventoryEngine {
     List<NodeDocumentWrite> documents = const [],
   }) async {
     final outcome = await _run(() async {
+      // Analyse nodes are written only by their own operations (V5-REF-07 E5).
+      if (space == InventorySpace.analysis) {
+        throw const InventoryException(InventoryErrorCode.spaceMismatch);
+      }
       final normalizedName = InventoryName.normalizeForStorage(name);
       final isStock = space == InventorySpace.stock;
       final isToBuy = space == InventorySpace.toBuy;
@@ -798,7 +811,10 @@ class InventoryEngine {
   /// Records a purchase against an active need and places goods/stock.
   ///
   /// Stock destination never converts purchase count into Stock levels
-  /// (M2.1-C / D03 explicit link). Paid price is ledger-only (D06).
+  /// (M2.1-C / D03 explicit link). Paid price is never a valuation (D06).
+  /// Towards Biens, the acquisition is written in the same transaction
+  /// (V5-REF-07 §5.1); [paidPriceScope] is required when a price is paid for
+  /// more than one unit (S-13).
   Future<InventoryNode> acquireNeed(
     String needId, {
     required int quantity,
@@ -807,6 +823,7 @@ class InventoryEngine {
     String? existingStockProductId,
     StockAcquireMode stockMode = StockAcquireMode.createNew,
     int? paidPriceCents,
+    PaidPriceScope? paidPriceScope,
     NodeValuation? goodsValuation,
   }) async {
     final outcome = await _run(() async {
@@ -819,6 +836,14 @@ class InventoryEngine {
       if (paidPriceCents != null && paidPriceCents < 0) {
         throw const InventoryException(
           InventoryErrorCode.invalidFinancialValue,
+        );
+      }
+      if (destinationSpace == InventorySpace.goods &&
+          paidPriceCents != null &&
+          quantity > 1 &&
+          paidPriceScope == null) {
+        throw const InventoryException(
+          InventoryErrorCode.paidPriceScopeRequired,
         );
       }
       if (destinationSpace != InventorySpace.goods &&
@@ -1013,7 +1038,7 @@ class InventoryEngine {
           parentId: complete ? const Value(null) : const Value.absent(),
         ),
       );
-      await _insertPurchaseEvent(
+      final eventId = await _insertPurchaseEvent(
         inventoryId: inventoryId,
         needNodeId: needId,
         type: PurchaseEventType.acquire,
@@ -1025,6 +1050,17 @@ class InventoryEngine {
         destinationParentId: resolvedParentId,
         createdAt: now,
       );
+      if (destinationSpace == InventorySpace.goods) {
+        await _insertPurchaseAcquisition(
+          inventoryId: inventoryId,
+          eventId: eventId,
+          goodId: destinationNodeId,
+          quantity: quantity,
+          paidPriceCents: paidPriceCents,
+          scope: quantity == 1 ? PaidPriceScope.total : paidPriceScope,
+          createdAt: now,
+        );
+      }
       return (node: _toNode(await _requireNode(needId)), schedule: schedule);
     });
     await _emitReminderSchedule(outcome.schedule);
@@ -1307,7 +1343,7 @@ LIMIT ?
         );
   }
 
-  Future<void> _insertPurchaseEvent({
+  Future<String> _insertPurchaseEvent({
     required String inventoryId,
     required String needNodeId,
     required PurchaseEventType type,
@@ -1318,12 +1354,13 @@ LIMIT ?
     required String? destinationNodeId,
     required String? destinationParentId,
     required String createdAt,
-  }) {
-    return _db
+  }) async {
+    final id = _generateId();
+    await _db
         .into(_db.purchaseEvents)
         .insert(
           PurchaseEventsCompanion.insert(
-            id: _generateId(),
+            id: id,
             inventoryId: inventoryId,
             needNodeId: needNodeId,
             eventType: type.storageValue,
@@ -1336,6 +1373,7 @@ LIMIT ?
             createdAt: createdAt,
           ),
         );
+    return id;
   }
 
   Future<Node> _requireToBuyNeed(String nodeId) async {
@@ -1523,7 +1561,9 @@ LIMIT ?
   /// Updates fields and optionally moves / converts item kind in one
   /// transaction so a failed step never leaves a partial update committed.
   /// A non-null [documents] replaces the goods item's document set in the
-  /// same transaction (see [syncNodeDocuments]).
+  /// same transaction (see [syncNodeDocuments]). The V4 purchase fields are
+  /// not written: they are frozen reprise sources, acquisitions being the
+  /// only editable purchase data (I9, V5-DEV-04).
   Future<InventoryNode> updateAndOptionallyMove(
     String nodeId, {
     required String name,
@@ -1535,9 +1575,6 @@ LIMIT ?
     String? newParentId,
     required bool move,
     String? barcodeRef,
-    String? purchaseDate,
-    int? purchasePriceCents,
-    String? purchasePlace,
     ItemObjective? objective,
     String? photoRelPath,
     String? iconKey,
@@ -1564,9 +1601,6 @@ LIMIT ?
           valuation: valuation,
           writeAdvanced: true,
           barcodeRef: barcodeRef,
-          purchaseDate: purchaseDate,
-          purchasePriceCents: purchasePriceCents,
-          purchasePlace: purchasePlace,
           objective: nextObjective,
           photoRelPath: photoRelPath,
           iconKey: iconKey,
@@ -1744,9 +1778,6 @@ LIMIT ?
     NodeValuation? valuation,
     bool writeAdvanced = false,
     String? barcodeRef,
-    String? purchaseDate,
-    int? purchasePriceCents,
-    String? purchasePlace,
     ItemObjective objective = ItemObjective.none,
     String? photoRelPath,
     String? iconKey,
@@ -1773,12 +1804,6 @@ LIMIT ?
       _validateFinancialTotal(valuation, quantity);
     }
     final writeGoodsAdvanced = writeAdvanced && space == InventorySpace.goods;
-    if (writeGoodsAdvanced) {
-      _validateGoodsAdvanced(
-        purchaseDate: purchaseDate,
-        purchasePriceCents: purchasePriceCents,
-      );
-    }
     await _writeNode(
       nodeId,
       NodesCompanion(
@@ -1790,15 +1815,6 @@ LIMIT ?
         sentimentalValue: Value(_sentimentalRating(valuation)),
         barcodeRef: writeGoodsAdvanced
             ? Value(_normalizeOptional(barcodeRef))
-            : const Value.absent(),
-        purchaseDate: writeGoodsAdvanced
-            ? Value(purchaseDate)
-            : const Value.absent(),
-        purchasePriceCents: writeGoodsAdvanced
-            ? Value(purchasePriceCents)
-            : const Value.absent(),
-        purchasePlace: writeGoodsAdvanced
-            ? Value(_normalizeOptional(purchasePlace))
             : const Value.absent(),
         objective: writeGoodsAdvanced
             ? Value(objective.storageValue)
@@ -1978,9 +1994,10 @@ LIMIT ?
 
   /// Base structures for [contexts] (ENV-02): in Stock, then Biens, then À
   /// acheter, each place of the space's model gets one ordinary node of its
-  /// nature (location or goods container) under the node of its catalogue
-  /// parent, linked to it (ENV-03) and not yet confirmed by the user
-  /// (ENV-06).
+  /// nature (location, goods container or simple item) under the node of its
+  /// catalogue parent, linked to it (ENV-03) and not yet confirmed by the
+  /// user (ENV-06). Simple items of the initial trees are not copied to À
+  /// acheter and are never propagated.
   ///
   /// A place already linked in a space is left alone there, even renamed,
   /// moved or deleted: the user's arrangement is never recreated nor
@@ -2020,7 +2037,7 @@ LIMIT ?
     Set<UsageContext> contexts, {
     bool revisionOnly = false,
   }) async {
-    if (InventorySpace.values.every(
+    if (InventorySpace.environmentSpaces.every(
       (space) => EnvironmentCatalog.baseFor(space, contexts).isEmpty,
     )) {
       return const EnvironmentStructureOutcome();
@@ -2038,9 +2055,16 @@ LIMIT ?
       InventorySpace.goods,
       InventorySpace.toBuy,
     ]) {
-      final base = EnvironmentCatalog.baseFor(space, contexts);
-      if (base.isEmpty) continue;
       var links = await _readEnvironmentLinks();
+      // Revision still sees places of earlier referentials that remain
+      // linked, so they can be attached; it never creates unlinked ones.
+      final base = [
+        for (final place in EnvironmentCatalog.all)
+          if (place.isBaseOf(space, contexts) ||
+              (revisionOnly && links.nodeFor(space, place.id) != null))
+            place,
+      ];
+      if (base.isEmpty) continue;
       // Node standing for each place in this run; absent = branch unavailable.
       final nodeOfPlace = <String, String>{};
       for (final place in base) {
@@ -2340,7 +2364,7 @@ LIMIT ?
     final links = await _readEnvironmentLinks();
     final candidates = <String>{};
     final touched = <String>[];
-    for (final space in InventorySpace.values) {
+    for (final space in InventorySpace.environmentSpaces) {
       final linkedIds = {
         for (final MapEntry(:key, :value) in links.of(space).entries)
           if (EnvironmentCatalog.byId(key) != null) value,
@@ -2638,6 +2662,7 @@ LIMIT ?
       return;
     }
     final space = InventorySpace.parse(start.space);
+    if (!InventorySpace.environmentSpaces.contains(space)) return;
     final chain = <Node>[];
     Node? cursor = start;
     while (cursor != null && !PermanentRoots.isPermanentId(cursor.id)) {
@@ -2662,7 +2687,7 @@ LIMIT ?
       keys.add(key);
     }
     try {
-      for (final target in InventorySpace.values) {
+      for (final target in InventorySpace.environmentSpaces) {
         if (target == space) continue;
         links = await _propagateInto(target, chain, keys, space, links);
       }
@@ -2767,10 +2792,11 @@ LIMIT ?
   /// that aspect unchanged.
   Future<void> _followCorrespondents(Node before, Node after) async {
     final space = InventorySpace.parse(after.space);
+    if (!InventorySpace.environmentSpaces.contains(space)) return;
     final links = await _readEnvironmentLinks();
     final key = links.placeOf(space, after.id);
     if (key == null) return;
-    for (final target in InventorySpace.values) {
+    for (final target in InventorySpace.environmentSpaces) {
       if (target == space) continue;
       final linkedId = links.nodeFor(target, key);
       final there = linkedId == null
@@ -3001,12 +3027,12 @@ LIMIT ?
   pendingCorrespondences() => _run(() async {
     final links = await _readEnvironmentLinks();
     final pending = <({InventorySpace space, String name})>[];
-    for (final space in InventorySpace.values) {
+    for (final space in InventorySpace.environmentSpaces) {
       for (final MapEntry(:key, value: nodeId) in links.of(space).entries) {
         if (_unconfirmed.contains(nodeId)) continue;
         final node = await _activeNodeIn(space, nodeId);
         if (node == null || !_nodeType(node).canContain) continue;
-        for (final target in InventorySpace.values) {
+        for (final target in InventorySpace.environmentSpaces) {
           if (target == space || links.nodeFor(target, key) != null) {
             continue;
           }
@@ -3041,8 +3067,9 @@ LIMIT ?
   /// Node of a base structure, created without its fiche: flagged
   /// unconsulted (DON-06) and unconfirmed (ENV-06), named for [space], of
   /// [type] (by default the place's nature) with the defaults of that
-  /// nature (a goods container in Biens: quantity 1, no valuation, no
-  /// objective).
+  /// nature (a goods item or container in Biens: quantity 1, no valuation,
+  /// no objective; a Stock product: the ordinary full level of a newly
+  /// created product, never a counted quantity).
   Future<String> _insertBaseNode(
     CataloguePlace place,
     InventorySpace space,
@@ -3075,6 +3102,8 @@ LIMIT ?
             quantity: Value(
               space == InventorySpace.goods && nature.isItem
                   ? defaultItemQuantity
+                  : space == InventorySpace.stock && nature == NodeType.item
+                  ? StockLevel.full.storageQuarters
                   : null,
             ),
             condition: const Value(null),
@@ -3083,6 +3112,11 @@ LIMIT ?
             sentimentalValue: const Value(null),
             siblingOrder: Value(order),
             objective: Value(ItemObjective.none.storageValue),
+            stockUnit: Value(
+              space == InventorySpace.stock && nature == NodeType.item
+                  ? stockUnitSentinel
+                  : null,
+            ),
             awaitingSheetConsultation: const Value(true),
             createdAt: now,
             updatedAt: now,
@@ -3208,6 +3242,7 @@ LIMIT ?
       await _requireNoChildren(node);
       await _requireNoActionsInSubtree(nodeId);
       final schedule = await _deleteReminderForNodeId(nodeId);
+      await _rehostToServices(nodeId);
       await _writeNode(
         nodeId,
         NodesCompanion(
@@ -3224,8 +3259,8 @@ LIMIT ?
   }
 
   /// Permanently deletes an active node created by mistake, without history.
-  /// Returns relative paths of supporting documents that must be deleted on disk.
-  Future<List<String>> deleteNodePermanently(String nodeId) async {
+  /// Its documents are dissociated and kept (I7); see [readDeletionImpact].
+  Future<void> deleteNodePermanently(String nodeId) async {
     final outcome = await _run(() async {
       if (PermanentRoots.isPermanentId(nodeId)) {
         throw const InventoryException(
@@ -3241,15 +3276,20 @@ LIMIT ?
       _requireActive(node);
       await _requireNoChildren(node);
       await _requireNoActionsInSubtree(nodeId);
-      final docs = await _documentRowsForNode(nodeId);
-      final paths = [for (final doc in docs) doc.relPath];
+      if (InventorySpace.parse(node.space) == InventorySpace.toBuy) {
+        await _repriseNeedBeforeDeletion(nodeId);
+      }
+      await _rehostToServices(nodeId);
+      for (final row in await _documentRowsForNode(nodeId)) {
+        await _removeDocumentLink(row);
+      }
+      await _releaseAcquisitionsOf(nodeId);
       final schedule = await _deleteReminderForNodeId(nodeId);
       await (_db.delete(_db.nodes)..where((row) => row.id.equals(nodeId))).go();
       if (_unconfirmed.remove(nodeId)) await _writeUnconfirmed();
-      return (paths: paths, schedule: schedule);
+      return schedule;
     });
-    await _emitReminderSchedule(outcome.schedule);
-    return outcome.paths;
+    await _emitReminderSchedule(outcome);
   }
 
   // --- V4 Actions -----------------------------------------------------------
@@ -4065,6 +4105,7 @@ LIMIT ?
         InventorySpace.goods => 'Biens',
         InventorySpace.stock => 'Stock',
         InventorySpace.toBuy => 'À acheter',
+        InventorySpace.analysis => 'Analyse',
       },
       space: space.storageValue,
       nodeId: node.id,
@@ -4774,21 +4815,22 @@ LIMIT ?
   Future<bool> nodeHasDocuments(String nodeId) => _run(() async {
     await _requireNode(nodeId);
     final rows =
-        await (_db.select(_db.nodeDocuments)
-              ..where((doc) => doc.nodeId.equals(nodeId))
+        await (_db.select(_db.documentLinks)
+              ..where((link) => link.nodeId.equals(nodeId))
               ..limit(1))
             .get();
     return rows.isNotEmpty;
   });
 
-  /// Replaces the document set for a goods item. Returns relative paths that
-  /// were removed and should be deleted from disk by the caller.
-  Future<List<String>> syncNodeDocuments(
+  /// Replaces the document set of a goods item. A document left out is only
+  /// dissociated: the original and its file are kept, in « À traiter » when
+  /// no other association remains (I7, V5-DEV-04).
+  Future<void> syncNodeDocuments(
     String nodeId, {
     required List<NodeDocumentWrite> documents,
   }) => _run(() => _writeNodeDocuments(nodeId, documents));
 
-  Future<List<String>> _writeNodeDocuments(
+  Future<void> _writeNodeDocuments(
     String nodeId,
     List<NodeDocumentWrite> documents,
   ) async {
@@ -4802,20 +4844,16 @@ LIMIT ?
       for (final doc in documents)
         if (doc.existingId != null) doc.existingId!,
     };
-    final removedPaths = <String>[];
     if (existing.length != keepIds.length ||
         documents.any((doc) => doc.existingId == null)) {
       await _confirmBranch(nodeId);
     }
     for (final row in existing) {
-      if (!keepIds.contains(row.id)) {
-        removedPaths.add(row.relPath);
-        await (_db.delete(
-          _db.nodeDocuments,
-        )..where((doc) => doc.id.equals(row.id))).go();
+      if (!keepIds.contains(row.document.id)) {
+        await _removeDocumentLink(row);
       }
     }
-    final existingById = {for (final row in existing) row.id: row};
+    final existingById = {for (final row in existing) row.document.id: row};
     final now = _timestamp();
     for (var i = 0; i < documents.length; i++) {
       final spec = documents[i];
@@ -4825,53 +4863,112 @@ LIMIT ?
         if (row == null) {
           throw const InventoryException(InventoryErrorCode.nodeNotFound);
         }
-        if (row.sortIndex != i) {
-          await (_db.update(_db.nodeDocuments)
+        if (row.link.sortIndex != i) {
+          await (_db.update(_db.documentLinks)
+                ..where((link) => link.id.equals(row.link.id)))
+              .write(DocumentLinksCompanion(sortIndex: Value(i)));
+        }
+        final qualification = spec.qualification;
+        if (qualification != null &&
+            qualification.storageValue != row.document.qualification) {
+          await _confirmBranch(nodeId);
+          await (_db.update(_db.documents)
                 ..where((doc) => doc.id.equals(existingId)))
-              .write(NodeDocumentsCompanion(sortIndex: Value(i)));
+              .write(
+                DocumentsCompanion(
+                  qualification: Value(qualification.storageValue),
+                  updatedAt: Value(now),
+                ),
+              );
         }
         continue;
       }
+      final documentId = await _insertDocument(
+        inventoryId: inventoryId,
+        spec: spec,
+        now: now,
+      );
       await _db
-          .into(_db.nodeDocuments)
+          .into(_db.documentLinks)
           .insert(
-            NodeDocumentsCompanion.insert(
+            DocumentLinksCompanion.insert(
               id: _generateId(),
               inventoryId: inventoryId,
-              nodeId: nodeId,
-              displayName: spec.displayName.trim(),
-              relPath: spec.relPath,
-              mimeType: spec.mimeType,
-              byteSize: spec.byteSize,
+              documentId: documentId,
+              nodeId: Value(nodeId),
               sortIndex: Value(i),
               createdAt: now,
             ),
           );
     }
-    return removedPaths;
   }
 
-  Future<List<NodeDocumentRow>> _documentRowsForNode(String nodeId) {
-    return (_db.select(_db.nodeDocuments)
-          ..where((doc) => doc.nodeId.equals(nodeId))
+  /// Inserts a new original added from a sheet (Bien or acquisition).
+  Future<String> _insertDocument({
+    required String inventoryId,
+    required NodeDocumentWrite spec,
+    required String now,
+  }) async {
+    final documentId = _generateId();
+    await _db
+        .into(_db.documents)
+        .insert(
+          DocumentsCompanion.insert(
+            id: documentId,
+            inventoryId: inventoryId,
+            relPath: spec.relPath,
+            displayName: spec.displayName.trim(),
+            mimeType: spec.mimeType,
+            byteSize: spec.byteSize,
+            contentSha256: Value(spec.contentSha256),
+            qualification: Value(
+              (spec.qualification ?? DocumentQualification.unqualified)
+                  .storageValue,
+            ),
+            origin: 'fiche',
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    return documentId;
+  }
+
+  /// Removes one link. The document is never deleted here (I7): only an
+  /// explicit document deletion removes an original.
+  Future<void> _removeDocumentLink(_LinkedDocument row) async {
+    await (_db.delete(
+      _db.documentLinks,
+    )..where((link) => link.id.equals(row.link.id))).go();
+  }
+
+  Future<List<_LinkedDocument>> _documentRowsForNode(String nodeId) async {
+    final links = _db.documentLinks;
+    final query =
+        _db.select(links).join([
+            innerJoin(_db.documents, _db.documents.id.equalsExp(links.documentId)),
+          ])
+          ..where(links.nodeId.equals(nodeId))
           ..orderBy([
-            (doc) =>
-                OrderingTerm(expression: doc.sortIndex, mode: OrderingMode.asc),
-            (doc) => OrderingTerm(expression: doc.createdAt),
-          ]))
-        .get();
+            OrderingTerm.asc(links.sortIndex),
+            OrderingTerm.asc(links.createdAt),
+          ]);
+    return [
+      for (final row in await query.get())
+        (link: row.readTable(links), document: row.readTable(_db.documents)),
+    ];
   }
 
-  static NodeDocument _toDocument(NodeDocumentRow row) {
+  static NodeDocument _toDocument(_LinkedDocument row) {
     return NodeDocument(
-      id: row.id,
-      nodeId: row.nodeId,
-      displayName: row.displayName,
-      relPath: row.relPath,
-      mimeType: row.mimeType,
-      byteSize: row.byteSize,
-      sortIndex: row.sortIndex,
-      createdAt: _parseDate(row.createdAt),
+      id: row.document.id,
+      nodeId: row.link.nodeId!,
+      displayName: row.document.displayName,
+      relPath: row.document.relPath,
+      mimeType: row.document.mimeType,
+      byteSize: row.document.byteSize,
+      sortIndex: row.link.sortIndex,
+      createdAt: _parseDate(row.document.createdAt),
+      qualification: DocumentQualification.parse(row.document.qualification),
     );
   }
 

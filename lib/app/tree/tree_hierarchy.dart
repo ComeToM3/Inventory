@@ -41,23 +41,34 @@ abstract final class TreeHierarchy {
   static Color get strokeColor => InventoryColors.treeGuide;
 
   /// Zone B — financial / heart / stock level.
-  static const priceColumnWidth = 56.0;
+  static const priceColumnWidth = 64.0;
 
   /// Optional reminder frequency trailing (`N` + bell, V4-05-C4).
-  static const reminderColumnWidth = 44.0;
+  static const reminderColumnWidth = 52.0;
 
-  /// Zone C — `+` / edit / confirm (40 dp touch).
-  static const actionColumnWidth = 40.0;
+  /// Zone C — `+` / edit / confirm.
+  static const actionColumnWidth = 48.0;
 
   /// Minimum row height shared by Biens / Stock / À acheter / Actions so
   /// title lines, trailing columns and guides share one density grammar.
-  static const minRowHeight = 40.0;
+  /// V5-CONS-12: ~20 % above the former 40 dp floor. Sub-line height is
+  /// independent (`secondaryRowHeight`).
+  static const minRowHeight = 48.0;
+
+  /// Informational sub-line density — unchanged by the main-row increase.
+  static const secondaryRowHeight = 34.0;
 
   /// Default item / action leaf title padding (Biens possessions, etc.).
-  static const contentVerticalPadding = 6.0;
+  static const contentVerticalPadding = 7.0;
 
   /// Received title size for all tree labels (do not shrink for density).
-  static const titleFontSize = 15.0;
+  static const titleFontSize = 16.0;
+
+  /// Directly manipulable Zone B / reminder characteristics.
+  static const characteristicFontSize = 14.0;
+  static const characteristicIconSize = 17.0;
+  static const heartGlyphSize = 24.0;
+  static const rouletteHeight = 40.0;
 
   /// Location / structural rows: compactness via vertical padding only.
   /// Expanded parents yield more room to children.

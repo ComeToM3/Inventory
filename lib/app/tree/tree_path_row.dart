@@ -24,6 +24,8 @@ class TreePathRow extends StatelessWidget {
     required this.directChildrenFor,
     required this.onSegmentTap,
     this.wrapSegment,
+    this.value,
+    this.valueLabel,
   });
 
   final List<InventoryNode> nodes;
@@ -33,6 +35,11 @@ class TreePathRow extends StatelessWidget {
   final List<InventoryNode>? Function(String nodeId) directChildrenFor;
   final ValueChanged<InventoryNode> onSegmentTap;
   final Widget Function(InventoryNode node, Widget segment)? wrapSegment;
+
+  /// Zone B content of the deepest node (Analyse branch amount); spaces
+  /// without one leave the row unchanged.
+  final Widget? value;
+  final String? valueLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -166,6 +173,13 @@ class TreePathRow extends StatelessWidget {
                 ],
               ),
             ),
+            if (value != null)
+              SizedBox(
+                width: MediaQuery.textScalerOf(
+                  context,
+                ).scale(TreeHierarchy.priceColumnWidth),
+                child: Center(child: value),
+              ),
             const SizedBox(
               width: TreeHierarchy.actionColumnWidth,
               height: TreeHierarchy.minRowHeight,
@@ -177,7 +191,7 @@ class TreePathRow extends StatelessWidget {
 
     return Semantics(
       container: true,
-      label: pathLabel,
+      label: valueLabel == null ? pathLabel : '$pathLabel, $valueLabel',
       excludeSemantics: true,
       child: body,
     );

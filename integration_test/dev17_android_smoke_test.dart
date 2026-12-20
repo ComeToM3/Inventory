@@ -48,7 +48,7 @@ void main() {
     await createFromFab(AppStrings.locationType, 'Maison');
     expect(find.text('Maison'), findsWidgets);
 
-    await tester.tap(find.byTooltip(AppStrings.addInside('Maison')));
+    await tester.tap(find.bySemanticsLabel(AppStrings.add).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text(AppStrings.locationType));
     await tester.pumpAndSettle();
@@ -58,7 +58,7 @@ void main() {
     await tester.tap(find.text(AppStrings.create));
     await tester.pumpAndSettle(const Duration(seconds: 2));
 
-    await tester.tap(find.byTooltip(AppStrings.addInside('Maison')));
+    await tester.tap(find.bySemanticsLabel(AppStrings.add).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text(AppStrings.itemType));
     await tester.pumpAndSettle();
@@ -68,7 +68,7 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 2));
     expect(find.text(AppStrings.listPrice(2500)), findsNothing);
 
-    await tester.tap(find.byTooltip(AppStrings.addInside('Maison')));
+    await tester.tap(find.bySemanticsLabel(AppStrings.add).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text(AppStrings.itemType));
     await tester.pumpAndSettle();
@@ -83,7 +83,7 @@ void main() {
     // Trailing own price + optional parent subtree total may both show `25 $`.
     expect(find.text(AppStrings.listPrice(2500)), findsWidgets);
 
-    await tester.tap(find.byTooltip(AppStrings.addInside('Maison')));
+    await tester.tap(find.bySemanticsLabel(AppStrings.add).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text(AppStrings.itemContainerType));
     await tester.pumpAndSettle();

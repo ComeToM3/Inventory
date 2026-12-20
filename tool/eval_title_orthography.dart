@@ -1,9 +1,7 @@
 // ignore_for_file: avoid_print
 // Host-side corpus probe for V3-03-C. Not a permanent automated test suite.
-import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 
 final exact = <String>{};
 final uniqueFolded = <String, String>{};
@@ -210,11 +208,6 @@ void main() {
     } else {
       print('MISS [$kind] "$input" -> "$got" (ref "$expected")');
       // Count as wrong only if we changed identity badly
-      final changed = got.toLowerCase() !=
-          input
-              .split(' ')
-              .map((w) => presentWord(w == w.toLowerCase() ? w : w).toLowerCase())
-              .join(' ');
       // simpler: if got differs from title-case-only of input and from expected
       final titleOnly = input
           .split(' ')

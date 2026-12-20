@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../core/domain/analysis/analysis_records.dart';
 import 'app_strings.dart';
 import 'inventory_ui.dart' show inventoryGoodsOutlinedStyle;
 import 'inventory_valuation_field.dart' show valuationControlHeight;
@@ -26,7 +27,10 @@ class GoodsMainPhotoField extends StatelessWidget {
   final bool busy;
   final VoidCallback onPickGallery;
   final VoidCallback onPickCamera;
-  final VoidCallback onPickDocument;
+
+  /// The add choice is the qualification (R1): « Facture ou reçu d’achat »
+  /// or « Autre document ».
+  final ValueChanged<DocumentQualification> onPickDocument;
   final VoidCallback onRemove;
 
   @override
@@ -71,13 +75,29 @@ class GoodsMainPhotoField extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: OutlinedButton.icon(
-                  style: inventoryGoodsOutlinedStyle(),
-                  onPressed: canAct ? onPickDocument : null,
-                  icon: const Icon(Icons.attach_file, size: 18),
-                  label: const Text(
-                    AppStrings.documentAction,
-                    overflow: TextOverflow.ellipsis,
+                child: MenuAnchor(
+                  menuChildren: [
+                    for (final qualification in const [
+                      DocumentQualification.purchaseProof,
+                      DocumentQualification.other,
+                    ])
+                      MenuItemButton(
+                        onPressed: () => onPickDocument(qualification),
+                        child: Text(
+                          AppStrings.documentQualificationLabel(qualification),
+                        ),
+                      ),
+                  ],
+                  builder: (context, menu, _) => OutlinedButton.icon(
+                    style: inventoryGoodsOutlinedStyle(),
+                    onPressed: canAct
+                        ? () => menu.isOpen ? menu.close() : menu.open()
+                        : null,
+                    icon: const Icon(Icons.attach_file, size: 18),
+                    label: const Text(
+                      AppStrings.documentAction,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
               ),

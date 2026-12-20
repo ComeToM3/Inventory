@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/reminders/reminder_scheduler.dart';
 import '../app_strings.dart';
+import 'reminder_notification_preview.dart';
 import 'settings_page_layout.dart';
 import '../inventory_dialog.dart';
 
@@ -136,6 +137,23 @@ class _RemindersSettingsPageState extends State<RemindersSettingsPage>
     await _refresh();
   }
 
+  static String? _intervention(String statusKey, Object? status) {
+    if (status == 'available' || status == 'unused') return null;
+    return switch (statusKey) {
+      'notificationsStatus' => AppStrings.remindersCapNotificationsOff,
+      'exactAlarmStatus' => AppStrings.remindersCapExactOff,
+      'backgroundStatus' => AppStrings.remindersCapBackgroundOff,
+      'nativeBannerStatus' => AppStrings.remindersCapBannerOff,
+      'soundStatus' => AppStrings.remindersCapSoundOff,
+      'vibrationStatus' => AppStrings.remindersCapVibrationOff,
+      'lockscreenStatus' => AppStrings.remindersCapLockscreenOff,
+      'persistentBannerStatus' => AppStrings.remindersCapOverlayOff,
+      'dndStatus' => AppStrings.remindersCapDndOff,
+      'contextualUsageStatus' => AppStrings.remindersCapUsageOff,
+      _ => null,
+    };
+  }
+
   Widget _capabilityCard({
     required String title,
     required String benefit,
@@ -148,6 +166,7 @@ class _RemindersSettingsPageState extends State<RemindersSettingsPage>
     final statusColor = essential && ReminderCapabilities.isInsufficient(status)
         ? theme.colorScheme.error
         : theme.colorScheme.primary;
+    final intervention = _intervention(statusKey, status);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -168,6 +187,10 @@ class _RemindersSettingsPageState extends State<RemindersSettingsPage>
           ),
           const SizedBox(height: 4),
           Text(benefit, style: theme.textTheme.bodySmall),
+          if (intervention != null) ...[
+            const SizedBox(height: 4),
+            Text(intervention, style: theme.textTheme.bodySmall),
+          ],
           if (actions.isNotEmpty) ...[
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: actions),
@@ -206,8 +229,15 @@ class _RemindersSettingsPageState extends State<RemindersSettingsPage>
             child: Text('…'),
           )
         else ...[
+          const SizedBox(height: 16),
+          ReminderNotificationPreview(caps: _caps),
           const SettingsGroupHeader(AppStrings.remindersGroupEssential),
           const SizedBox(height: 4),
+          Text(
+            AppStrings.remindersGroupEssentialHelp,
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
           _capabilityCard(
             title: AppStrings.remindersCapNotifications,
             benefit: AppStrings.remindersCapNotificationsBenefit,
@@ -244,6 +274,11 @@ class _RemindersSettingsPageState extends State<RemindersSettingsPage>
           ),
           const SettingsGroupHeader(AppStrings.remindersGroupPresentation),
           const SizedBox(height: 4),
+          Text(
+            AppStrings.remindersGroupPresentationHelp,
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
           _capabilityCard(
             title: AppStrings.remindersCapNativeBanner,
             benefit: AppStrings.remindersCapNativeBannerBenefit,
@@ -302,6 +337,11 @@ class _RemindersSettingsPageState extends State<RemindersSettingsPage>
           ),
           const SettingsGroupHeader(AppStrings.remindersGroupContext),
           const SizedBox(height: 4),
+          Text(
+            AppStrings.remindersGroupContextHelp,
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
           _capabilityCard(
             title: AppStrings.remindersCapDnd,
             benefit: AppStrings.remindersCapDndBenefit,

@@ -7,6 +7,7 @@ import 'package:inventory/core/backup/backup_codec.dart';
 import 'package:inventory/core/backup/backup_contract.dart';
 import 'package:inventory/core/backup/backup_payload.dart';
 import 'package:inventory/core/backup/backup_restorer.dart';
+import 'package:inventory/core/backup/backup_snapshot_reader.dart';
 import 'package:inventory/core/database/inventory_database.dart';
 import 'package:inventory/core/domain/inventory_engine.dart';
 import 'package:inventory/core/domain/inventory_models.dart';
@@ -79,17 +80,30 @@ void main() {
     );
     await sourceDb.customStatement(
       '''
-      INSERT INTO node_documents
-      (id, inventory_id, node_id, display_name, rel_path, mime_type, byte_size, sort_index, created_at)
-      VALUES (?, (SELECT id FROM inventories LIMIT 1), ?, ?, ?, ?, ?, 0, ?)
+      INSERT INTO documents
+      (id, inventory_id, rel_path, display_name, mime_type, byte_size, origin, created_at, updated_at)
+      VALUES (?, (SELECT id FROM inventories LIMIT 1), ?, ?, ?, ?, 'fiche', ?, ?)
       ''',
       [
         '00000000-0000-4000-8000-000000000090',
-        item.id,
-        'bill.pdf',
         'documents/bill.pdf',
+        'bill.pdf',
         'application/pdf',
         docFile.lengthSync(),
+        DateTime.utc(2026, 11, 21, 12).toIso8601String(),
+        DateTime.utc(2026, 11, 21, 12).toIso8601String(),
+      ],
+    );
+    await sourceDb.customStatement(
+      '''
+      INSERT INTO document_links
+      (id, inventory_id, document_id, node_id, sort_index, created_at)
+      VALUES (?, (SELECT id FROM inventories LIMIT 1), ?, ?, 0, ?)
+      ''',
+      [
+        '00000000-0000-4000-8000-000000000091',
+        '00000000-0000-4000-8000-000000000090',
+        item.id,
         DateTime.utc(2026, 11, 21, 12).toIso8601String(),
       ],
     );
@@ -114,7 +128,7 @@ void main() {
     final nodes = await sourceDb.select(sourceDb.nodes).get();
     final inv = await sourceDb.select(sourceDb.inventories).getSingle();
     final prefs = await sourceDb.select(sourceDb.appPreferences).get();
-    final documents = await sourceDb.select(sourceDb.nodeDocuments).get();
+    final stored = await BackupSnapshotReader(sourceDb).read();
     final snapshot = BackupSnapshot(
       inventory: {
         'id': inv.id,
@@ -156,6 +170,7 @@ void main() {
             'withdrawn_at': n.withdrawnAt,
             'created_at': n.createdAt,
             'updated_at': n.updatedAt,
+            'host_node_id': n.hostNodeId,
           },
       ],
       categories: const [],
@@ -163,20 +178,8 @@ void main() {
       appPreferences: [
         for (final r in prefs) {'key': r.key, 'value': r.value},
       ],
-      nodeDocuments: [
-        for (final r in documents)
-          {
-            'id': r.id,
-            'inventory_id': r.inventoryId,
-            'node_id': r.nodeId,
-            'display_name': r.displayName,
-            'rel_path': r.relPath,
-            'mime_type': r.mimeType,
-            'byte_size': r.byteSize,
-            'sort_index': r.sortIndex,
-            'created_at': r.createdAt,
-          },
-      ],
+      documents: stored.documents,
+      documentLinks: stored.documentLinks,
       mediaFiles: [photoEntry, docEntry],
     );
 

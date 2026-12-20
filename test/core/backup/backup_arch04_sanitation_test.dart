@@ -128,7 +128,8 @@ void main() {
           ...snapshot.appPreferences,
           {'key': 'show_advanced_by_default', 'value': '1'},
         ],
-        nodeDocuments: snapshot.nodeDocuments,
+        documents: snapshot.documents,
+        documentLinks: snapshot.documentLinks,
         mediaFiles: snapshot.mediaFiles,
       );
       final legacyBytes = BackupCodec.encodeFile(

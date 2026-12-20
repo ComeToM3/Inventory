@@ -10,7 +10,6 @@ import '../core/domain/inventory_name.dart';
 import '../core/domain/permanent_roots.dart';
 import '../core/domain/purchase_models.dart';
 import '../core/domain/stock_quantity.dart';
-import '../core/media/goods_document_store.dart';
 import '../core/media/goods_photo_store.dart';
 
 /// Result of resolving a long-press drop on the tree.
@@ -629,9 +628,6 @@ class InventoryTreeController extends ChangeNotifier {
     String? newParentId,
     required bool move,
     String? barcodeRef,
-    String? purchaseDate,
-    int? purchasePriceCents,
-    String? purchasePlace,
     ItemObjective objective = ItemObjective.none,
     String? photoRelPath,
     String? iconKey,
@@ -652,9 +648,6 @@ class InventoryTreeController extends ChangeNotifier {
       newParentId: newParentId,
       move: move,
       barcodeRef: barcodeRef,
-      purchaseDate: purchaseDate,
-      purchasePriceCents: purchasePriceCents,
-      purchasePlace: purchasePlace,
       objective: objective,
       photoRelPath: photoRelPath,
       iconKey: iconKey,
@@ -749,9 +742,6 @@ class InventoryTreeController extends ChangeNotifier {
           newParentId: current.parentId,
           move: false,
           barcodeRef: current.barcodeRef,
-          purchaseDate: current.purchaseDate,
-          purchasePriceCents: current.purchasePriceCents,
-          purchasePlace: current.purchasePlace,
           objective: objective,
           photoRelPath: current.photoRelPath,
           iconKey: current.iconKey,
@@ -792,9 +782,6 @@ class InventoryTreeController extends ChangeNotifier {
           newParentId: current.parentId,
           move: false,
           barcodeRef: current.barcodeRef,
-          purchaseDate: current.purchaseDate,
-          purchasePriceCents: current.purchasePriceCents,
-          purchasePlace: current.purchasePlace,
           objective: current.objective,
           photoRelPath: current.photoRelPath,
           iconKey: current.iconKey,
@@ -831,18 +818,22 @@ class InventoryTreeController extends ChangeNotifier {
         return withdrawn;
       });
 
-  /// Permanently deletes an active node and removes it from the tree cache.
   Future<bool> hasDocuments(String nodeId) => _engine.nodeHasDocuments(nodeId);
 
+  Future<bool> hasAcquisitionInfo(String nodeId) =>
+      _engine.nodeHasAcquisitionInfo(nodeId);
+
+  /// What an error deletion of [nodeId] would remove or move (S-50).
+  Future<NodeDeletionImpact> readDeletionImpact(String nodeId) =>
+      _engine.readDeletionImpact(nodeId);
+
+  /// Permanently deletes an active node and removes it from the tree cache.
+  /// Its documents are kept (I7).
   Future<void> deleteNodePermanently(String nodeId) =>
       _trackOperation(() async {
         final previous = await _engine.getNode(nodeId);
-        final docPaths = await _engine.deleteNodePermanently(nodeId);
+        await _engine.deleteNodePermanently(nodeId);
         await GoodsPhotoStore().deleteRel(previous.photoRelPath);
-        final docs = GoodsDocumentStore();
-        for (final path in docPaths) {
-          await docs.deleteRel(path);
-        }
         if (_disposed) return;
         _invalidateSubtreeTotals();
         _detachFromParentCache(previous.parentId, nodeId);
@@ -857,7 +848,7 @@ class InventoryTreeController extends ChangeNotifier {
   Future<bool> nodeHasDocuments(String nodeId) =>
       _trackOperation(() => _engine.nodeHasDocuments(nodeId));
 
-  Future<List<String>> syncNodeDocuments(
+  Future<void> syncNodeDocuments(
     String nodeId, {
     required List<NodeDocumentWrite> documents,
   }) => _trackOperation(
@@ -1018,6 +1009,7 @@ class InventoryTreeController extends ChangeNotifier {
     String? existingStockProductId,
     StockAcquireMode stockMode = StockAcquireMode.createNew,
     int? paidPriceCents,
+    PaidPriceScope? paidPriceScope,
     NodeValuation? goodsValuation,
   }) => _trackOperation(() async {
     final before = await _engine.getNode(needId);
@@ -1030,6 +1022,7 @@ class InventoryTreeController extends ChangeNotifier {
       existingStockProductId: existingStockProductId,
       stockMode: stockMode,
       paidPriceCents: paidPriceCents,
+      paidPriceScope: paidPriceScope,
       goodsValuation: goodsValuation,
     );
     if (_disposed) return node;

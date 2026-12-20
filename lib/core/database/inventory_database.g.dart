@@ -650,6 +650,17 @@ class $NodesTable extends Nodes with TableInfo<$NodesTable, Node> {
         ),
         defaultValue: const Constant(false),
       );
+  static const VerificationMeta _hostNodeIdMeta = const VerificationMeta(
+    'hostNodeId',
+  );
+  @override
+  late final GeneratedColumn<String> hostNodeId = GeneratedColumn<String>(
+    'host_node_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -681,6 +692,7 @@ class $NodesTable extends Nodes with TableInfo<$NodesTable, Node> {
     createdAt,
     updatedAt,
     awaitingSheetConsultation,
+    hostNodeId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -919,6 +931,15 @@ class $NodesTable extends Nodes with TableInfo<$NodesTable, Node> {
         ),
       );
     }
+    if (data.containsKey('host_node_id')) {
+      context.handle(
+        _hostNodeIdMeta,
+        hostNodeId.isAcceptableOrUnknown(
+          data['host_node_id']!,
+          _hostNodeIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1048,6 +1069,10 @@ class $NodesTable extends Nodes with TableInfo<$NodesTable, Node> {
         DriftSqlType.bool,
         data['${effectivePrefix}awaiting_sheet_consultation'],
       )!,
+      hostNodeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}host_node_id'],
+      ),
     );
   }
 
@@ -1118,6 +1143,11 @@ class Node extends DataClass implements Insertable<Node> {
   /// V4-ACT-05 / §3.8: true until the first full sheet open for this node.
   /// Existing rows migrate to false (not arbitrarily "unconsulted").
   final bool awaitingSheetConsultation;
+
+  /// V5 Analyse: good hosting an immaterial element (`analysis` item whose
+  /// parent is the Analyse root). That the host is a good is checked by the
+  /// engine and backup validation.
+  final String? hostNodeId;
   const Node({
     required this.id,
     required this.inventoryId,
@@ -1148,6 +1178,7 @@ class Node extends DataClass implements Insertable<Node> {
     required this.createdAt,
     required this.updatedAt,
     required this.awaitingSheetConsultation,
+    this.hostNodeId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1219,6 +1250,9 @@ class Node extends DataClass implements Insertable<Node> {
     map['awaiting_sheet_consultation'] = Variable<bool>(
       awaitingSheetConsultation,
     );
+    if (!nullToAbsent || hostNodeId != null) {
+      map['host_node_id'] = Variable<String>(hostNodeId);
+    }
     return map;
   }
 
@@ -1289,6 +1323,9 @@ class Node extends DataClass implements Insertable<Node> {
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       awaitingSheetConsultation: Value(awaitingSheetConsultation),
+      hostNodeId: hostNodeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hostNodeId),
     );
   }
 
@@ -1331,6 +1368,7 @@ class Node extends DataClass implements Insertable<Node> {
       awaitingSheetConsultation: serializer.fromJson<bool>(
         json['awaitingSheetConsultation'],
       ),
+      hostNodeId: serializer.fromJson<String?>(json['hostNodeId']),
     );
   }
   @override
@@ -1368,6 +1406,7 @@ class Node extends DataClass implements Insertable<Node> {
       'awaitingSheetConsultation': serializer.toJson<bool>(
         awaitingSheetConsultation,
       ),
+      'hostNodeId': serializer.toJson<String?>(hostNodeId),
     };
   }
 
@@ -1401,6 +1440,7 @@ class Node extends DataClass implements Insertable<Node> {
     String? createdAt,
     String? updatedAt,
     bool? awaitingSheetConsultation,
+    Value<String?> hostNodeId = const Value.absent(),
   }) => Node(
     id: id ?? this.id,
     inventoryId: inventoryId ?? this.inventoryId,
@@ -1448,6 +1488,7 @@ class Node extends DataClass implements Insertable<Node> {
     updatedAt: updatedAt ?? this.updatedAt,
     awaitingSheetConsultation:
         awaitingSheetConsultation ?? this.awaitingSheetConsultation,
+    hostNodeId: hostNodeId.present ? hostNodeId.value : this.hostNodeId,
   );
   Node copyWithCompanion(NodesCompanion data) {
     return Node(
@@ -1510,6 +1551,9 @@ class Node extends DataClass implements Insertable<Node> {
       awaitingSheetConsultation: data.awaitingSheetConsultation.present
           ? data.awaitingSheetConsultation.value
           : this.awaitingSheetConsultation,
+      hostNodeId: data.hostNodeId.present
+          ? data.hostNodeId.value
+          : this.hostNodeId,
     );
   }
 
@@ -1544,7 +1588,8 @@ class Node extends DataClass implements Insertable<Node> {
           ..write('withdrawnAt: $withdrawnAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('awaitingSheetConsultation: $awaitingSheetConsultation')
+          ..write('awaitingSheetConsultation: $awaitingSheetConsultation, ')
+          ..write('hostNodeId: $hostNodeId')
           ..write(')'))
         .toString();
   }
@@ -1580,6 +1625,7 @@ class Node extends DataClass implements Insertable<Node> {
     createdAt,
     updatedAt,
     awaitingSheetConsultation,
+    hostNodeId,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -1613,7 +1659,8 @@ class Node extends DataClass implements Insertable<Node> {
           other.withdrawnAt == this.withdrawnAt &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
-          other.awaitingSheetConsultation == this.awaitingSheetConsultation);
+          other.awaitingSheetConsultation == this.awaitingSheetConsultation &&
+          other.hostNodeId == this.hostNodeId);
 }
 
 class NodesCompanion extends UpdateCompanion<Node> {
@@ -1646,6 +1693,7 @@ class NodesCompanion extends UpdateCompanion<Node> {
   final Value<String> createdAt;
   final Value<String> updatedAt;
   final Value<bool> awaitingSheetConsultation;
+  final Value<String?> hostNodeId;
   final Value<int> rowid;
   const NodesCompanion({
     this.id = const Value.absent(),
@@ -1677,6 +1725,7 @@ class NodesCompanion extends UpdateCompanion<Node> {
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.awaitingSheetConsultation = const Value.absent(),
+    this.hostNodeId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   NodesCompanion.insert({
@@ -1709,6 +1758,7 @@ class NodesCompanion extends UpdateCompanion<Node> {
     required String createdAt,
     required String updatedAt,
     this.awaitingSheetConsultation = const Value.absent(),
+    this.hostNodeId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        inventoryId = Value(inventoryId),
@@ -1746,6 +1796,7 @@ class NodesCompanion extends UpdateCompanion<Node> {
     Expression<String>? createdAt,
     Expression<String>? updatedAt,
     Expression<bool>? awaitingSheetConsultation,
+    Expression<String>? hostNodeId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1781,6 +1832,7 @@ class NodesCompanion extends UpdateCompanion<Node> {
       if (updatedAt != null) 'updated_at': updatedAt,
       if (awaitingSheetConsultation != null)
         'awaiting_sheet_consultation': awaitingSheetConsultation,
+      if (hostNodeId != null) 'host_node_id': hostNodeId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1815,6 +1867,7 @@ class NodesCompanion extends UpdateCompanion<Node> {
     Value<String>? createdAt,
     Value<String>? updatedAt,
     Value<bool>? awaitingSheetConsultation,
+    Value<String?>? hostNodeId,
     Value<int>? rowid,
   }) {
     return NodesCompanion(
@@ -1848,6 +1901,7 @@ class NodesCompanion extends UpdateCompanion<Node> {
       updatedAt: updatedAt ?? this.updatedAt,
       awaitingSheetConsultation:
           awaitingSheetConsultation ?? this.awaitingSheetConsultation,
+      hostNodeId: hostNodeId ?? this.hostNodeId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1944,6 +1998,9 @@ class NodesCompanion extends UpdateCompanion<Node> {
         awaitingSheetConsultation.value,
       );
     }
+    if (hostNodeId.present) {
+      map['host_node_id'] = Variable<String>(hostNodeId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1982,6 +2039,7 @@ class NodesCompanion extends UpdateCompanion<Node> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('awaitingSheetConsultation: $awaitingSheetConsultation, ')
+          ..write('hostNodeId: $hostNodeId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5315,12 +5373,12 @@ class AppPreferencesCompanion extends UpdateCompanion<AppPreference> {
   }
 }
 
-class $NodeDocumentsTable extends NodeDocuments
-    with TableInfo<$NodeDocumentsTable, NodeDocumentRow> {
+class $DocumentsTable extends Documents
+    with TableInfo<$DocumentsTable, DocumentRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $NodeDocumentsTable(this.attachedDatabase, [this._alias]);
+  $DocumentsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
@@ -5344,14 +5402,17 @@ class $NodeDocumentsTable extends NodeDocuments
       'REFERENCES inventories (id) ON DELETE RESTRICT',
     ),
   );
-  static const VerificationMeta _nodeIdMeta = const VerificationMeta('nodeId');
+  static const VerificationMeta _relPathMeta = const VerificationMeta(
+    'relPath',
+  );
   @override
-  late final GeneratedColumn<String> nodeId = GeneratedColumn<String>(
-    'node_id',
+  late final GeneratedColumn<String> relPath = GeneratedColumn<String>(
+    'rel_path',
     aliasedName,
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
   static const VerificationMeta _displayNameMeta = const VerificationMeta(
     'displayName',
@@ -5359,17 +5420,6 @@ class $NodeDocumentsTable extends NodeDocuments
   @override
   late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
     'display_name',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _relPathMeta = const VerificationMeta(
-    'relPath',
-  );
-  @override
-  late final GeneratedColumn<String> relPath = GeneratedColumn<String>(
-    'rel_path',
     aliasedName,
     false,
     type: DriftSqlType.string,
@@ -5396,6 +5446,1736 @@ class $NodeDocumentsTable extends NodeDocuments
     false,
     type: DriftSqlType.int,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contentSha256Meta = const VerificationMeta(
+    'contentSha256',
+  );
+  @override
+  late final GeneratedColumn<String> contentSha256 = GeneratedColumn<String>(
+    'content_sha256',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _qualificationMeta = const VerificationMeta(
+    'qualification',
+  );
+  @override
+  late final GeneratedColumn<String> qualification = GeneratedColumn<String>(
+    'qualification',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('unqualified'),
+  );
+  static const VerificationMeta _originMeta = const VerificationMeta('origin');
+  @override
+  late final GeneratedColumn<String> origin = GeneratedColumn<String>(
+    'origin',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceRefMeta = const VerificationMeta(
+    'sourceRef',
+  );
+  @override
+  late final GeneratedColumn<String> sourceRef = GeneratedColumn<String>(
+    'source_ref',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<String> updatedAt = GeneratedColumn<String>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    inventoryId,
+    relPath,
+    displayName,
+    mimeType,
+    byteSize,
+    contentSha256,
+    qualification,
+    origin,
+    sourceRef,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'documents';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DocumentRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('inventory_id')) {
+      context.handle(
+        _inventoryIdMeta,
+        inventoryId.isAcceptableOrUnknown(
+          data['inventory_id']!,
+          _inventoryIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_inventoryIdMeta);
+    }
+    if (data.containsKey('rel_path')) {
+      context.handle(
+        _relPathMeta,
+        relPath.isAcceptableOrUnknown(data['rel_path']!, _relPathMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_relPathMeta);
+    }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_displayNameMeta);
+    }
+    if (data.containsKey('mime_type')) {
+      context.handle(
+        _mimeTypeMeta,
+        mimeType.isAcceptableOrUnknown(data['mime_type']!, _mimeTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mimeTypeMeta);
+    }
+    if (data.containsKey('byte_size')) {
+      context.handle(
+        _byteSizeMeta,
+        byteSize.isAcceptableOrUnknown(data['byte_size']!, _byteSizeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_byteSizeMeta);
+    }
+    if (data.containsKey('content_sha256')) {
+      context.handle(
+        _contentSha256Meta,
+        contentSha256.isAcceptableOrUnknown(
+          data['content_sha256']!,
+          _contentSha256Meta,
+        ),
+      );
+    }
+    if (data.containsKey('qualification')) {
+      context.handle(
+        _qualificationMeta,
+        qualification.isAcceptableOrUnknown(
+          data['qualification']!,
+          _qualificationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('origin')) {
+      context.handle(
+        _originMeta,
+        origin.isAcceptableOrUnknown(data['origin']!, _originMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_originMeta);
+    }
+    if (data.containsKey('source_ref')) {
+      context.handle(
+        _sourceRefMeta,
+        sourceRef.isAcceptableOrUnknown(data['source_ref']!, _sourceRefMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {inventoryId, id},
+  ];
+  @override
+  DocumentRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DocumentRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      inventoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}inventory_id'],
+      )!,
+      relPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rel_path'],
+      )!,
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      )!,
+      mimeType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mime_type'],
+      )!,
+      byteSize: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}byte_size'],
+      )!,
+      contentSha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content_sha256'],
+      ),
+      qualification: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}qualification'],
+      )!,
+      origin: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origin'],
+      )!,
+      sourceRef: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_ref'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DocumentsTable createAlias(String alias) {
+    return $DocumentsTable(attachedDatabase, alias);
+  }
+}
+
+class DocumentRow extends DataClass implements Insertable<DocumentRow> {
+  final String id;
+  final String inventoryId;
+
+  /// Relative path under the profile root (`documents/….ext`).
+  final String relPath;
+
+  /// Original display name when available.
+  final String displayName;
+  final String mimeType;
+  final int byteSize;
+
+  /// Lowercase hex SHA-256 of the file; null until computed (migrated rows).
+  final String? contentSha256;
+
+  /// purchase_proof | other | unqualified
+  final String qualification;
+
+  /// fiche | import | share | migration | restore
+  final String origin;
+
+  /// Unique with [origin] when present (idempotent reception).
+  final String? sourceRef;
+  final String createdAt;
+  final String updatedAt;
+  const DocumentRow({
+    required this.id,
+    required this.inventoryId,
+    required this.relPath,
+    required this.displayName,
+    required this.mimeType,
+    required this.byteSize,
+    this.contentSha256,
+    required this.qualification,
+    required this.origin,
+    this.sourceRef,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['inventory_id'] = Variable<String>(inventoryId);
+    map['rel_path'] = Variable<String>(relPath);
+    map['display_name'] = Variable<String>(displayName);
+    map['mime_type'] = Variable<String>(mimeType);
+    map['byte_size'] = Variable<int>(byteSize);
+    if (!nullToAbsent || contentSha256 != null) {
+      map['content_sha256'] = Variable<String>(contentSha256);
+    }
+    map['qualification'] = Variable<String>(qualification);
+    map['origin'] = Variable<String>(origin);
+    if (!nullToAbsent || sourceRef != null) {
+      map['source_ref'] = Variable<String>(sourceRef);
+    }
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    return map;
+  }
+
+  DocumentsCompanion toCompanion(bool nullToAbsent) {
+    return DocumentsCompanion(
+      id: Value(id),
+      inventoryId: Value(inventoryId),
+      relPath: Value(relPath),
+      displayName: Value(displayName),
+      mimeType: Value(mimeType),
+      byteSize: Value(byteSize),
+      contentSha256: contentSha256 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contentSha256),
+      qualification: Value(qualification),
+      origin: Value(origin),
+      sourceRef: sourceRef == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceRef),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory DocumentRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DocumentRow(
+      id: serializer.fromJson<String>(json['id']),
+      inventoryId: serializer.fromJson<String>(json['inventoryId']),
+      relPath: serializer.fromJson<String>(json['relPath']),
+      displayName: serializer.fromJson<String>(json['displayName']),
+      mimeType: serializer.fromJson<String>(json['mimeType']),
+      byteSize: serializer.fromJson<int>(json['byteSize']),
+      contentSha256: serializer.fromJson<String?>(json['contentSha256']),
+      qualification: serializer.fromJson<String>(json['qualification']),
+      origin: serializer.fromJson<String>(json['origin']),
+      sourceRef: serializer.fromJson<String?>(json['sourceRef']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'inventoryId': serializer.toJson<String>(inventoryId),
+      'relPath': serializer.toJson<String>(relPath),
+      'displayName': serializer.toJson<String>(displayName),
+      'mimeType': serializer.toJson<String>(mimeType),
+      'byteSize': serializer.toJson<int>(byteSize),
+      'contentSha256': serializer.toJson<String?>(contentSha256),
+      'qualification': serializer.toJson<String>(qualification),
+      'origin': serializer.toJson<String>(origin),
+      'sourceRef': serializer.toJson<String?>(sourceRef),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+    };
+  }
+
+  DocumentRow copyWith({
+    String? id,
+    String? inventoryId,
+    String? relPath,
+    String? displayName,
+    String? mimeType,
+    int? byteSize,
+    Value<String?> contentSha256 = const Value.absent(),
+    String? qualification,
+    String? origin,
+    Value<String?> sourceRef = const Value.absent(),
+    String? createdAt,
+    String? updatedAt,
+  }) => DocumentRow(
+    id: id ?? this.id,
+    inventoryId: inventoryId ?? this.inventoryId,
+    relPath: relPath ?? this.relPath,
+    displayName: displayName ?? this.displayName,
+    mimeType: mimeType ?? this.mimeType,
+    byteSize: byteSize ?? this.byteSize,
+    contentSha256: contentSha256.present
+        ? contentSha256.value
+        : this.contentSha256,
+    qualification: qualification ?? this.qualification,
+    origin: origin ?? this.origin,
+    sourceRef: sourceRef.present ? sourceRef.value : this.sourceRef,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  DocumentRow copyWithCompanion(DocumentsCompanion data) {
+    return DocumentRow(
+      id: data.id.present ? data.id.value : this.id,
+      inventoryId: data.inventoryId.present
+          ? data.inventoryId.value
+          : this.inventoryId,
+      relPath: data.relPath.present ? data.relPath.value : this.relPath,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
+      mimeType: data.mimeType.present ? data.mimeType.value : this.mimeType,
+      byteSize: data.byteSize.present ? data.byteSize.value : this.byteSize,
+      contentSha256: data.contentSha256.present
+          ? data.contentSha256.value
+          : this.contentSha256,
+      qualification: data.qualification.present
+          ? data.qualification.value
+          : this.qualification,
+      origin: data.origin.present ? data.origin.value : this.origin,
+      sourceRef: data.sourceRef.present ? data.sourceRef.value : this.sourceRef,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DocumentRow(')
+          ..write('id: $id, ')
+          ..write('inventoryId: $inventoryId, ')
+          ..write('relPath: $relPath, ')
+          ..write('displayName: $displayName, ')
+          ..write('mimeType: $mimeType, ')
+          ..write('byteSize: $byteSize, ')
+          ..write('contentSha256: $contentSha256, ')
+          ..write('qualification: $qualification, ')
+          ..write('origin: $origin, ')
+          ..write('sourceRef: $sourceRef, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    inventoryId,
+    relPath,
+    displayName,
+    mimeType,
+    byteSize,
+    contentSha256,
+    qualification,
+    origin,
+    sourceRef,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DocumentRow &&
+          other.id == this.id &&
+          other.inventoryId == this.inventoryId &&
+          other.relPath == this.relPath &&
+          other.displayName == this.displayName &&
+          other.mimeType == this.mimeType &&
+          other.byteSize == this.byteSize &&
+          other.contentSha256 == this.contentSha256 &&
+          other.qualification == this.qualification &&
+          other.origin == this.origin &&
+          other.sourceRef == this.sourceRef &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class DocumentsCompanion extends UpdateCompanion<DocumentRow> {
+  final Value<String> id;
+  final Value<String> inventoryId;
+  final Value<String> relPath;
+  final Value<String> displayName;
+  final Value<String> mimeType;
+  final Value<int> byteSize;
+  final Value<String?> contentSha256;
+  final Value<String> qualification;
+  final Value<String> origin;
+  final Value<String?> sourceRef;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  final Value<int> rowid;
+  const DocumentsCompanion({
+    this.id = const Value.absent(),
+    this.inventoryId = const Value.absent(),
+    this.relPath = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.mimeType = const Value.absent(),
+    this.byteSize = const Value.absent(),
+    this.contentSha256 = const Value.absent(),
+    this.qualification = const Value.absent(),
+    this.origin = const Value.absent(),
+    this.sourceRef = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DocumentsCompanion.insert({
+    required String id,
+    required String inventoryId,
+    required String relPath,
+    required String displayName,
+    required String mimeType,
+    required int byteSize,
+    this.contentSha256 = const Value.absent(),
+    this.qualification = const Value.absent(),
+    required String origin,
+    this.sourceRef = const Value.absent(),
+    required String createdAt,
+    required String updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       inventoryId = Value(inventoryId),
+       relPath = Value(relPath),
+       displayName = Value(displayName),
+       mimeType = Value(mimeType),
+       byteSize = Value(byteSize),
+       origin = Value(origin),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<DocumentRow> custom({
+    Expression<String>? id,
+    Expression<String>? inventoryId,
+    Expression<String>? relPath,
+    Expression<String>? displayName,
+    Expression<String>? mimeType,
+    Expression<int>? byteSize,
+    Expression<String>? contentSha256,
+    Expression<String>? qualification,
+    Expression<String>? origin,
+    Expression<String>? sourceRef,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (inventoryId != null) 'inventory_id': inventoryId,
+      if (relPath != null) 'rel_path': relPath,
+      if (displayName != null) 'display_name': displayName,
+      if (mimeType != null) 'mime_type': mimeType,
+      if (byteSize != null) 'byte_size': byteSize,
+      if (contentSha256 != null) 'content_sha256': contentSha256,
+      if (qualification != null) 'qualification': qualification,
+      if (origin != null) 'origin': origin,
+      if (sourceRef != null) 'source_ref': sourceRef,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DocumentsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? inventoryId,
+    Value<String>? relPath,
+    Value<String>? displayName,
+    Value<String>? mimeType,
+    Value<int>? byteSize,
+    Value<String?>? contentSha256,
+    Value<String>? qualification,
+    Value<String>? origin,
+    Value<String?>? sourceRef,
+    Value<String>? createdAt,
+    Value<String>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return DocumentsCompanion(
+      id: id ?? this.id,
+      inventoryId: inventoryId ?? this.inventoryId,
+      relPath: relPath ?? this.relPath,
+      displayName: displayName ?? this.displayName,
+      mimeType: mimeType ?? this.mimeType,
+      byteSize: byteSize ?? this.byteSize,
+      contentSha256: contentSha256 ?? this.contentSha256,
+      qualification: qualification ?? this.qualification,
+      origin: origin ?? this.origin,
+      sourceRef: sourceRef ?? this.sourceRef,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (inventoryId.present) {
+      map['inventory_id'] = Variable<String>(inventoryId.value);
+    }
+    if (relPath.present) {
+      map['rel_path'] = Variable<String>(relPath.value);
+    }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
+    if (mimeType.present) {
+      map['mime_type'] = Variable<String>(mimeType.value);
+    }
+    if (byteSize.present) {
+      map['byte_size'] = Variable<int>(byteSize.value);
+    }
+    if (contentSha256.present) {
+      map['content_sha256'] = Variable<String>(contentSha256.value);
+    }
+    if (qualification.present) {
+      map['qualification'] = Variable<String>(qualification.value);
+    }
+    if (origin.present) {
+      map['origin'] = Variable<String>(origin.value);
+    }
+    if (sourceRef.present) {
+      map['source_ref'] = Variable<String>(sourceRef.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DocumentsCompanion(')
+          ..write('id: $id, ')
+          ..write('inventoryId: $inventoryId, ')
+          ..write('relPath: $relPath, ')
+          ..write('displayName: $displayName, ')
+          ..write('mimeType: $mimeType, ')
+          ..write('byteSize: $byteSize, ')
+          ..write('contentSha256: $contentSha256, ')
+          ..write('qualification: $qualification, ')
+          ..write('origin: $origin, ')
+          ..write('sourceRef: $sourceRef, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AcquisitionsTable extends Acquisitions
+    with TableInfo<$AcquisitionsTable, AcquisitionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AcquisitionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _inventoryIdMeta = const VerificationMeta(
+    'inventoryId',
+  );
+  @override
+  late final GeneratedColumn<String> inventoryId = GeneratedColumn<String>(
+    'inventory_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES inventories (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _acquiredOnMeta = const VerificationMeta(
+    'acquiredOn',
+  );
+  @override
+  late final GeneratedColumn<String> acquiredOn = GeneratedColumn<String>(
+    'acquired_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _supplierMeta = const VerificationMeta(
+    'supplier',
+  );
+  @override
+  late final GeneratedColumn<String> supplier = GeneratedColumn<String>(
+    'supplier',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _referenceMeta = const VerificationMeta(
+    'reference',
+  );
+  @override
+  late final GeneratedColumn<String> reference = GeneratedColumn<String>(
+    'reference',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('CAD'),
+  );
+  static const VerificationMeta _amountScaleMeta = const VerificationMeta(
+    'amountScale',
+  );
+  @override
+  late final GeneratedColumn<int> amountScale = GeneratedColumn<int>(
+    'amount_scale',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(2),
+  );
+  static const VerificationMeta _subtotalAmountMeta = const VerificationMeta(
+    'subtotalAmount',
+  );
+  @override
+  late final GeneratedColumn<int> subtotalAmount = GeneratedColumn<int>(
+    'subtotal_amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _taxAmountMeta = const VerificationMeta(
+    'taxAmount',
+  );
+  @override
+  late final GeneratedColumn<int> taxAmount = GeneratedColumn<int>(
+    'tax_amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _feesAmountMeta = const VerificationMeta(
+    'feesAmount',
+  );
+  @override
+  late final GeneratedColumn<int> feesAmount = GeneratedColumn<int>(
+    'fees_amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _totalAmountMeta = const VerificationMeta(
+    'totalAmount',
+  );
+  @override
+  late final GeneratedColumn<int> totalAmount = GeneratedColumn<int>(
+    'total_amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _originMeta = const VerificationMeta('origin');
+  @override
+  late final GeneratedColumn<String> origin = GeneratedColumn<String>(
+    'origin',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceRefMeta = const VerificationMeta(
+    'sourceRef',
+  );
+  @override
+  late final GeneratedColumn<String> sourceRef = GeneratedColumn<String>(
+    'source_ref',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _reviewStateMeta = const VerificationMeta(
+    'reviewState',
+  );
+  @override
+  late final GeneratedColumn<String> reviewState = GeneratedColumn<String>(
+    'review_state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('confirmed'),
+  );
+  static const VerificationMeta _duplicateOfIdMeta = const VerificationMeta(
+    'duplicateOfId',
+  );
+  @override
+  late final GeneratedColumn<String> duplicateOfId = GeneratedColumn<String>(
+    'duplicate_of_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<String> updatedAt = GeneratedColumn<String>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    inventoryId,
+    acquiredOn,
+    supplier,
+    reference,
+    currency,
+    amountScale,
+    subtotalAmount,
+    taxAmount,
+    feesAmount,
+    totalAmount,
+    origin,
+    sourceRef,
+    reviewState,
+    duplicateOfId,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'acquisitions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AcquisitionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('inventory_id')) {
+      context.handle(
+        _inventoryIdMeta,
+        inventoryId.isAcceptableOrUnknown(
+          data['inventory_id']!,
+          _inventoryIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_inventoryIdMeta);
+    }
+    if (data.containsKey('acquired_on')) {
+      context.handle(
+        _acquiredOnMeta,
+        acquiredOn.isAcceptableOrUnknown(data['acquired_on']!, _acquiredOnMeta),
+      );
+    }
+    if (data.containsKey('supplier')) {
+      context.handle(
+        _supplierMeta,
+        supplier.isAcceptableOrUnknown(data['supplier']!, _supplierMeta),
+      );
+    }
+    if (data.containsKey('reference')) {
+      context.handle(
+        _referenceMeta,
+        reference.isAcceptableOrUnknown(data['reference']!, _referenceMeta),
+      );
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
+    if (data.containsKey('amount_scale')) {
+      context.handle(
+        _amountScaleMeta,
+        amountScale.isAcceptableOrUnknown(
+          data['amount_scale']!,
+          _amountScaleMeta,
+        ),
+      );
+    }
+    if (data.containsKey('subtotal_amount')) {
+      context.handle(
+        _subtotalAmountMeta,
+        subtotalAmount.isAcceptableOrUnknown(
+          data['subtotal_amount']!,
+          _subtotalAmountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('tax_amount')) {
+      context.handle(
+        _taxAmountMeta,
+        taxAmount.isAcceptableOrUnknown(data['tax_amount']!, _taxAmountMeta),
+      );
+    }
+    if (data.containsKey('fees_amount')) {
+      context.handle(
+        _feesAmountMeta,
+        feesAmount.isAcceptableOrUnknown(data['fees_amount']!, _feesAmountMeta),
+      );
+    }
+    if (data.containsKey('total_amount')) {
+      context.handle(
+        _totalAmountMeta,
+        totalAmount.isAcceptableOrUnknown(
+          data['total_amount']!,
+          _totalAmountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('origin')) {
+      context.handle(
+        _originMeta,
+        origin.isAcceptableOrUnknown(data['origin']!, _originMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_originMeta);
+    }
+    if (data.containsKey('source_ref')) {
+      context.handle(
+        _sourceRefMeta,
+        sourceRef.isAcceptableOrUnknown(data['source_ref']!, _sourceRefMeta),
+      );
+    }
+    if (data.containsKey('review_state')) {
+      context.handle(
+        _reviewStateMeta,
+        reviewState.isAcceptableOrUnknown(
+          data['review_state']!,
+          _reviewStateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('duplicate_of_id')) {
+      context.handle(
+        _duplicateOfIdMeta,
+        duplicateOfId.isAcceptableOrUnknown(
+          data['duplicate_of_id']!,
+          _duplicateOfIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {inventoryId, id},
+  ];
+  @override
+  AcquisitionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AcquisitionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      inventoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}inventory_id'],
+      )!,
+      acquiredOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}acquired_on'],
+      ),
+      supplier: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}supplier'],
+      ),
+      reference: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reference'],
+      ),
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      amountScale: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_scale'],
+      )!,
+      subtotalAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}subtotal_amount'],
+      ),
+      taxAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tax_amount'],
+      ),
+      feesAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fees_amount'],
+      ),
+      totalAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_amount'],
+      ),
+      origin: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origin'],
+      )!,
+      sourceRef: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_ref'],
+      ),
+      reviewState: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}review_state'],
+      )!,
+      duplicateOfId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}duplicate_of_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $AcquisitionsTable createAlias(String alias) {
+    return $AcquisitionsTable(attachedDatabase, alias);
+  }
+}
+
+class AcquisitionRow extends DataClass implements Insertable<AcquisitionRow> {
+  final String id;
+  final String inventoryId;
+
+  /// Local date `yyyy-MM-dd`.
+  final String? acquiredOn;
+  final String? supplier;
+  final String? reference;
+
+  /// ISO 4217 code.
+  final String currency;
+
+  /// Decimal places of every amount of this acquisition and its lines.
+  final int amountScale;
+  final int? subtotalAmount;
+  final int? taxAmount;
+  final int? feesAmount;
+  final int? totalAmount;
+
+  /// manual | document | to_buy | legacy_fields | engine
+  final String origin;
+  final String? sourceRef;
+
+  /// confirmed | to_review | proposed
+  final String reviewState;
+  final String? duplicateOfId;
+  final String createdAt;
+  final String updatedAt;
+  const AcquisitionRow({
+    required this.id,
+    required this.inventoryId,
+    this.acquiredOn,
+    this.supplier,
+    this.reference,
+    required this.currency,
+    required this.amountScale,
+    this.subtotalAmount,
+    this.taxAmount,
+    this.feesAmount,
+    this.totalAmount,
+    required this.origin,
+    this.sourceRef,
+    required this.reviewState,
+    this.duplicateOfId,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['inventory_id'] = Variable<String>(inventoryId);
+    if (!nullToAbsent || acquiredOn != null) {
+      map['acquired_on'] = Variable<String>(acquiredOn);
+    }
+    if (!nullToAbsent || supplier != null) {
+      map['supplier'] = Variable<String>(supplier);
+    }
+    if (!nullToAbsent || reference != null) {
+      map['reference'] = Variable<String>(reference);
+    }
+    map['currency'] = Variable<String>(currency);
+    map['amount_scale'] = Variable<int>(amountScale);
+    if (!nullToAbsent || subtotalAmount != null) {
+      map['subtotal_amount'] = Variable<int>(subtotalAmount);
+    }
+    if (!nullToAbsent || taxAmount != null) {
+      map['tax_amount'] = Variable<int>(taxAmount);
+    }
+    if (!nullToAbsent || feesAmount != null) {
+      map['fees_amount'] = Variable<int>(feesAmount);
+    }
+    if (!nullToAbsent || totalAmount != null) {
+      map['total_amount'] = Variable<int>(totalAmount);
+    }
+    map['origin'] = Variable<String>(origin);
+    if (!nullToAbsent || sourceRef != null) {
+      map['source_ref'] = Variable<String>(sourceRef);
+    }
+    map['review_state'] = Variable<String>(reviewState);
+    if (!nullToAbsent || duplicateOfId != null) {
+      map['duplicate_of_id'] = Variable<String>(duplicateOfId);
+    }
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    return map;
+  }
+
+  AcquisitionsCompanion toCompanion(bool nullToAbsent) {
+    return AcquisitionsCompanion(
+      id: Value(id),
+      inventoryId: Value(inventoryId),
+      acquiredOn: acquiredOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(acquiredOn),
+      supplier: supplier == null && nullToAbsent
+          ? const Value.absent()
+          : Value(supplier),
+      reference: reference == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reference),
+      currency: Value(currency),
+      amountScale: Value(amountScale),
+      subtotalAmount: subtotalAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(subtotalAmount),
+      taxAmount: taxAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(taxAmount),
+      feesAmount: feesAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(feesAmount),
+      totalAmount: totalAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(totalAmount),
+      origin: Value(origin),
+      sourceRef: sourceRef == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceRef),
+      reviewState: Value(reviewState),
+      duplicateOfId: duplicateOfId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(duplicateOfId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory AcquisitionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AcquisitionRow(
+      id: serializer.fromJson<String>(json['id']),
+      inventoryId: serializer.fromJson<String>(json['inventoryId']),
+      acquiredOn: serializer.fromJson<String?>(json['acquiredOn']),
+      supplier: serializer.fromJson<String?>(json['supplier']),
+      reference: serializer.fromJson<String?>(json['reference']),
+      currency: serializer.fromJson<String>(json['currency']),
+      amountScale: serializer.fromJson<int>(json['amountScale']),
+      subtotalAmount: serializer.fromJson<int?>(json['subtotalAmount']),
+      taxAmount: serializer.fromJson<int?>(json['taxAmount']),
+      feesAmount: serializer.fromJson<int?>(json['feesAmount']),
+      totalAmount: serializer.fromJson<int?>(json['totalAmount']),
+      origin: serializer.fromJson<String>(json['origin']),
+      sourceRef: serializer.fromJson<String?>(json['sourceRef']),
+      reviewState: serializer.fromJson<String>(json['reviewState']),
+      duplicateOfId: serializer.fromJson<String?>(json['duplicateOfId']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'inventoryId': serializer.toJson<String>(inventoryId),
+      'acquiredOn': serializer.toJson<String?>(acquiredOn),
+      'supplier': serializer.toJson<String?>(supplier),
+      'reference': serializer.toJson<String?>(reference),
+      'currency': serializer.toJson<String>(currency),
+      'amountScale': serializer.toJson<int>(amountScale),
+      'subtotalAmount': serializer.toJson<int?>(subtotalAmount),
+      'taxAmount': serializer.toJson<int?>(taxAmount),
+      'feesAmount': serializer.toJson<int?>(feesAmount),
+      'totalAmount': serializer.toJson<int?>(totalAmount),
+      'origin': serializer.toJson<String>(origin),
+      'sourceRef': serializer.toJson<String?>(sourceRef),
+      'reviewState': serializer.toJson<String>(reviewState),
+      'duplicateOfId': serializer.toJson<String?>(duplicateOfId),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+    };
+  }
+
+  AcquisitionRow copyWith({
+    String? id,
+    String? inventoryId,
+    Value<String?> acquiredOn = const Value.absent(),
+    Value<String?> supplier = const Value.absent(),
+    Value<String?> reference = const Value.absent(),
+    String? currency,
+    int? amountScale,
+    Value<int?> subtotalAmount = const Value.absent(),
+    Value<int?> taxAmount = const Value.absent(),
+    Value<int?> feesAmount = const Value.absent(),
+    Value<int?> totalAmount = const Value.absent(),
+    String? origin,
+    Value<String?> sourceRef = const Value.absent(),
+    String? reviewState,
+    Value<String?> duplicateOfId = const Value.absent(),
+    String? createdAt,
+    String? updatedAt,
+  }) => AcquisitionRow(
+    id: id ?? this.id,
+    inventoryId: inventoryId ?? this.inventoryId,
+    acquiredOn: acquiredOn.present ? acquiredOn.value : this.acquiredOn,
+    supplier: supplier.present ? supplier.value : this.supplier,
+    reference: reference.present ? reference.value : this.reference,
+    currency: currency ?? this.currency,
+    amountScale: amountScale ?? this.amountScale,
+    subtotalAmount: subtotalAmount.present
+        ? subtotalAmount.value
+        : this.subtotalAmount,
+    taxAmount: taxAmount.present ? taxAmount.value : this.taxAmount,
+    feesAmount: feesAmount.present ? feesAmount.value : this.feesAmount,
+    totalAmount: totalAmount.present ? totalAmount.value : this.totalAmount,
+    origin: origin ?? this.origin,
+    sourceRef: sourceRef.present ? sourceRef.value : this.sourceRef,
+    reviewState: reviewState ?? this.reviewState,
+    duplicateOfId: duplicateOfId.present
+        ? duplicateOfId.value
+        : this.duplicateOfId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  AcquisitionRow copyWithCompanion(AcquisitionsCompanion data) {
+    return AcquisitionRow(
+      id: data.id.present ? data.id.value : this.id,
+      inventoryId: data.inventoryId.present
+          ? data.inventoryId.value
+          : this.inventoryId,
+      acquiredOn: data.acquiredOn.present
+          ? data.acquiredOn.value
+          : this.acquiredOn,
+      supplier: data.supplier.present ? data.supplier.value : this.supplier,
+      reference: data.reference.present ? data.reference.value : this.reference,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      amountScale: data.amountScale.present
+          ? data.amountScale.value
+          : this.amountScale,
+      subtotalAmount: data.subtotalAmount.present
+          ? data.subtotalAmount.value
+          : this.subtotalAmount,
+      taxAmount: data.taxAmount.present ? data.taxAmount.value : this.taxAmount,
+      feesAmount: data.feesAmount.present
+          ? data.feesAmount.value
+          : this.feesAmount,
+      totalAmount: data.totalAmount.present
+          ? data.totalAmount.value
+          : this.totalAmount,
+      origin: data.origin.present ? data.origin.value : this.origin,
+      sourceRef: data.sourceRef.present ? data.sourceRef.value : this.sourceRef,
+      reviewState: data.reviewState.present
+          ? data.reviewState.value
+          : this.reviewState,
+      duplicateOfId: data.duplicateOfId.present
+          ? data.duplicateOfId.value
+          : this.duplicateOfId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AcquisitionRow(')
+          ..write('id: $id, ')
+          ..write('inventoryId: $inventoryId, ')
+          ..write('acquiredOn: $acquiredOn, ')
+          ..write('supplier: $supplier, ')
+          ..write('reference: $reference, ')
+          ..write('currency: $currency, ')
+          ..write('amountScale: $amountScale, ')
+          ..write('subtotalAmount: $subtotalAmount, ')
+          ..write('taxAmount: $taxAmount, ')
+          ..write('feesAmount: $feesAmount, ')
+          ..write('totalAmount: $totalAmount, ')
+          ..write('origin: $origin, ')
+          ..write('sourceRef: $sourceRef, ')
+          ..write('reviewState: $reviewState, ')
+          ..write('duplicateOfId: $duplicateOfId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    inventoryId,
+    acquiredOn,
+    supplier,
+    reference,
+    currency,
+    amountScale,
+    subtotalAmount,
+    taxAmount,
+    feesAmount,
+    totalAmount,
+    origin,
+    sourceRef,
+    reviewState,
+    duplicateOfId,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AcquisitionRow &&
+          other.id == this.id &&
+          other.inventoryId == this.inventoryId &&
+          other.acquiredOn == this.acquiredOn &&
+          other.supplier == this.supplier &&
+          other.reference == this.reference &&
+          other.currency == this.currency &&
+          other.amountScale == this.amountScale &&
+          other.subtotalAmount == this.subtotalAmount &&
+          other.taxAmount == this.taxAmount &&
+          other.feesAmount == this.feesAmount &&
+          other.totalAmount == this.totalAmount &&
+          other.origin == this.origin &&
+          other.sourceRef == this.sourceRef &&
+          other.reviewState == this.reviewState &&
+          other.duplicateOfId == this.duplicateOfId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class AcquisitionsCompanion extends UpdateCompanion<AcquisitionRow> {
+  final Value<String> id;
+  final Value<String> inventoryId;
+  final Value<String?> acquiredOn;
+  final Value<String?> supplier;
+  final Value<String?> reference;
+  final Value<String> currency;
+  final Value<int> amountScale;
+  final Value<int?> subtotalAmount;
+  final Value<int?> taxAmount;
+  final Value<int?> feesAmount;
+  final Value<int?> totalAmount;
+  final Value<String> origin;
+  final Value<String?> sourceRef;
+  final Value<String> reviewState;
+  final Value<String?> duplicateOfId;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  final Value<int> rowid;
+  const AcquisitionsCompanion({
+    this.id = const Value.absent(),
+    this.inventoryId = const Value.absent(),
+    this.acquiredOn = const Value.absent(),
+    this.supplier = const Value.absent(),
+    this.reference = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.amountScale = const Value.absent(),
+    this.subtotalAmount = const Value.absent(),
+    this.taxAmount = const Value.absent(),
+    this.feesAmount = const Value.absent(),
+    this.totalAmount = const Value.absent(),
+    this.origin = const Value.absent(),
+    this.sourceRef = const Value.absent(),
+    this.reviewState = const Value.absent(),
+    this.duplicateOfId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AcquisitionsCompanion.insert({
+    required String id,
+    required String inventoryId,
+    this.acquiredOn = const Value.absent(),
+    this.supplier = const Value.absent(),
+    this.reference = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.amountScale = const Value.absent(),
+    this.subtotalAmount = const Value.absent(),
+    this.taxAmount = const Value.absent(),
+    this.feesAmount = const Value.absent(),
+    this.totalAmount = const Value.absent(),
+    required String origin,
+    this.sourceRef = const Value.absent(),
+    this.reviewState = const Value.absent(),
+    this.duplicateOfId = const Value.absent(),
+    required String createdAt,
+    required String updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       inventoryId = Value(inventoryId),
+       origin = Value(origin),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<AcquisitionRow> custom({
+    Expression<String>? id,
+    Expression<String>? inventoryId,
+    Expression<String>? acquiredOn,
+    Expression<String>? supplier,
+    Expression<String>? reference,
+    Expression<String>? currency,
+    Expression<int>? amountScale,
+    Expression<int>? subtotalAmount,
+    Expression<int>? taxAmount,
+    Expression<int>? feesAmount,
+    Expression<int>? totalAmount,
+    Expression<String>? origin,
+    Expression<String>? sourceRef,
+    Expression<String>? reviewState,
+    Expression<String>? duplicateOfId,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (inventoryId != null) 'inventory_id': inventoryId,
+      if (acquiredOn != null) 'acquired_on': acquiredOn,
+      if (supplier != null) 'supplier': supplier,
+      if (reference != null) 'reference': reference,
+      if (currency != null) 'currency': currency,
+      if (amountScale != null) 'amount_scale': amountScale,
+      if (subtotalAmount != null) 'subtotal_amount': subtotalAmount,
+      if (taxAmount != null) 'tax_amount': taxAmount,
+      if (feesAmount != null) 'fees_amount': feesAmount,
+      if (totalAmount != null) 'total_amount': totalAmount,
+      if (origin != null) 'origin': origin,
+      if (sourceRef != null) 'source_ref': sourceRef,
+      if (reviewState != null) 'review_state': reviewState,
+      if (duplicateOfId != null) 'duplicate_of_id': duplicateOfId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AcquisitionsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? inventoryId,
+    Value<String?>? acquiredOn,
+    Value<String?>? supplier,
+    Value<String?>? reference,
+    Value<String>? currency,
+    Value<int>? amountScale,
+    Value<int?>? subtotalAmount,
+    Value<int?>? taxAmount,
+    Value<int?>? feesAmount,
+    Value<int?>? totalAmount,
+    Value<String>? origin,
+    Value<String?>? sourceRef,
+    Value<String>? reviewState,
+    Value<String?>? duplicateOfId,
+    Value<String>? createdAt,
+    Value<String>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return AcquisitionsCompanion(
+      id: id ?? this.id,
+      inventoryId: inventoryId ?? this.inventoryId,
+      acquiredOn: acquiredOn ?? this.acquiredOn,
+      supplier: supplier ?? this.supplier,
+      reference: reference ?? this.reference,
+      currency: currency ?? this.currency,
+      amountScale: amountScale ?? this.amountScale,
+      subtotalAmount: subtotalAmount ?? this.subtotalAmount,
+      taxAmount: taxAmount ?? this.taxAmount,
+      feesAmount: feesAmount ?? this.feesAmount,
+      totalAmount: totalAmount ?? this.totalAmount,
+      origin: origin ?? this.origin,
+      sourceRef: sourceRef ?? this.sourceRef,
+      reviewState: reviewState ?? this.reviewState,
+      duplicateOfId: duplicateOfId ?? this.duplicateOfId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (inventoryId.present) {
+      map['inventory_id'] = Variable<String>(inventoryId.value);
+    }
+    if (acquiredOn.present) {
+      map['acquired_on'] = Variable<String>(acquiredOn.value);
+    }
+    if (supplier.present) {
+      map['supplier'] = Variable<String>(supplier.value);
+    }
+    if (reference.present) {
+      map['reference'] = Variable<String>(reference.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (amountScale.present) {
+      map['amount_scale'] = Variable<int>(amountScale.value);
+    }
+    if (subtotalAmount.present) {
+      map['subtotal_amount'] = Variable<int>(subtotalAmount.value);
+    }
+    if (taxAmount.present) {
+      map['tax_amount'] = Variable<int>(taxAmount.value);
+    }
+    if (feesAmount.present) {
+      map['fees_amount'] = Variable<int>(feesAmount.value);
+    }
+    if (totalAmount.present) {
+      map['total_amount'] = Variable<int>(totalAmount.value);
+    }
+    if (origin.present) {
+      map['origin'] = Variable<String>(origin.value);
+    }
+    if (sourceRef.present) {
+      map['source_ref'] = Variable<String>(sourceRef.value);
+    }
+    if (reviewState.present) {
+      map['review_state'] = Variable<String>(reviewState.value);
+    }
+    if (duplicateOfId.present) {
+      map['duplicate_of_id'] = Variable<String>(duplicateOfId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AcquisitionsCompanion(')
+          ..write('id: $id, ')
+          ..write('inventoryId: $inventoryId, ')
+          ..write('acquiredOn: $acquiredOn, ')
+          ..write('supplier: $supplier, ')
+          ..write('reference: $reference, ')
+          ..write('currency: $currency, ')
+          ..write('amountScale: $amountScale, ')
+          ..write('subtotalAmount: $subtotalAmount, ')
+          ..write('taxAmount: $taxAmount, ')
+          ..write('feesAmount: $feesAmount, ')
+          ..write('totalAmount: $totalAmount, ')
+          ..write('origin: $origin, ')
+          ..write('sourceRef: $sourceRef, ')
+          ..write('reviewState: $reviewState, ')
+          ..write('duplicateOfId: $duplicateOfId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DocumentLinksTable extends DocumentLinks
+    with TableInfo<$DocumentLinksTable, DocumentLinkRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DocumentLinksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _inventoryIdMeta = const VerificationMeta(
+    'inventoryId',
+  );
+  @override
+  late final GeneratedColumn<String> inventoryId = GeneratedColumn<String>(
+    'inventory_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES inventories (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _documentIdMeta = const VerificationMeta(
+    'documentId',
+  );
+  @override
+  late final GeneratedColumn<String> documentId = GeneratedColumn<String>(
+    'document_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nodeIdMeta = const VerificationMeta('nodeId');
+  @override
+  late final GeneratedColumn<String> nodeId = GeneratedColumn<String>(
+    'node_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _acquisitionIdMeta = const VerificationMeta(
+    'acquisitionId',
+  );
+  @override
+  late final GeneratedColumn<String> acquisitionId = GeneratedColumn<String>(
+    'acquisition_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _sortIndexMeta = const VerificationMeta(
     'sortIndex',
@@ -5424,11 +7204,9 @@ class $NodeDocumentsTable extends NodeDocuments
   List<GeneratedColumn> get $columns => [
     id,
     inventoryId,
+    documentId,
     nodeId,
-    displayName,
-    relPath,
-    mimeType,
-    byteSize,
+    acquisitionId,
     sortIndex,
     createdAt,
   ];
@@ -5436,10 +7214,10 @@ class $NodeDocumentsTable extends NodeDocuments
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'node_documents';
+  static const String $name = 'document_links';
   @override
   VerificationContext validateIntegrity(
-    Insertable<NodeDocumentRow> instance, {
+    Insertable<DocumentLinkRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -5460,48 +7238,28 @@ class $NodeDocumentsTable extends NodeDocuments
     } else if (isInserting) {
       context.missing(_inventoryIdMeta);
     }
+    if (data.containsKey('document_id')) {
+      context.handle(
+        _documentIdMeta,
+        documentId.isAcceptableOrUnknown(data['document_id']!, _documentIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_documentIdMeta);
+    }
     if (data.containsKey('node_id')) {
       context.handle(
         _nodeIdMeta,
         nodeId.isAcceptableOrUnknown(data['node_id']!, _nodeIdMeta),
       );
-    } else if (isInserting) {
-      context.missing(_nodeIdMeta);
     }
-    if (data.containsKey('display_name')) {
+    if (data.containsKey('acquisition_id')) {
       context.handle(
-        _displayNameMeta,
-        displayName.isAcceptableOrUnknown(
-          data['display_name']!,
-          _displayNameMeta,
+        _acquisitionIdMeta,
+        acquisitionId.isAcceptableOrUnknown(
+          data['acquisition_id']!,
+          _acquisitionIdMeta,
         ),
       );
-    } else if (isInserting) {
-      context.missing(_displayNameMeta);
-    }
-    if (data.containsKey('rel_path')) {
-      context.handle(
-        _relPathMeta,
-        relPath.isAcceptableOrUnknown(data['rel_path']!, _relPathMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_relPathMeta);
-    }
-    if (data.containsKey('mime_type')) {
-      context.handle(
-        _mimeTypeMeta,
-        mimeType.isAcceptableOrUnknown(data['mime_type']!, _mimeTypeMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_mimeTypeMeta);
-    }
-    if (data.containsKey('byte_size')) {
-      context.handle(
-        _byteSizeMeta,
-        byteSize.isAcceptableOrUnknown(data['byte_size']!, _byteSizeMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_byteSizeMeta);
     }
     if (data.containsKey('sort_index')) {
       context.handle(
@@ -5523,9 +7281,9 @@ class $NodeDocumentsTable extends NodeDocuments
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  NodeDocumentRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+  DocumentLinkRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return NodeDocumentRow(
+    return DocumentLinkRow(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -5534,26 +7292,18 @@ class $NodeDocumentsTable extends NodeDocuments
         DriftSqlType.string,
         data['${effectivePrefix}inventory_id'],
       )!,
+      documentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}document_id'],
+      )!,
       nodeId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}node_id'],
-      )!,
-      displayName: attachedDatabase.typeMapping.read(
+      ),
+      acquisitionId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}display_name'],
-      )!,
-      relPath: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}rel_path'],
-      )!,
-      mimeType: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}mime_type'],
-      )!,
-      byteSize: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}byte_size'],
-      )!,
+        data['${effectivePrefix}acquisition_id'],
+      ),
       sortIndex: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}sort_index'],
@@ -5566,33 +7316,25 @@ class $NodeDocumentsTable extends NodeDocuments
   }
 
   @override
-  $NodeDocumentsTable createAlias(String alias) {
-    return $NodeDocumentsTable(attachedDatabase, alias);
+  $DocumentLinksTable createAlias(String alias) {
+    return $DocumentLinksTable(attachedDatabase, alias);
   }
 }
 
-class NodeDocumentRow extends DataClass implements Insertable<NodeDocumentRow> {
+class DocumentLinkRow extends DataClass implements Insertable<DocumentLinkRow> {
   final String id;
   final String inventoryId;
-  final String nodeId;
-
-  /// Original display name when available.
-  final String displayName;
-
-  /// Relative path under app support (`documents/….ext`).
-  final String relPath;
-  final String mimeType;
-  final int byteSize;
+  final String documentId;
+  final String? nodeId;
+  final String? acquisitionId;
   final int sortIndex;
   final String createdAt;
-  const NodeDocumentRow({
+  const DocumentLinkRow({
     required this.id,
     required this.inventoryId,
-    required this.nodeId,
-    required this.displayName,
-    required this.relPath,
-    required this.mimeType,
-    required this.byteSize,
+    required this.documentId,
+    this.nodeId,
+    this.acquisitionId,
     required this.sortIndex,
     required this.createdAt,
   });
@@ -5601,43 +7343,45 @@ class NodeDocumentRow extends DataClass implements Insertable<NodeDocumentRow> {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['inventory_id'] = Variable<String>(inventoryId);
-    map['node_id'] = Variable<String>(nodeId);
-    map['display_name'] = Variable<String>(displayName);
-    map['rel_path'] = Variable<String>(relPath);
-    map['mime_type'] = Variable<String>(mimeType);
-    map['byte_size'] = Variable<int>(byteSize);
+    map['document_id'] = Variable<String>(documentId);
+    if (!nullToAbsent || nodeId != null) {
+      map['node_id'] = Variable<String>(nodeId);
+    }
+    if (!nullToAbsent || acquisitionId != null) {
+      map['acquisition_id'] = Variable<String>(acquisitionId);
+    }
     map['sort_index'] = Variable<int>(sortIndex);
     map['created_at'] = Variable<String>(createdAt);
     return map;
   }
 
-  NodeDocumentsCompanion toCompanion(bool nullToAbsent) {
-    return NodeDocumentsCompanion(
+  DocumentLinksCompanion toCompanion(bool nullToAbsent) {
+    return DocumentLinksCompanion(
       id: Value(id),
       inventoryId: Value(inventoryId),
-      nodeId: Value(nodeId),
-      displayName: Value(displayName),
-      relPath: Value(relPath),
-      mimeType: Value(mimeType),
-      byteSize: Value(byteSize),
+      documentId: Value(documentId),
+      nodeId: nodeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nodeId),
+      acquisitionId: acquisitionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(acquisitionId),
       sortIndex: Value(sortIndex),
       createdAt: Value(createdAt),
     );
   }
 
-  factory NodeDocumentRow.fromJson(
+  factory DocumentLinkRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return NodeDocumentRow(
+    return DocumentLinkRow(
       id: serializer.fromJson<String>(json['id']),
       inventoryId: serializer.fromJson<String>(json['inventoryId']),
-      nodeId: serializer.fromJson<String>(json['nodeId']),
-      displayName: serializer.fromJson<String>(json['displayName']),
-      relPath: serializer.fromJson<String>(json['relPath']),
-      mimeType: serializer.fromJson<String>(json['mimeType']),
-      byteSize: serializer.fromJson<int>(json['byteSize']),
+      documentId: serializer.fromJson<String>(json['documentId']),
+      nodeId: serializer.fromJson<String?>(json['nodeId']),
+      acquisitionId: serializer.fromJson<String?>(json['acquisitionId']),
       sortIndex: serializer.fromJson<int>(json['sortIndex']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
     );
@@ -5648,50 +7392,46 @@ class NodeDocumentRow extends DataClass implements Insertable<NodeDocumentRow> {
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'inventoryId': serializer.toJson<String>(inventoryId),
-      'nodeId': serializer.toJson<String>(nodeId),
-      'displayName': serializer.toJson<String>(displayName),
-      'relPath': serializer.toJson<String>(relPath),
-      'mimeType': serializer.toJson<String>(mimeType),
-      'byteSize': serializer.toJson<int>(byteSize),
+      'documentId': serializer.toJson<String>(documentId),
+      'nodeId': serializer.toJson<String?>(nodeId),
+      'acquisitionId': serializer.toJson<String?>(acquisitionId),
       'sortIndex': serializer.toJson<int>(sortIndex),
       'createdAt': serializer.toJson<String>(createdAt),
     };
   }
 
-  NodeDocumentRow copyWith({
+  DocumentLinkRow copyWith({
     String? id,
     String? inventoryId,
-    String? nodeId,
-    String? displayName,
-    String? relPath,
-    String? mimeType,
-    int? byteSize,
+    String? documentId,
+    Value<String?> nodeId = const Value.absent(),
+    Value<String?> acquisitionId = const Value.absent(),
     int? sortIndex,
     String? createdAt,
-  }) => NodeDocumentRow(
+  }) => DocumentLinkRow(
     id: id ?? this.id,
     inventoryId: inventoryId ?? this.inventoryId,
-    nodeId: nodeId ?? this.nodeId,
-    displayName: displayName ?? this.displayName,
-    relPath: relPath ?? this.relPath,
-    mimeType: mimeType ?? this.mimeType,
-    byteSize: byteSize ?? this.byteSize,
+    documentId: documentId ?? this.documentId,
+    nodeId: nodeId.present ? nodeId.value : this.nodeId,
+    acquisitionId: acquisitionId.present
+        ? acquisitionId.value
+        : this.acquisitionId,
     sortIndex: sortIndex ?? this.sortIndex,
     createdAt: createdAt ?? this.createdAt,
   );
-  NodeDocumentRow copyWithCompanion(NodeDocumentsCompanion data) {
-    return NodeDocumentRow(
+  DocumentLinkRow copyWithCompanion(DocumentLinksCompanion data) {
+    return DocumentLinkRow(
       id: data.id.present ? data.id.value : this.id,
       inventoryId: data.inventoryId.present
           ? data.inventoryId.value
           : this.inventoryId,
+      documentId: data.documentId.present
+          ? data.documentId.value
+          : this.documentId,
       nodeId: data.nodeId.present ? data.nodeId.value : this.nodeId,
-      displayName: data.displayName.present
-          ? data.displayName.value
-          : this.displayName,
-      relPath: data.relPath.present ? data.relPath.value : this.relPath,
-      mimeType: data.mimeType.present ? data.mimeType.value : this.mimeType,
-      byteSize: data.byteSize.present ? data.byteSize.value : this.byteSize,
+      acquisitionId: data.acquisitionId.present
+          ? data.acquisitionId.value
+          : this.acquisitionId,
       sortIndex: data.sortIndex.present ? data.sortIndex.value : this.sortIndex,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
@@ -5699,14 +7439,12 @@ class NodeDocumentRow extends DataClass implements Insertable<NodeDocumentRow> {
 
   @override
   String toString() {
-    return (StringBuffer('NodeDocumentRow(')
+    return (StringBuffer('DocumentLinkRow(')
           ..write('id: $id, ')
           ..write('inventoryId: $inventoryId, ')
+          ..write('documentId: $documentId, ')
           ..write('nodeId: $nodeId, ')
-          ..write('displayName: $displayName, ')
-          ..write('relPath: $relPath, ')
-          ..write('mimeType: $mimeType, ')
-          ..write('byteSize: $byteSize, ')
+          ..write('acquisitionId: $acquisitionId, ')
           ..write('sortIndex: $sortIndex, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -5717,79 +7455,63 @@ class NodeDocumentRow extends DataClass implements Insertable<NodeDocumentRow> {
   int get hashCode => Object.hash(
     id,
     inventoryId,
+    documentId,
     nodeId,
-    displayName,
-    relPath,
-    mimeType,
-    byteSize,
+    acquisitionId,
     sortIndex,
     createdAt,
   );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is NodeDocumentRow &&
+      (other is DocumentLinkRow &&
           other.id == this.id &&
           other.inventoryId == this.inventoryId &&
+          other.documentId == this.documentId &&
           other.nodeId == this.nodeId &&
-          other.displayName == this.displayName &&
-          other.relPath == this.relPath &&
-          other.mimeType == this.mimeType &&
-          other.byteSize == this.byteSize &&
+          other.acquisitionId == this.acquisitionId &&
           other.sortIndex == this.sortIndex &&
           other.createdAt == this.createdAt);
 }
 
-class NodeDocumentsCompanion extends UpdateCompanion<NodeDocumentRow> {
+class DocumentLinksCompanion extends UpdateCompanion<DocumentLinkRow> {
   final Value<String> id;
   final Value<String> inventoryId;
-  final Value<String> nodeId;
-  final Value<String> displayName;
-  final Value<String> relPath;
-  final Value<String> mimeType;
-  final Value<int> byteSize;
+  final Value<String> documentId;
+  final Value<String?> nodeId;
+  final Value<String?> acquisitionId;
   final Value<int> sortIndex;
   final Value<String> createdAt;
   final Value<int> rowid;
-  const NodeDocumentsCompanion({
+  const DocumentLinksCompanion({
     this.id = const Value.absent(),
     this.inventoryId = const Value.absent(),
+    this.documentId = const Value.absent(),
     this.nodeId = const Value.absent(),
-    this.displayName = const Value.absent(),
-    this.relPath = const Value.absent(),
-    this.mimeType = const Value.absent(),
-    this.byteSize = const Value.absent(),
+    this.acquisitionId = const Value.absent(),
     this.sortIndex = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
-  NodeDocumentsCompanion.insert({
+  DocumentLinksCompanion.insert({
     required String id,
     required String inventoryId,
-    required String nodeId,
-    required String displayName,
-    required String relPath,
-    required String mimeType,
-    required int byteSize,
+    required String documentId,
+    this.nodeId = const Value.absent(),
+    this.acquisitionId = const Value.absent(),
     this.sortIndex = const Value.absent(),
     required String createdAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        inventoryId = Value(inventoryId),
-       nodeId = Value(nodeId),
-       displayName = Value(displayName),
-       relPath = Value(relPath),
-       mimeType = Value(mimeType),
-       byteSize = Value(byteSize),
+       documentId = Value(documentId),
        createdAt = Value(createdAt);
-  static Insertable<NodeDocumentRow> custom({
+  static Insertable<DocumentLinkRow> custom({
     Expression<String>? id,
     Expression<String>? inventoryId,
+    Expression<String>? documentId,
     Expression<String>? nodeId,
-    Expression<String>? displayName,
-    Expression<String>? relPath,
-    Expression<String>? mimeType,
-    Expression<int>? byteSize,
+    Expression<String>? acquisitionId,
     Expression<int>? sortIndex,
     Expression<String>? createdAt,
     Expression<int>? rowid,
@@ -5797,37 +7519,31 @@ class NodeDocumentsCompanion extends UpdateCompanion<NodeDocumentRow> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (inventoryId != null) 'inventory_id': inventoryId,
+      if (documentId != null) 'document_id': documentId,
       if (nodeId != null) 'node_id': nodeId,
-      if (displayName != null) 'display_name': displayName,
-      if (relPath != null) 'rel_path': relPath,
-      if (mimeType != null) 'mime_type': mimeType,
-      if (byteSize != null) 'byte_size': byteSize,
+      if (acquisitionId != null) 'acquisition_id': acquisitionId,
       if (sortIndex != null) 'sort_index': sortIndex,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
-  NodeDocumentsCompanion copyWith({
+  DocumentLinksCompanion copyWith({
     Value<String>? id,
     Value<String>? inventoryId,
-    Value<String>? nodeId,
-    Value<String>? displayName,
-    Value<String>? relPath,
-    Value<String>? mimeType,
-    Value<int>? byteSize,
+    Value<String>? documentId,
+    Value<String?>? nodeId,
+    Value<String?>? acquisitionId,
     Value<int>? sortIndex,
     Value<String>? createdAt,
     Value<int>? rowid,
   }) {
-    return NodeDocumentsCompanion(
+    return DocumentLinksCompanion(
       id: id ?? this.id,
       inventoryId: inventoryId ?? this.inventoryId,
+      documentId: documentId ?? this.documentId,
       nodeId: nodeId ?? this.nodeId,
-      displayName: displayName ?? this.displayName,
-      relPath: relPath ?? this.relPath,
-      mimeType: mimeType ?? this.mimeType,
-      byteSize: byteSize ?? this.byteSize,
+      acquisitionId: acquisitionId ?? this.acquisitionId,
       sortIndex: sortIndex ?? this.sortIndex,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
@@ -5843,20 +7559,14 @@ class NodeDocumentsCompanion extends UpdateCompanion<NodeDocumentRow> {
     if (inventoryId.present) {
       map['inventory_id'] = Variable<String>(inventoryId.value);
     }
+    if (documentId.present) {
+      map['document_id'] = Variable<String>(documentId.value);
+    }
     if (nodeId.present) {
       map['node_id'] = Variable<String>(nodeId.value);
     }
-    if (displayName.present) {
-      map['display_name'] = Variable<String>(displayName.value);
-    }
-    if (relPath.present) {
-      map['rel_path'] = Variable<String>(relPath.value);
-    }
-    if (mimeType.present) {
-      map['mime_type'] = Variable<String>(mimeType.value);
-    }
-    if (byteSize.present) {
-      map['byte_size'] = Variable<int>(byteSize.value);
+    if (acquisitionId.present) {
+      map['acquisition_id'] = Variable<String>(acquisitionId.value);
     }
     if (sortIndex.present) {
       map['sort_index'] = Variable<int>(sortIndex.value);
@@ -5872,16 +7582,1461 @@ class NodeDocumentsCompanion extends UpdateCompanion<NodeDocumentRow> {
 
   @override
   String toString() {
-    return (StringBuffer('NodeDocumentsCompanion(')
+    return (StringBuffer('DocumentLinksCompanion(')
           ..write('id: $id, ')
           ..write('inventoryId: $inventoryId, ')
+          ..write('documentId: $documentId, ')
           ..write('nodeId: $nodeId, ')
-          ..write('displayName: $displayName, ')
-          ..write('relPath: $relPath, ')
-          ..write('mimeType: $mimeType, ')
-          ..write('byteSize: $byteSize, ')
+          ..write('acquisitionId: $acquisitionId, ')
           ..write('sortIndex: $sortIndex, ')
           ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AcquisitionLinesTable extends AcquisitionLines
+    with TableInfo<$AcquisitionLinesTable, AcquisitionLineRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AcquisitionLinesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _inventoryIdMeta = const VerificationMeta(
+    'inventoryId',
+  );
+  @override
+  late final GeneratedColumn<String> inventoryId = GeneratedColumn<String>(
+    'inventory_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES inventories (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _acquisitionIdMeta = const VerificationMeta(
+    'acquisitionId',
+  );
+  @override
+  late final GeneratedColumn<String> acquisitionId = GeneratedColumn<String>(
+    'acquisition_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _subjectNodeIdMeta = const VerificationMeta(
+    'subjectNodeId',
+  );
+  @override
+  late final GeneratedColumn<String> subjectNodeId = GeneratedColumn<String>(
+    'subject_node_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _referenceMeta = const VerificationMeta(
+    'reference',
+  );
+  @override
+  late final GeneratedColumn<String> reference = GeneratedColumn<String>(
+    'reference',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _quantityValueMeta = const VerificationMeta(
+    'quantityValue',
+  );
+  @override
+  late final GeneratedColumn<int> quantityValue = GeneratedColumn<int>(
+    'quantity_value',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _quantityScaleMeta = const VerificationMeta(
+    'quantityScale',
+  );
+  @override
+  late final GeneratedColumn<int> quantityScale = GeneratedColumn<int>(
+    'quantity_scale',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _quantityUnitMeta = const VerificationMeta(
+    'quantityUnit',
+  );
+  @override
+  late final GeneratedColumn<String> quantityUnit = GeneratedColumn<String>(
+    'quantity_unit',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _unitAmountMeta = const VerificationMeta(
+    'unitAmount',
+  );
+  @override
+  late final GeneratedColumn<int> unitAmount = GeneratedColumn<int>(
+    'unit_amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lineAmountMeta = const VerificationMeta(
+    'lineAmount',
+  );
+  @override
+  late final GeneratedColumn<int> lineAmount = GeneratedColumn<int>(
+    'line_amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lineTaxMeta = const VerificationMeta(
+    'lineTax',
+  );
+  @override
+  late final GeneratedColumn<int> lineTax = GeneratedColumn<int>(
+    'line_tax',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sortIndexMeta = const VerificationMeta(
+    'sortIndex',
+  );
+  @override
+  late final GeneratedColumn<int> sortIndex = GeneratedColumn<int>(
+    'sort_index',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<String> updatedAt = GeneratedColumn<String>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    inventoryId,
+    acquisitionId,
+    subjectNodeId,
+    description,
+    reference,
+    quantityValue,
+    quantityScale,
+    quantityUnit,
+    unitAmount,
+    lineAmount,
+    lineTax,
+    sortIndex,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'acquisition_lines';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AcquisitionLineRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('inventory_id')) {
+      context.handle(
+        _inventoryIdMeta,
+        inventoryId.isAcceptableOrUnknown(
+          data['inventory_id']!,
+          _inventoryIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_inventoryIdMeta);
+    }
+    if (data.containsKey('acquisition_id')) {
+      context.handle(
+        _acquisitionIdMeta,
+        acquisitionId.isAcceptableOrUnknown(
+          data['acquisition_id']!,
+          _acquisitionIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_acquisitionIdMeta);
+    }
+    if (data.containsKey('subject_node_id')) {
+      context.handle(
+        _subjectNodeIdMeta,
+        subjectNodeId.isAcceptableOrUnknown(
+          data['subject_node_id']!,
+          _subjectNodeIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reference')) {
+      context.handle(
+        _referenceMeta,
+        reference.isAcceptableOrUnknown(data['reference']!, _referenceMeta),
+      );
+    }
+    if (data.containsKey('quantity_value')) {
+      context.handle(
+        _quantityValueMeta,
+        quantityValue.isAcceptableOrUnknown(
+          data['quantity_value']!,
+          _quantityValueMeta,
+        ),
+      );
+    }
+    if (data.containsKey('quantity_scale')) {
+      context.handle(
+        _quantityScaleMeta,
+        quantityScale.isAcceptableOrUnknown(
+          data['quantity_scale']!,
+          _quantityScaleMeta,
+        ),
+      );
+    }
+    if (data.containsKey('quantity_unit')) {
+      context.handle(
+        _quantityUnitMeta,
+        quantityUnit.isAcceptableOrUnknown(
+          data['quantity_unit']!,
+          _quantityUnitMeta,
+        ),
+      );
+    }
+    if (data.containsKey('unit_amount')) {
+      context.handle(
+        _unitAmountMeta,
+        unitAmount.isAcceptableOrUnknown(data['unit_amount']!, _unitAmountMeta),
+      );
+    }
+    if (data.containsKey('line_amount')) {
+      context.handle(
+        _lineAmountMeta,
+        lineAmount.isAcceptableOrUnknown(data['line_amount']!, _lineAmountMeta),
+      );
+    }
+    if (data.containsKey('line_tax')) {
+      context.handle(
+        _lineTaxMeta,
+        lineTax.isAcceptableOrUnknown(data['line_tax']!, _lineTaxMeta),
+      );
+    }
+    if (data.containsKey('sort_index')) {
+      context.handle(
+        _sortIndexMeta,
+        sortIndex.isAcceptableOrUnknown(data['sort_index']!, _sortIndexMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {inventoryId, id},
+    {acquisitionId, id},
+  ];
+  @override
+  AcquisitionLineRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AcquisitionLineRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      inventoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}inventory_id'],
+      )!,
+      acquisitionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}acquisition_id'],
+      )!,
+      subjectNodeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subject_node_id'],
+      ),
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
+      reference: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reference'],
+      ),
+      quantityValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}quantity_value'],
+      ),
+      quantityScale: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}quantity_scale'],
+      ),
+      quantityUnit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}quantity_unit'],
+      ),
+      unitAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}unit_amount'],
+      ),
+      lineAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}line_amount'],
+      ),
+      lineTax: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}line_tax'],
+      ),
+      sortIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_index'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $AcquisitionLinesTable createAlias(String alias) {
+    return $AcquisitionLinesTable(attachedDatabase, alias);
+  }
+}
+
+class AcquisitionLineRow extends DataClass
+    implements Insertable<AcquisitionLineRow> {
+  final String id;
+  final String inventoryId;
+  final String acquisitionId;
+
+  /// Good or Analyse element; null for an unattributed line.
+  final String? subjectNodeId;
+  final String? description;
+  final String? reference;
+  final int? quantityValue;
+  final int? quantityScale;
+  final String? quantityUnit;
+
+  /// In the acquisition's currency and scale.
+  final int? unitAmount;
+  final int? lineAmount;
+  final int? lineTax;
+  final int sortIndex;
+  final String createdAt;
+  final String updatedAt;
+  const AcquisitionLineRow({
+    required this.id,
+    required this.inventoryId,
+    required this.acquisitionId,
+    this.subjectNodeId,
+    this.description,
+    this.reference,
+    this.quantityValue,
+    this.quantityScale,
+    this.quantityUnit,
+    this.unitAmount,
+    this.lineAmount,
+    this.lineTax,
+    required this.sortIndex,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['inventory_id'] = Variable<String>(inventoryId);
+    map['acquisition_id'] = Variable<String>(acquisitionId);
+    if (!nullToAbsent || subjectNodeId != null) {
+      map['subject_node_id'] = Variable<String>(subjectNodeId);
+    }
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    if (!nullToAbsent || reference != null) {
+      map['reference'] = Variable<String>(reference);
+    }
+    if (!nullToAbsent || quantityValue != null) {
+      map['quantity_value'] = Variable<int>(quantityValue);
+    }
+    if (!nullToAbsent || quantityScale != null) {
+      map['quantity_scale'] = Variable<int>(quantityScale);
+    }
+    if (!nullToAbsent || quantityUnit != null) {
+      map['quantity_unit'] = Variable<String>(quantityUnit);
+    }
+    if (!nullToAbsent || unitAmount != null) {
+      map['unit_amount'] = Variable<int>(unitAmount);
+    }
+    if (!nullToAbsent || lineAmount != null) {
+      map['line_amount'] = Variable<int>(lineAmount);
+    }
+    if (!nullToAbsent || lineTax != null) {
+      map['line_tax'] = Variable<int>(lineTax);
+    }
+    map['sort_index'] = Variable<int>(sortIndex);
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    return map;
+  }
+
+  AcquisitionLinesCompanion toCompanion(bool nullToAbsent) {
+    return AcquisitionLinesCompanion(
+      id: Value(id),
+      inventoryId: Value(inventoryId),
+      acquisitionId: Value(acquisitionId),
+      subjectNodeId: subjectNodeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(subjectNodeId),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      reference: reference == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reference),
+      quantityValue: quantityValue == null && nullToAbsent
+          ? const Value.absent()
+          : Value(quantityValue),
+      quantityScale: quantityScale == null && nullToAbsent
+          ? const Value.absent()
+          : Value(quantityScale),
+      quantityUnit: quantityUnit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(quantityUnit),
+      unitAmount: unitAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(unitAmount),
+      lineAmount: lineAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lineAmount),
+      lineTax: lineTax == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lineTax),
+      sortIndex: Value(sortIndex),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory AcquisitionLineRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AcquisitionLineRow(
+      id: serializer.fromJson<String>(json['id']),
+      inventoryId: serializer.fromJson<String>(json['inventoryId']),
+      acquisitionId: serializer.fromJson<String>(json['acquisitionId']),
+      subjectNodeId: serializer.fromJson<String?>(json['subjectNodeId']),
+      description: serializer.fromJson<String?>(json['description']),
+      reference: serializer.fromJson<String?>(json['reference']),
+      quantityValue: serializer.fromJson<int?>(json['quantityValue']),
+      quantityScale: serializer.fromJson<int?>(json['quantityScale']),
+      quantityUnit: serializer.fromJson<String?>(json['quantityUnit']),
+      unitAmount: serializer.fromJson<int?>(json['unitAmount']),
+      lineAmount: serializer.fromJson<int?>(json['lineAmount']),
+      lineTax: serializer.fromJson<int?>(json['lineTax']),
+      sortIndex: serializer.fromJson<int>(json['sortIndex']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'inventoryId': serializer.toJson<String>(inventoryId),
+      'acquisitionId': serializer.toJson<String>(acquisitionId),
+      'subjectNodeId': serializer.toJson<String?>(subjectNodeId),
+      'description': serializer.toJson<String?>(description),
+      'reference': serializer.toJson<String?>(reference),
+      'quantityValue': serializer.toJson<int?>(quantityValue),
+      'quantityScale': serializer.toJson<int?>(quantityScale),
+      'quantityUnit': serializer.toJson<String?>(quantityUnit),
+      'unitAmount': serializer.toJson<int?>(unitAmount),
+      'lineAmount': serializer.toJson<int?>(lineAmount),
+      'lineTax': serializer.toJson<int?>(lineTax),
+      'sortIndex': serializer.toJson<int>(sortIndex),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+    };
+  }
+
+  AcquisitionLineRow copyWith({
+    String? id,
+    String? inventoryId,
+    String? acquisitionId,
+    Value<String?> subjectNodeId = const Value.absent(),
+    Value<String?> description = const Value.absent(),
+    Value<String?> reference = const Value.absent(),
+    Value<int?> quantityValue = const Value.absent(),
+    Value<int?> quantityScale = const Value.absent(),
+    Value<String?> quantityUnit = const Value.absent(),
+    Value<int?> unitAmount = const Value.absent(),
+    Value<int?> lineAmount = const Value.absent(),
+    Value<int?> lineTax = const Value.absent(),
+    int? sortIndex,
+    String? createdAt,
+    String? updatedAt,
+  }) => AcquisitionLineRow(
+    id: id ?? this.id,
+    inventoryId: inventoryId ?? this.inventoryId,
+    acquisitionId: acquisitionId ?? this.acquisitionId,
+    subjectNodeId: subjectNodeId.present
+        ? subjectNodeId.value
+        : this.subjectNodeId,
+    description: description.present ? description.value : this.description,
+    reference: reference.present ? reference.value : this.reference,
+    quantityValue: quantityValue.present
+        ? quantityValue.value
+        : this.quantityValue,
+    quantityScale: quantityScale.present
+        ? quantityScale.value
+        : this.quantityScale,
+    quantityUnit: quantityUnit.present ? quantityUnit.value : this.quantityUnit,
+    unitAmount: unitAmount.present ? unitAmount.value : this.unitAmount,
+    lineAmount: lineAmount.present ? lineAmount.value : this.lineAmount,
+    lineTax: lineTax.present ? lineTax.value : this.lineTax,
+    sortIndex: sortIndex ?? this.sortIndex,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  AcquisitionLineRow copyWithCompanion(AcquisitionLinesCompanion data) {
+    return AcquisitionLineRow(
+      id: data.id.present ? data.id.value : this.id,
+      inventoryId: data.inventoryId.present
+          ? data.inventoryId.value
+          : this.inventoryId,
+      acquisitionId: data.acquisitionId.present
+          ? data.acquisitionId.value
+          : this.acquisitionId,
+      subjectNodeId: data.subjectNodeId.present
+          ? data.subjectNodeId.value
+          : this.subjectNodeId,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      reference: data.reference.present ? data.reference.value : this.reference,
+      quantityValue: data.quantityValue.present
+          ? data.quantityValue.value
+          : this.quantityValue,
+      quantityScale: data.quantityScale.present
+          ? data.quantityScale.value
+          : this.quantityScale,
+      quantityUnit: data.quantityUnit.present
+          ? data.quantityUnit.value
+          : this.quantityUnit,
+      unitAmount: data.unitAmount.present
+          ? data.unitAmount.value
+          : this.unitAmount,
+      lineAmount: data.lineAmount.present
+          ? data.lineAmount.value
+          : this.lineAmount,
+      lineTax: data.lineTax.present ? data.lineTax.value : this.lineTax,
+      sortIndex: data.sortIndex.present ? data.sortIndex.value : this.sortIndex,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AcquisitionLineRow(')
+          ..write('id: $id, ')
+          ..write('inventoryId: $inventoryId, ')
+          ..write('acquisitionId: $acquisitionId, ')
+          ..write('subjectNodeId: $subjectNodeId, ')
+          ..write('description: $description, ')
+          ..write('reference: $reference, ')
+          ..write('quantityValue: $quantityValue, ')
+          ..write('quantityScale: $quantityScale, ')
+          ..write('quantityUnit: $quantityUnit, ')
+          ..write('unitAmount: $unitAmount, ')
+          ..write('lineAmount: $lineAmount, ')
+          ..write('lineTax: $lineTax, ')
+          ..write('sortIndex: $sortIndex, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    inventoryId,
+    acquisitionId,
+    subjectNodeId,
+    description,
+    reference,
+    quantityValue,
+    quantityScale,
+    quantityUnit,
+    unitAmount,
+    lineAmount,
+    lineTax,
+    sortIndex,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AcquisitionLineRow &&
+          other.id == this.id &&
+          other.inventoryId == this.inventoryId &&
+          other.acquisitionId == this.acquisitionId &&
+          other.subjectNodeId == this.subjectNodeId &&
+          other.description == this.description &&
+          other.reference == this.reference &&
+          other.quantityValue == this.quantityValue &&
+          other.quantityScale == this.quantityScale &&
+          other.quantityUnit == this.quantityUnit &&
+          other.unitAmount == this.unitAmount &&
+          other.lineAmount == this.lineAmount &&
+          other.lineTax == this.lineTax &&
+          other.sortIndex == this.sortIndex &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class AcquisitionLinesCompanion extends UpdateCompanion<AcquisitionLineRow> {
+  final Value<String> id;
+  final Value<String> inventoryId;
+  final Value<String> acquisitionId;
+  final Value<String?> subjectNodeId;
+  final Value<String?> description;
+  final Value<String?> reference;
+  final Value<int?> quantityValue;
+  final Value<int?> quantityScale;
+  final Value<String?> quantityUnit;
+  final Value<int?> unitAmount;
+  final Value<int?> lineAmount;
+  final Value<int?> lineTax;
+  final Value<int> sortIndex;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  final Value<int> rowid;
+  const AcquisitionLinesCompanion({
+    this.id = const Value.absent(),
+    this.inventoryId = const Value.absent(),
+    this.acquisitionId = const Value.absent(),
+    this.subjectNodeId = const Value.absent(),
+    this.description = const Value.absent(),
+    this.reference = const Value.absent(),
+    this.quantityValue = const Value.absent(),
+    this.quantityScale = const Value.absent(),
+    this.quantityUnit = const Value.absent(),
+    this.unitAmount = const Value.absent(),
+    this.lineAmount = const Value.absent(),
+    this.lineTax = const Value.absent(),
+    this.sortIndex = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AcquisitionLinesCompanion.insert({
+    required String id,
+    required String inventoryId,
+    required String acquisitionId,
+    this.subjectNodeId = const Value.absent(),
+    this.description = const Value.absent(),
+    this.reference = const Value.absent(),
+    this.quantityValue = const Value.absent(),
+    this.quantityScale = const Value.absent(),
+    this.quantityUnit = const Value.absent(),
+    this.unitAmount = const Value.absent(),
+    this.lineAmount = const Value.absent(),
+    this.lineTax = const Value.absent(),
+    this.sortIndex = const Value.absent(),
+    required String createdAt,
+    required String updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       inventoryId = Value(inventoryId),
+       acquisitionId = Value(acquisitionId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<AcquisitionLineRow> custom({
+    Expression<String>? id,
+    Expression<String>? inventoryId,
+    Expression<String>? acquisitionId,
+    Expression<String>? subjectNodeId,
+    Expression<String>? description,
+    Expression<String>? reference,
+    Expression<int>? quantityValue,
+    Expression<int>? quantityScale,
+    Expression<String>? quantityUnit,
+    Expression<int>? unitAmount,
+    Expression<int>? lineAmount,
+    Expression<int>? lineTax,
+    Expression<int>? sortIndex,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (inventoryId != null) 'inventory_id': inventoryId,
+      if (acquisitionId != null) 'acquisition_id': acquisitionId,
+      if (subjectNodeId != null) 'subject_node_id': subjectNodeId,
+      if (description != null) 'description': description,
+      if (reference != null) 'reference': reference,
+      if (quantityValue != null) 'quantity_value': quantityValue,
+      if (quantityScale != null) 'quantity_scale': quantityScale,
+      if (quantityUnit != null) 'quantity_unit': quantityUnit,
+      if (unitAmount != null) 'unit_amount': unitAmount,
+      if (lineAmount != null) 'line_amount': lineAmount,
+      if (lineTax != null) 'line_tax': lineTax,
+      if (sortIndex != null) 'sort_index': sortIndex,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AcquisitionLinesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? inventoryId,
+    Value<String>? acquisitionId,
+    Value<String?>? subjectNodeId,
+    Value<String?>? description,
+    Value<String?>? reference,
+    Value<int?>? quantityValue,
+    Value<int?>? quantityScale,
+    Value<String?>? quantityUnit,
+    Value<int?>? unitAmount,
+    Value<int?>? lineAmount,
+    Value<int?>? lineTax,
+    Value<int>? sortIndex,
+    Value<String>? createdAt,
+    Value<String>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return AcquisitionLinesCompanion(
+      id: id ?? this.id,
+      inventoryId: inventoryId ?? this.inventoryId,
+      acquisitionId: acquisitionId ?? this.acquisitionId,
+      subjectNodeId: subjectNodeId ?? this.subjectNodeId,
+      description: description ?? this.description,
+      reference: reference ?? this.reference,
+      quantityValue: quantityValue ?? this.quantityValue,
+      quantityScale: quantityScale ?? this.quantityScale,
+      quantityUnit: quantityUnit ?? this.quantityUnit,
+      unitAmount: unitAmount ?? this.unitAmount,
+      lineAmount: lineAmount ?? this.lineAmount,
+      lineTax: lineTax ?? this.lineTax,
+      sortIndex: sortIndex ?? this.sortIndex,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (inventoryId.present) {
+      map['inventory_id'] = Variable<String>(inventoryId.value);
+    }
+    if (acquisitionId.present) {
+      map['acquisition_id'] = Variable<String>(acquisitionId.value);
+    }
+    if (subjectNodeId.present) {
+      map['subject_node_id'] = Variable<String>(subjectNodeId.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (reference.present) {
+      map['reference'] = Variable<String>(reference.value);
+    }
+    if (quantityValue.present) {
+      map['quantity_value'] = Variable<int>(quantityValue.value);
+    }
+    if (quantityScale.present) {
+      map['quantity_scale'] = Variable<int>(quantityScale.value);
+    }
+    if (quantityUnit.present) {
+      map['quantity_unit'] = Variable<String>(quantityUnit.value);
+    }
+    if (unitAmount.present) {
+      map['unit_amount'] = Variable<int>(unitAmount.value);
+    }
+    if (lineAmount.present) {
+      map['line_amount'] = Variable<int>(lineAmount.value);
+    }
+    if (lineTax.present) {
+      map['line_tax'] = Variable<int>(lineTax.value);
+    }
+    if (sortIndex.present) {
+      map['sort_index'] = Variable<int>(sortIndex.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AcquisitionLinesCompanion(')
+          ..write('id: $id, ')
+          ..write('inventoryId: $inventoryId, ')
+          ..write('acquisitionId: $acquisitionId, ')
+          ..write('subjectNodeId: $subjectNodeId, ')
+          ..write('description: $description, ')
+          ..write('reference: $reference, ')
+          ..write('quantityValue: $quantityValue, ')
+          ..write('quantityScale: $quantityScale, ')
+          ..write('quantityUnit: $quantityUnit, ')
+          ..write('unitAmount: $unitAmount, ')
+          ..write('lineAmount: $lineAmount, ')
+          ..write('lineTax: $lineTax, ')
+          ..write('sortIndex: $sortIndex, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AcquisitionFieldStatesTable extends AcquisitionFieldStates
+    with TableInfo<$AcquisitionFieldStatesTable, AcquisitionFieldStateRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AcquisitionFieldStatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _inventoryIdMeta = const VerificationMeta(
+    'inventoryId',
+  );
+  @override
+  late final GeneratedColumn<String> inventoryId = GeneratedColumn<String>(
+    'inventory_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES inventories (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _acquisitionIdMeta = const VerificationMeta(
+    'acquisitionId',
+  );
+  @override
+  late final GeneratedColumn<String> acquisitionId = GeneratedColumn<String>(
+    'acquisition_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lineIdMeta = const VerificationMeta('lineId');
+  @override
+  late final GeneratedColumn<String> lineId = GeneratedColumn<String>(
+    'line_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fieldMeta = const VerificationMeta('field');
+  @override
+  late final GeneratedColumn<String> field = GeneratedColumn<String>(
+    'field',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stateMeta = const VerificationMeta('state');
+  @override
+  late final GeneratedColumn<String> state = GeneratedColumn<String>(
+    'state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _provenanceMeta = const VerificationMeta(
+    'provenance',
+  );
+  @override
+  late final GeneratedColumn<String> provenance = GeneratedColumn<String>(
+    'provenance',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _detailMeta = const VerificationMeta('detail');
+  @override
+  late final GeneratedColumn<String> detail = GeneratedColumn<String>(
+    'detail',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    inventoryId,
+    acquisitionId,
+    lineId,
+    field,
+    state,
+    provenance,
+    detail,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'acquisition_field_states';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AcquisitionFieldStateRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('inventory_id')) {
+      context.handle(
+        _inventoryIdMeta,
+        inventoryId.isAcceptableOrUnknown(
+          data['inventory_id']!,
+          _inventoryIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_inventoryIdMeta);
+    }
+    if (data.containsKey('acquisition_id')) {
+      context.handle(
+        _acquisitionIdMeta,
+        acquisitionId.isAcceptableOrUnknown(
+          data['acquisition_id']!,
+          _acquisitionIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_acquisitionIdMeta);
+    }
+    if (data.containsKey('line_id')) {
+      context.handle(
+        _lineIdMeta,
+        lineId.isAcceptableOrUnknown(data['line_id']!, _lineIdMeta),
+      );
+    }
+    if (data.containsKey('field')) {
+      context.handle(
+        _fieldMeta,
+        field.isAcceptableOrUnknown(data['field']!, _fieldMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fieldMeta);
+    }
+    if (data.containsKey('state')) {
+      context.handle(
+        _stateMeta,
+        state.isAcceptableOrUnknown(data['state']!, _stateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stateMeta);
+    }
+    if (data.containsKey('provenance')) {
+      context.handle(
+        _provenanceMeta,
+        provenance.isAcceptableOrUnknown(data['provenance']!, _provenanceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_provenanceMeta);
+    }
+    if (data.containsKey('detail')) {
+      context.handle(
+        _detailMeta,
+        detail.isAcceptableOrUnknown(data['detail']!, _detailMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AcquisitionFieldStateRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AcquisitionFieldStateRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      inventoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}inventory_id'],
+      )!,
+      acquisitionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}acquisition_id'],
+      )!,
+      lineId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}line_id'],
+      ),
+      field: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}field'],
+      )!,
+      state: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state'],
+      )!,
+      provenance: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provenance'],
+      )!,
+      detail: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}detail'],
+      ),
+    );
+  }
+
+  @override
+  $AcquisitionFieldStatesTable createAlias(String alias) {
+    return $AcquisitionFieldStatesTable(attachedDatabase, alias);
+  }
+}
+
+class AcquisitionFieldStateRow extends DataClass
+    implements Insertable<AcquisitionFieldStateRow> {
+  final String id;
+  final String inventoryId;
+  final String acquisitionId;
+  final String? lineId;
+  final String field;
+
+  /// uncertain | user_corrected | proposed
+  final String state;
+
+  /// Same values as [Acquisitions.origin].
+  final String provenance;
+
+  /// JSON object (original value, reason) or null.
+  final String? detail;
+  const AcquisitionFieldStateRow({
+    required this.id,
+    required this.inventoryId,
+    required this.acquisitionId,
+    this.lineId,
+    required this.field,
+    required this.state,
+    required this.provenance,
+    this.detail,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['inventory_id'] = Variable<String>(inventoryId);
+    map['acquisition_id'] = Variable<String>(acquisitionId);
+    if (!nullToAbsent || lineId != null) {
+      map['line_id'] = Variable<String>(lineId);
+    }
+    map['field'] = Variable<String>(field);
+    map['state'] = Variable<String>(state);
+    map['provenance'] = Variable<String>(provenance);
+    if (!nullToAbsent || detail != null) {
+      map['detail'] = Variable<String>(detail);
+    }
+    return map;
+  }
+
+  AcquisitionFieldStatesCompanion toCompanion(bool nullToAbsent) {
+    return AcquisitionFieldStatesCompanion(
+      id: Value(id),
+      inventoryId: Value(inventoryId),
+      acquisitionId: Value(acquisitionId),
+      lineId: lineId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lineId),
+      field: Value(field),
+      state: Value(state),
+      provenance: Value(provenance),
+      detail: detail == null && nullToAbsent
+          ? const Value.absent()
+          : Value(detail),
+    );
+  }
+
+  factory AcquisitionFieldStateRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AcquisitionFieldStateRow(
+      id: serializer.fromJson<String>(json['id']),
+      inventoryId: serializer.fromJson<String>(json['inventoryId']),
+      acquisitionId: serializer.fromJson<String>(json['acquisitionId']),
+      lineId: serializer.fromJson<String?>(json['lineId']),
+      field: serializer.fromJson<String>(json['field']),
+      state: serializer.fromJson<String>(json['state']),
+      provenance: serializer.fromJson<String>(json['provenance']),
+      detail: serializer.fromJson<String?>(json['detail']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'inventoryId': serializer.toJson<String>(inventoryId),
+      'acquisitionId': serializer.toJson<String>(acquisitionId),
+      'lineId': serializer.toJson<String?>(lineId),
+      'field': serializer.toJson<String>(field),
+      'state': serializer.toJson<String>(state),
+      'provenance': serializer.toJson<String>(provenance),
+      'detail': serializer.toJson<String?>(detail),
+    };
+  }
+
+  AcquisitionFieldStateRow copyWith({
+    String? id,
+    String? inventoryId,
+    String? acquisitionId,
+    Value<String?> lineId = const Value.absent(),
+    String? field,
+    String? state,
+    String? provenance,
+    Value<String?> detail = const Value.absent(),
+  }) => AcquisitionFieldStateRow(
+    id: id ?? this.id,
+    inventoryId: inventoryId ?? this.inventoryId,
+    acquisitionId: acquisitionId ?? this.acquisitionId,
+    lineId: lineId.present ? lineId.value : this.lineId,
+    field: field ?? this.field,
+    state: state ?? this.state,
+    provenance: provenance ?? this.provenance,
+    detail: detail.present ? detail.value : this.detail,
+  );
+  AcquisitionFieldStateRow copyWithCompanion(
+    AcquisitionFieldStatesCompanion data,
+  ) {
+    return AcquisitionFieldStateRow(
+      id: data.id.present ? data.id.value : this.id,
+      inventoryId: data.inventoryId.present
+          ? data.inventoryId.value
+          : this.inventoryId,
+      acquisitionId: data.acquisitionId.present
+          ? data.acquisitionId.value
+          : this.acquisitionId,
+      lineId: data.lineId.present ? data.lineId.value : this.lineId,
+      field: data.field.present ? data.field.value : this.field,
+      state: data.state.present ? data.state.value : this.state,
+      provenance: data.provenance.present
+          ? data.provenance.value
+          : this.provenance,
+      detail: data.detail.present ? data.detail.value : this.detail,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AcquisitionFieldStateRow(')
+          ..write('id: $id, ')
+          ..write('inventoryId: $inventoryId, ')
+          ..write('acquisitionId: $acquisitionId, ')
+          ..write('lineId: $lineId, ')
+          ..write('field: $field, ')
+          ..write('state: $state, ')
+          ..write('provenance: $provenance, ')
+          ..write('detail: $detail')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    inventoryId,
+    acquisitionId,
+    lineId,
+    field,
+    state,
+    provenance,
+    detail,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AcquisitionFieldStateRow &&
+          other.id == this.id &&
+          other.inventoryId == this.inventoryId &&
+          other.acquisitionId == this.acquisitionId &&
+          other.lineId == this.lineId &&
+          other.field == this.field &&
+          other.state == this.state &&
+          other.provenance == this.provenance &&
+          other.detail == this.detail);
+}
+
+class AcquisitionFieldStatesCompanion
+    extends UpdateCompanion<AcquisitionFieldStateRow> {
+  final Value<String> id;
+  final Value<String> inventoryId;
+  final Value<String> acquisitionId;
+  final Value<String?> lineId;
+  final Value<String> field;
+  final Value<String> state;
+  final Value<String> provenance;
+  final Value<String?> detail;
+  final Value<int> rowid;
+  const AcquisitionFieldStatesCompanion({
+    this.id = const Value.absent(),
+    this.inventoryId = const Value.absent(),
+    this.acquisitionId = const Value.absent(),
+    this.lineId = const Value.absent(),
+    this.field = const Value.absent(),
+    this.state = const Value.absent(),
+    this.provenance = const Value.absent(),
+    this.detail = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AcquisitionFieldStatesCompanion.insert({
+    required String id,
+    required String inventoryId,
+    required String acquisitionId,
+    this.lineId = const Value.absent(),
+    required String field,
+    required String state,
+    required String provenance,
+    this.detail = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       inventoryId = Value(inventoryId),
+       acquisitionId = Value(acquisitionId),
+       field = Value(field),
+       state = Value(state),
+       provenance = Value(provenance);
+  static Insertable<AcquisitionFieldStateRow> custom({
+    Expression<String>? id,
+    Expression<String>? inventoryId,
+    Expression<String>? acquisitionId,
+    Expression<String>? lineId,
+    Expression<String>? field,
+    Expression<String>? state,
+    Expression<String>? provenance,
+    Expression<String>? detail,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (inventoryId != null) 'inventory_id': inventoryId,
+      if (acquisitionId != null) 'acquisition_id': acquisitionId,
+      if (lineId != null) 'line_id': lineId,
+      if (field != null) 'field': field,
+      if (state != null) 'state': state,
+      if (provenance != null) 'provenance': provenance,
+      if (detail != null) 'detail': detail,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AcquisitionFieldStatesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? inventoryId,
+    Value<String>? acquisitionId,
+    Value<String?>? lineId,
+    Value<String>? field,
+    Value<String>? state,
+    Value<String>? provenance,
+    Value<String?>? detail,
+    Value<int>? rowid,
+  }) {
+    return AcquisitionFieldStatesCompanion(
+      id: id ?? this.id,
+      inventoryId: inventoryId ?? this.inventoryId,
+      acquisitionId: acquisitionId ?? this.acquisitionId,
+      lineId: lineId ?? this.lineId,
+      field: field ?? this.field,
+      state: state ?? this.state,
+      provenance: provenance ?? this.provenance,
+      detail: detail ?? this.detail,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (inventoryId.present) {
+      map['inventory_id'] = Variable<String>(inventoryId.value);
+    }
+    if (acquisitionId.present) {
+      map['acquisition_id'] = Variable<String>(acquisitionId.value);
+    }
+    if (lineId.present) {
+      map['line_id'] = Variable<String>(lineId.value);
+    }
+    if (field.present) {
+      map['field'] = Variable<String>(field.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(state.value);
+    }
+    if (provenance.present) {
+      map['provenance'] = Variable<String>(provenance.value);
+    }
+    if (detail.present) {
+      map['detail'] = Variable<String>(detail.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AcquisitionFieldStatesCompanion(')
+          ..write('id: $id, ')
+          ..write('inventoryId: $inventoryId, ')
+          ..write('acquisitionId: $acquisitionId, ')
+          ..write('lineId: $lineId, ')
+          ..write('field: $field, ')
+          ..write('state: $state, ')
+          ..write('provenance: $provenance, ')
+          ..write('detail: $detail, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5904,7 +9059,14 @@ abstract class _$InventoryDatabase extends GeneratedDatabase {
   late final $StockMovementsTable stockMovements = $StockMovementsTable(this);
   late final $PurchaseEventsTable purchaseEvents = $PurchaseEventsTable(this);
   late final $AppPreferencesTable appPreferences = $AppPreferencesTable(this);
-  late final $NodeDocumentsTable nodeDocuments = $NodeDocumentsTable(this);
+  late final $DocumentsTable documents = $DocumentsTable(this);
+  late final $AcquisitionsTable acquisitions = $AcquisitionsTable(this);
+  late final $DocumentLinksTable documentLinks = $DocumentLinksTable(this);
+  late final $AcquisitionLinesTable acquisitionLines = $AcquisitionLinesTable(
+    this,
+  );
+  late final $AcquisitionFieldStatesTable acquisitionFieldStates =
+      $AcquisitionFieldStatesTable(this);
   late final Index nodesParentIdx = Index(
     'nodes_parent_idx',
     'CREATE INDEX nodes_parent_idx ON nodes (inventory_id, parent_id)',
@@ -5941,10 +9103,6 @@ abstract class _$InventoryDatabase extends GeneratedDatabase {
     'purchase_events_need_idx',
     'CREATE INDEX purchase_events_need_idx ON purchase_events (inventory_id, need_node_id, created_at)',
   );
-  late final Index nodeDocumentsNodeIdx = Index(
-    'node_documents_node_idx',
-    'CREATE INDEX node_documents_node_idx ON node_documents (inventory_id, node_id, sort_index)',
-  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5959,7 +9117,11 @@ abstract class _$InventoryDatabase extends GeneratedDatabase {
     stockMovements,
     purchaseEvents,
     appPreferences,
-    nodeDocuments,
+    documents,
+    acquisitions,
+    documentLinks,
+    acquisitionLines,
+    acquisitionFieldStates,
     nodesParentIdx,
     nodesActiveNameIdx,
     actionsTargetIdx,
@@ -5969,7 +9131,6 @@ abstract class _$InventoryDatabase extends GeneratedDatabase {
     remindersActionIdx,
     stockMovementsNodeIdx,
     purchaseEventsNeedIdx,
-    nodeDocumentsNodeIdx,
   ];
 }
 
@@ -6090,20 +9251,103 @@ final class $$InventoriesTableReferences
     );
   }
 
-  static MultiTypedResultKey<$NodeDocumentsTable, List<NodeDocumentRow>>
-  _nodeDocumentsRefsTable(_$InventoryDatabase db) =>
-      MultiTypedResultKey.fromTable(
-        db.nodeDocuments,
-        aliasName: 'inventories__id__node_documents__inventory_id',
-      );
+  static MultiTypedResultKey<$DocumentsTable, List<DocumentRow>>
+  _documentsRefsTable(_$InventoryDatabase db) => MultiTypedResultKey.fromTable(
+    db.documents,
+    aliasName: 'inventories__id__documents__inventory_id',
+  );
 
-  $$NodeDocumentsTableProcessedTableManager get nodeDocumentsRefs {
-    final manager = $$NodeDocumentsTableTableManager(
+  $$DocumentsTableProcessedTableManager get documentsRefs {
+    final manager = $$DocumentsTableTableManager(
       $_db,
-      $_db.nodeDocuments,
+      $_db.documents,
     ).filter((f) => f.inventoryId.id.sqlEquals($_itemColumn<String>('id')!));
 
-    final cache = $_typedResult.readTableOrNull(_nodeDocumentsRefsTable($_db));
+    final cache = $_typedResult.readTableOrNull(_documentsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$AcquisitionsTable, List<AcquisitionRow>>
+  _acquisitionsRefsTable(_$InventoryDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.acquisitions,
+        aliasName: 'inventories__id__acquisitions__inventory_id',
+      );
+
+  $$AcquisitionsTableProcessedTableManager get acquisitionsRefs {
+    final manager = $$AcquisitionsTableTableManager(
+      $_db,
+      $_db.acquisitions,
+    ).filter((f) => f.inventoryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_acquisitionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$DocumentLinksTable, List<DocumentLinkRow>>
+  _documentLinksRefsTable(_$InventoryDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.documentLinks,
+        aliasName: 'inventories__id__document_links__inventory_id',
+      );
+
+  $$DocumentLinksTableProcessedTableManager get documentLinksRefs {
+    final manager = $$DocumentLinksTableTableManager(
+      $_db,
+      $_db.documentLinks,
+    ).filter((f) => f.inventoryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_documentLinksRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$AcquisitionLinesTable, List<AcquisitionLineRow>>
+  _acquisitionLinesRefsTable(_$InventoryDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.acquisitionLines,
+        aliasName: 'inventories__id__acquisition_lines__inventory_id',
+      );
+
+  $$AcquisitionLinesTableProcessedTableManager get acquisitionLinesRefs {
+    final manager = $$AcquisitionLinesTableTableManager(
+      $_db,
+      $_db.acquisitionLines,
+    ).filter((f) => f.inventoryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _acquisitionLinesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $AcquisitionFieldStatesTable,
+    List<AcquisitionFieldStateRow>
+  >
+  _acquisitionFieldStatesRefsTable(_$InventoryDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.acquisitionFieldStates,
+        aliasName: 'inventories__id__acquisition_field_states__inventory_id',
+      );
+
+  $$AcquisitionFieldStatesTableProcessedTableManager
+  get acquisitionFieldStatesRefs {
+    final manager = $$AcquisitionFieldStatesTableTableManager(
+      $_db,
+      $_db.acquisitionFieldStates,
+    ).filter((f) => f.inventoryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _acquisitionFieldStatesRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -6264,28 +9508,129 @@ class $$InventoriesTableFilterComposer
     return f(composer);
   }
 
-  Expression<bool> nodeDocumentsRefs(
-    Expression<bool> Function($$NodeDocumentsTableFilterComposer f) f,
+  Expression<bool> documentsRefs(
+    Expression<bool> Function($$DocumentsTableFilterComposer f) f,
   ) {
-    final $$NodeDocumentsTableFilterComposer composer = $composerBuilder(
+    final $$DocumentsTableFilterComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
-      referencedTable: $db.nodeDocuments,
+      referencedTable: $db.documents,
       getReferencedColumn: (t) => t.inventoryId,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$NodeDocumentsTableFilterComposer(
+          }) => $$DocumentsTableFilterComposer(
             $db: $db,
-            $table: $db.nodeDocuments,
+            $table: $db.documents,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return f(composer);
+  }
+
+  Expression<bool> acquisitionsRefs(
+    Expression<bool> Function($$AcquisitionsTableFilterComposer f) f,
+  ) {
+    final $$AcquisitionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.acquisitions,
+      getReferencedColumn: (t) => t.inventoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AcquisitionsTableFilterComposer(
+            $db: $db,
+            $table: $db.acquisitions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> documentLinksRefs(
+    Expression<bool> Function($$DocumentLinksTableFilterComposer f) f,
+  ) {
+    final $$DocumentLinksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.documentLinks,
+      getReferencedColumn: (t) => t.inventoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentLinksTableFilterComposer(
+            $db: $db,
+            $table: $db.documentLinks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> acquisitionLinesRefs(
+    Expression<bool> Function($$AcquisitionLinesTableFilterComposer f) f,
+  ) {
+    final $$AcquisitionLinesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.acquisitionLines,
+      getReferencedColumn: (t) => t.inventoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AcquisitionLinesTableFilterComposer(
+            $db: $db,
+            $table: $db.acquisitionLines,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> acquisitionFieldStatesRefs(
+    Expression<bool> Function($$AcquisitionFieldStatesTableFilterComposer f) f,
+  ) {
+    final $$AcquisitionFieldStatesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.acquisitionFieldStates,
+          getReferencedColumn: (t) => t.inventoryId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$AcquisitionFieldStatesTableFilterComposer(
+                $db: $db,
+                $table: $db.acquisitionFieldStates,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return f(composer);
   }
 }
@@ -6468,28 +9813,129 @@ class $$InventoriesTableAnnotationComposer
     return f(composer);
   }
 
-  Expression<T> nodeDocumentsRefs<T extends Object>(
-    Expression<T> Function($$NodeDocumentsTableAnnotationComposer a) f,
+  Expression<T> documentsRefs<T extends Object>(
+    Expression<T> Function($$DocumentsTableAnnotationComposer a) f,
   ) {
-    final $$NodeDocumentsTableAnnotationComposer composer = $composerBuilder(
+    final $$DocumentsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
-      referencedTable: $db.nodeDocuments,
+      referencedTable: $db.documents,
       getReferencedColumn: (t) => t.inventoryId,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$NodeDocumentsTableAnnotationComposer(
+          }) => $$DocumentsTableAnnotationComposer(
             $db: $db,
-            $table: $db.nodeDocuments,
+            $table: $db.documents,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return f(composer);
+  }
+
+  Expression<T> acquisitionsRefs<T extends Object>(
+    Expression<T> Function($$AcquisitionsTableAnnotationComposer a) f,
+  ) {
+    final $$AcquisitionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.acquisitions,
+      getReferencedColumn: (t) => t.inventoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AcquisitionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.acquisitions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> documentLinksRefs<T extends Object>(
+    Expression<T> Function($$DocumentLinksTableAnnotationComposer a) f,
+  ) {
+    final $$DocumentLinksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.documentLinks,
+      getReferencedColumn: (t) => t.inventoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentLinksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.documentLinks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> acquisitionLinesRefs<T extends Object>(
+    Expression<T> Function($$AcquisitionLinesTableAnnotationComposer a) f,
+  ) {
+    final $$AcquisitionLinesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.acquisitionLines,
+      getReferencedColumn: (t) => t.inventoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AcquisitionLinesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.acquisitionLines,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> acquisitionFieldStatesRefs<T extends Object>(
+    Expression<T> Function($$AcquisitionFieldStatesTableAnnotationComposer a) f,
+  ) {
+    final $$AcquisitionFieldStatesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.acquisitionFieldStates,
+          getReferencedColumn: (t) => t.inventoryId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$AcquisitionFieldStatesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.acquisitionFieldStates,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return f(composer);
   }
 }
@@ -6513,7 +9959,11 @@ class $$InventoriesTableTableManager
             bool remindersRefs,
             bool stockMovementsRefs,
             bool purchaseEventsRefs,
-            bool nodeDocumentsRefs,
+            bool documentsRefs,
+            bool acquisitionsRefs,
+            bool documentLinksRefs,
+            bool acquisitionLinesRefs,
+            bool acquisitionFieldStatesRefs,
           })
         > {
   $$InventoriesTableTableManager(
@@ -6572,7 +10022,11 @@ class $$InventoriesTableTableManager
                 remindersRefs = false,
                 stockMovementsRefs = false,
                 purchaseEventsRefs = false,
-                nodeDocumentsRefs = false,
+                documentsRefs = false,
+                acquisitionsRefs = false,
+                documentLinksRefs = false,
+                acquisitionLinesRefs = false,
+                acquisitionFieldStatesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -6582,7 +10036,11 @@ class $$InventoriesTableTableManager
                     if (remindersRefs) db.reminders,
                     if (stockMovementsRefs) db.stockMovements,
                     if (purchaseEventsRefs) db.purchaseEvents,
-                    if (nodeDocumentsRefs) db.nodeDocuments,
+                    if (documentsRefs) db.documents,
+                    if (acquisitionsRefs) db.acquisitions,
+                    if (documentLinksRefs) db.documentLinks,
+                    if (acquisitionLinesRefs) db.acquisitionLines,
+                    if (acquisitionFieldStatesRefs) db.acquisitionFieldStates,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -6687,22 +10145,102 @@ class $$InventoriesTableTableManager
                           referencedColumn: 'inventory_id',
                           typedResults: items,
                         ),
-                      if (nodeDocumentsRefs)
+                      if (documentsRefs)
                         await $_getPrefetchedDataByColumns<
                           Inventory,
                           $InventoriesTable,
-                          NodeDocumentRow,
-                          $NodeDocumentsTable
+                          DocumentRow,
+                          $DocumentsTable
                         >(
                           currentTable: table,
                           referencedTable: $$InventoriesTableReferences
-                              ._nodeDocumentsRefsTable(db),
+                              ._documentsRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $$InventoriesTableReferences(
                                 db,
                                 table,
                                 p0,
-                              ).nodeDocumentsRefs,
+                              ).documentsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'inventory_id',
+                          typedResults: items,
+                        ),
+                      if (acquisitionsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Inventory,
+                          $InventoriesTable,
+                          AcquisitionRow,
+                          $AcquisitionsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$InventoriesTableReferences
+                              ._acquisitionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$InventoriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).acquisitionsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'inventory_id',
+                          typedResults: items,
+                        ),
+                      if (documentLinksRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Inventory,
+                          $InventoriesTable,
+                          DocumentLinkRow,
+                          $DocumentLinksTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$InventoriesTableReferences
+                              ._documentLinksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$InventoriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).documentLinksRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'inventory_id',
+                          typedResults: items,
+                        ),
+                      if (acquisitionLinesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Inventory,
+                          $InventoriesTable,
+                          AcquisitionLineRow,
+                          $AcquisitionLinesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$InventoriesTableReferences
+                              ._acquisitionLinesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$InventoriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).acquisitionLinesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'inventory_id',
+                          typedResults: items,
+                        ),
+                      if (acquisitionFieldStatesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Inventory,
+                          $InventoriesTable,
+                          AcquisitionFieldStateRow,
+                          $AcquisitionFieldStatesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$InventoriesTableReferences
+                              ._acquisitionFieldStatesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$InventoriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).acquisitionFieldStatesRefs,
                           currentColumn: 'id',
                           referencedColumn: 'inventory_id',
                           typedResults: items,
@@ -6733,7 +10271,11 @@ typedef $$InventoriesTableProcessedTableManager =
         bool remindersRefs,
         bool stockMovementsRefs,
         bool purchaseEventsRefs,
-        bool nodeDocumentsRefs,
+        bool documentsRefs,
+        bool acquisitionsRefs,
+        bool documentLinksRefs,
+        bool acquisitionLinesRefs,
+        bool acquisitionFieldStatesRefs,
       })
     >;
 typedef $$NodesTableCreateCompanionBuilder =
@@ -6767,6 +10309,7 @@ typedef $$NodesTableCreateCompanionBuilder =
       required String createdAt,
       required String updatedAt,
       Value<bool> awaitingSheetConsultation,
+      Value<String?> hostNodeId,
       Value<int> rowid,
     });
 typedef $$NodesTableUpdateCompanionBuilder =
@@ -6800,6 +10343,7 @@ typedef $$NodesTableUpdateCompanionBuilder =
       Value<String> createdAt,
       Value<String> updatedAt,
       Value<bool> awaitingSheetConsultation,
+      Value<String?> hostNodeId,
       Value<int> rowid,
     });
 
@@ -6971,6 +10515,11 @@ class $$NodesTableFilterComposer
 
   ColumnFilters<bool> get awaitingSheetConsultation => $composableBuilder(
     column: $table.awaitingSheetConsultation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hostNodeId => $composableBuilder(
+    column: $table.hostNodeId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7147,6 +10696,11 @@ class $$NodesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get hostNodeId => $composableBuilder(
+    column: $table.hostNodeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$InventoriesTableOrderingComposer get inventoryId {
     final $$InventoriesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -7292,6 +10846,11 @@ class $$NodesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get hostNodeId => $composableBuilder(
+    column: $table.hostNodeId,
+    builder: (column) => column,
+  );
+
   $$InventoriesTableAnnotationComposer get inventoryId {
     final $$InventoriesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -7373,6 +10932,7 @@ class $$NodesTableTableManager
                 Value<String> createdAt = const Value.absent(),
                 Value<String> updatedAt = const Value.absent(),
                 Value<bool> awaitingSheetConsultation = const Value.absent(),
+                Value<String?> hostNodeId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => NodesCompanion(
                 id: id,
@@ -7404,6 +10964,7 @@ class $$NodesTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 awaitingSheetConsultation: awaitingSheetConsultation,
+                hostNodeId: hostNodeId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7437,6 +10998,7 @@ class $$NodesTableTableManager
                 required String createdAt,
                 required String updatedAt,
                 Value<bool> awaitingSheetConsultation = const Value.absent(),
+                Value<String?> hostNodeId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => NodesCompanion.insert(
                 id: id,
@@ -7468,6 +11030,7 @@ class $$NodesTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 awaitingSheetConsultation: awaitingSheetConsultation,
+                hostNodeId: hostNodeId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -9794,49 +13357,45 @@ typedef $$AppPreferencesTableProcessedTableManager =
       AppPreference,
       PrefetchHooks Function()
     >;
-typedef $$NodeDocumentsTableCreateCompanionBuilder =
-    NodeDocumentsCompanion Function({
+typedef $$DocumentsTableCreateCompanionBuilder =
+    DocumentsCompanion Function({
       required String id,
       required String inventoryId,
-      required String nodeId,
-      required String displayName,
       required String relPath,
+      required String displayName,
       required String mimeType,
       required int byteSize,
-      Value<int> sortIndex,
+      Value<String?> contentSha256,
+      Value<String> qualification,
+      required String origin,
+      Value<String?> sourceRef,
       required String createdAt,
+      required String updatedAt,
       Value<int> rowid,
     });
-typedef $$NodeDocumentsTableUpdateCompanionBuilder =
-    NodeDocumentsCompanion Function({
+typedef $$DocumentsTableUpdateCompanionBuilder =
+    DocumentsCompanion Function({
       Value<String> id,
       Value<String> inventoryId,
-      Value<String> nodeId,
-      Value<String> displayName,
       Value<String> relPath,
+      Value<String> displayName,
       Value<String> mimeType,
       Value<int> byteSize,
-      Value<int> sortIndex,
+      Value<String?> contentSha256,
+      Value<String> qualification,
+      Value<String> origin,
+      Value<String?> sourceRef,
       Value<String> createdAt,
+      Value<String> updatedAt,
       Value<int> rowid,
     });
 
-final class $$NodeDocumentsTableReferences
-    extends
-        BaseReferences<
-          _$InventoryDatabase,
-          $NodeDocumentsTable,
-          NodeDocumentRow
-        > {
-  $$NodeDocumentsTableReferences(
-    super.$_db,
-    super.$_table,
-    super.$_typedResult,
-  );
+final class $$DocumentsTableReferences
+    extends BaseReferences<_$InventoryDatabase, $DocumentsTable, DocumentRow> {
+  $$DocumentsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $InventoriesTable _inventoryIdTable(_$InventoryDatabase db) => db
-      .inventories
-      .createAlias('node_documents__inventory_id__inventories__id');
+  static $InventoriesTable _inventoryIdTable(_$InventoryDatabase db) =>
+      db.inventories.createAlias('documents__inventory_id__inventories__id');
 
   $$InventoriesTableProcessedTableManager get inventoryId {
     final $_column = $_itemColumn<String>('inventory_id')!;
@@ -9853,9 +13412,9 @@ final class $$NodeDocumentsTableReferences
   }
 }
 
-class $$NodeDocumentsTableFilterComposer
-    extends Composer<_$InventoryDatabase, $NodeDocumentsTable> {
-  $$NodeDocumentsTableFilterComposer({
+class $$DocumentsTableFilterComposer
+    extends Composer<_$InventoryDatabase, $DocumentsTable> {
+  $$DocumentsTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -9867,18 +13426,13 @@ class $$NodeDocumentsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get nodeId => $composableBuilder(
-    column: $table.nodeId,
+  ColumnFilters<String> get relPath => $composableBuilder(
+    column: $table.relPath,
     builder: (column) => ColumnFilters(column),
   );
 
   ColumnFilters<String> get displayName => $composableBuilder(
     column: $table.displayName,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get relPath => $composableBuilder(
-    column: $table.relPath,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9889,6 +13443,1023 @@ class $$NodeDocumentsTableFilterComposer
 
   ColumnFilters<int> get byteSize => $composableBuilder(
     column: $table.byteSize,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contentSha256 => $composableBuilder(
+    column: $table.contentSha256,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get qualification => $composableBuilder(
+    column: $table.qualification,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceRef => $composableBuilder(
+    column: $table.sourceRef,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$InventoriesTableFilterComposer get inventoryId {
+    final $$InventoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.inventoryId,
+      referencedTable: $db.inventories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.inventories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DocumentsTableOrderingComposer
+    extends Composer<_$InventoryDatabase, $DocumentsTable> {
+  $$DocumentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get relPath => $composableBuilder(
+    column: $table.relPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mimeType => $composableBuilder(
+    column: $table.mimeType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get byteSize => $composableBuilder(
+    column: $table.byteSize,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contentSha256 => $composableBuilder(
+    column: $table.contentSha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get qualification => $composableBuilder(
+    column: $table.qualification,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceRef => $composableBuilder(
+    column: $table.sourceRef,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$InventoriesTableOrderingComposer get inventoryId {
+    final $$InventoriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.inventoryId,
+      referencedTable: $db.inventories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.inventories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DocumentsTableAnnotationComposer
+    extends Composer<_$InventoryDatabase, $DocumentsTable> {
+  $$DocumentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get relPath =>
+      $composableBuilder(column: $table.relPath, builder: (column) => column);
+
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get mimeType =>
+      $composableBuilder(column: $table.mimeType, builder: (column) => column);
+
+  GeneratedColumn<int> get byteSize =>
+      $composableBuilder(column: $table.byteSize, builder: (column) => column);
+
+  GeneratedColumn<String> get contentSha256 => $composableBuilder(
+    column: $table.contentSha256,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get qualification => $composableBuilder(
+    column: $table.qualification,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get origin =>
+      $composableBuilder(column: $table.origin, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceRef =>
+      $composableBuilder(column: $table.sourceRef, builder: (column) => column);
+
+  GeneratedColumn<String> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$InventoriesTableAnnotationComposer get inventoryId {
+    final $$InventoriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.inventoryId,
+      referencedTable: $db.inventories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.inventories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DocumentsTableTableManager
+    extends
+        RootTableManager<
+          _$InventoryDatabase,
+          $DocumentsTable,
+          DocumentRow,
+          $$DocumentsTableFilterComposer,
+          $$DocumentsTableOrderingComposer,
+          $$DocumentsTableAnnotationComposer,
+          $$DocumentsTableCreateCompanionBuilder,
+          $$DocumentsTableUpdateCompanionBuilder,
+          (DocumentRow, $$DocumentsTableReferences),
+          DocumentRow,
+          PrefetchHooks Function({bool inventoryId})
+        > {
+  $$DocumentsTableTableManager(_$InventoryDatabase db, $DocumentsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DocumentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DocumentsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DocumentsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> inventoryId = const Value.absent(),
+                Value<String> relPath = const Value.absent(),
+                Value<String> displayName = const Value.absent(),
+                Value<String> mimeType = const Value.absent(),
+                Value<int> byteSize = const Value.absent(),
+                Value<String?> contentSha256 = const Value.absent(),
+                Value<String> qualification = const Value.absent(),
+                Value<String> origin = const Value.absent(),
+                Value<String?> sourceRef = const Value.absent(),
+                Value<String> createdAt = const Value.absent(),
+                Value<String> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DocumentsCompanion(
+                id: id,
+                inventoryId: inventoryId,
+                relPath: relPath,
+                displayName: displayName,
+                mimeType: mimeType,
+                byteSize: byteSize,
+                contentSha256: contentSha256,
+                qualification: qualification,
+                origin: origin,
+                sourceRef: sourceRef,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String inventoryId,
+                required String relPath,
+                required String displayName,
+                required String mimeType,
+                required int byteSize,
+                Value<String?> contentSha256 = const Value.absent(),
+                Value<String> qualification = const Value.absent(),
+                required String origin,
+                Value<String?> sourceRef = const Value.absent(),
+                required String createdAt,
+                required String updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => DocumentsCompanion.insert(
+                id: id,
+                inventoryId: inventoryId,
+                relPath: relPath,
+                displayName: displayName,
+                mimeType: mimeType,
+                byteSize: byteSize,
+                contentSha256: contentSha256,
+                qualification: qualification,
+                origin: origin,
+                sourceRef: sourceRef,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DocumentsTable, DocumentRow>(table),
+                  $$DocumentsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({inventoryId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (inventoryId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.inventoryId,
+                                referencedTable: $$DocumentsTableReferences
+                                    ._inventoryIdTable(db),
+                                referencedColumn: $$DocumentsTableReferences
+                                    ._inventoryIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$DocumentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$InventoryDatabase,
+      $DocumentsTable,
+      DocumentRow,
+      $$DocumentsTableFilterComposer,
+      $$DocumentsTableOrderingComposer,
+      $$DocumentsTableAnnotationComposer,
+      $$DocumentsTableCreateCompanionBuilder,
+      $$DocumentsTableUpdateCompanionBuilder,
+      (DocumentRow, $$DocumentsTableReferences),
+      DocumentRow,
+      PrefetchHooks Function({bool inventoryId})
+    >;
+typedef $$AcquisitionsTableCreateCompanionBuilder =
+    AcquisitionsCompanion Function({
+      required String id,
+      required String inventoryId,
+      Value<String?> acquiredOn,
+      Value<String?> supplier,
+      Value<String?> reference,
+      Value<String> currency,
+      Value<int> amountScale,
+      Value<int?> subtotalAmount,
+      Value<int?> taxAmount,
+      Value<int?> feesAmount,
+      Value<int?> totalAmount,
+      required String origin,
+      Value<String?> sourceRef,
+      Value<String> reviewState,
+      Value<String?> duplicateOfId,
+      required String createdAt,
+      required String updatedAt,
+      Value<int> rowid,
+    });
+typedef $$AcquisitionsTableUpdateCompanionBuilder =
+    AcquisitionsCompanion Function({
+      Value<String> id,
+      Value<String> inventoryId,
+      Value<String?> acquiredOn,
+      Value<String?> supplier,
+      Value<String?> reference,
+      Value<String> currency,
+      Value<int> amountScale,
+      Value<int?> subtotalAmount,
+      Value<int?> taxAmount,
+      Value<int?> feesAmount,
+      Value<int?> totalAmount,
+      Value<String> origin,
+      Value<String?> sourceRef,
+      Value<String> reviewState,
+      Value<String?> duplicateOfId,
+      Value<String> createdAt,
+      Value<String> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$AcquisitionsTableReferences
+    extends
+        BaseReferences<
+          _$InventoryDatabase,
+          $AcquisitionsTable,
+          AcquisitionRow
+        > {
+  $$AcquisitionsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $InventoriesTable _inventoryIdTable(_$InventoryDatabase db) =>
+      db.inventories.createAlias('acquisitions__inventory_id__inventories__id');
+
+  $$InventoriesTableProcessedTableManager get inventoryId {
+    final $_column = $_itemColumn<String>('inventory_id')!;
+
+    final manager = $$InventoriesTableTableManager(
+      $_db,
+      $_db.inventories,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_inventoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$AcquisitionsTableFilterComposer
+    extends Composer<_$InventoryDatabase, $AcquisitionsTable> {
+  $$AcquisitionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get acquiredOn => $composableBuilder(
+    column: $table.acquiredOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get supplier => $composableBuilder(
+    column: $table.supplier,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reference => $composableBuilder(
+    column: $table.reference,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountScale => $composableBuilder(
+    column: $table.amountScale,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get subtotalAmount => $composableBuilder(
+    column: $table.subtotalAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get taxAmount => $composableBuilder(
+    column: $table.taxAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get feesAmount => $composableBuilder(
+    column: $table.feesAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalAmount => $composableBuilder(
+    column: $table.totalAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceRef => $composableBuilder(
+    column: $table.sourceRef,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reviewState => $composableBuilder(
+    column: $table.reviewState,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get duplicateOfId => $composableBuilder(
+    column: $table.duplicateOfId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$InventoriesTableFilterComposer get inventoryId {
+    final $$InventoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.inventoryId,
+      referencedTable: $db.inventories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.inventories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AcquisitionsTableOrderingComposer
+    extends Composer<_$InventoryDatabase, $AcquisitionsTable> {
+  $$AcquisitionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get acquiredOn => $composableBuilder(
+    column: $table.acquiredOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get supplier => $composableBuilder(
+    column: $table.supplier,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reference => $composableBuilder(
+    column: $table.reference,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountScale => $composableBuilder(
+    column: $table.amountScale,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get subtotalAmount => $composableBuilder(
+    column: $table.subtotalAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get taxAmount => $composableBuilder(
+    column: $table.taxAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get feesAmount => $composableBuilder(
+    column: $table.feesAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalAmount => $composableBuilder(
+    column: $table.totalAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceRef => $composableBuilder(
+    column: $table.sourceRef,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reviewState => $composableBuilder(
+    column: $table.reviewState,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get duplicateOfId => $composableBuilder(
+    column: $table.duplicateOfId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$InventoriesTableOrderingComposer get inventoryId {
+    final $$InventoriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.inventoryId,
+      referencedTable: $db.inventories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.inventories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AcquisitionsTableAnnotationComposer
+    extends Composer<_$InventoryDatabase, $AcquisitionsTable> {
+  $$AcquisitionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get acquiredOn => $composableBuilder(
+    column: $table.acquiredOn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get supplier =>
+      $composableBuilder(column: $table.supplier, builder: (column) => column);
+
+  GeneratedColumn<String> get reference =>
+      $composableBuilder(column: $table.reference, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<int> get amountScale => $composableBuilder(
+    column: $table.amountScale,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get subtotalAmount => $composableBuilder(
+    column: $table.subtotalAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get taxAmount =>
+      $composableBuilder(column: $table.taxAmount, builder: (column) => column);
+
+  GeneratedColumn<int> get feesAmount => $composableBuilder(
+    column: $table.feesAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get totalAmount => $composableBuilder(
+    column: $table.totalAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get origin =>
+      $composableBuilder(column: $table.origin, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceRef =>
+      $composableBuilder(column: $table.sourceRef, builder: (column) => column);
+
+  GeneratedColumn<String> get reviewState => $composableBuilder(
+    column: $table.reviewState,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get duplicateOfId => $composableBuilder(
+    column: $table.duplicateOfId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$InventoriesTableAnnotationComposer get inventoryId {
+    final $$InventoriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.inventoryId,
+      referencedTable: $db.inventories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.inventories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AcquisitionsTableTableManager
+    extends
+        RootTableManager<
+          _$InventoryDatabase,
+          $AcquisitionsTable,
+          AcquisitionRow,
+          $$AcquisitionsTableFilterComposer,
+          $$AcquisitionsTableOrderingComposer,
+          $$AcquisitionsTableAnnotationComposer,
+          $$AcquisitionsTableCreateCompanionBuilder,
+          $$AcquisitionsTableUpdateCompanionBuilder,
+          (AcquisitionRow, $$AcquisitionsTableReferences),
+          AcquisitionRow,
+          PrefetchHooks Function({bool inventoryId})
+        > {
+  $$AcquisitionsTableTableManager(
+    _$InventoryDatabase db,
+    $AcquisitionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AcquisitionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AcquisitionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AcquisitionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> inventoryId = const Value.absent(),
+                Value<String?> acquiredOn = const Value.absent(),
+                Value<String?> supplier = const Value.absent(),
+                Value<String?> reference = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<int> amountScale = const Value.absent(),
+                Value<int?> subtotalAmount = const Value.absent(),
+                Value<int?> taxAmount = const Value.absent(),
+                Value<int?> feesAmount = const Value.absent(),
+                Value<int?> totalAmount = const Value.absent(),
+                Value<String> origin = const Value.absent(),
+                Value<String?> sourceRef = const Value.absent(),
+                Value<String> reviewState = const Value.absent(),
+                Value<String?> duplicateOfId = const Value.absent(),
+                Value<String> createdAt = const Value.absent(),
+                Value<String> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AcquisitionsCompanion(
+                id: id,
+                inventoryId: inventoryId,
+                acquiredOn: acquiredOn,
+                supplier: supplier,
+                reference: reference,
+                currency: currency,
+                amountScale: amountScale,
+                subtotalAmount: subtotalAmount,
+                taxAmount: taxAmount,
+                feesAmount: feesAmount,
+                totalAmount: totalAmount,
+                origin: origin,
+                sourceRef: sourceRef,
+                reviewState: reviewState,
+                duplicateOfId: duplicateOfId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String inventoryId,
+                Value<String?> acquiredOn = const Value.absent(),
+                Value<String?> supplier = const Value.absent(),
+                Value<String?> reference = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<int> amountScale = const Value.absent(),
+                Value<int?> subtotalAmount = const Value.absent(),
+                Value<int?> taxAmount = const Value.absent(),
+                Value<int?> feesAmount = const Value.absent(),
+                Value<int?> totalAmount = const Value.absent(),
+                required String origin,
+                Value<String?> sourceRef = const Value.absent(),
+                Value<String> reviewState = const Value.absent(),
+                Value<String?> duplicateOfId = const Value.absent(),
+                required String createdAt,
+                required String updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => AcquisitionsCompanion.insert(
+                id: id,
+                inventoryId: inventoryId,
+                acquiredOn: acquiredOn,
+                supplier: supplier,
+                reference: reference,
+                currency: currency,
+                amountScale: amountScale,
+                subtotalAmount: subtotalAmount,
+                taxAmount: taxAmount,
+                feesAmount: feesAmount,
+                totalAmount: totalAmount,
+                origin: origin,
+                sourceRef: sourceRef,
+                reviewState: reviewState,
+                duplicateOfId: duplicateOfId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AcquisitionsTable, AcquisitionRow>(table),
+                  $$AcquisitionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({inventoryId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (inventoryId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.inventoryId,
+                                referencedTable: $$AcquisitionsTableReferences
+                                    ._inventoryIdTable(db),
+                                referencedColumn: $$AcquisitionsTableReferences
+                                    ._inventoryIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AcquisitionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$InventoryDatabase,
+      $AcquisitionsTable,
+      AcquisitionRow,
+      $$AcquisitionsTableFilterComposer,
+      $$AcquisitionsTableOrderingComposer,
+      $$AcquisitionsTableAnnotationComposer,
+      $$AcquisitionsTableCreateCompanionBuilder,
+      $$AcquisitionsTableUpdateCompanionBuilder,
+      (AcquisitionRow, $$AcquisitionsTableReferences),
+      AcquisitionRow,
+      PrefetchHooks Function({bool inventoryId})
+    >;
+typedef $$DocumentLinksTableCreateCompanionBuilder =
+    DocumentLinksCompanion Function({
+      required String id,
+      required String inventoryId,
+      required String documentId,
+      Value<String?> nodeId,
+      Value<String?> acquisitionId,
+      Value<int> sortIndex,
+      required String createdAt,
+      Value<int> rowid,
+    });
+typedef $$DocumentLinksTableUpdateCompanionBuilder =
+    DocumentLinksCompanion Function({
+      Value<String> id,
+      Value<String> inventoryId,
+      Value<String> documentId,
+      Value<String?> nodeId,
+      Value<String?> acquisitionId,
+      Value<int> sortIndex,
+      Value<String> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$DocumentLinksTableReferences
+    extends
+        BaseReferences<
+          _$InventoryDatabase,
+          $DocumentLinksTable,
+          DocumentLinkRow
+        > {
+  $$DocumentLinksTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $InventoriesTable _inventoryIdTable(_$InventoryDatabase db) => db
+      .inventories
+      .createAlias('document_links__inventory_id__inventories__id');
+
+  $$InventoriesTableProcessedTableManager get inventoryId {
+    final $_column = $_itemColumn<String>('inventory_id')!;
+
+    final manager = $$InventoriesTableTableManager(
+      $_db,
+      $_db.inventories,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_inventoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$DocumentLinksTableFilterComposer
+    extends Composer<_$InventoryDatabase, $DocumentLinksTable> {
+  $$DocumentLinksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get documentId => $composableBuilder(
+    column: $table.documentId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nodeId => $composableBuilder(
+    column: $table.nodeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get acquisitionId => $composableBuilder(
+    column: $table.acquisitionId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9926,9 +14497,9 @@ class $$NodeDocumentsTableFilterComposer
   }
 }
 
-class $$NodeDocumentsTableOrderingComposer
-    extends Composer<_$InventoryDatabase, $NodeDocumentsTable> {
-  $$NodeDocumentsTableOrderingComposer({
+class $$DocumentLinksTableOrderingComposer
+    extends Composer<_$InventoryDatabase, $DocumentLinksTable> {
+  $$DocumentLinksTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -9940,28 +14511,18 @@ class $$NodeDocumentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get documentId => $composableBuilder(
+    column: $table.documentId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get nodeId => $composableBuilder(
     column: $table.nodeId,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get displayName => $composableBuilder(
-    column: $table.displayName,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get relPath => $composableBuilder(
-    column: $table.relPath,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get mimeType => $composableBuilder(
-    column: $table.mimeType,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get byteSize => $composableBuilder(
-    column: $table.byteSize,
+  ColumnOrderings<String> get acquisitionId => $composableBuilder(
+    column: $table.acquisitionId,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -9999,9 +14560,9 @@ class $$NodeDocumentsTableOrderingComposer
   }
 }
 
-class $$NodeDocumentsTableAnnotationComposer
-    extends Composer<_$InventoryDatabase, $NodeDocumentsTable> {
-  $$NodeDocumentsTableAnnotationComposer({
+class $$DocumentLinksTableAnnotationComposer
+    extends Composer<_$InventoryDatabase, $DocumentLinksTable> {
+  $$DocumentLinksTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -10011,22 +14572,18 @@ class $$NodeDocumentsTableAnnotationComposer
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<String> get nodeId =>
-      $composableBuilder(column: $table.nodeId, builder: (column) => column);
-
-  GeneratedColumn<String> get displayName => $composableBuilder(
-    column: $table.displayName,
+  GeneratedColumn<String> get documentId => $composableBuilder(
+    column: $table.documentId,
     builder: (column) => column,
   );
 
-  GeneratedColumn<String> get relPath =>
-      $composableBuilder(column: $table.relPath, builder: (column) => column);
+  GeneratedColumn<String> get nodeId =>
+      $composableBuilder(column: $table.nodeId, builder: (column) => column);
 
-  GeneratedColumn<String> get mimeType =>
-      $composableBuilder(column: $table.mimeType, builder: (column) => column);
-
-  GeneratedColumn<int> get byteSize =>
-      $composableBuilder(column: $table.byteSize, builder: (column) => column);
+  GeneratedColumn<String> get acquisitionId => $composableBuilder(
+    column: $table.acquisitionId,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get sortIndex =>
       $composableBuilder(column: $table.sortIndex, builder: (column) => column);
@@ -10058,54 +14615,50 @@ class $$NodeDocumentsTableAnnotationComposer
   }
 }
 
-class $$NodeDocumentsTableTableManager
+class $$DocumentLinksTableTableManager
     extends
         RootTableManager<
           _$InventoryDatabase,
-          $NodeDocumentsTable,
-          NodeDocumentRow,
-          $$NodeDocumentsTableFilterComposer,
-          $$NodeDocumentsTableOrderingComposer,
-          $$NodeDocumentsTableAnnotationComposer,
-          $$NodeDocumentsTableCreateCompanionBuilder,
-          $$NodeDocumentsTableUpdateCompanionBuilder,
-          (NodeDocumentRow, $$NodeDocumentsTableReferences),
-          NodeDocumentRow,
+          $DocumentLinksTable,
+          DocumentLinkRow,
+          $$DocumentLinksTableFilterComposer,
+          $$DocumentLinksTableOrderingComposer,
+          $$DocumentLinksTableAnnotationComposer,
+          $$DocumentLinksTableCreateCompanionBuilder,
+          $$DocumentLinksTableUpdateCompanionBuilder,
+          (DocumentLinkRow, $$DocumentLinksTableReferences),
+          DocumentLinkRow,
           PrefetchHooks Function({bool inventoryId})
         > {
-  $$NodeDocumentsTableTableManager(
+  $$DocumentLinksTableTableManager(
     _$InventoryDatabase db,
-    $NodeDocumentsTable table,
+    $DocumentLinksTable table,
   ) : super(
         TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$NodeDocumentsTableFilterComposer($db: db, $table: table),
+              $$DocumentLinksTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
-              $$NodeDocumentsTableOrderingComposer($db: db, $table: table),
+              $$DocumentLinksTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
-              $$NodeDocumentsTableAnnotationComposer($db: db, $table: table),
+              $$DocumentLinksTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
                 Value<String> inventoryId = const Value.absent(),
-                Value<String> nodeId = const Value.absent(),
-                Value<String> displayName = const Value.absent(),
-                Value<String> relPath = const Value.absent(),
-                Value<String> mimeType = const Value.absent(),
-                Value<int> byteSize = const Value.absent(),
+                Value<String> documentId = const Value.absent(),
+                Value<String?> nodeId = const Value.absent(),
+                Value<String?> acquisitionId = const Value.absent(),
                 Value<int> sortIndex = const Value.absent(),
                 Value<String> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => NodeDocumentsCompanion(
+              }) => DocumentLinksCompanion(
                 id: id,
                 inventoryId: inventoryId,
+                documentId: documentId,
                 nodeId: nodeId,
-                displayName: displayName,
-                relPath: relPath,
-                mimeType: mimeType,
-                byteSize: byteSize,
+                acquisitionId: acquisitionId,
                 sortIndex: sortIndex,
                 createdAt: createdAt,
                 rowid: rowid,
@@ -10114,22 +14667,18 @@ class $$NodeDocumentsTableTableManager
               ({
                 required String id,
                 required String inventoryId,
-                required String nodeId,
-                required String displayName,
-                required String relPath,
-                required String mimeType,
-                required int byteSize,
+                required String documentId,
+                Value<String?> nodeId = const Value.absent(),
+                Value<String?> acquisitionId = const Value.absent(),
                 Value<int> sortIndex = const Value.absent(),
                 required String createdAt,
                 Value<int> rowid = const Value.absent(),
-              }) => NodeDocumentsCompanion.insert(
+              }) => DocumentLinksCompanion.insert(
                 id: id,
                 inventoryId: inventoryId,
+                documentId: documentId,
                 nodeId: nodeId,
-                displayName: displayName,
-                relPath: relPath,
-                mimeType: mimeType,
-                byteSize: byteSize,
+                acquisitionId: acquisitionId,
                 sortIndex: sortIndex,
                 createdAt: createdAt,
                 rowid: rowid,
@@ -10137,8 +14686,8 @@ class $$NodeDocumentsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$NodeDocumentsTable, NodeDocumentRow>(table),
-                  $$NodeDocumentsTableReferences(db, table, e),
+                  e.readTable<$DocumentLinksTable, DocumentLinkRow>(table),
+                  $$DocumentLinksTableReferences(db, table, e),
                 ),
               )
               .toList(),
@@ -10167,9 +14716,9 @@ class $$NodeDocumentsTableTableManager
                           state.withJoin(
                                 currentTable: table,
                                 currentColumn: table.inventoryId,
-                                referencedTable: $$NodeDocumentsTableReferences
+                                referencedTable: $$DocumentLinksTableReferences
                                     ._inventoryIdTable(db),
-                                referencedColumn: $$NodeDocumentsTableReferences
+                                referencedColumn: $$DocumentLinksTableReferences
                                     ._inventoryIdTable(db)
                                     .id,
                               )
@@ -10187,18 +14736,961 @@ class $$NodeDocumentsTableTableManager
       );
 }
 
-typedef $$NodeDocumentsTableProcessedTableManager =
+typedef $$DocumentLinksTableProcessedTableManager =
     ProcessedTableManager<
       _$InventoryDatabase,
-      $NodeDocumentsTable,
-      NodeDocumentRow,
-      $$NodeDocumentsTableFilterComposer,
-      $$NodeDocumentsTableOrderingComposer,
-      $$NodeDocumentsTableAnnotationComposer,
-      $$NodeDocumentsTableCreateCompanionBuilder,
-      $$NodeDocumentsTableUpdateCompanionBuilder,
-      (NodeDocumentRow, $$NodeDocumentsTableReferences),
-      NodeDocumentRow,
+      $DocumentLinksTable,
+      DocumentLinkRow,
+      $$DocumentLinksTableFilterComposer,
+      $$DocumentLinksTableOrderingComposer,
+      $$DocumentLinksTableAnnotationComposer,
+      $$DocumentLinksTableCreateCompanionBuilder,
+      $$DocumentLinksTableUpdateCompanionBuilder,
+      (DocumentLinkRow, $$DocumentLinksTableReferences),
+      DocumentLinkRow,
+      PrefetchHooks Function({bool inventoryId})
+    >;
+typedef $$AcquisitionLinesTableCreateCompanionBuilder =
+    AcquisitionLinesCompanion Function({
+      required String id,
+      required String inventoryId,
+      required String acquisitionId,
+      Value<String?> subjectNodeId,
+      Value<String?> description,
+      Value<String?> reference,
+      Value<int?> quantityValue,
+      Value<int?> quantityScale,
+      Value<String?> quantityUnit,
+      Value<int?> unitAmount,
+      Value<int?> lineAmount,
+      Value<int?> lineTax,
+      Value<int> sortIndex,
+      required String createdAt,
+      required String updatedAt,
+      Value<int> rowid,
+    });
+typedef $$AcquisitionLinesTableUpdateCompanionBuilder =
+    AcquisitionLinesCompanion Function({
+      Value<String> id,
+      Value<String> inventoryId,
+      Value<String> acquisitionId,
+      Value<String?> subjectNodeId,
+      Value<String?> description,
+      Value<String?> reference,
+      Value<int?> quantityValue,
+      Value<int?> quantityScale,
+      Value<String?> quantityUnit,
+      Value<int?> unitAmount,
+      Value<int?> lineAmount,
+      Value<int?> lineTax,
+      Value<int> sortIndex,
+      Value<String> createdAt,
+      Value<String> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$AcquisitionLinesTableReferences
+    extends
+        BaseReferences<
+          _$InventoryDatabase,
+          $AcquisitionLinesTable,
+          AcquisitionLineRow
+        > {
+  $$AcquisitionLinesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $InventoriesTable _inventoryIdTable(_$InventoryDatabase db) => db
+      .inventories
+      .createAlias('acquisition_lines__inventory_id__inventories__id');
+
+  $$InventoriesTableProcessedTableManager get inventoryId {
+    final $_column = $_itemColumn<String>('inventory_id')!;
+
+    final manager = $$InventoriesTableTableManager(
+      $_db,
+      $_db.inventories,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_inventoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$AcquisitionLinesTableFilterComposer
+    extends Composer<_$InventoryDatabase, $AcquisitionLinesTable> {
+  $$AcquisitionLinesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get acquisitionId => $composableBuilder(
+    column: $table.acquisitionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get subjectNodeId => $composableBuilder(
+    column: $table.subjectNodeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reference => $composableBuilder(
+    column: $table.reference,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get quantityValue => $composableBuilder(
+    column: $table.quantityValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get quantityScale => $composableBuilder(
+    column: $table.quantityScale,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get quantityUnit => $composableBuilder(
+    column: $table.quantityUnit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get unitAmount => $composableBuilder(
+    column: $table.unitAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lineAmount => $composableBuilder(
+    column: $table.lineAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lineTax => $composableBuilder(
+    column: $table.lineTax,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortIndex => $composableBuilder(
+    column: $table.sortIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$InventoriesTableFilterComposer get inventoryId {
+    final $$InventoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.inventoryId,
+      referencedTable: $db.inventories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.inventories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AcquisitionLinesTableOrderingComposer
+    extends Composer<_$InventoryDatabase, $AcquisitionLinesTable> {
+  $$AcquisitionLinesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get acquisitionId => $composableBuilder(
+    column: $table.acquisitionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get subjectNodeId => $composableBuilder(
+    column: $table.subjectNodeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reference => $composableBuilder(
+    column: $table.reference,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get quantityValue => $composableBuilder(
+    column: $table.quantityValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get quantityScale => $composableBuilder(
+    column: $table.quantityScale,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get quantityUnit => $composableBuilder(
+    column: $table.quantityUnit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get unitAmount => $composableBuilder(
+    column: $table.unitAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lineAmount => $composableBuilder(
+    column: $table.lineAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lineTax => $composableBuilder(
+    column: $table.lineTax,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortIndex => $composableBuilder(
+    column: $table.sortIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$InventoriesTableOrderingComposer get inventoryId {
+    final $$InventoriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.inventoryId,
+      referencedTable: $db.inventories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.inventories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AcquisitionLinesTableAnnotationComposer
+    extends Composer<_$InventoryDatabase, $AcquisitionLinesTable> {
+  $$AcquisitionLinesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get acquisitionId => $composableBuilder(
+    column: $table.acquisitionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get subjectNodeId => $composableBuilder(
+    column: $table.subjectNodeId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reference =>
+      $composableBuilder(column: $table.reference, builder: (column) => column);
+
+  GeneratedColumn<int> get quantityValue => $composableBuilder(
+    column: $table.quantityValue,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get quantityScale => $composableBuilder(
+    column: $table.quantityScale,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get quantityUnit => $composableBuilder(
+    column: $table.quantityUnit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get unitAmount => $composableBuilder(
+    column: $table.unitAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lineAmount => $composableBuilder(
+    column: $table.lineAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lineTax =>
+      $composableBuilder(column: $table.lineTax, builder: (column) => column);
+
+  GeneratedColumn<int> get sortIndex =>
+      $composableBuilder(column: $table.sortIndex, builder: (column) => column);
+
+  GeneratedColumn<String> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$InventoriesTableAnnotationComposer get inventoryId {
+    final $$InventoriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.inventoryId,
+      referencedTable: $db.inventories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.inventories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AcquisitionLinesTableTableManager
+    extends
+        RootTableManager<
+          _$InventoryDatabase,
+          $AcquisitionLinesTable,
+          AcquisitionLineRow,
+          $$AcquisitionLinesTableFilterComposer,
+          $$AcquisitionLinesTableOrderingComposer,
+          $$AcquisitionLinesTableAnnotationComposer,
+          $$AcquisitionLinesTableCreateCompanionBuilder,
+          $$AcquisitionLinesTableUpdateCompanionBuilder,
+          (AcquisitionLineRow, $$AcquisitionLinesTableReferences),
+          AcquisitionLineRow,
+          PrefetchHooks Function({bool inventoryId})
+        > {
+  $$AcquisitionLinesTableTableManager(
+    _$InventoryDatabase db,
+    $AcquisitionLinesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AcquisitionLinesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AcquisitionLinesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AcquisitionLinesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> inventoryId = const Value.absent(),
+                Value<String> acquisitionId = const Value.absent(),
+                Value<String?> subjectNodeId = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<String?> reference = const Value.absent(),
+                Value<int?> quantityValue = const Value.absent(),
+                Value<int?> quantityScale = const Value.absent(),
+                Value<String?> quantityUnit = const Value.absent(),
+                Value<int?> unitAmount = const Value.absent(),
+                Value<int?> lineAmount = const Value.absent(),
+                Value<int?> lineTax = const Value.absent(),
+                Value<int> sortIndex = const Value.absent(),
+                Value<String> createdAt = const Value.absent(),
+                Value<String> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AcquisitionLinesCompanion(
+                id: id,
+                inventoryId: inventoryId,
+                acquisitionId: acquisitionId,
+                subjectNodeId: subjectNodeId,
+                description: description,
+                reference: reference,
+                quantityValue: quantityValue,
+                quantityScale: quantityScale,
+                quantityUnit: quantityUnit,
+                unitAmount: unitAmount,
+                lineAmount: lineAmount,
+                lineTax: lineTax,
+                sortIndex: sortIndex,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String inventoryId,
+                required String acquisitionId,
+                Value<String?> subjectNodeId = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<String?> reference = const Value.absent(),
+                Value<int?> quantityValue = const Value.absent(),
+                Value<int?> quantityScale = const Value.absent(),
+                Value<String?> quantityUnit = const Value.absent(),
+                Value<int?> unitAmount = const Value.absent(),
+                Value<int?> lineAmount = const Value.absent(),
+                Value<int?> lineTax = const Value.absent(),
+                Value<int> sortIndex = const Value.absent(),
+                required String createdAt,
+                required String updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => AcquisitionLinesCompanion.insert(
+                id: id,
+                inventoryId: inventoryId,
+                acquisitionId: acquisitionId,
+                subjectNodeId: subjectNodeId,
+                description: description,
+                reference: reference,
+                quantityValue: quantityValue,
+                quantityScale: quantityScale,
+                quantityUnit: quantityUnit,
+                unitAmount: unitAmount,
+                lineAmount: lineAmount,
+                lineTax: lineTax,
+                sortIndex: sortIndex,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AcquisitionLinesTable, AcquisitionLineRow>(
+                    table,
+                  ),
+                  $$AcquisitionLinesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({inventoryId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (inventoryId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.inventoryId,
+                                referencedTable:
+                                    $$AcquisitionLinesTableReferences
+                                        ._inventoryIdTable(db),
+                                referencedColumn:
+                                    $$AcquisitionLinesTableReferences
+                                        ._inventoryIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AcquisitionLinesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$InventoryDatabase,
+      $AcquisitionLinesTable,
+      AcquisitionLineRow,
+      $$AcquisitionLinesTableFilterComposer,
+      $$AcquisitionLinesTableOrderingComposer,
+      $$AcquisitionLinesTableAnnotationComposer,
+      $$AcquisitionLinesTableCreateCompanionBuilder,
+      $$AcquisitionLinesTableUpdateCompanionBuilder,
+      (AcquisitionLineRow, $$AcquisitionLinesTableReferences),
+      AcquisitionLineRow,
+      PrefetchHooks Function({bool inventoryId})
+    >;
+typedef $$AcquisitionFieldStatesTableCreateCompanionBuilder =
+    AcquisitionFieldStatesCompanion Function({
+      required String id,
+      required String inventoryId,
+      required String acquisitionId,
+      Value<String?> lineId,
+      required String field,
+      required String state,
+      required String provenance,
+      Value<String?> detail,
+      Value<int> rowid,
+    });
+typedef $$AcquisitionFieldStatesTableUpdateCompanionBuilder =
+    AcquisitionFieldStatesCompanion Function({
+      Value<String> id,
+      Value<String> inventoryId,
+      Value<String> acquisitionId,
+      Value<String?> lineId,
+      Value<String> field,
+      Value<String> state,
+      Value<String> provenance,
+      Value<String?> detail,
+      Value<int> rowid,
+    });
+
+final class $$AcquisitionFieldStatesTableReferences
+    extends
+        BaseReferences<
+          _$InventoryDatabase,
+          $AcquisitionFieldStatesTable,
+          AcquisitionFieldStateRow
+        > {
+  $$AcquisitionFieldStatesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $InventoriesTable _inventoryIdTable(_$InventoryDatabase db) => db
+      .inventories
+      .createAlias('acquisition_field_states__inventory_id__inventories__id');
+
+  $$InventoriesTableProcessedTableManager get inventoryId {
+    final $_column = $_itemColumn<String>('inventory_id')!;
+
+    final manager = $$InventoriesTableTableManager(
+      $_db,
+      $_db.inventories,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_inventoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$AcquisitionFieldStatesTableFilterComposer
+    extends Composer<_$InventoryDatabase, $AcquisitionFieldStatesTable> {
+  $$AcquisitionFieldStatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get acquisitionId => $composableBuilder(
+    column: $table.acquisitionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lineId => $composableBuilder(
+    column: $table.lineId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get field => $composableBuilder(
+    column: $table.field,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get provenance => $composableBuilder(
+    column: $table.provenance,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get detail => $composableBuilder(
+    column: $table.detail,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$InventoriesTableFilterComposer get inventoryId {
+    final $$InventoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.inventoryId,
+      referencedTable: $db.inventories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.inventories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AcquisitionFieldStatesTableOrderingComposer
+    extends Composer<_$InventoryDatabase, $AcquisitionFieldStatesTable> {
+  $$AcquisitionFieldStatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get acquisitionId => $composableBuilder(
+    column: $table.acquisitionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lineId => $composableBuilder(
+    column: $table.lineId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get field => $composableBuilder(
+    column: $table.field,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get provenance => $composableBuilder(
+    column: $table.provenance,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get detail => $composableBuilder(
+    column: $table.detail,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$InventoriesTableOrderingComposer get inventoryId {
+    final $$InventoriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.inventoryId,
+      referencedTable: $db.inventories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.inventories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AcquisitionFieldStatesTableAnnotationComposer
+    extends Composer<_$InventoryDatabase, $AcquisitionFieldStatesTable> {
+  $$AcquisitionFieldStatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get acquisitionId => $composableBuilder(
+    column: $table.acquisitionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lineId =>
+      $composableBuilder(column: $table.lineId, builder: (column) => column);
+
+  GeneratedColumn<String> get field =>
+      $composableBuilder(column: $table.field, builder: (column) => column);
+
+  GeneratedColumn<String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<String> get provenance => $composableBuilder(
+    column: $table.provenance,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get detail =>
+      $composableBuilder(column: $table.detail, builder: (column) => column);
+
+  $$InventoriesTableAnnotationComposer get inventoryId {
+    final $$InventoriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.inventoryId,
+      referencedTable: $db.inventories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.inventories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AcquisitionFieldStatesTableTableManager
+    extends
+        RootTableManager<
+          _$InventoryDatabase,
+          $AcquisitionFieldStatesTable,
+          AcquisitionFieldStateRow,
+          $$AcquisitionFieldStatesTableFilterComposer,
+          $$AcquisitionFieldStatesTableOrderingComposer,
+          $$AcquisitionFieldStatesTableAnnotationComposer,
+          $$AcquisitionFieldStatesTableCreateCompanionBuilder,
+          $$AcquisitionFieldStatesTableUpdateCompanionBuilder,
+          (AcquisitionFieldStateRow, $$AcquisitionFieldStatesTableReferences),
+          AcquisitionFieldStateRow,
+          PrefetchHooks Function({bool inventoryId})
+        > {
+  $$AcquisitionFieldStatesTableTableManager(
+    _$InventoryDatabase db,
+    $AcquisitionFieldStatesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AcquisitionFieldStatesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$AcquisitionFieldStatesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$AcquisitionFieldStatesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> inventoryId = const Value.absent(),
+                Value<String> acquisitionId = const Value.absent(),
+                Value<String?> lineId = const Value.absent(),
+                Value<String> field = const Value.absent(),
+                Value<String> state = const Value.absent(),
+                Value<String> provenance = const Value.absent(),
+                Value<String?> detail = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AcquisitionFieldStatesCompanion(
+                id: id,
+                inventoryId: inventoryId,
+                acquisitionId: acquisitionId,
+                lineId: lineId,
+                field: field,
+                state: state,
+                provenance: provenance,
+                detail: detail,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String inventoryId,
+                required String acquisitionId,
+                Value<String?> lineId = const Value.absent(),
+                required String field,
+                required String state,
+                required String provenance,
+                Value<String?> detail = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AcquisitionFieldStatesCompanion.insert(
+                id: id,
+                inventoryId: inventoryId,
+                acquisitionId: acquisitionId,
+                lineId: lineId,
+                field: field,
+                state: state,
+                provenance: provenance,
+                detail: detail,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $AcquisitionFieldStatesTable,
+                    AcquisitionFieldStateRow
+                  >(table),
+                  $$AcquisitionFieldStatesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({inventoryId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (inventoryId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.inventoryId,
+                                referencedTable:
+                                    $$AcquisitionFieldStatesTableReferences
+                                        ._inventoryIdTable(db),
+                                referencedColumn:
+                                    $$AcquisitionFieldStatesTableReferences
+                                        ._inventoryIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AcquisitionFieldStatesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$InventoryDatabase,
+      $AcquisitionFieldStatesTable,
+      AcquisitionFieldStateRow,
+      $$AcquisitionFieldStatesTableFilterComposer,
+      $$AcquisitionFieldStatesTableOrderingComposer,
+      $$AcquisitionFieldStatesTableAnnotationComposer,
+      $$AcquisitionFieldStatesTableCreateCompanionBuilder,
+      $$AcquisitionFieldStatesTableUpdateCompanionBuilder,
+      (AcquisitionFieldStateRow, $$AcquisitionFieldStatesTableReferences),
+      AcquisitionFieldStateRow,
       PrefetchHooks Function({bool inventoryId})
     >;
 
@@ -10229,6 +15721,17 @@ class $InventoryDatabaseManager {
       $$PurchaseEventsTableTableManager(_db, _db.purchaseEvents);
   $$AppPreferencesTableTableManager get appPreferences =>
       $$AppPreferencesTableTableManager(_db, _db.appPreferences);
-  $$NodeDocumentsTableTableManager get nodeDocuments =>
-      $$NodeDocumentsTableTableManager(_db, _db.nodeDocuments);
+  $$DocumentsTableTableManager get documents =>
+      $$DocumentsTableTableManager(_db, _db.documents);
+  $$AcquisitionsTableTableManager get acquisitions =>
+      $$AcquisitionsTableTableManager(_db, _db.acquisitions);
+  $$DocumentLinksTableTableManager get documentLinks =>
+      $$DocumentLinksTableTableManager(_db, _db.documentLinks);
+  $$AcquisitionLinesTableTableManager get acquisitionLines =>
+      $$AcquisitionLinesTableTableManager(_db, _db.acquisitionLines);
+  $$AcquisitionFieldStatesTableTableManager get acquisitionFieldStates =>
+      $$AcquisitionFieldStatesTableTableManager(
+        _db,
+        _db.acquisitionFieldStates,
+      );
 }

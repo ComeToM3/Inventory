@@ -237,7 +237,7 @@ void main() {
       temporaryDirectory: () async => temp,
     );
     final bytes = await exporter.buildFileBytes();
-    expect(backupDataSchemaVersion, 10);
+    expect(backupDataSchemaVersion, 11);
 
     final targetDb = InventoryDatabase(NativeDatabase.memory());
     addTearDown(() async {

@@ -55,6 +55,7 @@ class ProfileSession {
         environment: environment,
       );
       await session.reviseEnvironmentStructure();
+      await session.repriseAcquisitions();
       return session;
     } catch (_) {
       appearance.dispose();
@@ -70,7 +71,7 @@ class ProfileSession {
     if (environment.answered) return false;
     if (await engine.hasUserContent()) return false;
     final contexts = {profile.usageContext};
-    for (final space in InventorySpace.values) {
+    for (final space in InventorySpace.environmentSpaces) {
       await engine.ensurePermanentRoot(space: space);
     }
     await environment.setContexts(contexts);
@@ -85,6 +86,17 @@ class ProfileSession {
       await engine.reviseEnvironmentStructure(environment.contexts);
     } on Exception {
       debugPrint('Structures de base laissées en place.');
+    }
+  }
+
+  /// Acquisitions not yet reprised from À acheter and the legacy purchase
+  /// fields (V5-REF-07 §7.2). A failure changes nothing and is retried at
+  /// the next opening.
+  Future<void> repriseAcquisitions() async {
+    try {
+      await engine.runAcquisitionReprise();
+    } on Exception {
+      debugPrint('Reprise des acquisitions différée.');
     }
   }
 

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory/core/backup/backup_codec.dart';
 import 'package:inventory/core/backup/backup_contract.dart';
 import 'package:inventory/core/backup/backup_restorer.dart';
+import 'package:inventory/core/backup/backup_snapshot_reader.dart';
 import 'package:inventory/core/backup/restoration_recovery.dart';
 import 'package:inventory/core/database/inventory_database.dart';
 import 'package:inventory/core/domain/inventory_engine.dart';
@@ -78,21 +79,42 @@ void main() {
     );
     final invId =
         (await source.select(source.inventories).getSingle()).id;
+    final docAId = nextId();
+    final docBId = nextId();
     await source.customStatement(
       '''
-INSERT INTO node_documents
-(id, inventory_id, node_id, display_name, rel_path, mime_type, byte_size, sort_index, created_at)
-VALUES (?, ?, ?, 'a.pdf', 'documents/a.pdf', 'application/pdf', ?, 0, ?),
-       (?, ?, ?, 'b.png', 'documents/b.png', 'image/png', 4, 1, ?)
+INSERT INTO documents
+(id, inventory_id, rel_path, display_name, mime_type, byte_size, origin, created_at, updated_at)
+VALUES (?, ?, 'documents/a.pdf', 'a.pdf', 'application/pdf', ?, 'fiche', ?, ?),
+       (?, ?, 'documents/b.png', 'b.png', 'image/png', 4, 'fiche', ?, ?)
+''',
+      [
+        docAId,
+        invId,
+        docBytes.length,
+        fixedNow.toIso8601String(),
+        fixedNow.toIso8601String(),
+        docBId,
+        invId,
+        fixedNow.toIso8601String(),
+        fixedNow.toIso8601String(),
+      ],
+    );
+    await source.customStatement(
+      '''
+INSERT INTO document_links
+(id, inventory_id, document_id, node_id, sort_index, created_at)
+VALUES (?, ?, ?, ?, 0, ?), (?, ?, ?, ?, 1, ?)
 ''',
       [
         nextId(),
         invId,
+        docAId,
         item.id,
-        docBytes.length,
         fixedNow.toIso8601String(),
         nextId(),
         invId,
+        docBId,
         item.id,
         fixedNow.toIso8601String(),
       ],
@@ -117,7 +139,7 @@ VALUES (?, ?, ?, 'a.pdf', 'documents/a.pdf', 'application/pdf', ?, 0, ?),
 
     final nodes = await source.select(source.nodes).get();
     final inv = await source.select(source.inventories).getSingle();
-    final docs = await source.select(source.nodeDocuments).get();
+    final stored = await BackupSnapshotReader(source).read();
     final snapshot = BackupSnapshot(
       inventory: {
         'id': inv.id,
@@ -159,24 +181,13 @@ VALUES (?, ?, ?, 'a.pdf', 'documents/a.pdf', 'application/pdf', ?, 0, ?),
             'withdrawn_at': n.withdrawnAt,
             'created_at': n.createdAt,
             'updated_at': n.updatedAt,
+            'host_node_id': n.hostNodeId,
           },
       ],
       categories: const [],
       nodeCategories: const [],
-      nodeDocuments: [
-        for (final r in docs)
-          {
-            'id': r.id,
-            'inventory_id': r.inventoryId,
-            'node_id': r.nodeId,
-            'display_name': r.displayName,
-            'rel_path': r.relPath,
-            'mime_type': r.mimeType,
-            'byte_size': r.byteSize,
-            'sort_index': r.sortIndex,
-            'created_at': r.createdAt,
-          },
-      ],
+      documents: stored.documents,
+      documentLinks: stored.documentLinks,
       mediaFiles: [photoEntry, docA, docB],
     );
     final bytes = BackupCodec.encodeFile(

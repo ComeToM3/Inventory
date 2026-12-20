@@ -42,7 +42,7 @@ void main() {
       expect(TreeGesturePolicy.swipeHasWithdraw(loc), isFalse);
     });
 
-    test('Biens item: LTR×2 + RTL×4 (sans rappel direct)', () {
+    test('Biens item: LTR×3 + RTL×5 — objectifs, action, Analyse (sans rappel direct)', () {
       final item = _node(
         id: 'i1',
         space: InventorySpace.goods,
@@ -50,7 +50,7 @@ void main() {
         parentId: 'loc',
       );
       expect(TreeGesturePolicy.leadingSwipeCount(item), 3);
-      expect(TreeGesturePolicy.trailingSwipeCount(item), 4);
+      expect(TreeGesturePolicy.trailingSwipeCount(item), 5);
       expect(TreeGesturePolicy.valuationEditable(item), isTrue);
     });
 

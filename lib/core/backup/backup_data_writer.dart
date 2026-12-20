@@ -9,7 +9,11 @@ abstract final class BackupDataWriter {
   static Future<void> clearBusinessData(InventoryDatabase database) async {
     await database.delete(database.reminders).go();
     await database.delete(database.inventoryActions).go();
-    await database.delete(database.nodeDocuments).go();
+    await database.delete(database.documentLinks).go();
+    await database.delete(database.acquisitionFieldStates).go();
+    await database.delete(database.acquisitionLines).go();
+    await database.delete(database.acquisitions).go();
+    await database.delete(database.documents).go();
     await database.delete(database.stockMovements).go();
     await database.delete(database.purchaseEvents).go();
     // Delete nodes child-before-parent to satisfy ON DELETE RESTRICT parents.
@@ -19,6 +23,7 @@ abstract final class BackupDataWriter {
         {
           'id': node.id,
           'parent_id': node.parentId,
+          'host_node_id': node.hostNodeId,
         },
     ];
     for (final id in parentBeforeChildOrder(rows).reversed) {
@@ -83,6 +88,7 @@ abstract final class BackupDataWriter {
               awaitingSheetConsultation: Value(
                 _boolOr(node['awaiting_sheet_consultation'], false),
               ),
+              hostNodeId: Value(node['host_node_id'] as String?),
               createdAt: node['created_at']! as String,
               updatedAt: node['updated_at']! as String,
             ),
@@ -140,24 +146,48 @@ abstract final class BackupDataWriter {
           );
     }
 
-    for (final row in snapshot.nodeDocuments) {
-      final relPath = row['rel_path']! as String;
-      BackupMedia.assertSafeRelPath(relPath);
-      await database
-          .into(database.nodeDocuments)
-          .insert(
-            NodeDocumentsCompanion.insert(
-              id: row['id']! as String,
-              inventoryId: row['inventory_id']! as String,
-              nodeId: row['node_id']! as String,
-              displayName: row['display_name']! as String,
-              relPath: relPath,
-              mimeType: row['mime_type']! as String,
-              byteSize: row['byte_size']! as int,
-              sortIndex: Value((row['sort_index'] as int?) ?? 0),
-              createdAt: row['created_at']! as String,
-            ),
-          );
+    for (final row in snapshot.documents) {
+      BackupMedia.assertSafeRelPath(row['rel_path']! as String);
+      await _insertRow(database, 'documents', backupDocumentColumns, row);
+    }
+    // Duplicate signals are restored once every acquisition exists.
+    for (final row in snapshot.acquisitions) {
+      await _insertRow(database, 'acquisitions', backupAcquisitionColumns, {
+        ...row,
+        'duplicate_of_id': null,
+      });
+    }
+    for (final row in snapshot.acquisitions) {
+      final duplicateOf = row['duplicate_of_id'];
+      if (duplicateOf == null) continue;
+      await database.customStatement(
+        'UPDATE acquisitions SET duplicate_of_id = ? WHERE id = ?',
+        [duplicateOf, row['id']],
+      );
+    }
+    for (final row in snapshot.acquisitionLines) {
+      await _insertRow(
+        database,
+        'acquisition_lines',
+        backupAcquisitionLineColumns,
+        row,
+      );
+    }
+    for (final row in snapshot.acquisitionFieldStates) {
+      await _insertRow(
+        database,
+        'acquisition_field_states',
+        backupAcquisitionFieldStateColumns,
+        row,
+      );
+    }
+    for (final row in snapshot.documentLinks) {
+      await _insertRow(
+        database,
+        'document_links',
+        backupDocumentLinkColumns,
+        row,
+      );
     }
 
     for (final row in snapshot.actions) {
@@ -213,6 +243,7 @@ abstract final class BackupDataWriter {
     }
   }
 
+  /// Insertion order where a node follows its parent and its host good.
   static List<String> parentBeforeChildOrder(List<Map<String, Object?>> nodes) {
     final byId = {
       for (final node in nodes) node['id']! as String: node,
@@ -223,7 +254,9 @@ abstract final class BackupDataWriter {
       final ready =
           remaining.where((id) {
             final parentId = byId[id]!['parent_id'];
-            return parentId == null || !remaining.contains(parentId);
+            final hostId = byId[id]!['host_node_id'];
+            return (parentId == null || !remaining.contains(parentId)) &&
+                (hostId == null || !remaining.contains(hostId));
           }).toList()
             ..sort();
       if (ready.isEmpty) {
@@ -233,6 +266,21 @@ abstract final class BackupDataWriter {
       remaining.removeAll(ready);
     }
     return ordered;
+  }
+
+  /// Columns of the data 11 tables carry plain SQL values (text, integer,
+  /// null) under their SQL names.
+  static Future<void> _insertRow(
+    InventoryDatabase database,
+    String table,
+    List<String> columns,
+    Map<String, Object?> row,
+  ) {
+    return database.customStatement(
+      'INSERT INTO $table (${columns.join(', ')}) '
+      'VALUES (${List.filled(columns.length, '?').join(', ')})',
+      [for (final column in columns) row[column]],
+    );
   }
 
   static String _stringOr(Object? value, String fallback) =>

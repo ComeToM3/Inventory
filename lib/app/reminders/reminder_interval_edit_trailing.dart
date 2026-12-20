@@ -21,7 +21,7 @@ class ReminderIntervalEditTrailing extends StatelessWidget {
     required this.onConfirm,
     required this.onCancel,
     this.enabled = true,
-    this.height = 34,
+    this.height = TreeHierarchy.minRowHeight,
   });
 
   final int draftDays;
@@ -32,7 +32,7 @@ class ReminderIntervalEditTrailing extends StatelessWidget {
   final bool enabled;
   final double height;
 
-  static const itemExtent = 17.0;
+  static const itemExtent = 20.0;
 
   /// ✓ + reminder column + × — full trailing width while editing.
   static double get editWidth =>
@@ -68,7 +68,7 @@ class ReminderIntervalEditTrailing extends StatelessWidget {
               onPressed: enabled ? onConfirm : null,
               child: Icon(
                 Icons.check,
-                size: 18,
+                size: TreeHierarchy.characteristicIconSize,
                 color: InventoryColors.mintDeep,
               ),
             ),
@@ -101,7 +101,7 @@ class ReminderIntervalEditTrailing extends StatelessWidget {
               onPressed: enabled ? onCancel : null,
               child: Icon(
                 Icons.close,
-                size: 18,
+                size: TreeHierarchy.characteristicIconSize,
                 color: InventoryColors.accent,
               ),
             ),

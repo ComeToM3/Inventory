@@ -46,10 +46,10 @@ class AndroidDocumentStore {
     int maxBytes = backupMaxFileBytes,
   }) async {
     try {
-      final result = await _channel.invokeMethod<dynamic>('readDocumentLimited', {
-        'uri': uri,
-        'maxBytes': maxBytes,
-      });
+      final result = await _channel.invokeMethod<dynamic>(
+        'readDocumentLimited',
+        {'uri': uri, 'maxBytes': maxBytes},
+      );
       if (result is Uint8List) return result;
       if (result is List) return List<int>.from(result);
       throw const BackupException(BackupErrorCode.sourceUnavailable);
@@ -119,6 +119,103 @@ class AndroidDocumentStore {
     } on PlatformException {
       throw const BackupException(BackupErrorCode.writeFailed);
     }
+  }
+
+  /// Asks the user for a persistable backup folder. Null when cancelled.
+  Future<Map<String, Object?>?> pickBackupFolder() async {
+    try {
+      final result = await _channel.invokeMethod<dynamic>('pickBackupFolder');
+      return _asMap(result);
+    } on PlatformException {
+      throw const BackupException(BackupErrorCode.destinationUnavailable);
+    }
+  }
+
+  Future<Map<String, Object?>?> describeBackupFolder({
+    required String uri,
+    String? folderUri,
+  }) async {
+    try {
+      final result = await _channel.invokeMethod<dynamic>(
+        'describeBackupFolder',
+        {'uri': uri, 'folderUri': folderUri},
+      );
+      return _asMap(result);
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  Future<List<String>> listBackupFolder({
+    required String uri,
+    required String folderUri,
+  }) async {
+    try {
+      final result = await _channel.invokeMethod<dynamic>('listBackupFolder', {
+        'uri': uri,
+        'folderUri': folderUri,
+      });
+      if (result is List) return [for (final name in result) '$name'];
+      return const [];
+    } on PlatformException {
+      throw const BackupException(BackupErrorCode.destinationUnavailable);
+    }
+  }
+
+  Future<String> createBackupInFolder({
+    required String uri,
+    required String folderUri,
+    required String name,
+    required String mimeType,
+  }) async {
+    try {
+      final created = await _channel.invokeMethod<String>(
+        'createBackupInFolder',
+        {
+          'uri': uri,
+          'folderUri': folderUri,
+          'name': name,
+          'mimeType': mimeType,
+        },
+      );
+      if (created == null || created.isEmpty) {
+        throw const BackupException(BackupErrorCode.writeFailed);
+      }
+      return created;
+    } on PlatformException {
+      throw const BackupException(BackupErrorCode.writeFailed);
+    }
+  }
+
+  Future<bool> documentAvailable(String uri) async {
+    try {
+      return await _channel.invokeMethod<bool>('documentAvailable', {
+            'uri': uri,
+          }) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  Future<bool> openBackupFolder(String folderUri) async {
+    try {
+      return await _channel.invokeMethod<bool>('openBackupFolder', {
+            'folderUri': folderUri,
+          }) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  Map<String, Object?>? _asMap(Object? result) {
+    if (result is! Map) return null;
+    return {for (final entry in result.entries) '${entry.key}': entry.value};
   }
 
   /// Returns null when the provider refuses or cannot reopen the document.

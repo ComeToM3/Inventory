@@ -1,11 +1,12 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:open_filex/open_filex.dart';
 
+import '../core/domain/analysis/analysis_records.dart';
+import '../core/domain/analysis/analysis_view.dart';
+import '../core/domain/inventory_engine.dart';
 import '../core/domain/inventory_exception.dart';
 import '../core/domain/inventory_models.dart';
 import '../core/domain/inventory_name.dart';
@@ -16,6 +17,8 @@ import '../core/media/goods_document_store.dart';
 import '../core/media/goods_photo_store.dart';
 import 'app_strings.dart';
 import 'discard_changes_dialog.dart';
+import 'document_opening.dart';
+import 'document_picking.dart';
 import 'goods_documents_field.dart';
 import 'goods_main_photo_field.dart';
 import 'inventory_action_bar.dart';
@@ -81,11 +84,9 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
   final _targetPriceController = TextEditingController();
   var _initialTargetPrice = '';
   /// Present only when a reminder already exists (V4-05-C5 fiche frequency).
-  /// Hidden legacy fields (UX-CORR-03): kept in memory so saves do not wipe them.
+  /// Hidden legacy field (UX-CORR-03): kept in memory so saves do not wipe
+  /// it. The V4 purchase fields are never written by an edit (V5-DEV-04).
   String? _preservedBarcodeRef;
-  String? _preservedPurchaseDate;
-  int? _preservedPurchasePriceCents;
-  String? _preservedPurchasePlace;
   var _objective = ItemObjective.none;
   var _initialObjective = ItemObjective.none;
   final _photoStore = GoodsPhotoStore();
@@ -100,6 +101,16 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
   final _savedDocuments = <NodeDocument>[];
   final _pendingDocuments = <PendingDocumentCopy>[];
   final _removedDocumentIds = <String>{};
+
+  /// Qualification chosen on add, by pending temp path (R1).
+  final _pendingQualifications = <String, DocumentQualification>{};
+
+  /// Requalified saved documents, applied at validation.
+  final _requalified = <String, DocumentQualification>{};
+
+  /// Read lazily to tell which goods a document change takes out of
+  /// Analyse; never written from here.
+  AnalysisView? _analysisView;
   var _documentsBusy = false;
   String? _manualIconKey;
   String? _initialIconKey;
@@ -162,13 +173,20 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
       _savedPhotoRelPath != _initialPhotoRelPath;
 
   bool get _documentsHasChanges =>
-      _pendingDocuments.isNotEmpty || _removedDocumentIds.isNotEmpty;
+      _pendingDocuments.isNotEmpty ||
+      _removedDocumentIds.isNotEmpty ||
+      _savedDocuments.any(
+        (doc) => (_requalified[doc.id] ?? doc.qualification) != doc.qualification,
+      );
 
   List<GoodsDocumentListItem> get _documentItems {
     final items = <GoodsDocumentListItem>[
       for (final doc in _savedDocuments)
         if (!_removedDocumentIds.contains(doc.id))
-          GoodsDocumentListItem.saved(doc),
+          GoodsDocumentListItem.saved(
+            doc,
+            qualification: _requalified[doc.id] ?? doc.qualification,
+          ),
     ];
     for (var i = 0; i < _pendingDocuments.length; i++) {
       final pending = _pendingDocuments[i];
@@ -178,6 +196,9 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
           displayName: pending.displayName,
           mimeType: pending.mimeType,
           byteSize: pending.byteSize,
+          qualification:
+              _pendingQualifications[pending.tempFile.path] ??
+              DocumentQualification.unqualified,
           pendingTempPath: pending.tempFile.path,
         ),
       );
@@ -346,7 +367,8 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
           busy: _photoBusy || _documentsBusy,
           onPickGallery: () => unawaited(_pickPhoto(ImageSource.gallery)),
           onPickCamera: () => unawaited(_pickPhoto(ImageSource.camera)),
-          onPickDocument: () => unawaited(_pickDocument()),
+          onPickDocument: (qualification) =>
+              unawaited(_pickDocument(qualification)),
           onRemove: () => unawaited(_confirmRemovePhoto()),
         ),
         if (_documentItems.isNotEmpty || _documentsBusy) ...[
@@ -357,6 +379,8 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
             busy: _documentsBusy,
             onOpen: (item) => unawaited(_openDocument(item)),
             onRemove: (item) => unawaited(_confirmRemoveDocument(item)),
+            onQualify: (item, qualification) =>
+                unawaited(_requalifyDocument(item, qualification)),
           ),
         ],
       ];
@@ -533,9 +557,6 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
       _baselineParent = _initialParent;
       if (_supportsGoodsAdvancedFields) {
         _preservedBarcodeRef = node.barcodeRef;
-        _preservedPurchasePlace = node.purchasePlace;
-        _preservedPurchasePriceCents = node.purchasePriceCents;
-        _preservedPurchaseDate = node.purchaseDate;
         _initialObjective = node.objective;
         _objective = _initialObjective;
         _initialPhotoRelPath = node.photoRelPath;
@@ -549,7 +570,10 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
           ..clear()
           ..addAll(docs);
         _pendingDocuments.clear();
+        _pendingQualifications.clear();
         _removedDocumentIds.clear();
+        _requalified.clear();
+        _analysisView = null;
       }
       if (node.isStockProduct) {
         _initialStockReference =
@@ -633,118 +657,169 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
     });
   }
 
-  Future<void> _pickDocument() async {
+  /// The add choice is the qualification (V5-REF-06-C1 §3.5, R1).
+  Future<void> _pickDocument(DocumentQualification qualification) async {
     if (_saving || _documentsBusy || !_supportsGoodsAdvancedFields) return;
     setState(() {
       _documentsBusy = true;
       _errorMessage = null;
     });
     try {
-      final file = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: GoodsDocumentStore.allowedExtensions.toList(),
-      );
-      if (!mounted) return;
-      if (file == null) {
-        setState(() => _documentsBusy = false);
-        return;
-      }
-      final displayName = file.name.trim().isEmpty
-          ? 'document'
-          : file.name.trim();
-      final ext =
-          GoodsDocumentStore.normalizeExtension(file.extension) ??
-          GoodsDocumentStore.normalizeExtension(displayName);
-      if (ext == null) {
-        setState(() {
-          _documentsBusy = false;
-          _errorMessage = AppStrings.documentUnsupportedType;
-        });
-        return;
-      }
-      final knownSize = file.lengthSync() ?? await file.length();
-      final path = file.path;
-      final PendingDocumentCopy pending;
-      if (path != null && path.isNotEmpty) {
-        pending = await _documentStore.copyToTemp(
-          sourcePath: path,
-          displayName: displayName,
-          extension: ext,
-        );
-      } else {
-        pending = await _documentStore.copyStreamToTemp(
-          bytes: file.readAsByteStream(),
-          displayName: displayName,
-          extension: ext,
-          knownSize: knownSize,
-        );
-      }
+      final pending = await pickPendingDocument(_documentStore);
       if (!mounted) {
-        await _documentStore.deleteTemp(pending.tempFile);
+        if (pending != null) await _documentStore.deleteTemp(pending.tempFile);
         return;
       }
       setState(() {
-        _pendingDocuments.add(pending);
+        if (pending != null) {
+          _pendingDocuments.add(pending);
+          _pendingQualifications[pending.tempFile.path] = qualification;
+        }
         _documentsBusy = false;
       });
-    } on GoodsDocumentException catch (error) {
+    } on Exception catch (error) {
       if (!mounted) return;
       setState(() {
         _documentsBusy = false;
-        _errorMessage = switch (error.code) {
-          GoodsDocumentError.tooLarge => AppStrings.documentTooLarge,
-          GoodsDocumentError.unsupportedType =>
-            AppStrings.documentUnsupportedType,
-          _ => AppStrings.documentError,
-        };
-      });
-    } on Exception {
-      if (!mounted) return;
-      setState(() {
-        _documentsBusy = false;
-        _errorMessage = AppStrings.documentError;
+        _errorMessage = documentPickErrorMessage(error);
       });
     }
+  }
+
+  /// Goods of Analyse that the sheet's document state would take out,
+  /// beyond those it already takes out (confirmed earlier).
+  Future<List<String>> _newlyLeavingAnalysis({
+    Set<String> removing = const {},
+    Map<String, DocumentQualification> requalifying = const {},
+    bool droppingPendingProof = false,
+  }) async {
+    final existing = widget.existing;
+    if (existing == null || !_supportsGoodsAdvancedFields) return const [];
+    final AnalysisView view;
+    try {
+      view = _analysisView ??= await widget.controller.engine.loadAnalysisView();
+    } on Object {
+      // Analyse unreadable: the change itself stays possible.
+      return const [];
+    }
+    final pendingProofs = _pendingDocuments
+        .where(
+          (p) =>
+              _pendingQualifications[p.tempFile.path] ==
+              DocumentQualification.purchaseProof,
+        )
+        .length;
+    Set<String> leaving(
+      Set<String> removed,
+      Map<String, DocumentQualification> requalified,
+      int proofs,
+    ) => view.projection.goodsLeavingWith(
+      removedLinkIds: {
+        for (final link in view.snapshot.links)
+          if (link.nodeId == existing.id && removed.contains(link.documentId))
+            link.id,
+      },
+      requalified: requalified,
+      newProofGoodIds: proofs > 0 ? {existing.id} : const {},
+    );
+    final before = leaving(_removedDocumentIds, _requalified, pendingProofs);
+    final after = leaving(
+      {..._removedDocumentIds, ...removing},
+      {..._requalified, ...requalifying},
+      pendingProofs - (droppingPendingProof ? 1 : 0),
+    );
+    return [
+      for (final id in after.difference(before))
+        inventoryDisplayName(view.names[id] ?? ''),
+    ];
+  }
+
+  Future<bool> _confirmLeaving(List<String> names) async {
+    if (names.isEmpty) return true;
+    return confirmInventoryAction(
+      context,
+      title: AppStrings.analysisLeavingTitle,
+      message: AppStrings.analysisLeavingSentence(names),
+      confirmLabel: AppStrings.analysisContinue,
+    );
+  }
+
+  Future<void> _requalifyDocument(
+    GoodsDocumentListItem item,
+    DocumentQualification qualification,
+  ) async {
+    if (_saving || _documentsBusy || item.qualification == qualification) {
+      return;
+    }
+    final saved = item.saved;
+    final pendingPath = item.pendingTempPath;
+    if (saved != null) {
+      final leaving = await _newlyLeavingAnalysis(
+        requalifying: {saved.id: qualification},
+      );
+      if (!mounted || !await _confirmLeaving(leaving) || !mounted) return;
+    }
+    setState(() {
+      if (saved != null) {
+        _requalified[saved.id] = qualification;
+      } else if (pendingPath != null) {
+        _pendingQualifications[pendingPath] = qualification;
+      }
+      _errorMessage = null;
+    });
   }
 
   Future<void> _openDocument(GoodsDocumentListItem item) async {
-    try {
-      final File? file;
-      if (item.saved != null) {
-        file = await _documentStore.resolve(item.saved!.relPath);
-      } else if (item.pendingTempPath != null) {
-        file = File(item.pendingTempPath!);
-      } else {
-        file = null;
-      }
-      if (file == null || !await file.exists()) {
-        if (!mounted) return;
-        setState(() => _errorMessage = AppStrings.documentMissing);
-        return;
-      }
-      final result = await OpenFilex.open(file.path, type: item.mimeType);
-      if (!mounted) return;
-      if (result.type != ResultType.done) {
-        setState(() => _errorMessage = AppStrings.documentOpenError);
-      }
-    } on Exception {
-      if (!mounted) return;
-      setState(() => _errorMessage = AppStrings.documentOpenError);
+    final DocumentOpenOutcome outcome;
+    if (item.saved != null) {
+      outcome = await openStoredDocument(
+        item.saved!.relPath,
+        item.mimeType,
+        store: _documentStore,
+      );
+    } else {
+      final temp = item.pendingTempPath;
+      outcome = await openDocumentFile(
+        temp == null ? null : File(temp),
+        item.mimeType,
+      );
     }
+    final message = documentOpenMessage(outcome);
+    if (!mounted || message == null) return;
+    setState(() => _errorMessage = message);
   }
 
+  /// A saved document is dissociated, never deleted (I7); a pending copy
+  /// is simply withdrawn from the sheet.
   Future<void> _confirmRemoveDocument(GoodsDocumentListItem item) async {
     if (_saving || _documentsBusy) return;
+    final saved = item.saved;
+    final leaving = await _newlyLeavingAnalysis(
+      removing: {?saved?.id},
+      droppingPendingProof:
+          saved == null &&
+          item.qualification == DocumentQualification.purchaseProof,
+    );
+    if (!mounted) return;
     final confirmed = await confirmInventoryAction(
       context,
-      title: AppStrings.removeDocumentConfirmTitle,
-      message: AppStrings.removeDocumentConfirmBody,
-      confirmLabel: AppStrings.removeDocument,
+      title: saved != null
+          ? AppStrings.documentDissociateTitle
+          : AppStrings.removeDocumentConfirmTitle,
+      message: [
+        saved != null
+            ? AppStrings.documentDissociateSheetBody
+            : AppStrings.removeDocumentConfirmBody,
+        if (leaving.isNotEmpty) AppStrings.analysisLeavingSentence(leaving),
+      ].join('\n\n'),
+      confirmLabel: saved != null
+          ? AppStrings.documentDissociate
+          : AppStrings.removeDocument,
     );
     if (!mounted || !confirmed) return;
-    if (item.saved != null) {
+    if (saved != null) {
       setState(() {
-        _removedDocumentIds.add(item.saved!.id);
+        _removedDocumentIds.add(saved.id);
         _errorMessage = null;
       });
       return;
@@ -756,6 +831,7 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
       );
       if (index >= 0) {
         removed = _pendingDocuments.removeAt(index);
+        _pendingQualifications.remove(item.pendingTempPath);
       }
       _errorMessage = null;
     });
@@ -781,6 +857,7 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
           relPath: doc.relPath,
           mimeType: doc.mimeType,
           byteSize: doc.byteSize,
+          qualification: _requalified[doc.id],
         ),
       );
     }
@@ -793,6 +870,8 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
           relPath: relPath,
           mimeType: pending.mimeType,
           byteSize: pending.byteSize,
+          contentSha256: pending.contentSha256,
+          qualification: _pendingQualifications[pending.tempFile.path],
         ),
       );
     }
@@ -1128,10 +1207,6 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
     String? promotedPhoto;
     final previousPhoto = _initialPhotoRelPath;
     final promotedDocPaths = <String>[];
-    final removedDocPaths = <String>[
-      for (final doc in _savedDocuments)
-        if (_removedDocumentIds.contains(doc.id)) doc.relPath,
-    ];
     var replacesPhoto = false;
     try {
       final parentChanged = _parent?.id != _initialParent?.id;
@@ -1178,15 +1253,6 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
           barcodeRef: _supportsGoodsAdvancedFields
               ? _preservedBarcodeRef
               : null,
-          purchaseDate: _supportsGoodsAdvancedFields
-              ? _preservedPurchaseDate
-              : null,
-          purchasePriceCents: _supportsGoodsAdvancedFields
-              ? _preservedPurchasePriceCents
-              : null,
-          purchasePlace: _supportsGoodsAdvancedFields
-              ? _preservedPurchasePlace
-              : null,
           objective: _supportsGoodsAdvancedFields
               ? _objective
               : ItemObjective.none,
@@ -1211,11 +1277,9 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
       });
       return false;
     }
-    // Committed: files no longer referenced can go now, never before.
+    // Committed: a replaced photo can go now, never before. Dissociated
+    // documents keep their original (I7).
     if (replacesPhoto) await _photoStore.deleteRel(previousPhoto);
-    for (final path in removedDocPaths) {
-      await _documentStore.deleteRel(path);
-    }
     await _releaseCommittedTemps();
     if (mounted) {
       setState(() {
@@ -1291,9 +1355,6 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
       _stockReferenceController.clear();
       _targetPriceController.clear();
       _preservedBarcodeRef = null;
-      _preservedPurchaseDate = null;
-      _preservedPurchasePriceCents = null;
-      _preservedPurchasePlace = null;
       _objective = ItemObjective.none;
       _initialObjective = ItemObjective.none;
       _pendingTempPhoto = null;
@@ -1302,8 +1363,11 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
       _savedPhotoFile = null;
       _removeSavedPhoto = false;
       _pendingDocuments.clear();
+      _pendingQualifications.clear();
       _savedDocuments.clear();
       _removedDocumentIds.clear();
+      _requalified.clear();
+      _analysisView = null;
       _manualIconKey = null;
       _initialIconKey = null;
       _quantity = InventoryEngineDefaults.quantity;
