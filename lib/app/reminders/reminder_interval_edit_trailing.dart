@@ -102,7 +102,7 @@ class ReminderIntervalEditTrailing extends StatelessWidget {
               child: Icon(
                 Icons.close,
                 size: 18,
-                color: InventoryColors.petroleum,
+                color: InventoryColors.accent,
               ),
             ),
           ),

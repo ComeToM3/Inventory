@@ -120,7 +120,7 @@ class _InventoryGoodsPhotoThumbState extends State<InventoryGoodsPhotoThumb> {
     final fallback = Icon(
       Icons.photo_outlined,
       size: widget.size,
-      color: InventoryColors.petroleum,
+      color: InventoryColors.accent,
     );
     final file = _file;
     if (file == null || _failed) return fallback;

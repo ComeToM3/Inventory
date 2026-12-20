@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory/app/app_strings.dart';
+import 'package:inventory/app/inventory_inline_sheet.dart';
 import 'package:inventory/app/inventory_tree_screen.dart';
 import 'package:inventory/app/main_navigation_screen.dart';
 import 'package:inventory/app/tree/tree.dart';
@@ -37,24 +38,42 @@ void main() {
 
     test('chaîne parent → enfant ≥ 2 condensée ; ligne propre conservée', () {
       final runs = condense([
-        (0, true, true), // A : un seul enfant emplacement
-        (1, true, true), // B
-        (2, true, true), // C : deux enfants → ligne propre
-        (3, false, false),
-        (3, false, false),
+        (0, true, true), // racine
+        (1, true, true), // A : un seul enfant emplacement
+        (2, true, true), // B
+        (3, true, true), // C : deux enfants → ligne propre
+        (4, false, false),
+        (4, false, false),
       ]);
-      expect(runs.first.start, 0);
-      expect(runs.first.end, 2);
-      expect(runs.first.isPath, isTrue);
-      expect(runs.skip(1).every((r) => !r.isPath), isTrue);
-      expect(runs.length, 4);
+      expect(runs[1].start, 1);
+      expect(runs[1].end, 3);
+      expect(runs[1].isPath, isTrue);
+      expect(runs.where((r) => r.isPath).length, 1);
+      expect(runs.length, 5);
+    });
+
+    test('OUV-10 : la racine garde sa ligne ; ses descendants se condensent',
+        () {
+      // Racine à un seul enfant replié : plus de chaîne « racine › A ».
+      expect(
+        condense([(0, true, true), (1, false, true)])
+            .where((r) => r.isPath),
+        isEmpty,
+      );
+      final runs = condense([
+        (0, true, true),
+        (1, true, true),
+        (2, false, true),
+      ]);
+      expect(runs.first.isPath, isFalse, reason: 'racine seule');
+      expect(runs[1].isPath, isTrue, reason: 'A › B');
     });
 
     test('chaîne de longueur 1 : ligne ordinaire', () {
       final runs = condense([
-        (0, true, true),
-        (1, true, false), // contenant affiché : ligne propre
-        (2, false, false),
+        (1, true, true),
+        (2, true, false), // contenant affiché : ligne propre
+        (3, false, false),
       ]);
       expect(runs.every((r) => !r.isPath), isTrue);
       expect(runs.length, 3);
@@ -62,9 +81,9 @@ void main() {
 
     test('une ligne exclue (état de travail) coupe la chaîne', () {
       final rows = [
-        (0, true, true),
         (1, true, true),
-        (2, false, true),
+        (2, true, true),
+        (3, false, true),
       ];
       expect(condense(rows).single.isPath, isTrue);
       final split = condense(rows, excluded: {1});
@@ -73,8 +92,8 @@ void main() {
 
     test('frères : pas de chaîne entre deux nœuds de même profondeur', () {
       final runs = condense([
-        (0, false, true),
-        (0, false, true),
+        (1, false, true),
+        (1, false, true),
       ]);
       expect(runs.where((r) => r.isPath), isEmpty);
     });
@@ -189,6 +208,171 @@ void main() {
       return seeded!;
     }
 
+    /// ZZ Site › ZZ Étage › ZZ Aile (chaîne de trois) puis ZZ Pièce.
+    Future<void> seedLongChain(WidgetTester tester) async {
+      await tester.runAsync(() async {
+        final site = await engine.createUnderRoot(
+          name: 'ZZ Site',
+          type: NodeType.location,
+        );
+        final floor = await engine.createUnderRoot(
+          name: 'ZZ Étage',
+          type: NodeType.location,
+          parentId: site.id,
+        );
+        final wing = await engine.createUnderRoot(
+          name: 'ZZ Aile',
+          type: NodeType.location,
+          parentId: floor.id,
+        );
+        final room = await engine.createUnderRoot(
+          name: 'ZZ Pièce',
+          type: NodeType.location,
+          parentId: wing.id,
+        );
+        for (final name in ['ZZ Lampe', 'ZZ Vase']) {
+          await engine.createUnderRoot(
+            name: name,
+            type: NodeType.item,
+            parentId: room.id,
+          );
+        }
+      });
+    }
+
+    Future<void> tapEmptyBelow(WidgetTester tester) async {
+      final last = tester.getBottomLeft(treeText('ZZ Vase')).dy;
+      await tester.tapAt(Offset(200, last + 70));
+      await pumpFrames(tester);
+    }
+
+    testWidgets(
+        'OUV-10 : la racine garde sa ligne, son compteur et son + ; les '
+        'descendants restent condensés', (tester) async {
+      await seedLongChain(tester);
+      await pumpNavigation(tester);
+
+      expect(inPath('Inventaire'), findsNothing);
+      expect(treeText('Inventaire (1)'), findsOneWidget);
+      expect(inPath('ZZ Site'), findsOneWidget);
+      expect(inPath('ZZ Aile (1)'), findsOneWidget);
+
+      final rootRow = tester.getRect(treeText('Inventaire (1)'));
+      final rootAdd = find.byWidgetPredicate(
+        (w) =>
+            w is TreeTrailingButton &&
+            w.semanticsLabel == AppStrings.add &&
+            w.onPressed != null,
+      );
+      final onRootLine = rootAdd.evaluate().where((e) {
+        final box = e.renderObject! as RenderBox;
+        final center = box.localToGlobal(box.size.center(Offset.zero));
+        return (center.dy - rootRow.center.dy).abs() < 20;
+      });
+      expect(onRootLine.length, 1, reason: '+ de la racine accessible');
+
+      // Racine à un seul enfant replié : jamais « Inventaire › ZZ Site ».
+      final screen = tester.widget<InventoryTreeScreen>(
+        find.byType(InventoryTreeScreen).first,
+      );
+      final site = screen.controller.visibleEntries
+          .firstWhere((e) => e.node.name == 'ZZ Site')
+          .node;
+      screen.controller.collapse(site);
+      await pumpFrames(tester);
+      expect(pathRow(), findsNothing);
+      expect(treeText('Inventaire (1)'), findsOneWidget);
+      expect(treeText('ZZ Site (1)'), findsOneWidget);
+
+      await tester.tap(find.byWidget(onRootLine.first.widget));
+      await pumpFrames(tester, 20);
+      expect(find.textContaining('Emplacement'), findsWidgets,
+          reason: 'création ouverte depuis la racine');
+
+      await disposeNavigation(tester);
+    });
+
+    testWidgets(
+        'Surfaces tactiles : hauteur de ligne, moitiés de séparateur et '
+        'espace final attribués sans ambiguïté', (tester) async {
+      await seedLongChain(tester);
+      await pumpNavigation(tester);
+
+      final row = tester.getRect(pathRow());
+      final site = tester.getRect(inPath('ZZ Site'));
+      final separator = tester.getRect(
+        find.descendant(of: pathRow(), matching: find.text(' › ')).first,
+      );
+      expect(row.top + 3, lessThan(site.top), reason: 'hors du texte');
+
+      // Au-dessus du texte de ZZ Site, dans sa bande de ligne.
+      await tester.tapAt(Offset(site.center.dx, row.top + 3));
+      await pumpFrames(tester);
+      expect(inPath('ZZ Site'), findsNothing);
+      expect(inPath('ZZ Étage'), findsOneWidget, reason: 'ZZ Site révélé');
+      await tapEmptyBelow(tester);
+      expect(inPath('ZZ Site'), findsOneWidget, reason: 'recondensé');
+
+      // Moitié gauche du séparateur : segment précédent.
+      await tester.tapAt(Offset(separator.left + 2, row.bottom - 3));
+      await pumpFrames(tester);
+      expect(inPath('ZZ Étage'), findsOneWidget, reason: 'ZZ Site révélé');
+      expect(inPath('ZZ Site'), findsNothing);
+      await tapEmptyBelow(tester);
+
+      // Moitié droite : segment suivant.
+      await tester.tapAt(Offset(separator.right - 2, row.center.dy));
+      await pumpFrames(tester);
+      expect(pathRow(), findsNothing, reason: 'ZZ Étage révélé');
+      await tapEmptyBelow(tester);
+      expect(pathRow(), findsOneWidget);
+
+      // Espace libre après le dernier segment : nœud le plus profond. ZZ Site
+      // révélé d'abord, pour que « ZZ Étage › ZZ Aile » laisse de la place.
+      await tester.tap(inPath('ZZ Site'));
+      await pumpFrames(tester);
+      final shortRow = tester.getRect(pathRow());
+      final wing = tester.getRect(inPath('ZZ Aile'));
+      final zoneC = shortRow.right - TreeHierarchy.actionColumnWidth - 4;
+      expect(wing.right, lessThan(zoneC - 4), reason: 'espace libre');
+      final trailingX = (wing.right + zoneC) / 2;
+      await tester.tapAt(Offset(trailingX, shortRow.center.dy));
+      await pumpFrames(tester);
+      expect(inPath('ZZ Aile'), findsNothing, reason: 'ZZ Aile révélé');
+      expect(inPath('ZZ Site'), findsOneWidget);
+      expect(inPath('ZZ Étage'), findsOneWidget);
+
+      await disposeNavigation(tester);
+    });
+
+    testWidgets(
+        'Segment révélé : consultation par appui moyen et balayage individuels',
+        (tester) async {
+      await seedChain(tester);
+      await pumpNavigation(tester);
+
+      await tester.tap(inPath('ZZ Étage'));
+      await pumpFrames(tester);
+      expect(pathRow(), findsNothing);
+
+      await mediumPress(tester, treeText('ZZ Étage (1)'));
+      expect(find.byType(InventoryInlineSheet), findsOneWidget);
+
+      await tester.drag(treeText('ZZ Étage (1)'), const Offset(260, 0));
+      await pumpFrames(tester);
+      for (final label in [AppStrings.rename, AppStrings.delete]) {
+        expect(
+          find.byWidgetPredicate(
+            (w) => w is Semantics && w.properties.label == label,
+          ),
+          findsOneWidget,
+          reason: label,
+        );
+      }
+
+      await disposeNavigation(tester);
+    });
+
     testWidgets(
         'D09-01 Biens : chaîne condensée, segment révélé, recondensation par '
         'un tap dans le vide ; hiérarchie enregistrée inchangée',
@@ -206,7 +390,9 @@ void main() {
       await pumpFrames(tester);
       expect(inPath('ZZ Étage'), findsNothing, reason: 'segment révélé');
       expect(treeText('ZZ Étage (1)'), findsOneWidget);
-      expect(inPath('ZZ Site'), findsOneWidget);
+      // ZZ Site, seul au-dessus, ne forme plus de chaîne avec la racine.
+      expect(pathRow(), findsNothing);
+      expect(treeText('ZZ Site (1)'), findsOneWidget);
 
       final last = tester.getBottomLeft(treeText('ZZ Vase')).dy;
       await tester.tapAt(Offset(200, last + 70));

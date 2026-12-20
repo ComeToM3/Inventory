@@ -162,7 +162,7 @@ class _TreeSwipeActionButton extends StatelessWidget {
               size: 20,
               color: selected
                   ? InventoryColors.mintDeep
-                  : InventoryColors.petroleum,
+                  : InventoryColors.accent,
             ),
           ),
         ),

@@ -12,11 +12,13 @@ import '../../core/domain/reminder_policy.dart';
 import '../actions/action_consultation_body.dart';
 import '../app_strings.dart';
 import '../app_theme.dart';
+import '../inventory_bubble.dart';
 import '../inventory_messages.dart';
 import '../inventory_node_leading.dart';
 import '../tree/tree_hierarchy.dart';
 import '../tree/tree_row_press.dart';
 import '../tree/tree_trailing_controls.dart';
+import 'bell_reminder_source.dart';
 import 'reminder_interval_edit_trailing.dart';
 
 /// Bell-anchored reminder bubble (V4-RAP-01-C4).
@@ -28,14 +30,14 @@ class BellRemindersDrawer extends StatefulWidget {
   const BellRemindersDrawer({
     super.key,
     required this.initialEntries,
-    required this.engine,
+    required this.source,
     required this.onOpenAction,
     this.onRemindersMutated,
     this.bellCenterX,
   });
 
   final List<BellReminderEntry> initialEntries;
-  final InventoryEngine engine;
+  final BellReminderSource source;
   final ValueChanged<BellReminderEntry> onOpenAction;
   final Future<void> Function()? onRemindersMutated;
 
@@ -49,16 +51,20 @@ class BellRemindersDrawer extends StatefulWidget {
 class BellRemindersDrawerState extends State<BellRemindersDrawer>
     with SingleTickerProviderStateMixin {
   static const _maxScreenFraction = 0.5;
-  static const _animDuration = Duration(milliseconds: 260);
-  static const _bubbleRadius = 14.0;
   static const _caretSize = 10.0;
-  static const _horizontalInset = 10.0;
 
   late final AnimationController _anim;
   late final Animation<double> _stretch;
   late List<BellReminderEntry> _entries;
+  /// Keyed by [_unitKey]: the same action id may exist in both profiles.
   final Set<String> _collapsedActionIds = {};
   String? _editActionId;
+
+  static String? _unitKey(BellReminderEntry entry) {
+    final actionId = entry.actionId;
+    if (actionId == null) return null;
+    return '${entry.profileId ?? ''}:$actionId';
+  }
   var _editDraftDays = ReminderDefaults.initialIntervalDays;
   var _editInitialDays = ReminderDefaults.initialIntervalDays;
   var _saving = false;
@@ -90,7 +96,10 @@ class BellRemindersDrawerState extends State<BellRemindersDrawer>
     super.initState();
     _entries = List<BellReminderEntry>.of(widget.initialEntries);
     _syncListKeys();
-    _anim = AnimationController(vsync: this, duration: _animDuration);
+    _anim = AnimationController(
+      vsync: this,
+      duration: InventoryBubbleGeometry.revealDuration,
+    );
     _stretch = CurvedAnimation(parent: _anim, curve: Curves.easeOutCubic);
     _anim.forward();
     _scheduleMeasure();
@@ -107,8 +116,7 @@ class BellRemindersDrawerState extends State<BellRemindersDrawer>
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.initialEntries, widget.initialEntries)) {
       _entries = List<BellReminderEntry>.of(widget.initialEntries);
-      final living =
-          _entries.map((e) => e.actionId).whereType<String>().toSet();
+      final living = _entries.map(_unitKey).whereType<String>().toSet();
       _collapsedActionIds.removeWhere((id) => !living.contains(id));
       if (_editActionId != null && !living.contains(_editActionId)) {
         _editActionId = null;
@@ -130,18 +138,18 @@ class BellRemindersDrawerState extends State<BellRemindersDrawer>
   }
 
   bool _infoOpenFor(BellReminderEntry entry) {
-    final id = entry.actionId;
+    final id = _unitKey(entry);
     if (id == null) return false;
     if (entry.space != BellReminderEntry.spaceActions) return false;
     return !_collapsedActionIds.contains(id);
   }
 
   Future<void> _reloadEntries() async {
-    final next = await widget.engine.listBellReminders();
+    final next = await widget.source.list();
     if (!mounted) return;
     setState(() {
       _entries = List<BellReminderEntry>.of(next);
-      final living = next.map((e) => e.actionId).whereType<String>().toSet();
+      final living = next.map(_unitKey).whereType<String>().toSet();
       _collapsedActionIds.removeWhere((id) => !living.contains(id));
       if (_editActionId != null && !living.contains(_editActionId)) {
         _editActionId = null;
@@ -168,7 +176,7 @@ class BellRemindersDrawerState extends State<BellRemindersDrawer>
   }
 
   void _startEdit(BellReminderEntry entry) {
-    final actionId = entry.actionId;
+    final actionId = _unitKey(entry);
     if (actionId == null || _saving) return;
     final days = entry.reminder.intervalDays;
     _afterPointer(() {
@@ -183,7 +191,7 @@ class BellRemindersDrawerState extends State<BellRemindersDrawer>
   }
 
   void _toggleInfo(BellReminderEntry entry) {
-    final actionId = entry.actionId;
+    final actionId = _unitKey(entry);
     if (actionId == null) return;
     _afterPointer(() {
       setState(() {
@@ -202,7 +210,9 @@ class BellRemindersDrawerState extends State<BellRemindersDrawer>
     if (_saving) return;
     setState(() => _saving = true);
     try {
-      await widget.engine.acknowledgeReminderAttention(entry.reminder.id);
+      await widget.source
+          .engineFor(entry)
+          .acknowledgeReminderAttention(entry.reminder.id);
       await widget.onRemindersMutated?.call();
       await _reloadEntries();
     } on InventoryException catch (_) {
@@ -233,7 +243,9 @@ class BellRemindersDrawerState extends State<BellRemindersDrawer>
       return;
     }
     try {
-      await widget.engine.setReminderInterval(entry.reminder.id, nextDays);
+      await widget.source
+          .engineFor(entry)
+          .setReminderInterval(entry.reminder.id, nextDays);
       await widget.onRemindersMutated?.call();
       await _reloadEntries();
     } on InventoryException catch (_) {
@@ -381,15 +393,7 @@ class BellRemindersDrawerState extends State<BellRemindersDrawer>
     );
     final listHeight = _listViewportHeight ?? provisionalList;
 
-    final bubble = Material(
-      color: InventoryColors.card,
-      elevation: 4,
-      shadowColor: InventoryColors.petroleumDark.withValues(alpha: 0.28),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(_bubbleRadius),
-        side: BorderSide(color: InventoryColors.outline),
-      ),
-      clipBehavior: Clip.antiAlias,
+    final bubble = InventoryBubbleSurface(
       // Exact height from whole-Action fit — avoid ConstrainedBox compression
       // that would clip the last included Action (C4).
       child: SizedBox(
@@ -412,7 +416,12 @@ class BellRemindersDrawerState extends State<BellRemindersDrawer>
                 child: KeyedSubtree(
                   key: _chromeKey,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 12, 14, 6),
+                    padding: const EdgeInsets.fromLTRB(
+                      InventoryBubbleGeometry.contentStart,
+                      12,
+                      14,
+                      6,
+                    ),
                     child: Text(
                       AppStrings.bellTitle,
                       style: Theme.of(context).textTheme.titleMedium,
@@ -423,7 +432,12 @@ class BellRemindersDrawerState extends State<BellRemindersDrawer>
               if (_entries.isEmpty)
                 SizeChangedLayoutNotifier(
                   child: const Padding(
-                    padding: EdgeInsets.fromLTRB(18, 4, 18, 16),
+                    padding: EdgeInsets.fromLTRB(
+                      InventoryBubbleGeometry.contentStart,
+                      4,
+                      InventoryBubbleGeometry.contentStart,
+                      16,
+                    ),
                     child: Text(AppStrings.bellEmpty),
                   ),
                 )
@@ -453,23 +467,9 @@ class BellRemindersDrawerState extends State<BellRemindersDrawer>
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        _horizontalInset,
-        2,
-        _horizontalInset,
-        0,
-      ),
-      child: AnimatedBuilder(
-        animation: _stretch,
-        builder: (context, child) {
-          return ClipRect(
-            child: Align(
-              alignment: Alignment.topCenter,
-              heightFactor: _stretch.value.clamp(0.0, 1.0),
-              child: child,
-            ),
-          );
-        },
+      padding: InventoryBubbleGeometry.outerPadding,
+      child: InventoryBubbleReveal(
+        reveal: _stretch,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -479,7 +479,8 @@ class BellRemindersDrawerState extends State<BellRemindersDrawer>
                 height: _caretSize,
                 child: CustomPaint(
                   painter: _BellBubbleCaretPainter(
-                    caretCenterX: caretX - _horizontalInset,
+                    caretCenterX:
+                        caretX - InventoryBubbleGeometry.horizontalInset,
                     color: InventoryColors.card,
                     borderColor: InventoryColors.outline,
                   ),
@@ -501,10 +502,11 @@ class BellRemindersDrawerState extends State<BellRemindersDrawer>
           _SectionHeader(label: block.sectionLabel!),
         _BellActionRow(
           entry: block.entry,
-          engine: widget.engine,
+          engine: widget.source.engineFor(block.entry),
+          profileLabel: widget.source.profileLabelFor(block.entry),
           infoOpen: _infoOpenFor(block.entry),
-          editing: block.entry.actionId != null &&
-              _editActionId == block.entry.actionId,
+          editing: _unitKey(block.entry) != null &&
+              _editActionId == _unitKey(block.entry),
           draftDays: _editDraftDays,
           initialDays: _editInitialDays,
           saving: _saving,
@@ -601,6 +603,7 @@ class _BellActionRow extends StatelessWidget {
   const _BellActionRow({
     required this.entry,
     required this.engine,
+    required this.profileLabel,
     required this.infoOpen,
     required this.editing,
     required this.draftDays,
@@ -618,6 +621,9 @@ class _BellActionRow extends StatelessWidget {
 
   final BellReminderEntry entry;
   final InventoryEngine engine;
+
+  /// Profile of the reminder (transversal bell, RAP-05).
+  final String? profileLabel;
   final bool infoOpen;
   final bool editing;
   final int draftDays;
@@ -640,8 +646,8 @@ class _BellActionRow extends StatelessWidget {
       fontWeight: FontWeight.w600,
       fontSize: 15,
       color: isAction
-          ? InventoryColors.titleAction
-          : InventoryColors.petroleumDark,
+          ? InventoryColors.actionAccent
+          : InventoryColors.strong,
     );
     final title = InventoryName.display(entry.title);
     final bien = InventoryName.display(entry.subtitle);
@@ -651,13 +657,13 @@ class _BellActionRow extends StatelessWidget {
       isAction ? actionLeadingIcon(origin) : Icons.view_in_ar_outlined,
       size: InventoryNodeLeading.size,
       color: isAction
-          ? InventoryColors.titleAction
-          : InventoryColors.petroleumDark,
+          ? InventoryColors.actionAccent
+          : InventoryColors.strong,
     );
 
     final pressBody = Semantics(
       container: true,
-      label: label,
+      label: profileLabel == null ? label : '$label, $profileLabel',
       excludeSemantics: true,
       child: TreeRowPressDetector(
         onPress: (_) {
@@ -685,6 +691,16 @@ class _BellActionRow extends StatelessWidget {
                   style: titleStyle,
                 ),
               ),
+              if (profileLabel != null) ...[
+                const SizedBox(width: 6),
+                Text(
+                  profileLabel!,
+                  maxLines: 1,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: InventoryColors.mutedText,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -779,7 +795,7 @@ class _BellActionRow extends StatelessWidget {
                       child: Icon(
                         Icons.edit_outlined,
                         size: 18,
-                        color: InventoryColors.petroleum,
+                        color: InventoryColors.accent,
                       ),
                     ),
                   ),

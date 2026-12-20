@@ -49,7 +49,7 @@ class InventorySquareIconButton extends StatelessWidget {
                   data: IconThemeData(
                     size: 22,
                     color: selected
-                        ? Colors.white
+                        ? InventoryColors.onPetroleum
                         : InventoryColors.bodyText,
                   ),
                   child: DefaultTextStyle(
@@ -57,7 +57,7 @@ class InventorySquareIconButton extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                       fontSize: 18,
                       color: selected
-                          ? Colors.white
+                          ? InventoryColors.onPetroleum
                           : InventoryColors.bodyText,
                     ),
                     child: child,
@@ -85,7 +85,7 @@ ButtonStyle inventoryGoodsOutlinedStyle({bool selected = false}) {
       if (states.contains(WidgetState.disabled)) {
         return InventoryColors.mutedText;
       }
-      return InventoryColors.petroleumDark;
+      return InventoryColors.strong;
     }),
     minimumSize: const WidgetStatePropertyAll(Size(0, compactRouletteHeight)),
     maximumSize: const WidgetStatePropertyAll(
@@ -96,7 +96,7 @@ ButtonStyle inventoryGoodsOutlinedStyle({bool selected = false}) {
     visualDensity: VisualDensity.compact,
     side: WidgetStatePropertyAll(
       BorderSide(
-        color: selected ? InventoryColors.petroleum : InventoryColors.outline,
+        color: selected ? InventoryColors.accent : InventoryColors.outline,
         width: selected ? 1.5 : 1,
       ),
     ),
@@ -108,6 +108,11 @@ ButtonStyle inventoryGoodsOutlinedStyle({bool selected = false}) {
 
 /// Presentation-only title. Storage stays unchanged.
 String inventoryDisplayName(String name) => InventoryName.display(name);
+
+/// Title slant of a node (ENV-06): a base element not yet confirmed by the
+/// user reads in italics, same color and weight; nothing else changes.
+FontStyle? inventoryTitleFontStyle(InventoryNode node) =>
+    node.awaitingConfirmation ? FontStyle.italic : null;
 
 /// Legacy title / icon / guide-accent colors (pre–V4-17 harmonies).
 ///
@@ -264,20 +269,22 @@ String inventorySubtreeTotalLabel(SubtreeFinancialTotal? total) {
 /// Sentimental rating 1–5 as one red graduated heart (V4-16).
 ///
 /// Progressive bottom-up fill; four left-wall ticks for levels 2–5 (none for 1).
-/// Contour, fill and ticks share [InventoryColors.sentimentalHeart] — no white
+/// Contour, fill and ticks share [InventoryColors.heart] — no white
 /// demarcation in the filled region; level 5 is a solid uniform heart.
 class SentimentalHeartIndicator extends StatelessWidget {
   const SentimentalHeartIndicator({
     super.key,
     required this.rating,
     this.size = 22,
-    this.color = InventoryColors.sentimentalHeart,
+    this.color,
   });
 
   /// Stored sentimental value in `1…5`.
   final int rating;
   final double size;
-  final Color color;
+
+  /// Defaults to [InventoryColors.heart] (active harmony).
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -292,7 +299,7 @@ class SentimentalHeartIndicator extends StatelessWidget {
         child: CustomPaint(
           painter: _SentimentalHeartPainter(
             rating: clamped,
-            color: color,
+            color: color ?? InventoryColors.heart,
           ),
         ),
       ),
@@ -488,7 +495,7 @@ class InventoryStockLevelStepper extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
               height: 1.0,
-              color: InventoryColors.petroleumDark,
+              color: InventoryColors.strong,
             ),
           ),
         ),
@@ -529,7 +536,7 @@ class InventoryTypeChoiceCard extends StatelessWidget {
               Icon(
                 inventoryNodeIcon(type),
                 size: 32,
-                color: InventoryColors.petroleum,
+                color: InventoryColors.accent,
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -540,7 +547,7 @@ class InventoryTypeChoiceCard extends StatelessWidget {
                       labelOverride ?? AppStrings.labelForNodeType(type),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: InventoryColors.petroleumDark,
+                        color: InventoryColors.strong,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -632,7 +639,7 @@ class InventoryResultCard extends StatelessWidget {
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 16,
-                        color: InventoryColors.petroleumDark,
+                        color: InventoryColors.strong,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -657,7 +664,7 @@ class InventoryResultCard extends StatelessWidget {
                         child: Text(
                           badge!,
                           style: TextStyle(
-                            color: InventoryColors.petroleumDark,
+                            color: InventoryColors.strong,
                             fontWeight: FontWeight.w600,
                             fontSize: 12,
                           ),

@@ -83,11 +83,16 @@ class BackupRestoreSummary {
     required this.createdAtUtc,
     required this.nodeCount,
     required this.withdrawnCount,
+    this.environmentContexts,
   });
 
   final String createdAtUtc;
   final int nodeCount;
   final int withdrawnCount;
+
+  /// Stored orientation of the backed-up inventory (`environment.contexts`),
+  /// null when it had none: lets the restore name a different usage (D8).
+  final String? environmentContexts;
 }
 
 class BackupRestoreResult {

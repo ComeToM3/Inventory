@@ -8,6 +8,7 @@ import 'package:inventory/core/domain/inventory_engine.dart';
 import 'package:inventory/core/domain/inventory_exception.dart';
 import 'package:inventory/core/domain/inventory_models.dart';
 import 'package:inventory/core/domain/permanent_roots.dart';
+import 'package:inventory/core/domain/stock_quantity.dart';
 import '../helpers/engine_fixtures.dart';
 
 void main() {
@@ -195,6 +196,8 @@ class _ControlledEngine extends InventoryEngine {
     String? photoRelPath,
     String? iconKey,
     bool awaitingSheetConsultation = false,
+    StockLevel? stockLevel,
+    List<NodeDocumentWrite> documents = const [],
   }) async {
     creationCalls++;
     if (failCreation) {
@@ -220,6 +223,8 @@ class _ControlledEngine extends InventoryEngine {
       photoRelPath: photoRelPath,
       iconKey: iconKey,
       awaitingSheetConsultation: awaitingSheetConsultation,
+      stockLevel: stockLevel,
+      documents: documents,
     );
     creationCommitted?.complete();
     return result;

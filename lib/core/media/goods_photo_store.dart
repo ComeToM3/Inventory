@@ -4,9 +4,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import '../domain/uuid_generator.dart';
+import '../profiles/inventory_profile.dart';
 
 /// Private WebP storage for the optional goods main photo (M4.2-A).
 ///
@@ -24,7 +24,8 @@ class GoodsPhotoStore {
   static const _photosDirName = 'photos';
   static const _tempDirName = 'tmp';
 
-  Future<Directory> _supportDir() => getApplicationSupportDirectory();
+  /// Media belong to the active profile (ENV-01).
+  Future<Directory> _supportDir() => ProfileStorage.activeRoot();
 
   Future<Directory> photosDirectory() async {
     final dir = Directory(
@@ -117,17 +118,36 @@ class GoodsPhotoStore {
     return out;
   }
 
-  /// Moves a temp WebP into the permanent photos directory.
-  /// Returns the relative path to store in SQLite.
+  /// Copies a temp WebP into the permanent photos directory and returns the
+  /// relative path to store in SQLite. The temp stays in place so a failed
+  /// save keeps the pending photo; the caller discards it after commit.
   Future<String> promoteTemp(File tempWebp) async {
     final photos = await photosDirectory();
     final name = '${generateUuidV4()}.webp';
     final dest = File(p.join(photos.path, name));
-    if (await dest.exists()) {
-      await dest.delete();
+    try {
+      await tempWebp.copy(dest.path);
+    } catch (_) {
+      await deleteTemp(dest);
+      rethrow;
     }
-    await tempWebp.rename(dest.path);
     return '$_photosDirName/$name';
+  }
+
+  /// Deletes temp photos left by an interrupted session. Call only when no
+  /// fiche can hold a pending photo (application start).
+  Future<void> discardOrphanTemps() async {
+    try {
+      final tmp = Directory(
+        p.join((await photosDirectory()).path, _tempDirName),
+      );
+      if (!await tmp.exists()) return;
+      await for (final entity in tmp.list()) {
+        if (entity is File) await deleteTemp(entity);
+      }
+    } on Exception {
+      // Private cleanup must never block startup.
+    }
   }
 
   Future<void> deleteRel(String? relPath) async {

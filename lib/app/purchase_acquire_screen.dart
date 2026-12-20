@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/domain/inventory_exception.dart';
 import '../core/domain/inventory_models.dart';
+import '../core/domain/permanent_roots.dart';
 import '../core/domain/purchase_models.dart';
 import 'app_strings.dart';
 import 'app_theme.dart';
@@ -23,12 +24,20 @@ class PurchaseAcquireScreen extends StatefulWidget {
     required this.goodsController,
     required this.stockController,
     required this.need,
-  });
+    required this.initialDestination,
+  }) : assert(
+          initialDestination == InventorySpace.goods ||
+              initialDestination == InventorySpace.stock,
+        );
 
   final InventoryTreeController toBuyController;
   final InventoryTreeController goodsController;
   final InventoryTreeController stockController;
   final InventoryNode need;
+
+  /// Destination preselected by the entry point (swipe slot); still
+  /// changeable on the screen.
+  final InventorySpace initialDestination;
 
   @override
   State<PurchaseAcquireScreen> createState() => _PurchaseAcquireScreenState();
@@ -39,7 +48,7 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
   final _valueController = TextEditingController();
   final _parentFieldKey = GlobalKey<InventoryParentFieldState>();
   late int _quantity;
-  var _destination = InventorySpace.goods;
+  late InventorySpace _destination;
   var _stockMode = StockAcquireMode.createNew;
   InventoryNode? _destinationParent;
   InventoryNode? _existingStockProduct;
@@ -59,6 +68,12 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
   void initState() {
     super.initState();
     _quantity = _maxQuantity;
+    _destination = widget.initialDestination;
+    if (_destination == InventorySpace.stock) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_ensureStockProducts());
+      });
+    }
   }
 
   @override
@@ -112,6 +127,7 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
           controller: _destController,
           type: NodeType.location,
           initialParent: _destinationParent,
+          goodsController: widget.goodsController,
         ),
       ),
     );
@@ -187,10 +203,7 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
         widget.need.id,
         quantity: _quantity,
         destinationSpace: _destination,
-        destinationParentId: _destination == InventorySpace.goods ||
-                _stockMode == StockAcquireMode.createNew
-            ? _destinationParent?.id
-            : null,
+        destinationParentId: _needsParent ? _destinationParent?.id : null,
         existingStockProductId: _destination == InventorySpace.stock &&
                 _stockMode != StockAcquireMode.createNew
             ? _existingStockProduct?.id
@@ -206,6 +219,12 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
         widget.goodsController.resetAfterRestore();
       } else {
         widget.stockController.resetAfterRestore();
+        if (_needsParent) {
+          // A base Stock location may have just reached Biens (ENV-03).
+          unawaited(
+            widget.goodsController.refreshChildren(PermanentRoots.goodsId),
+          );
+        }
       }
       if (!mounted) return;
       Navigator.pop(context, true);
@@ -431,6 +450,10 @@ class _PurchaseAcquireScreenState extends State<PurchaseAcquireScreen> {
               enabled: !_saving,
               showQuickAdd: true,
               onQuickAdd: _quickCreateLocation,
+              assistName: widget.need.name,
+              assistType: NodeType.item,
+              preselectFromName: true,
+              correspondenceSourceId: widget.need.id,
               onChanged: (next) => setState(() {
                 _destinationParent = next;
                 _errorMessage = null;

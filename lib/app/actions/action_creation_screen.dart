@@ -75,9 +75,18 @@ class _ActionCreationScreenState extends State<ActionCreationScreen> {
   var _initialReminderHour = ReminderDefaults.morningHour;
   var _reminderMinute = ReminderDefaults.morningMinute;
   var _initialReminderMinute = ReminderDefaults.morningMinute;
-  var _reminderRemoved = false;
+  /// FIC-04: whether the fiche shows a reminder. Activation, configuration
+  /// and removal stay local until save, which writes them with the action;
+  /// cancel leaves the stored reminder untouched.
+  var _reminderOn = false;
+
+  /// Edit only: the stored reminder is read asynchronously; activation waits
+  /// for it so a draft never overwrites an unseen reminder.
+  late bool _reminderLoaded;
 
   bool get _isEdit => widget.existing != null;
+
+  bool get _removesReminder => _reminder != null && !_reminderOn;
 
   bool get _canPickTarget =>
       !_isEdit && widget.fixedTarget == null;
@@ -93,6 +102,7 @@ class _ActionCreationScreenState extends State<ActionCreationScreen> {
   void initState() {
     super.initState();
     final existing = widget.existing;
+    _reminderLoaded = existing == null;
     if (existing != null) {
       _initialTitle = existing.title;
       _initialNotes = existing.notes ?? '';
@@ -175,6 +185,7 @@ class _ActionCreationScreenState extends State<ActionCreationScreen> {
         await widget.controller.engine.getReminderForAction(actionId);
     if (!mounted) return;
     setState(() {
+      _reminderLoaded = true;
       _reminder = reminder;
       _reminderDays =
           reminder?.intervalDays ?? ReminderDefaults.initialIntervalDays;
@@ -184,47 +195,65 @@ class _ActionCreationScreenState extends State<ActionCreationScreen> {
       _reminderMinute =
           reminder?.reminderMinute ?? ReminderDefaults.morningMinute;
       _initialReminderMinute = _reminderMinute;
-      _reminderRemoved = false;
+      _reminderOn = reminder != null;
     });
   }
 
-  Future<void> _removeReminder() async {
-    final reminder = _reminder;
-    final existing = widget.existing;
-    if (reminder == null || existing == null || _saving) return;
-    setState(() => _saving = true);
-    try {
-      await widget.controller.engine.deleteReminder(reminder.id);
-      if (!mounted) return;
-      setState(() {
-        _reminder = null;
-        _reminderRemoved = true;
-        _saving = false;
-      });
-    } on InventoryException catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _saving = false;
-        _error = AppStrings.reminderSaveError;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _saving = false;
-        _error = AppStrings.reminderSaveError;
-      });
+  /// Reactivating a stored reminder removed in this session restores its
+  /// saved configuration; a new reminder starts from the defaults.
+  void _activateReminderDraft() {
+    setState(() {
+      _reminderOn = true;
+      if (_reminder != null) {
+        _reminderDays = _initialReminderDays;
+        _reminderHour = _initialReminderHour;
+        _reminderMinute = _initialReminderMinute;
+      } else {
+        _reminderDays = ReminderDefaults.initialIntervalDays;
+        _initialReminderDays = ReminderDefaults.initialIntervalDays;
+        _reminderHour = ReminderDefaults.morningHour;
+        _reminderMinute = ReminderDefaults.morningMinute;
+      }
+      _error = null;
+    });
+  }
+
+  /// Draft to write with the action, or null when the stored reminder is
+  /// untouched. Only changed fields are sent, so a time-only change keeps
+  /// the anchor (RAP-09).
+  ActionReminderDraft? get _reminderDraft {
+    if (!_reminderOn) return null;
+    if (_reminder == null) {
+      return ActionReminderDraft(
+        intervalDays: _reminderDays,
+        reminderHour: _reminderHour,
+        reminderMinute: _reminderMinute,
+      );
     }
+    final daysChanged = _reminderDays != _initialReminderDays;
+    final timeChanged = _reminderHour != _initialReminderHour ||
+        _reminderMinute != _initialReminderMinute;
+    if (!daysChanged && !timeChanged) return null;
+    return ActionReminderDraft(
+      intervalDays: daysChanged ? _reminderDays : null,
+      reminderHour: timeChanged ? _reminderHour : null,
+      reminderMinute: timeChanged ? _reminderMinute : null,
+    );
+  }
+
+  void _removeReminder() {
+    if (_saving) return;
+    setState(() {
+      _reminderOn = false;
+      _error = null;
+    });
   }
 
   bool get _dirty {
     final notesDirty =
         (_serializedNotes ?? '') !=
         (ActionNotes.serialize(ActionNotes.parse(_initialNotes)) ?? '');
-    final reminderDirty = _reminderRemoved ||
-        (_reminder != null &&
-            (_reminderDays != _initialReminderDays ||
-                _reminderHour != _initialReminderHour ||
-                _reminderMinute != _initialReminderMinute));
+    final reminderDirty = _removesReminder || _reminderDraft != null;
     if (_isEdit) {
       return _titleController.text.trim() !=
               InventoryName.display(_initialTitle).trim() ||
@@ -234,7 +263,11 @@ class _ActionCreationScreenState extends State<ActionCreationScreen> {
     if (_creatingNewGoods && _newGoodsController.text.trim().isNotEmpty) {
       return true;
     }
-    if (_titleController.text.trim().isNotEmpty || notesDirty) return true;
+    if (_titleController.text.trim().isNotEmpty ||
+        notesDirty ||
+        reminderDirty) {
+      return true;
+    }
     if (_selectedTarget != null && _selectedTarget!.id != _initialTargetId) {
       return true;
     }
@@ -363,28 +396,23 @@ class _ActionCreationScreenState extends State<ActionCreationScreen> {
     });
     try {
       final notes = _serializedNotes;
+      final reminder = _reminderDraft;
       if (existing != null) {
+        if (!_dirty) {
+          // No effective change: close without writing anything.
+          if (!mounted) return;
+          Navigator.of(context).pop(false);
+          return;
+        }
         final clearNotes = notes == null;
         await widget.controller.updateAction(
           existing.id,
           title: title,
           notes: notes,
           clearNotes: clearNotes,
+          reminder: reminder,
+          removeReminder: _removesReminder,
         );
-        if (!_reminderRemoved && _reminder != null) {
-          final daysChanged = _reminderDays != _initialReminderDays;
-          final timeChanged =
-              _reminderHour != _initialReminderHour ||
-              _reminderMinute != _initialReminderMinute;
-          if (daysChanged || timeChanged) {
-            await widget.controller.engine.configureActionReminder(
-              existing.id,
-              intervalDays: daysChanged ? _reminderDays : null,
-              reminderHour: timeChanged ? _reminderHour : null,
-              reminderMinute: timeChanged ? _reminderMinute : null,
-            );
-          }
-        }
         if (!mounted) return;
         Navigator.of(context).pop(true);
         return;
@@ -422,6 +450,7 @@ class _ActionCreationScreenState extends State<ActionCreationScreen> {
           goodsName: goodsName,
           actionTitle: title,
           actionNotes: notes,
+          reminder: reminder,
         );
         if (!mounted) return;
         Navigator.of(context).pop(true);
@@ -440,6 +469,7 @@ class _ActionCreationScreenState extends State<ActionCreationScreen> {
         target,
         title: title,
         notes: notes,
+        reminder: reminder,
       );
       if (!mounted) return;
       Navigator.of(context).pop(true);
@@ -619,7 +649,19 @@ class _ActionCreationScreenState extends State<ActionCreationScreen> {
                 onAdd: _addNotePoint,
                 onRemoveAt: _removeNotePointAt,
               ),
-              if (_reminder != null) ...[
+              if (!_reminderLoaded)
+                const SizedBox.shrink()
+              else if (!_reminderOn) ...[
+                const SizedBox(height: 20),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _saving ? null : _activateReminderDraft,
+                    icon: const Icon(Icons.notifications_outlined, size: 18),
+                    label: const Text(AppStrings.reminderActivate),
+                  ),
+                ),
+              ] else ...[
                 const SizedBox(height: 20),
                 Text(
                   AppStrings.reminderFrequency,
@@ -652,7 +694,7 @@ class _ActionCreationScreenState extends State<ActionCreationScreen> {
                   child: TextButton.icon(
                     onPressed: _saving
                         ? null
-                        : () => unawaited(_removeReminder()),
+                        : _removeReminder,
                     icon: const Icon(Icons.notifications_off_outlined, size: 18),
                     label: const Text(AppStrings.reminderRemove),
                   ),

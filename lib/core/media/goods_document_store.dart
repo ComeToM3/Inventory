@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import '../domain/uuid_generator.dart';
+import '../profiles/inventory_profile.dart';
 
 /// Private byte-faithful storage for goods supporting documents (M4.2-B).
 ///
@@ -16,7 +16,8 @@ class GoodsDocumentStore {
   static const _dirName = 'documents';
   static const _tempDirName = 'tmp';
 
-  Future<Directory> _supportDir() => getApplicationSupportDirectory();
+  /// Media belong to the active profile (ENV-01).
+  Future<Directory> _supportDir() => ProfileStorage.activeRoot();
 
   Future<Directory> documentsDirectory() async {
     final dir = Directory(p.join((await _supportDir()).path, _dirName));
@@ -158,16 +159,36 @@ class GoodsDocumentStore {
     }
   }
 
-  /// Moves a temp copy into the permanent documents directory.
+  /// Copies a temp file into the permanent documents directory. The temp
+  /// copy stays in place so a failed save keeps the pending document; the
+  /// caller discards it once the database write has committed.
   Future<String> promoteTemp(PendingDocumentCopy pending) async {
     final docs = await documentsDirectory();
     final name = '${generateUuidV4()}.${pending.extension}';
     final dest = File(p.join(docs.path, name));
-    if (await dest.exists()) {
-      await dest.delete();
+    try {
+      await pending.tempFile.copy(dest.path);
+    } catch (_) {
+      await deleteTemp(dest);
+      rethrow;
     }
-    await pending.tempFile.rename(dest.path);
     return '$_dirName/$name';
+  }
+
+  /// Deletes temp copies left by an interrupted session. Call only when no
+  /// fiche can hold pending documents (application start).
+  Future<void> discardOrphanTemps() async {
+    try {
+      final tmp = Directory(
+        p.join((await documentsDirectory()).path, _tempDirName),
+      );
+      if (!await tmp.exists()) return;
+      await for (final entity in tmp.list()) {
+        if (entity is File) await deleteTemp(entity);
+      }
+    } on Exception {
+      // Private cleanup must never block startup.
+    }
   }
 
   Future<void> deleteRel(String? relPath) async {

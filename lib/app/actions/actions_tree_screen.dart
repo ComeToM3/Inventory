@@ -23,6 +23,7 @@ import '../reminders/reminder_interval_edit_trailing.dart';
 import '../tree/tree.dart';
 import 'action_consultation_body.dart';
 import 'actions_tree_controller.dart';
+import '../inventory_dialog.dart';
 
 /// Actions projection — shared tree shell + Action specializations (V4-03-C4).
 class ActionsTreeScreen extends StatefulWidget {
@@ -539,31 +540,23 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
         _ => AppStrings.actionSaveError,
       };
 
-  Future<void> _deleteAction(String actionId) async {
+  Future<void> _deleteAction(InventoryAction action) async {
     _ix.closeSwipe();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text(AppStrings.deleteActionTitle),
-        content: const Text(AppStrings.deleteActionBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text(AppStrings.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text(AppStrings.delete),
-          ),
-        ],
-      ),
+    final hasUserDetails = action.hasNotes ||
+        widget.controller.reminderForAction(action.id) != null;
+    final confirmed = await confirmInventoryDeletion(
+      context,
+      title: AppStrings.deleteActionTitle,
+      message: AppStrings.deleteActionBody,
+      hasUserDetails: hasUserDetails,
+      detailsLossMessage: AppStrings.deleteFilledActionConfirmation,
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
     try {
-      await widget.controller.deleteAction(actionId);
+      await widget.controller.deleteAction(action.id);
       if (!mounted) return;
-      if (_ix.infoOpenId == actionId) _ix.closeInfo();
-      if (_ix.quickRenameId == actionId) _closeQuick();
+      if (_ix.infoOpenId == action.id) _ix.closeInfo();
+      if (_ix.quickRenameId == action.id) _closeQuick();
     } on InventoryException catch (_) {
       if (!mounted) return;
       showInventoryMessage(context, AppStrings.actionDeleteError);
@@ -863,7 +856,7 @@ class ActionsTreeScreenState extends State<ActionsTreeScreen> {
                       onSwipeEnd: () => _onSwipeDragEnd(action.id),
                       onSwipeRename: () => _startQuickRename(action),
                       onSwipeDelete: () =>
-                          unawaited(_deleteAction(action.id)),
+                          unawaited(_deleteAction(action)),
                       onSwipeReminder: () =>
                           unawaited(_activateActionReminder(action)),
                       onReminderTrailingTap: activeReminder == null
@@ -1541,7 +1534,7 @@ class _ActionsInfoStrip extends StatelessWidget {
                   child: Icon(
                     Icons.edit_outlined,
                     size: 18,
-                    color: InventoryColors.petroleum,
+                    color: InventoryColors.accent,
                   ),
                 ),
               ),

@@ -30,9 +30,14 @@ class BackupExporter {
     BackupSnapshotReader? reader,
     DateTime Function()? clock,
     Future<Directory> Function()? temporaryDirectory,
+    this.fileLabel,
   }) : _reader = reader ?? BackupSnapshotReader(database),
        _clock = clock ?? DateTime.now,
        _temporaryDirectory = temporaryDirectory ?? getTemporaryDirectory;
+
+  /// Profile named in the suggested file name, so that the two profiles'
+  /// backups are told apart (SAU-01).
+  final String? fileLabel;
 
   final BackupSnapshotReader _reader;
   final DateTime Function() _clock;
@@ -47,7 +52,7 @@ class BackupExporter {
   }) async {
     File? tempFile;
     try {
-      final suggestedName = _suggestedFileName(_clock().toUtc());
+      final suggestedName = _suggestedFileName(_clock().toUtc(), fileLabel);
       final uri = await pickDestination(
         suggestedName: suggestedName,
         mimeType: backupMimeType,
@@ -227,12 +232,13 @@ class BackupExporter {
     }
   }
 
-  static String _suggestedFileName(DateTime utc) {
+  static String _suggestedFileName(DateTime utc, String? label) {
     String two(int value) => value.toString().padLeft(2, '0');
     final stamp =
         '${utc.year}${two(utc.month)}${two(utc.day)}-'
         '${two(utc.hour)}${two(utc.minute)}${two(utc.second)}';
-    return 'inventory-$stamp.$backupFileExtension';
+    final prefix = label == null ? 'inventory' : 'inventory-$label';
+    return '$prefix-$stamp.$backupFileExtension';
   }
 
   static bool _sameBytes(List<int> left, List<int> right) {

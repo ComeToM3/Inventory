@@ -35,20 +35,24 @@ abstract final class TreePathCompaction {
   /// Groups consecutive parent → child rows accepted by [canJoin]. Every row
   /// belongs to exactly one run, in order; runs shorter than [minChainLength]
   /// hold a single row.
+  ///
+  /// A root (depth 0) always keeps its own line, with its title, counter and
+  /// commands: it is the permanent entry point of its space (OUV-10).
   static List<TreePathRun> condense({
     required int rowCount,
     required int Function(int index) depthOf,
     required bool Function(int index) canJoin,
   }) {
+    bool joins(int index) => depthOf(index) > 0 && canJoin(index);
     final runs = <TreePathRun>[];
     var i = 0;
     while (i < rowCount) {
-      if (canJoin(i)) {
+      if (joins(i)) {
         final depth0 = depthOf(i);
         var j = i + 1;
         while (j < rowCount &&
             depthOf(j) == depth0 + (j - i) &&
-            canJoin(j)) {
+            joins(j)) {
           j++;
         }
         if (j - i >= minChainLength) {

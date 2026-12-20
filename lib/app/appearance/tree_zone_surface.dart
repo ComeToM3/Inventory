@@ -32,10 +32,12 @@ abstract final class TreeZoneGeometry {
   static const rowHorizontalPad = 4.0;
   static const edgePeek = AppearanceDefaults.surfaceInsetPerNest;
 
+  /// Territory left edge: the branch axis of the group's head row, in the
+  /// same row coordinates as [TreeHierarchyGutter] (pad + indicator slot).
   static double leftForDepth(int depth) =>
       rowHorizontalPad +
       TreeUnconsultedIndicator.slotWidth +
-      TreeHierarchy.indentForDepth(depth);
+      TreeHierarchy.branchAxisXForDepth(depth);
 
   /// X where the viewport light layer reaches full opacity.
   ///

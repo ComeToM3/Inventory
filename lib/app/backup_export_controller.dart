@@ -11,7 +11,8 @@ class BackupExportController extends ChangeNotifier {
     InventoryDatabase database, {
     BackupExporter? exporter,
     AndroidDocumentStore? documents,
-  }) : _exporter = exporter ?? BackupExporter(database),
+    String? fileLabel,
+  }) : _exporter = exporter ?? BackupExporter(database, fileLabel: fileLabel),
        _documents = documents ?? AndroidDocumentStore();
 
   final BackupExporter _exporter;

@@ -9,6 +9,7 @@ import '../core/domain/inventory_models.dart';
 import '../core/domain/permanent_roots.dart';
 import '../core/domain/reminder_models.dart';
 import '../core/domain/reminder_policy.dart';
+import '../core/reminders/reminder_native_key.dart';
 import '../core/reminders/reminder_scheduler.dart';
 import 'actions/action_creation_screen.dart';
 import 'actions/actions_tree_controller.dart';
@@ -24,7 +25,9 @@ import 'inventory_thumb_layout.dart';
 import 'inventory_tree_controller.dart';
 import 'inventory_tree_screen.dart';
 import 'inventory_ui.dart';
+import 'profiles/profile_controller.dart';
 import 'purchase_history_screen.dart';
+import 'reminders/bell_reminder_source.dart';
 import 'reminders/bell_reminders_sheet.dart';
 import 'settings_screen.dart';
 import 'stock_history_screen.dart';
@@ -50,6 +53,8 @@ class MainNavigationScreen extends StatefulWidget {
     this.reminderScheduler,
     this.onInventoryRestored,
     this.initialReminderId,
+    this.profiles,
+    this.initialMessage,
   });
 
   final InventoryEngine engine;
@@ -59,6 +64,13 @@ class MainNavigationScreen extends StatefulWidget {
 
   /// Cold-start navigation from an Android notification (consultation only).
   final String? initialReminderId;
+
+  /// Profiles (ENV-01): active profile, transversal bell (RAP-05) and
+  /// switching. Null for a single base (tests).
+  final ProfileController? profiles;
+
+  /// Shown once the screen is up (e.g. the profile just opened).
+  final String? initialMessage;
 
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
@@ -91,6 +103,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   final _bodyStackKey = GlobalKey();
   double? _bellCenterX;
   Timer? _bellRelevanceTimer;
+  late final BellReminderSource _bell =
+      widget.profiles?.bellSource ?? EngineBellReminderSource(widget.engine);
 
   bool get _isActions => _spaceIndex == _actionsTabIndex;
 
@@ -153,29 +167,76 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       controller.loadRoots();
     }
     unawaited(_actionsController.reload());
-    widget.engine.onReminderSurfaceChanged = _onReminderSurfaceChanged;
+    for (final engine in _reminderEngines) {
+      engine.onReminderSurfaceChanged = _onReminderSurfaceChanged;
+    }
+    widget.engine.onStructureChanged = _onStructureChanged;
     widget.reminderScheduler?.onOpenReminderFromNotification =
         _openReminderFromNotification;
+    widget.profiles?.registerWorkProbe(_hasOpenWork);
     unawaited(_refreshBellIndicator());
     final initial = widget.initialReminderId;
-    if (initial != null && initial.isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+    final message = widget.initialMessage;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (message != null) showInventoryMessage(context, message);
+      if (initial != null && initial.isNotEmpty) {
         unawaited(_openReminderFromNotification(initial));
-      });
-    }
+      }
+    });
+  }
+
+  /// The bell is transversal: a change in any profile refreshes it.
+  Iterable<InventoryEngine> get _reminderEngines =>
+      widget.profiles?.engines ?? [widget.engine];
+
+  /// A form or fiche is open in a space: the profile cannot change (D9).
+  bool _hasOpenWork() =>
+      _spaces.any(_navCanPop) ||
+      _actionsNavCanPop ||
+      (_bellDrawerKey.currentState?.hasPendingIntervalEdit ?? false);
+
+  /// Consulter on another profile's reminder activates that profile (D6);
+  /// refused while a form is open here.
+  Future<void> _openInProfile(String profileId, String reminderId) async {
+    final profiles = widget.profiles;
+    if (profiles == null) return;
+    final outcome = await profiles.openReminderInProfile(profileId, reminderId);
+    if (!mounted) return;
+    final message = switch (outcome) {
+      ProfileActivation.workInProgress => AppStrings.profileSwitchWorkInProgress,
+      ProfileActivation.busy => AppStrings.profileSwitchBusy,
+      ProfileActivation.failed ||
+      ProfileActivation.missing => AppStrings.profileActivationFailed,
+      ProfileActivation.activated || ProfileActivation.alreadyActive => null,
+    };
+    if (message != null) showInventoryMessage(context, message);
+  }
+
+  bool _isForeign(String? profileId) {
+    final active = widget.profiles?.active;
+    return profileId != null &&
+        active != null &&
+        profileId != active.storageValue;
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _bellRelevanceTimer?.cancel();
-    if (widget.engine.onReminderSurfaceChanged == _onReminderSurfaceChanged) {
-      widget.engine.onReminderSurfaceChanged = null;
+    for (final engine in _reminderEngines) {
+      if (engine.onReminderSurfaceChanged == _onReminderSurfaceChanged) {
+        engine.onReminderSurfaceChanged = null;
+      }
+    }
+    if (widget.engine.onStructureChanged == _onStructureChanged) {
+      widget.engine.onStructureChanged = null;
     }
     if (widget.reminderScheduler?.onOpenReminderFromNotification ==
         _openReminderFromNotification) {
       widget.reminderScheduler?.onOpenReminderFromNotification = null;
     }
+    widget.profiles?.unregisterWorkProbe(_hasOpenWork);
     for (final controller in _controllers.values) {
       controller.dispose();
     }
@@ -199,8 +260,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     unawaited(_refreshBellIndicator());
   }
 
+  /// Propagated or confirmed structures (ENV-03/06): loaded levels of the
+  /// spaces concerned are reloaded, expansion and position kept.
+  void _onStructureChanged(Set<InventorySpace> spaces) {
+    if (!mounted) return;
+    for (final space in spaces) {
+      unawaited(_controllers[space]?.refreshLoadedChildren());
+    }
+  }
+
   Future<void> _refreshBellIndicator() async {
-    final entries = await widget.engine.listBellReminders();
+    final entries = await _bell.list();
     if (!mounted) return;
     setState(() {
       _bellVisibleCount = entries.length;
@@ -213,7 +283,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
   Future<void> _scheduleBellRelevanceWake() async {
     _bellRelevanceTimer?.cancel();
-    final next = await widget.engine.nextBellRelevanceTransitionAt();
+    final next = await _bell.nextRelevanceAt();
     if (!mounted || next == null) return;
     final delay = next.difference(DateTime.now());
     if (delay.isNegative) {
@@ -273,7 +343,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       await _closeBellDrawer();
       return;
     }
-    final entries = await widget.engine.listBellReminders();
+    final entries = await _bell.list();
     if (!mounted) return;
     setState(() {
       _bellDrawerEntries = List<BellReminderEntry>.of(entries);
@@ -299,6 +369,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
   /// Opens the existing Action fiche without browsing the Actions tree.
   Future<void> _openActionFicheFromBell(BellReminderEntry entry) async {
+    if (_isForeign(entry.profileId)) {
+      await _openInProfile(entry.profileId!, entry.reminder.id);
+      return;
+    }
     final actionId = entry.actionId;
     if (actionId == null) return;
     try {
@@ -315,8 +389,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     }
   }
 
-  Future<void> _openReminderFromNotification(String reminderId) async {
-    if (!mounted || reminderId.isEmpty) return;
+  /// [nativeKey] is a [ReminderNativeKey] or, for a single base, a plain id.
+  Future<void> _openReminderFromNotification(String nativeKey) async {
+    if (!mounted || nativeKey.isEmpty) return;
+    final parsed = ReminderNativeKey.parse(nativeKey);
+    final reminderId = parsed.reminderId;
+    if (_isForeign(parsed.profileId)) {
+      await _openInProfile(parsed.profileId!, reminderId);
+      return;
+    }
     if (_bellDrawerOpen) unawaited(_closeBellDrawer());
     // Demo / technical ids have no domain row.
     final reminder = await widget.engine.getReminder(reminderId);
@@ -513,6 +594,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
           database: widget.database,
           engine: widget.engine,
           reminderScheduler: widget.reminderScheduler,
+          profiles: widget.profiles,
           onInventoryRestored: _handleInventoryRestored,
         ),
       ),
@@ -575,6 +657,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                   controller: _controllers[space]!,
                   type: type,
                   initialParent: parent,
+                  // No contextual parent: the name may place it (ENV-04).
+                  assistPosition: initialParent == null,
                   goodsController: _goodsController,
                   stockController: _stockController,
                 ),
@@ -899,6 +983,51 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     );
   }
 
+  /// Title and, with profiles, the permanent active-profile marker (D10).
+  Widget _buildTitle() {
+    final line = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(AppStrings.appTitle),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(
+            '· $_spaceLabel',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w400, fontSize: 16),
+          ),
+        ),
+      ],
+    );
+    final profile = widget.profiles?.active;
+    if (profile == null) return line;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        line,
+        Semantics(
+          label: AppStrings.profileMarker(profile),
+          excludeSemantics: true,
+          child: Opacity(
+            opacity: 0.75,
+            child: Text(
+              AppStrings.profileLabel(profile),
+              key: const ValueKey('active-profile-marker'),
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 0.3,
+                height: 1.1,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -923,15 +1052,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
             children: [
               const Icon(Icons.view_in_ar, size: 22),
               const SizedBox(width: 10),
-              Text(AppStrings.appTitle),
-              const SizedBox(width: 10),
-              Text(
-                '· $_spaceLabel',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w400,
-                  fontSize: 16,
-                ),
-              ),
+              Flexible(child: _buildTitle()),
             ],
           ),
           actions: [
@@ -952,7 +1073,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                       '$_bellVisibleCount',
                       style: const TextStyle(fontSize: 10),
                     ),
-                    backgroundColor: InventoryColors.titleAction,
+                    backgroundColor: InventoryColors.bellBadge,
+                    textColor: InventoryColors.onBellBadge,
                     child: const Icon(Icons.notifications_none_outlined),
                   ),
                 ),
@@ -1031,7 +1153,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                 child: BellRemindersDrawer(
                   key: _bellDrawerKey,
                   initialEntries: _bellDrawerEntries,
-                  engine: widget.engine,
+                  source: _bell,
                   bellCenterX: _bellCenterX,
                   onOpenAction: (entry) {
                     unawaited(() async {

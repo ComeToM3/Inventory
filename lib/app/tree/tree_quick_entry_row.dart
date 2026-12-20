@@ -128,7 +128,7 @@ class TreeQuickEntryRow extends StatelessWidget {
                   child: Icon(
                     Icons.close,
                     size: 20,
-                    color: InventoryColors.petroleum,
+                    color: InventoryColors.accent,
                   ),
                 ),
               ),

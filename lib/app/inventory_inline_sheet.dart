@@ -138,13 +138,13 @@ class _InventoryInlineSheetState extends State<InventoryInlineSheet> {
         Icon(
           Icons.image_outlined,
           size: 18,
-          color: InventoryColors.petroleum,
+          color: InventoryColors.accent,
         ),
       if (showDocs)
         Icon(
           Icons.attach_file,
           size: 18,
-          color: InventoryColors.petroleum,
+          color: InventoryColors.accent,
         ),
       if (totalLabel.isNotEmpty)
         Text(
@@ -153,7 +153,7 @@ class _InventoryInlineSheetState extends State<InventoryInlineSheet> {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: totalLabel == AppStrings.subtreeFinancialOverflowShort
-                ? Colors.redAccent
+                ? InventoryColors.alert
                 : InventoryColors.mutedText,
             fontSize: 13,
           ),
@@ -193,7 +193,7 @@ class _InventoryInlineSheetState extends State<InventoryInlineSheet> {
                             ? Icons.edit_outlined
                             : Icons.drive_file_move_outline,
                         size: 18,
-                        color: InventoryColors.petroleum,
+                        color: InventoryColors.accent,
                       ),
                     ),
                   ),

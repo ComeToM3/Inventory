@@ -69,7 +69,7 @@ class _NotePointRow extends StatelessWidget {
           child: Text(
             '•',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: InventoryColors.petroleumDark,
+                  color: InventoryColors.strong,
                   fontWeight: FontWeight.w700,
                   height: 1.0,
                 ),

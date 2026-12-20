@@ -90,7 +90,7 @@ class ReminderFrequencyTrailing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = effective
-        ? InventoryColors.petroleumDark
+        ? InventoryColors.strong
         : InventoryColors.mutedText;
     return TreeTrailingButton(
       semanticsLabel: AppStrings.reminderFrequencyTrailingSemantics(

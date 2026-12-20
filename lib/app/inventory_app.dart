@@ -5,26 +5,28 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../core/backup/backup_contract.dart';
 import '../core/backup/backup_exporter.dart';
-import '../core/backup/restoration_recovery.dart';
 import '../core/database/inventory_database.dart';
-import '../core/domain/inventory_engine.dart';
 import '../core/domain/title_orthography.dart';
 import '../core/reminders/reminder_scheduler.dart';
-import 'appearance/appearance_preferences.dart';
 import 'appearance/appearance_scope.dart';
 import 'appearance/chromatic_harmony.dart';
+import 'environment/environment_scope.dart';
 import 'app_strings.dart';
 import 'app_theme.dart';
 import 'main_navigation_screen.dart';
+import 'profiles/profile_controller.dart';
+import 'profiles/profile_screens.dart';
+import 'profiles/profile_session.dart';
 
 class InventoryApp extends StatefulWidget {
   const InventoryApp({
     super.key,
-    required this.database,
+    this.database,
     this.initialHarmony,
   });
 
-  final InventoryDatabase database;
+  /// Single fixed Domestique base (smoke tests); profiles otherwise.
+  final InventoryDatabase? database;
 
   /// Launch-cache harmony (SharedPreferences mirror) applied before DB load.
   final ChromaticHarmonyId? initialHarmony;
@@ -34,29 +36,25 @@ class InventoryApp extends StatefulWidget {
 }
 
 class _InventoryAppState extends State<InventoryApp> {
-  late final InventoryDatabase _database;
   late final ReminderScheduler _scheduler;
-  late final AppearancePreferences _appearance;
-  late InventoryEngine _engine;
-  RestorationRecoveryState? _recovery;
-  bool _recoveryBlocking = false;
-  bool _booting = true;
-  String? _pendingReminderId;
+  late final ProfileController _profiles;
+  late final ResolvedAppearanceColors _launchColors;
+  var _launchDone = false;
+  var _launchStarted = false;
 
   @override
   void initState() {
     super.initState();
-    _database = widget.database;
-    _appearance = AppearancePreferences(
-      _database,
-      cachedHarmony: widget.initialHarmony,
+    _launchColors = ResolvedAppearanceColors.resolve(
+      harmonyId: widget.initialHarmony ?? AppearanceDefaults.harmony,
     );
+    InventoryColors.applyAppearance(_launchColors);
     _scheduler = ReminderScheduler();
-    _engine = InventoryEngine(
-      _database,
-      onReminderSchedule: _scheduler.handle,
+    _profiles = ProfileController(
+      scheduler: _scheduler,
+      fixedDatabase: widget.database,
     );
-    _scheduler.attachEngine(_engine);
+    _profiles.addListener(_onProfilesChanged);
     unawaited(_boot());
   }
 
@@ -65,79 +63,56 @@ class _InventoryAppState extends State<InventoryApp> {
     // Lexicon load is best-effort: typography-only display remains if it fails.
     await TitleOrthography.instance.ensureLoaded();
     try {
-      await _appearance.load();
       await _scheduler.initialize();
       unawaited(_scheduler.requestPermissionIfNeeded());
+    } on Exception {
+      debugPrint('Rappels non initialisés.');
+    }
+    await _profiles.start();
+  }
+
+  void _onProfilesChanged() {
+    if (_profiles.phase == ProfilePhase.ready && !_launchStarted) {
+      _launchStarted = true;
+      unawaited(_startReminders());
+    }
+    if (mounted) setState(() {});
+  }
+
+  /// Once a profile is open: interventions made while Flutter was stopped,
+  /// OS projection of every profile, then the launch notification (if any).
+  Future<void> _startReminders() async {
+    try {
       // V4-RAP-04-C4: apply durable notif interventions before OS rebuild.
       await _scheduler.applyPendingNativeInterventions();
+      for (final profile in _profiles.closedProfiles) {
+        unawaited(_scheduler.cancelProfile(profile.storageValue));
+      }
       unawaited(_scheduler.reconcileAll());
-      final pendingReminder =
-          await _scheduler.consumePendingNotificationReminderId();
-      final recovery = await RestorationRecovery(_database).inspect();
-      if (!mounted) return;
-      setState(() {
-        _pendingReminderId = pendingReminder;
-        _recovery = recovery;
-        _recoveryBlocking =
-            recovery?.messageKind == RestorationRecoveryMessage.unreliable;
-        _booting = false;
-      });
+      final pendingKey = await _scheduler.consumePendingNotificationReminderId();
+      if (pendingKey != null) await _profiles.routeLaunchReminder(pendingKey);
     } on Exception {
-      if (!mounted) return;
-      setState(() {
-        _recovery = const RestorationRecoveryState(
-          status: RestorationJournalStatus.pending,
-          operationId: 'unknown',
-          messageKind: RestorationRecoveryMessage.unreliable,
-        );
-        _recoveryBlocking = true;
-        _booting = false;
-      });
+      debugPrint('Rappels non rétablis au démarrage.');
     }
-  }
-
-  Future<void> _acknowledgeRecovery() async {
-    final recovery = _recovery;
-    if (recovery == null) return;
-    if (recovery.messageKind == RestorationRecoveryMessage.unreliable) {
-      return;
-    }
-    await RestorationRecovery(_database).acknowledge(recovery);
     if (!mounted) return;
-    setState(() => _recovery = null);
+    setState(() => _launchDone = true);
   }
 
-  Future<void> _retryBoot() async {
-    if (_booting) return;
-    setState(() {
-      _booting = true;
-      _recovery = null;
-      _recoveryBlocking = false;
-    });
-    await _boot();
-  }
-
-  Future<void> _onInventoryRestored() async {
-    // Purge prior OS schedules then rebuild from restored SQLite truth.
-    await _scheduler.cancelAll();
-    await _scheduler.reconcileAll();
+  Future<void> _onInventoryRestored(ProfileSession session) async {
+    // Purge this profile's prior OS schedules then rebuild from its base.
+    await _scheduler.cancelProfile(session.id);
+    await _scheduler.reconcileProfile(session.id);
     // Re-read Drift harmony and mirror launch cache (V4-UX-03-C4).
-    await _appearance.load();
+    await session.appearance.load();
+    await session.environment.load();
+    await session.reviseEnvironmentStructure();
   }
 
   @override
   void dispose() {
-    _appearance.dispose();
-    unawaited(_closeDatabase());
+    _profiles.removeListener(_onProfilesChanged);
+    _profiles.dispose();
     super.dispose();
-  }
-
-  Future<void> _closeDatabase() async {
-    try {
-      await _database.close();
-    } on Exception {
-      debugPrint('Impossible de fermer la base locale.');
-    }
   }
 
   String _recoveryMessage(RestorationRecoveryState state) =>
@@ -147,74 +122,128 @@ class _InventoryAppState extends State<InventoryApp> {
         RestorationRecoveryMessage.unreliable => AppStrings.recoveryUnreliable,
       };
 
+  MaterialApp _app({
+    Key? key,
+    required ResolvedAppearanceColors colors,
+    required Widget home,
+  }) => MaterialApp(
+    key: key,
+    title: AppStrings.appTitle,
+    debugShowCheckedModeBanner: false,
+    theme: AppTheme.forHarmony(colors),
+    locale: const Locale('fr'),
+    supportedLocales: const [Locale('fr')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    home: home,
+  );
+
+  Widget _booting(ResolvedAppearanceColors colors) => Scaffold(
+    backgroundColor: colors.chrome.dominant,
+    body: Center(
+      child: CircularProgressIndicator(color: colors.chrome.onDominant),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
-    return AppearanceScope(
-      controller: _appearance,
-      child: ListenableBuilder(
-        listenable: _appearance,
-        builder: (context, _) {
-          return MaterialApp(
-            title: AppStrings.appTitle,
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.forHarmony(_appearance.colors),
-            locale: const Locale('fr'),
-            supportedLocales: const [Locale('fr')],
-            localizationsDelegates: GlobalMaterialLocalizations.delegates,
-            home: _booting
-                ? Scaffold(
-                    backgroundColor: _appearance.colors.chrome.dominant,
-                    body: Center(
-                      child: CircularProgressIndicator(
-                        color: _appearance.colors.chrome.onDominant,
-                      ),
-                    ),
-                  )
-                : _recovery != null
-                ? Scaffold(
-                    backgroundColor: _appearance.colors.chrome.neutralSurface,
-                    body: SafeArea(
-                      child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                _recoveryMessage(_recovery!),
-                                textAlign: TextAlign.center,
-                              ),
-                              if (_recoveryBlocking) ...[
-                                const SizedBox(height: 24),
-                                FilledButton(
-                                  onPressed: () => unawaited(_retryBoot()),
-                                  child: const Text(AppStrings.retry),
-                                ),
-                              ] else ...[
-                                const SizedBox(height: 24),
-                                FilledButton(
-                                  onPressed: () =>
-                                      unawaited(_acknowledgeRecovery()),
-                                  child: const Text(
-                                    AppStrings.recoveryAcknowledge,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
-                : MainNavigationScreen(
-                    engine: _engine,
-                    database: _database,
-                    reminderScheduler: _scheduler,
-                    onInventoryRestored: _onInventoryRestored,
-                    initialReminderId: _pendingReminderId,
-                  ),
-          );
+    final session = _profiles.activeSession;
+    if (_profiles.phase != ProfilePhase.ready || session == null) {
+      return _app(
+        colors: _launchColors,
+        home: switch (_profiles.phase) {
+          ProfilePhase.choosing => ProfileFirstUseScreen(controller: _profiles),
+          ProfilePhase.unreadableRegistry ||
+          ProfilePhase.failed => ProfileRecoveryScreen(controller: _profiles),
+          _ => _booting(_launchColors),
         },
+      );
+    }
+    final profile = session.profile;
+    return AppearanceScope(
+      controller: session.appearance,
+      child: EnvironmentScope(
+        controller: session.environment,
+        child: ListenableBuilder(
+          listenable: session.appearance,
+          builder: (context, _) {
+            final colors = session.appearance.colors;
+            final recovery = _profiles.recovery;
+            return _app(
+              // One navigation state per session: switching profile
+              // rebuilds every route of the new profile from its base.
+              key: ValueKey(profile),
+              colors: colors,
+              home: !_launchDone
+                  ? _booting(colors)
+                  : recovery != null
+                  ? _RecoveryScreen(
+                      background: colors.chrome.neutralSurface,
+                      message: _recoveryMessage(recovery),
+                      blocking: _profiles.recoveryBlocking,
+                      busy: _profiles.busy,
+                      onRetry: () => unawaited(_profiles.reinspectRecovery()),
+                      onAcknowledge: () =>
+                          unawaited(_profiles.acknowledgeRecovery()),
+                    )
+                  : MainNavigationScreen(
+                      engine: session.engine,
+                      database: session.database,
+                      reminderScheduler: _scheduler,
+                      profiles: _profiles,
+                      onInventoryRestored: () => _onInventoryRestored(session),
+                      initialReminderId: _profiles.takePendingReminderId(
+                        profile,
+                      ),
+                      initialMessage: _profiles.takePendingMessage(profile),
+                    ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _RecoveryScreen extends StatelessWidget {
+  const _RecoveryScreen({
+    required this.background,
+    required this.message,
+    required this.blocking,
+    required this.busy,
+    required this.onRetry,
+    required this.onAcknowledge,
+  });
+
+  final Color background;
+  final String message;
+  final bool blocking;
+  final bool busy;
+  final VoidCallback onRetry;
+  final VoidCallback onAcknowledge;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: background,
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(message, textAlign: TextAlign.center),
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: busy ? null : (blocking ? onRetry : onAcknowledge),
+                  child: Text(
+                    blocking ? AppStrings.retry : AppStrings.recoveryAcknowledge,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
+import '../profiles/inventory_profile.dart';
 import 'backup_contract.dart';
 
 /// Relative media path safety and on-disk staging/activation for restores.
@@ -36,8 +36,8 @@ abstract final class BackupMedia {
     }
   }
 
-  static Future<Directory> supportDirectory() =>
-      getApplicationSupportDirectory();
+  /// Root of the active profile: a backup covers that profile only.
+  static Future<Directory> supportDirectory() => ProfileStorage.activeRoot();
 
   static Future<File> resolveInSupport(String relPath) async {
     assertSafeRelPath(relPath);

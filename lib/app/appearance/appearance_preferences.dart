@@ -10,10 +10,13 @@ import 'harmony_launch_cache.dart';
 /// User-tunable: harmony only (V4-UX-02). Legacy `presence` / `surface_clarity`
 /// keys remain readable for backup compatibility but do not affect rendering.
 class AppearancePreferences extends ChangeNotifier {
+  /// [active] is false for a profile opened in the background: only the
+  /// active profile's appearance is applied and mirrored to the launch cache.
   AppearancePreferences(
     this._database, {
     ChromaticHarmonyId? cachedHarmony,
-  }) {
+    bool active = true,
+  }) : _shown = active {
     if (cachedHarmony != null) {
       _harmony = cachedHarmony;
       _recompute();
@@ -21,6 +24,7 @@ class AppearancePreferences extends ChangeNotifier {
   }
 
   final InventoryDatabase _database;
+  bool _shown;
 
   static const keyHarmony = 'appearance.harmony';
   static const keyPresence = 'appearance.presence';
@@ -50,8 +54,22 @@ class AppearancePreferences extends ChangeNotifier {
     _recompute();
     _loaded = true;
     notifyListeners();
-    await HarmonyLaunchCache.sync(_harmony);
+    if (_shown) await HarmonyLaunchCache.sync(_harmony);
   }
+
+  /// Applies this profile's appearance and mirrors it to the launch cache.
+  Future<void> makeActive() async {
+    _shown = true;
+    _recompute();
+    notifyListeners();
+    try {
+      await HarmonyLaunchCache.sync(_harmony);
+    } on Exception {
+      // A mirror only: the next launch shows the default chrome briefly.
+    }
+  }
+
+  void makeInactive() => _shown = false;
 
   Future<void> setHarmony(ChromaticHarmonyId value) async {
     if (_harmony == value) return;
@@ -64,7 +82,7 @@ class AppearancePreferences extends ChangeNotifier {
 
   void _recompute() {
     _colors = ResolvedAppearanceColors.resolve(harmonyId: _harmony);
-    InventoryColors.applyChrome(_colors.chrome);
+    if (_shown) InventoryColors.applyAppearance(_colors);
   }
 
   Future<void> _persist(String key, String value) async {

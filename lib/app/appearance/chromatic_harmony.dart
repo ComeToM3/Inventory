@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/domain/inventory_models.dart';
 import '../../core/domain/permanent_roots.dart';
 import 'harmony_chrome.dart';
+import 'harmony_foregrounds.dart';
 
 /// Perceptual chromatic roles (information role, not depth).
 enum ChromaticRole {
@@ -750,10 +751,7 @@ class ResolvedAppearanceColors {
     return ResolvedAppearanceColors(
       harmony: harmonyId,
       expression: harmony.expression,
-      titleByRole: {
-        for (final role in ChromaticRole.values)
-          role: harmony.titles.forRole(role),
-      },
+      titleByRole: HarmonyForegrounds.of(harmonyId).titles,
       surfaceByZone: {
         for (final zone in SurfaceZone.values)
           zone: harmony.surfaces.forZone(zone),

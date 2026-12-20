@@ -99,7 +99,7 @@ class _InventoryValuationFieldState extends State<InventoryValuationField> {
             rating: sentimental ? 5 : 0,
             size: 22,
             color: sentimental
-                ? InventoryColors.sentimentalHeart
+                ? InventoryColors.heart
                 : InventoryColors.mutedText,
           ),
         ),
@@ -388,8 +388,8 @@ class _SentimentalHeartsState extends State<_SentimentalHearts> {
                       color: !widget.enabled
                           ? InventoryColors.mutedText
                           : selected != null && rating <= selected
-                              ? InventoryColors.sentimentalHeart
-                              : InventoryColors.sentimentalHeart
+                              ? InventoryColors.heart
+                              : InventoryColors.heart
                                   .withValues(alpha: 0.45),
                     ),
                   ),

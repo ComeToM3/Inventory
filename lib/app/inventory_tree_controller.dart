@@ -432,6 +432,11 @@ class InventoryTreeController extends ChangeNotifier {
     }
   }
 
+  /// Base and linked locations of this space → catalogue place id, for
+  /// destination assistance (ENV-04).
+  Future<Map<String, String>> loadPlaceOfLinkedNodes() =>
+      _engine.placeOfLinkedNodes(space);
+
   bool _isCurrentRead(String? parentId, int? version) =>
       !_disposed && _readVersions[parentId] == version;
 
@@ -630,6 +635,7 @@ class InventoryTreeController extends ChangeNotifier {
     ItemObjective objective = ItemObjective.none,
     String? photoRelPath,
     String? iconKey,
+    List<NodeDocumentWrite>? documents,
   }) => _trackOperation(() async {
     final previous = await _engine.getNode(nodeId);
     final destinationPath = !move || newParentId == null
@@ -652,6 +658,7 @@ class InventoryTreeController extends ChangeNotifier {
       objective: objective,
       photoRelPath: photoRelPath,
       iconKey: iconKey,
+      documents: documents,
     );
     if (_disposed) return saved;
     _invalidateSubtreeTotals();
@@ -825,6 +832,8 @@ class InventoryTreeController extends ChangeNotifier {
       });
 
   /// Permanently deletes an active node and removes it from the tree cache.
+  Future<bool> hasDocuments(String nodeId) => _engine.nodeHasDocuments(nodeId);
+
   Future<void> deleteNodePermanently(String nodeId) =>
       _trackOperation(() async {
         final previous = await _engine.getNode(nodeId);
@@ -933,6 +942,8 @@ class InventoryTreeController extends ChangeNotifier {
     String? photoRelPath,
     String? iconKey,
     bool awaitingSheetConsultation = false,
+    StockLevel? stockLevel,
+    List<NodeDocumentWrite> documents = const [],
   }) => _trackOperation(() async {
     final node = await _engine.createNode(
       name: name,
@@ -942,6 +953,7 @@ class InventoryTreeController extends ChangeNotifier {
       quantity: quantity,
       valuation: valuation,
       condition: condition,
+      stockLevel: stockLevel,
       stockReference: stockReference,
       targetPriceCents: targetPriceCents,
       barcodeRef: barcodeRef,
@@ -952,11 +964,22 @@ class InventoryTreeController extends ChangeNotifier {
       photoRelPath: photoRelPath,
       iconKey: iconKey,
       awaitingSheetConsultation: awaitingSheetConsultation,
+      documents: documents,
     );
     _invalidateSubtreeTotals();
     await _refreshParent(parentId, expandParent: true);
     return node;
   });
+
+  /// Reloads [parentId]'s children after a write made elsewhere (another
+  /// space's continuity, base structure — ENV-02/03), keeping expansion.
+  Future<void> refreshChildren(String parentId) => _refreshParent(parentId);
+
+  /// Reloads every level already loaded, expansion kept: after an operation
+  /// that may move nodes between them (base structure, ENV-02/03).
+  Future<void> refreshLoadedChildren() => Future.wait([
+    for (final parentId in _children.keys.toList()) _refreshParent(parentId),
+  ]);
 
 
   Future<InventoryNode> updateToBuyNeed(
@@ -1060,6 +1083,7 @@ class InventoryTreeController extends ChangeNotifier {
     String? parentId,
     int? stockReference,
     String? iconKey,
+    StockLevel? stockLevel,
   }) => _trackOperation(() async {
     final before = await _engine.getNode(nodeId);
     final previousParent = before.parentId;
@@ -1069,6 +1093,7 @@ class InventoryTreeController extends ChangeNotifier {
       parentId: parentId,
       stockReference: stockReference,
       iconKey: iconKey,
+      stockLevel: stockLevel,
     );
     if (_disposed) return node;
     _invalidateSubtreeTotals();

@@ -273,6 +273,18 @@ abstract final class ReminderPolicy {
       DateTime(local.year, local.month, local.day);
 
   /// Stable 31-bit positive notification id derived from reminder UUID.
+  /// Drawer order: today's occurrences first, then most recent first.
+  static int compareDrawerOccurrences(
+    DateTime a,
+    DateTime b, {
+    required DateTime now,
+  }) {
+    final aToday = drawerOccurrenceAgeDays(occurrenceDue: a, now: now) == 0;
+    final bToday = drawerOccurrenceAgeDays(occurrenceDue: b, now: now) == 0;
+    if (aToday != bToday) return aToday ? -1 : 1;
+    return b.compareTo(a);
+  }
+
   static int notificationIdFor(String reminderId) {
     var hash = 0x811c9dc5;
     for (final unit in reminderId.codeUnits) {

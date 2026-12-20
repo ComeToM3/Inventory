@@ -37,6 +37,10 @@ class HelpScreen extends StatelessWidget {
               title: AppStrings.helpBackupTitle,
               body: AppStrings.helpBackupBody,
             ),
+            _HelpSection(
+              title: AppStrings.helpProfilesTitle,
+              body: AppStrings.helpProfilesBody,
+            ),
           ],
         ),
       ),

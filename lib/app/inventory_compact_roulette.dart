@@ -158,7 +158,7 @@ class _InventoryCompactRouletteState extends State<InventoryCompactRoulette> {
                     : (bare ? 11.0 : 12.0),
                 height: 1.0,
                 color: selected
-                    ? InventoryColors.petroleumDark
+                    ? InventoryColors.strong
                     : InventoryColors.mutedText,
               ),
             ),

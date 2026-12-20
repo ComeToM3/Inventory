@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory/app/appearance/chromatic_harmony.dart';
 import 'package:inventory/app/appearance/tree_zone_surface.dart';
+import 'package:inventory/app/tree/tree_hierarchy.dart';
 import 'package:inventory/core/domain/inventory_models.dart';
 import 'package:inventory/core/domain/permanent_roots.dart';
 
@@ -90,6 +91,27 @@ void main() {
       TreeZoneGeometry.leftForDepth(2),
       greaterThan(TreeZoneGeometry.leftForDepth(1)),
     );
+  });
+
+  test('territory left edge sits on the branch axis of its group', () {
+    const gutterOrigin = TreeZoneGeometry.rowHorizontalPad +
+        TreeUnconsultedIndicator.slotWidth;
+    expect(TreeZoneGeometry.leftForDepth(0), gutterOrigin);
+    for (var depth = 1; depth <= 5; depth++) {
+      final left = TreeZoneGeometry.leftForDepth(depth);
+      expect(left, gutterOrigin + TreeHierarchy.guideAxisX(depth - 1));
+      expect(
+        left,
+        lessThan(gutterOrigin + TreeHierarchy.indentForDepth(depth)),
+      );
+      expect(left, greaterThan(TreeZoneGeometry.leftForDepth(depth - 1)));
+    }
+    for (var depth = 6; depth <= 8; depth++) {
+      expect(
+        TreeZoneGeometry.leftForDepth(depth),
+        lessThanOrEqualTo(gutterOrigin + TreeHierarchy.indentForDepth(depth)),
+      );
+    }
   });
 
   test('computeEntries nestBoost restores condensed Actions path nest', () {

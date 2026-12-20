@@ -27,6 +27,7 @@ import 'inventory_ui.dart';
 import 'inventory_valuation_field.dart';
 import 'purchase_acquire_screen.dart';
 import 'stock_history_screen.dart';
+import 'inventory_dialog.dart';
 
 /// Creation and modification sheet (DEV-19 / DEV-25).
 ///
@@ -37,6 +38,7 @@ class InventoryCreationScreen extends StatefulWidget {
     required this.controller,
     required this.type,
     this.initialParent,
+    this.assistPosition = false,
     this.existing,
     this.goodsController,
     this.stockController,
@@ -45,6 +47,10 @@ class InventoryCreationScreen extends StatefulWidget {
   final InventoryTreeController controller;
   final NodeType type;
   final InventoryNode? initialParent;
+
+  /// [initialParent] is only a default (no contextual parent chosen): the
+  /// name typed may preselect a fitting position (ENV-04).
+  final bool assistPosition;
   final InventoryNode? existing;
   final InventoryTreeController? goodsController;
   final InventoryTreeController? stockController;
@@ -132,6 +138,10 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
   bool get _supportsItemKind => _isItem && !_isStock && !_isToBuy;
 
   bool get _supportsQuickLocation => _isItem;
+
+  /// ENV-04: position preselected from the name, Biens and Stock creation.
+  bool get _assistsPosition =>
+      widget.assistPosition && !_isEdit && !_isToBuy;
 
   bool get _supportsContinue => _isItem && !_isEdit;
 
@@ -363,23 +373,56 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
 
   bool get _iconHasChanges => _manualIconKey != _initialIconKey;
 
+  /// Compares a text field by its interpreted value, so formatting-only
+  /// edits ("5,0" for "5,00", surrounding spaces) are not changes; input
+  /// that cannot be interpreted always counts as a change.
+  static bool _valueChanged(
+    String current,
+    String initial,
+    Object? Function(String) parse,
+  ) {
+    final now = current.trim();
+    final before = initial.trim();
+    if (now == before) return false;
+    final parsed = now.isEmpty ? null : parse(now);
+    return parsed == null || parsed != parse(before);
+  }
+
+  bool get _valuationValueChanged => _valueChanged(
+    _valueController.text,
+    _initialValue,
+    _valuationMode == InventoryValuationMode.financial
+        ? parseCadCents
+        : int.tryParse,
+  );
+
+  /// In edit mode, whether saving would change stored values. Drives both
+  /// the discard confirmation and the no-write close of an unchanged fiche.
   bool get _hasChanges {
     if (_isEdit) {
-      return _nameController.text != _initialName ||
+      return _nameController.text.trim() != _initialName.trim() ||
           _parent?.id != _initialParent?.id ||
           (_supportsItemKind && _itemKind != _initialItemKind) ||
           (_isStockProduct &&
-              (_stockReferenceController.text != _initialStockReference ||
+              (_valueChanged(
+                    _stockReferenceController.text,
+                    _initialStockReference,
+                    int.tryParse,
+                  ) ||
                   _stockLevel != _initialStockLevel)) ||
           (_isToBuyNeed &&
               (_quantity != _initialQuantity ||
-                  _targetPriceController.text != _initialTargetPrice)) ||
+                  _valueChanged(
+                    _targetPriceController.text,
+                    _initialTargetPrice,
+                    parseCadCents,
+                  ))) ||
           (_isItem &&
               !_isStockProduct &&
               !_isToBuyNeed &&
               (_quantity != _initialQuantity ||
                   _valuationMode != _initialValuationMode ||
-                  _valueController.text != _initialValue)) ||
+                  _valuationValueChanged)) ||
           _advancedHasChanges ||
           _iconHasChanges;
     }
@@ -692,24 +735,13 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
 
   Future<void> _confirmRemoveDocument(GoodsDocumentListItem item) async {
     if (_saving || _documentsBusy) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text(AppStrings.removeDocumentConfirmTitle),
-        content: const Text(AppStrings.removeDocumentConfirmBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text(AppStrings.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text(AppStrings.removeDocument),
-          ),
-        ],
-      ),
+    final confirmed = await confirmInventoryAction(
+      context,
+      title: AppStrings.removeDocumentConfirmTitle,
+      message: AppStrings.removeDocumentConfirmBody,
+      confirmLabel: AppStrings.removeDocument,
     );
-    if (!mounted || confirmed != true) return;
+    if (!mounted || !confirmed) return;
     if (item.saved != null) {
       setState(() {
         _removedDocumentIds.add(item.saved!.id);
@@ -733,7 +765,12 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
     }
   }
 
-  Future<List<NodeDocumentWrite>> _commitDocumentsForSave() async {
+  /// Builds the document set to save, copying pending documents into the
+  /// permanent directory. New permanent paths are added to [promoted] so a
+  /// failed save can delete them; pending temps stay until commit.
+  Future<List<NodeDocumentWrite>> _commitDocumentsForSave(
+    List<String> promoted,
+  ) async {
     final writes = <NodeDocumentWrite>[];
     for (final doc in _savedDocuments) {
       if (_removedDocumentIds.contains(doc.id)) continue;
@@ -747,8 +784,9 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
         ),
       );
     }
-    for (final pending in List<PendingDocumentCopy>.from(_pendingDocuments)) {
+    for (final pending in _pendingDocuments) {
       final relPath = await _documentStore.promoteTemp(pending);
+      promoted.add(relPath);
       writes.add(
         NodeDocumentWrite(
           displayName: pending.displayName,
@@ -758,7 +796,6 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
         ),
       );
     }
-    _pendingDocuments.clear();
     return writes;
   }
 
@@ -806,24 +843,13 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
 
   Future<void> _confirmRemovePhoto() async {
     if (_saving || _photoBusy) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text(AppStrings.removePhotoConfirmTitle),
-        content: const Text(AppStrings.removePhotoConfirmBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text(AppStrings.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text(AppStrings.removePhoto),
-          ),
-        ],
-      ),
+    final confirmed = await confirmInventoryAction(
+      context,
+      title: AppStrings.removePhotoConfirmTitle,
+      message: AppStrings.removePhotoConfirmBody,
+      confirmLabel: AppStrings.removePhoto,
     );
-    if (!mounted || confirmed != true) return;
+    if (!mounted || !confirmed) return;
     final pending = _pendingTempPhoto;
     setState(() {
       _pendingTempPhoto = null;
@@ -836,9 +862,7 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
   Future<String?> _commitPhotoForSave({required String? previousRelPath}) async {
     if (!_supportsGoodsAdvancedFields) return null;
     if (_pendingTempPhoto != null) {
-      final promoted = await _photoStore.promoteTemp(_pendingTempPhoto!);
-      _pendingTempPhoto = null;
-      return promoted;
+      return _photoStore.promoteTemp(_pendingTempPhoto!);
     }
     if (_removeSavedPhoto) return null;
     return previousRelPath ?? _savedPhotoRelPath;
@@ -867,6 +891,24 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
     }
   }
 
+  /// After a committed save the pending temps are no longer needed.
+  Future<void> _releaseCommittedTemps() => _discardPendingMedia();
+
+  /// After a failed save, deletes the permanent copies made for it (never
+  /// referenced) and keeps the pending temps so the fiche can retry.
+  Future<void> _deleteUncommittedCopies({
+    required String? promotedPhoto,
+    required String? previousPhoto,
+    required List<String> promotedDocPaths,
+  }) async {
+    if (promotedPhoto != null && promotedPhoto != previousPhoto) {
+      await _photoStore.deleteRel(promotedPhoto);
+    }
+    for (final path in promotedDocPaths) {
+      await _documentStore.deleteRel(path);
+    }
+  }
+
   Future<void> _cancel() async {
     if (_saving) return;
     if (_hasChanges) {
@@ -888,6 +930,7 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
           controller: widget.controller,
           type: NodeType.location,
           initialParent: _parent,
+          goodsController: widget.goodsController,
         ),
       ),
     );
@@ -1008,9 +1051,13 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
     });
     String? promotedPhoto;
     final promotedDocPaths = <String>[];
+    final InventoryNode node;
     try {
       promotedPhoto = await _commitPhotoForSave(previousRelPath: null);
-      final node = await widget.controller.createNodeAt(
+      final documents = _supportsGoodsAdvancedFields
+          ? await _commitDocumentsForSave(promotedDocPaths)
+          : const <NodeDocumentWrite>[];
+      node = await widget.controller.createNodeAt(
         name: _nameController.text,
         type: _effectiveType,
         parentId: _parent?.id,
@@ -1027,63 +1074,44 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
             : ItemObjective.none,
         photoRelPath: promotedPhoto,
         iconKey: _manualIconKey,
+        stockLevel: _isStockProduct && _stockLevel != StockLevel.full
+            ? _stockLevel
+            : null,
+        documents: documents,
       );
-      if (_isStockProduct && _stockLevel != StockLevel.full) {
-        await widget.controller.setStockLevel(node.id, _stockLevel);
-      }
-      if (_supportsGoodsAdvancedFields) {
-        final writes = await _commitDocumentsForSave();
-        for (final write in writes) {
-          if (write.existingId == null) {
-            promotedDocPaths.add(write.relPath);
-          }
-        }
-        if (writes.isNotEmpty) {
-          await widget.controller.syncNodeDocuments(
-            node.id,
-            documents: writes,
-          );
-        }
-        final refreshed = await widget.controller.listNodeDocuments(node.id);
-        _savedDocuments
-          ..clear()
-          ..addAll(refreshed);
-        _removedDocumentIds.clear();
-      }
-      if (mounted) {
-        setState(() {
-          _saving = false;
-          _createdOnce = true;
-          _savedPhotoRelPath = promotedPhoto;
-          _initialPhotoRelPath = promotedPhoto;
-          _removeSavedPhoto = false;
-          _initialIconKey = _manualIconKey;
-        });
-      }
-      return node;
-    } on InventoryException catch (error) {
-      await _photoStore.deleteRel(promotedPhoto);
-      for (final path in promotedDocPaths) {
-        await _documentStore.deleteRel(path);
-      }
+    } catch (error) {
+      await _deleteUncommittedCopies(
+        promotedPhoto: promotedPhoto,
+        previousPhoto: null,
+        promotedDocPaths: promotedDocPaths,
+      );
       if (!mounted) return null;
       setState(() {
         _saving = false;
-        _errorMessage = _mapError(error, create: true);
-      });
-      return null;
-    } catch (_) {
-      await _photoStore.deleteRel(promotedPhoto);
-      for (final path in promotedDocPaths) {
-        await _documentStore.deleteRel(path);
-      }
-      if (!mounted) return null;
-      setState(() {
-        _saving = false;
-        _errorMessage = AppStrings.creationError;
+        _errorMessage = error is InventoryException
+            ? _mapError(error, create: true)
+            : AppStrings.creationError;
       });
       return null;
     }
+    if (_isStock) {
+      // First content of a base place may establish it in Biens (ENV-03).
+      unawaited(
+        widget.goodsController?.refreshChildren(PermanentRoots.goodsId),
+      );
+    }
+    await _releaseCommittedTemps();
+    if (mounted) {
+      setState(() {
+        _saving = false;
+        _createdOnce = true;
+        _savedPhotoRelPath = promotedPhoto;
+        _initialPhotoRelPath = promotedPhoto;
+        _removeSavedPhoto = false;
+        _initialIconKey = _manualIconKey;
+      });
+    }
+    return node;
   }
 
   Future<bool> _persistEdit() async {
@@ -1100,6 +1128,11 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
     String? promotedPhoto;
     final previousPhoto = _initialPhotoRelPath;
     final promotedDocPaths = <String>[];
+    final removedDocPaths = <String>[
+      for (final doc in _savedDocuments)
+        if (_removedDocumentIds.contains(doc.id)) doc.relPath,
+    ];
+    var replacesPhoto = false;
     try {
       final parentChanged = _parent?.id != _initialParent?.id;
       if (_isStockProduct) {
@@ -1109,10 +1142,9 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
           parentId: _parent?.id,
           stockReference: _parsedStockReference,
           iconKey: _manualIconKey,
+          stockLevel:
+              _stockLevel != _initialStockLevel ? _stockLevel : null,
         );
-        if (_stockLevel != _initialStockLevel) {
-          await widget.controller.setStockLevel(existing.id, _stockLevel);
-        }
       } else if (_isToBuyNeed) {
         await widget.controller.updateToBuyNeed(
           existing.id,
@@ -1128,6 +1160,9 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
         promotedPhoto = await _commitPhotoForSave(
           previousRelPath: previousPhoto,
         );
+        final documents = _supportsGoodsAdvancedFields
+            ? await _commitDocumentsForSave(promotedDocPaths)
+            : null;
         await widget.controller.saveEditedNode(
           nodeId: existing.id,
           name: _nameController.text,
@@ -1157,69 +1192,41 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
               : ItemObjective.none,
           photoRelPath: promotedPhoto,
           iconKey: _manualIconKey,
+          documents: documents,
         );
-        if (previousPhoto != null && previousPhoto != promotedPhoto) {
-          await _photoStore.deleteRel(previousPhoto);
-        }
-        if (_supportsGoodsAdvancedFields) {
-          final writes = await _commitDocumentsForSave();
-          for (final write in writes) {
-            if (write.existingId == null) {
-              promotedDocPaths.add(write.relPath);
-            }
-          }
-          final removedPaths = await widget.controller.syncNodeDocuments(
-            existing.id,
-            documents: writes,
-          );
-          for (final path in removedPaths) {
-            await _documentStore.deleteRel(path);
-          }
-          final refreshed =
-              await widget.controller.listNodeDocuments(existing.id);
-          _savedDocuments
-            ..clear()
-            ..addAll(refreshed);
-          _removedDocumentIds.clear();
-        }
+        replacesPhoto = previousPhoto != null && previousPhoto != promotedPhoto;
       }
-      if (mounted) {
-        setState(() {
-          _saving = false;
-          _savedPhotoRelPath = promotedPhoto;
-          _initialPhotoRelPath = promotedPhoto;
-          _removeSavedPhoto = false;
-          _initialIconKey = _manualIconKey;
-        });
-      }
-      return true;
-    } on InventoryException catch (error) {
-      if (promotedPhoto != null && promotedPhoto != previousPhoto) {
-        await _photoStore.deleteRel(promotedPhoto);
-      }
-      for (final path in promotedDocPaths) {
-        await _documentStore.deleteRel(path);
-      }
+    } catch (error) {
+      await _deleteUncommittedCopies(
+        promotedPhoto: promotedPhoto,
+        previousPhoto: previousPhoto,
+        promotedDocPaths: promotedDocPaths,
+      );
       if (!mounted) return false;
       setState(() {
         _saving = false;
-        _errorMessage = _mapError(error, create: false);
-      });
-      return false;
-    } catch (_) {
-      if (promotedPhoto != null && promotedPhoto != previousPhoto) {
-        await _photoStore.deleteRel(promotedPhoto);
-      }
-      for (final path in promotedDocPaths) {
-        await _documentStore.deleteRel(path);
-      }
-      if (!mounted) return false;
-      setState(() {
-        _saving = false;
-        _errorMessage = AppStrings.saveError;
+        _errorMessage = error is InventoryException
+            ? _mapError(error, create: false)
+            : AppStrings.saveError;
       });
       return false;
     }
+    // Committed: files no longer referenced can go now, never before.
+    if (replacesPhoto) await _photoStore.deleteRel(previousPhoto);
+    for (final path in removedDocPaths) {
+      await _documentStore.deleteRel(path);
+    }
+    await _releaseCommittedTemps();
+    if (mounted) {
+      setState(() {
+        _saving = false;
+        _savedPhotoRelPath = promotedPhoto;
+        _initialPhotoRelPath = promotedPhoto;
+        _removeSavedPhoto = false;
+        _initialIconKey = _manualIconKey;
+      });
+    }
+    return true;
   }
 
   String _mapError(InventoryException error, {required bool create}) {
@@ -1263,6 +1270,11 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
 
   Future<void> _saveEdit() async {
     if (_saving) return;
+    if (_ready && !_hasChanges) {
+      // No effective change: close without writing anything.
+      Navigator.pop(context, false);
+      return;
+    }
     final ok = await _persistEdit();
     if (!mounted || !ok) return;
     Navigator.pop(context, true);
@@ -1328,7 +1340,7 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
     );
   }
 
-  Future<void> _openAcquire() async {
+  Future<void> _openAcquire(InventorySpace destination) async {
     final existing = widget.existing;
     final goods = widget.goodsController;
     final stock = widget.stockController;
@@ -1342,6 +1354,7 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
           goodsController: goods,
           stockController: stock,
           need: need,
+          initialDestination: destination,
         ),
       ),
     );
@@ -1352,24 +1365,13 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
   Future<void> _abandon() async {
     final existing = widget.existing;
     if (existing == null || _saving) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text(AppStrings.abandonNeedConfirmTitle),
-        content: const Text(AppStrings.abandonNeedConfirmBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text(AppStrings.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text(AppStrings.abandonNeed),
-          ),
-        ],
-      ),
+    final confirmed = await confirmInventoryAction(
+      context,
+      title: AppStrings.abandonNeedConfirmTitle,
+      message: AppStrings.abandonNeedConfirmBody,
+      confirmLabel: AppStrings.abandonNeed,
     );
-    if (!mounted || confirmed != true) return;
+    if (!mounted || !confirmed) return;
     setState(() {
       _saving = true;
       _errorMessage = null;
@@ -1402,27 +1404,14 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
         existing.type != NodeType.location) {
       return;
     }
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text(AppStrings.convertToContainer),
-        content: Text(
-          '${AppStrings.convertToContainerConfirm}\n\n'
+    final confirmed = await confirmInventoryAction(
+      context,
+      title: AppStrings.convertToContainer,
+      message: '${AppStrings.convertToContainerConfirm}\n\n'
           '« ${inventoryDisplayName(existing.name)} »',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text(AppStrings.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text(AppStrings.convertToContainer),
-          ),
-        ],
-      ),
+      confirmLabel: AppStrings.convertToContainer,
     );
-    if (!mounted || confirmed != true) return;
+    if (!mounted || !confirmed) return;
     setState(() {
       _saving = true;
       _errorMessage = null;
@@ -1553,15 +1542,40 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
                             ),
                           ] else if (_isToBuyNeed) ...[
                             const SizedBox(height: 10),
+                            // Same two destinations as the tree's RTL swipe
+                            // (ACH-03): the fiche never presumes Biens.
                             InventoryActionBar(
                               actions: [
                                 InventoryBarAction(
-                                  label: AppStrings.purchaseAction,
+                                  label: AppStrings.acquireToGoods,
+                                  icon: Icons.home_outlined,
                                   style: InventoryActionStyle.filled,
                                   onPressed: _saving
                                       ? null
-                                      : () => unawaited(_openAcquire()),
+                                      : () => unawaited(
+                                            _openAcquire(InventorySpace.goods),
+                                          ),
                                 ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            InventoryActionBar(
+                              actions: [
+                                InventoryBarAction(
+                                  label: AppStrings.acquireToStock,
+                                  icon: Icons.inventory_2_outlined,
+                                  style: InventoryActionStyle.filled,
+                                  onPressed: _saving
+                                      ? null
+                                      : () => unawaited(
+                                            _openAcquire(InventorySpace.stock),
+                                          ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            InventoryActionBar(
+                              actions: [
                                 InventoryBarAction(
                                   label: AppStrings.abandonNeed,
                                   style: InventoryActionStyle.outlined,
@@ -1639,6 +1653,10 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
                             trailingWidth: _supportsItemKind
                                 ? _goodsTrailingWidth
                                 : null,
+                            assistName:
+                                _isEdit ? null : _nameController.text,
+                            assistType: _effectiveType,
+                            preselectFromName: _assistsPosition,
                             onChanged: (next) => setState(() {
                               _parent = next;
                               if (next != null &&
@@ -1727,6 +1745,11 @@ class _InventoryCreationScreenState extends State<InventoryCreationScreen> {
                             enabled: !_saving,
                             showQuickAdd: _supportsQuickLocation,
                             onQuickAdd: _quickCreateLocation,
+                            assistName: _isEdit || _isToBuy
+                                ? null
+                                : _nameController.text,
+                            assistType: _effectiveType,
+                            preselectFromName: _assistsPosition,
                             onChanged: (next) => setState(() {
                               _parent = next;
                               _errorMessage = null;

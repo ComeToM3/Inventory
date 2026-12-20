@@ -258,33 +258,104 @@ void main() {
       'value_mode': 'financial',
       'financial_value_cents': 500,
       'sentimental_value': null,
-    });
+    }, dataSchemaVersion: 1);
     expect(legacy['node_type'], 'item_container');
     expect(legacy['quantity'], 1);
     expect(legacy['description'], isNull);
     expect(legacy['value_mode'], isNull);
     expect(legacy['financial_value_cents'], isNull);
 
-    final zeroPrice = BackupPayload.normalizeLegacyNode({
+    Map<String, Object?> zero() => {
       'node_type': 'item',
       'description': 'ancien',
       'quantity': 2,
       'value_mode': 'financial',
       'financial_value_cents': 0,
       'sentimental_value': null,
-    });
-    expect(zeroPrice['node_type'], 'item');
-    expect(zeroPrice['quantity'], 2);
-    expect(zeroPrice['value_mode'], isNull);
-    expect(zeroPrice['financial_value_cents'], isNull);
+    };
+    final v1Zero = BackupPayload.normalizeLegacyNode(
+      zero(),
+      dataSchemaVersion: 1,
+    );
+    expect(v1Zero['node_type'], 'item');
+    expect(v1Zero['quantity'], 2);
+    expect(v1Zero['value_mode'], isNull,
+        reason: r'V1 : 0 $ était le défaut de création avant DEV-17');
+    expect(v1Zero['financial_value_cents'], isNull);
+
+    for (final version in [2, 3, backupDataSchemaVersion]) {
+      final explicitZero = BackupPayload.normalizeLegacyNode(
+        zero(),
+        dataSchemaVersion: version,
+      );
+      expect(explicitZero['value_mode'], 'financial', reason: '$version');
+      expect(explicitZero['financial_value_cents'], 0, reason: '$version');
+    }
 
     final priced = BackupPayload.normalizeLegacyNode({
       'node_type': 'item',
       'value_mode': 'financial',
       'financial_value_cents': 100,
-    });
+    }, dataSchemaVersion: 1);
     expect(priced['value_mode'], 'financial');
     expect(priced['financial_value_cents'], 100);
+  });
+
+  test('aller-retour : aucune, 0 \$, montant et sentimentale restitués '
+      'fidèlement', () async {
+    final source = await open();
+    final target = await open();
+    try {
+      final root = (await source.engine.createNode(
+        name: 'Salon',
+        type: NodeType.location,
+        parentId: (await source.engine.goodsRoot()).id,
+      )).id;
+      final cases = <String, NodeValuation?>{
+        'Sans valeur': null,
+        'Zéro': const FinancialValuation(0),
+        'Montant': const FinancialValuation(1250),
+        'Souvenir': const SentimentalValuation(3),
+      };
+      for (final MapEntry(key: name, value: valuation) in cases.entries) {
+        final node = await source.engine.createNode(
+          name: name,
+          type: NodeType.item,
+          parentId: root,
+        );
+        await source.engine.setValuation(node.id, valuation);
+      }
+      final container = await source.engine.createNode(
+        name: 'Coffre',
+        type: NodeType.itemContainer,
+        parentId: root,
+      );
+      await source.engine.setValuation(
+        container.id,
+        const FinancialValuation(0),
+      );
+      final bytes = await source.exporter.buildFileBytes();
+
+      final restorer = BackupRestorer(target.database, clock: () => fixedNow);
+      final prepared = await restorer.prepare(bytes);
+      await restorer.apply(prepared.snapshot);
+      await restorer.acknowledgeJournal();
+
+      final salon = (await target.engine.getChildren(
+        (await target.engine.goodsRoot()).id,
+      )).single;
+      final restored = {
+        for (final node in await target.engine.getChildren(salon.id))
+          node.name: node.valuation,
+      };
+      for (final MapEntry(key: name, value: valuation) in cases.entries) {
+        expect(restored[name], valuation, reason: name);
+      }
+      expect(restored['Coffre'], const FinancialValuation(0));
+    } finally {
+      await source.database.close();
+      await target.database.close();
+    }
   });
 
   test('restaure un inventaire vide valide', () async {

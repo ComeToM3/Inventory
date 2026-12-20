@@ -30,6 +30,7 @@ import 'inventory_valuation_field.dart'
 import 'purchase_acquire_screen.dart';
 import 'reminders/reminder_config_panel.dart';
 import 'tree/tree.dart';
+import 'inventory_dialog.dart';
 
 /// Hierarchy geometry — shared [TreeHierarchy] (V4-03-C3).
 const _priceColumnWidth = TreeHierarchy.priceColumnWidth;
@@ -595,19 +596,22 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
   }
 
   Future<WithdrawalReason?> _pickWithdrawalReason() {
-    return showDialog<WithdrawalReason>(
+    return showInventoryDialog<WithdrawalReason>(
       context: context,
       builder: (context) {
         WithdrawalReason? selected;
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            return AlertDialog(
-              title: const Text(AppStrings.chooseWithdrawalReason),
-              content: Column(
+            return InventoryDialog(
+              title: AppStrings.chooseWithdrawalReason,
+              body: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   for (final reason in WithdrawalReason.values)
                     ListTile(
+                      dense: true,
+                      visualDensity: VisualDensity.compact,
+                      contentPadding: EdgeInsets.zero,
                       title: Text(AppStrings.labelForWithdrawalReason(reason)),
                       leading: Icon(
                         selected == reason
@@ -621,18 +625,16 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
                     ),
                 ],
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text(AppStrings.cancel),
-                ),
-                FilledButton(
-                  onPressed: selected == null
-                      ? null
-                      : () => Navigator.pop(context, selected),
-                  child: const Text(AppStrings.continueAction),
-                ),
-              ],
+              secondary: InventoryDialogAction(
+                label: AppStrings.cancel,
+                onPressed: () => Navigator.pop(context),
+              ),
+              primary: InventoryDialogAction(
+                label: AppStrings.continueAction,
+                onPressed: selected == null
+                    ? null
+                    : () => Navigator.pop(context, selected),
+              ),
             );
           },
         );
@@ -644,28 +646,15 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
     _closeSwipe();
     final reason = await _pickWithdrawalReason();
     if (!mounted || reason == null) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text(AppStrings.confirmWithdraw),
-        content: Text(
-          '${AppStrings.withdrawConfirmation}\n\n'
+    final confirmed = await confirmInventoryAction(
+      context,
+      title: AppStrings.confirmWithdraw,
+      message: '${AppStrings.withdrawConfirmation}\n\n'
           '« ${inventoryDisplayName(node.name)} » · '
           '${AppStrings.labelForWithdrawalReason(reason)}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text(AppStrings.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text(AppStrings.withdraw),
-          ),
-        ],
-      ),
+      confirmLabel: AppStrings.withdraw,
     );
-    if (!mounted || confirmed != true) return;
+    if (!mounted || !confirmed) return;
     try {
       await widget.controller.withdrawItem(node.id, reason);
       if (!mounted) return;
@@ -693,31 +682,25 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
 
   Future<void> _deleteFromSwipe(InventoryNode node) async {
     _closeSwipe();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text(AppStrings.confirmDelete),
-        content: Text(
-          '${AppStrings.deleteConfirmation}\n\n'
+    var hasUserDetails = node.hasUserSheetDetails;
+    if (!hasUserDetails &&
+        node.space == InventorySpace.goods &&
+        node.type.isItem) {
+      try {
+        hasUserDetails = await widget.controller.hasDocuments(node.id);
+      } catch (_) {
+        hasUserDetails = false;
+      }
+      if (!mounted) return;
+    }
+    final confirmed = await confirmInventoryDeletion(
+      context,
+      title: AppStrings.confirmDelete,
+      message: '${AppStrings.deleteConfirmation}\n\n'
           '« ${inventoryDisplayName(node.name)} »',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text(AppStrings.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Theme.of(context).colorScheme.onError,
-            ),
-            child: const Text(AppStrings.delete),
-          ),
-        ],
-      ),
+      hasUserDetails: hasUserDetails,
     );
-    if (!mounted || confirmed != true) return;
+    if (!mounted || !confirmed) return;
     try {
       await widget.controller.deleteNodePermanently(node.id);
       if (!mounted) return;
@@ -747,9 +730,12 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
     }
   }
 
-  /// À acheter swipe: opens the purchase confirmation (edit when the goods /
-  /// stock controllers are unavailable).
-  Future<void> _acquireFromSwipe(InventoryNode node) async {
+  /// À acheter swipe: opens the purchase confirmation preset on [destination]
+  /// (edit when the goods / stock controllers are unavailable).
+  Future<void> _acquireFromSwipe(
+    InventoryNode node,
+    InventorySpace destination,
+  ) async {
     _closeSwipe();
     final goods = widget.goodsController;
     final stock = widget.stockController;
@@ -764,43 +750,13 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
           goodsController: goods,
           stockController: stock,
           need: node,
+          initialDestination: destination,
         ),
       ),
     );
     if (!mounted || ok != true) return;
     clearPhase(node.id);
     showInventoryMessage(context, AppStrings.purchaseSuccess);
-  }
-
-  Future<void> _abandonFromSwipe(InventoryNode node) async {
-    _closeSwipe();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text(AppStrings.abandonNeedConfirmTitle),
-        content: const Text(AppStrings.abandonNeedConfirmBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text(AppStrings.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text(AppStrings.abandonNeed),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || confirmed != true) return;
-    try {
-      await widget.controller.abandonNeed(node.id);
-      if (!mounted) return;
-      clearPhase(node.id);
-      showInventoryMessage(context, AppStrings.abandonSuccess);
-    } catch (_) {
-      if (!mounted) return;
-      showInventoryMessage(context, AppStrings.saveError);
-    }
   }
 
   void _onDragUpdate(DragUpdateDetails details) {
@@ -1862,14 +1818,11 @@ class InventoryTreeScreenState extends State<InventoryTreeScreen> {
                                   : null,
                           onSwipeAcquire:
                               swipeable && _swipeHasPurchase(entry.node)
-                                  ? () => unawaited(
-                                        _acquireFromSwipe(entry.node),
-                                      )
-                                  : null,
-                          onSwipeAbandon:
-                              swipeable && _swipeHasPurchase(entry.node)
-                                  ? () => unawaited(
-                                        _abandonFromSwipe(entry.node),
+                                  ? (destination) => unawaited(
+                                        _acquireFromSwipe(
+                                          entry.node,
+                                          destination,
+                                        ),
                                       )
                                   : null,
                           onSwipeReminder: swipeable &&
@@ -2180,7 +2133,7 @@ class _RootDropTarget extends StatelessWidget {
             AppStrings.dropToRoot,
             style: TextStyle(
               fontWeight: FontWeight.w600,
-              color: InventoryColors.petroleumDark,
+              color: InventoryColors.strong,
             ),
           ),
         );
@@ -2215,7 +2168,6 @@ class _TreeItem extends StatefulWidget {
     this.onSwipeWithdraw,
     this.onSwipeDelete,
     this.onSwipeAcquire,
-    this.onSwipeAbandon,
     this.onSwipeReminder,
     this.reminderEditing = false,
     this.onReminderClose,
@@ -2266,8 +2218,7 @@ class _TreeItem extends StatefulWidget {
   final VoidCallback? onSwipeCreateAction;
   final VoidCallback? onSwipeWithdraw;
   final VoidCallback? onSwipeDelete;
-  final VoidCallback? onSwipeAcquire;
-  final VoidCallback? onSwipeAbandon;
+  final ValueChanged<InventorySpace>? onSwipeAcquire;
   final VoidCallback? onSwipeReminder;
   final bool reminderEditing;
   final VoidCallback? onReminderClose;
@@ -2357,7 +2308,6 @@ class _TreeItemState extends State<_TreeItem> {
     final onSwipeWithdraw = widget.onSwipeWithdraw;
     final onSwipeDelete = widget.onSwipeDelete;
     final onSwipeAcquire = widget.onSwipeAcquire;
-    final onSwipeAbandon = widget.onSwipeAbandon;
     final onSwipeReminder = widget.onSwipeReminder;
     final reminderEditing = widget.reminderEditing;
     final nodeReminder = widget.nodeReminder;
@@ -2435,9 +2385,11 @@ class _TreeItemState extends State<_TreeItem> {
       borderRadius: BorderRadius.circular(10),
       child: Semantics(
         container: true,
-        label: titleChildCount == null
-            ? inventoryDisplayName(node.name)
-            : '${inventoryDisplayName(node.name)} ${AppStrings.contentCount(titleChildCount)}',
+        label: [
+          inventoryDisplayName(node.name),
+          if (titleChildCount != null) AppStrings.contentCount(titleChildCount),
+          if (node.awaitingConfirmation) AppStrings.unconfirmedNode,
+        ].join(' '),
         expanded: node.type.canContain ? expanded : null,
         // Exclude child Text/Icon labels so Android does not merge a multi-line
         // content-desc that OEMs may surface as a long-press popup (ARCH-04-C3).
@@ -2543,6 +2495,8 @@ class _TreeItemState extends State<_TreeItem> {
                                         text: inventoryDisplayName(node.name),
                                         style: TextStyle(
                                           fontWeight: FontWeight.w600,
+                                          fontStyle:
+                                              inventoryTitleFontStyle(node),
                                           fontSize: titleFont,
                                           color: titleColor,
                                         ),
@@ -2573,10 +2527,10 @@ class _TreeItemState extends State<_TreeItem> {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 if (error)
-                                  const Text(
+                                  Text(
                                     AppStrings.branchReadError,
                                     style: TextStyle(
-                                      color: Colors.redAccent,
+                                      color: InventoryColors.alert,
                                       fontSize: 12,
                                     ),
                                   ),
@@ -2827,7 +2781,7 @@ class _TreeItemState extends State<_TreeItem> {
                                           fontWeight: FontWeight.w700,
                                           fontSize: 12,
                                           color:
-                                              InventoryColors.petroleumDark,
+                                              InventoryColors.strong,
                                         ),
                                       ),
                                     )
@@ -2864,7 +2818,7 @@ class _TreeItemState extends State<_TreeItem> {
                                         style: TextStyle(
                                           fontWeight: FontWeight.w600,
                                           color:
-                                              InventoryColors.petroleumDark,
+                                              InventoryColors.strong,
                                         ),
                                       ),
                                     )
@@ -2880,7 +2834,7 @@ class _TreeItemState extends State<_TreeItem> {
                                 ? _ValuationEditButton(
                                     tooltip: AppStrings.cancel,
                                     icon: Icons.close,
-                                    color: InventoryColors.petroleum,
+                                    color: InventoryColors.accent,
                                     onPressed: widget.valuationSaving
                                         ? null
                                         : widget.onValuationCancel,
@@ -2935,7 +2889,8 @@ class _TreeItemState extends State<_TreeItem> {
                       onPressed: onSwipeReminder,
                     ),
                 ];
-                // RTL panel: objectives (goods items) or Acheter / Abandonner.
+                // RTL panel: objectives (goods items) or acquisition toward
+                // Biens / Stock (needs).
                 final trailing = <TreeSwipeAction>[
                   if (onSwipeObjective != null) ...[
                     for (final (objective, label, icon) in [
@@ -2968,18 +2923,19 @@ class _TreeItemState extends State<_TreeItem> {
                         onPressed: onSwipeCreateAction,
                       ),
                   ],
-                  if (onSwipeAcquire != null)
+                  if (onSwipeAcquire != null) ...[
+                    // Same icons as the Biens / Stock navigation destinations.
                     TreeSwipeAction(
-                      semanticsLabel: AppStrings.purchaseAction,
-                      icon: Icons.shopping_cart_outlined,
-                      onPressed: onSwipeAcquire,
+                      semanticsLabel: AppStrings.acquireToGoods,
+                      icon: Icons.home_outlined,
+                      onPressed: () => onSwipeAcquire(InventorySpace.goods),
                     ),
-                  if (onSwipeAbandon != null)
                     TreeSwipeAction(
-                      semanticsLabel: AppStrings.abandonNeed,
-                      icon: Icons.remove_shopping_cart_outlined,
-                      onPressed: onSwipeAbandon,
+                      semanticsLabel: AppStrings.acquireToStock,
+                      icon: Icons.inventory_2_outlined,
+                      onPressed: () => onSwipeAcquire(InventorySpace.stock),
                     ),
+                  ],
                 ];
                 return TreeSwipeRow(
                   offset: swipeOffset,
@@ -3059,7 +3015,7 @@ class _TreeItemState extends State<_TreeItem> {
                                 child: Icon(
                                   Icons.edit_outlined,
                                   size: 18,
-                                  color: InventoryColors.petroleum,
+                                  color: InventoryColors.accent,
                                 ),
                               ),
                             ),

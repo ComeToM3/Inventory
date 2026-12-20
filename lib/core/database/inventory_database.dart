@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../profiles/inventory_profile.dart';
+
 part 'inventory_database.g.dart';
 
 class Inventories extends Table {
@@ -575,6 +577,21 @@ class InventoryDatabase extends _$InventoryDatabase {
                 databaseDirectory: getApplicationSupportDirectory,
               ),
             ),
+      );
+
+  /// Base of [profile], in its own storage root. Opening creates the file
+  /// when absent: callers check presence first unless creating the profile.
+  InventoryDatabase.forProfile(InventoryProfile profile)
+    : super(
+        driftDatabase(
+          name: ProfileStorage.databaseName,
+          native: DriftNativeOptions(
+            databaseDirectory: () => ProfileStorage.rootFor(
+              profile,
+              create: true,
+            ),
+          ),
+        ),
       );
 
   static const _defaultInventoryId = '00000000-0000-4000-8000-000000000001';

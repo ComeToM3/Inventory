@@ -43,18 +43,39 @@ class TreePathRow extends StatelessWidget {
       final count = n.type.canContain ? childCountFor(n.id) : null;
       return count == null ? name : '$name ${AppStrings.contentCount(count)}';
     }).join(' › ');
+    // Touch surfaces span the full row height; each separator is split
+    // between its two neighbours, so adjacent segments never overlap.
+    Widget tapArea(InventoryNode node) => GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onSegmentTap(node),
+          child: const SizedBox.expand(),
+        );
     final segments = <Widget>[];
     for (var i = 0; i < nodes.length; i++) {
       final node = nodes[i];
       if (i > 0) {
         segments.add(
-          Text(
-            ' › ',
-            style: TextStyle(
-              fontWeight: FontWeight.w500,
-              fontSize: TreeHierarchy.titleFontSize,
-              color: InventoryColors.mutedText,
-            ),
+          Stack(
+            children: [
+              Align(
+                child: Text(
+                  ' › ',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: TreeHierarchy.titleFontSize,
+                    color: InventoryColors.mutedText,
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: Row(
+                  children: [
+                    Expanded(child: tapArea(nodes[i - 1])),
+                    Expanded(child: tapArea(node)),
+                  ],
+                ),
+              ),
+            ],
           ),
         );
       }
@@ -67,27 +88,36 @@ class TreePathRow extends StatelessWidget {
       final segment = GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => onSegmentTap(node),
-        child: Text.rich(
-          TextSpan(
-            children: [
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            vertical: TreeHierarchy.contextVerticalPadding,
+          ),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text.rich(
               TextSpan(
-                text: inventoryDisplayName(node.name),
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: TreeHierarchy.titleFontSize,
-                  color: color,
-                ),
-              ),
-              if (count != null)
-                TextSpan(
-                  text: ' ${AppStrings.contentCount(count)}',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: TreeHierarchy.titleFontSize,
-                    color: color,
+                children: [
+                  TextSpan(
+                    text: inventoryDisplayName(node.name),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontStyle: inventoryTitleFontStyle(node),
+                      fontSize: TreeHierarchy.titleFontSize,
+                      color: color,
+                    ),
                   ),
-                ),
-            ],
+                  if (count != null)
+                    TextSpan(
+                      text: ' ${AppStrings.contentCount(count)}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: TreeHierarchy.titleFontSize,
+                        color: color,
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       );
@@ -117,20 +147,23 @@ class TreePathRow extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: TreeHierarchy.contextVerticalPadding,
-                ),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: segments,
+              child: Stack(
+                children: [
+                  // Free space after the last segment belongs to the deepest
+                  // node, whose icon the gutter already shows.
+                  Positioned.fill(child: tapArea(deepest)),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: segments,
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
             ),
             const SizedBox(

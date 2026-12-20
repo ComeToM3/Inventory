@@ -52,7 +52,8 @@ abstract final class TreeGesturePolicy {
     return count;
   }
 
-  /// RTL panel: objectives (goods items) or Acheter / Abandonner (needs).
+  /// RTL panel: objectives (goods items) or acquisition toward Biens / Stock
+  /// (needs).
   static int trailingSwipeCount(InventoryNode node) {
     if (!swipeEnabled(node)) return 0;
     if (swipeHasWithdraw(node)) return 4;

@@ -3,27 +3,60 @@ import 'package:flutter/services.dart';
 
 import 'appearance/chromatic_harmony.dart';
 import 'appearance/harmony_chrome.dart';
+import 'appearance/harmony_foregrounds.dart';
 
 /// Identity + semantic colors.
 ///
 /// Identity fields (`petroleum`, `mint`, …) mirror the active harmony chrome and
-/// are updated by [InventoryColors.applyChrome] when the harmony changes
-/// (V4-UX-03). Semantic colors stay fixed.
+/// are updated by [InventoryColors.applyAppearance] when the harmony changes
+/// (V4-UX-03). `petroleum` / `petroleumDark` are surfaces: text, icons and
+/// commands drawn over a surface use the foreground roles ([accent],
+/// [strong], [mintDeep], [mutedText], [actionAccent], [heart], [alert]),
+/// which stay legible in clear and nocturnal harmonies.
 abstract final class InventoryColors {
   static Color petroleum = HarmonyChromePalettes.mineral.dominant;
   static Color petroleumDark = HarmonyChromePalettes.mineral.dominantDeep;
+
+  /// Text and icons drawn over [petroleum].
+  static Color onPetroleum = HarmonyChromePalettes.mineral.onDominant;
+
+  /// Veil behind dialogs and modal sheets, tinted by the harmony.
+  static const scrimAlpha = 0.42;
+  static Color get scrim => petroleumDark.withValues(alpha: scrimAlpha);
   static Color mint = HarmonyChromePalettes.mineral.selectionAccent;
   static Color mintSoft = HarmonyChromePalettes.mineral.selectionSoft;
-  static Color mintDeep = HarmonyChromePalettes.mineral.focusAccent;
+  static Color mintDeep = _defaultForegrounds.active;
   static Color surface = HarmonyChromePalettes.mineral.neutralSurface;
   static Color card = HarmonyChromePalettes.mineral.card;
   static Color outline = HarmonyChromePalettes.mineral.outline;
   static Color selectedRow = HarmonyChromePalettes.mineral.selectedRow;
-  static Color mutedText = HarmonyChromePalettes.mineral.mutedText;
+  static Color mutedText = _defaultForegrounds.muted;
   static Color chipFill = HarmonyChromePalettes.mineral.chipFill;
   static Color bodyText = HarmonyChromePalettes.mineral.bodyText;
-  static Color treeGuide = HarmonyChromePalettes.mineral.treeGuide;
+  static Color treeGuide = _defaultForegrounds.treeStroke;
   static bool isDarkChrome = HarmonyChromePalettes.mineral.isDark;
+
+  /// Commands and identity icons over a surface.
+  static Color accent = _defaultForegrounds.accent;
+
+  /// Emphasized text and values over a surface.
+  static Color strong = _defaultForegrounds.strong;
+
+  /// Action semantic for text and icons (legible [titleAction]).
+  static Color actionAccent = _defaultForegrounds.action;
+
+  /// Sentimental heart for the active harmony (legible [sentimentalHeart]).
+  static Color heart = _defaultForegrounds.heart;
+
+  /// Warning text (financial overflow).
+  static Color alert = _defaultForegrounds.alert;
+
+  /// Bell counter badge over the AppBar, and its label.
+  static Color bellBadge = _defaultForegrounds.badgeFill;
+  static Color onBellBadge = _defaultForegrounds.onBadgeFill;
+
+  static HarmonyForegrounds get _defaultForegrounds =>
+      HarmonyForegrounds.of(AppearanceDefaults.harmony);
 
   /// Tree title / icon — location (legacy guide accents only).
   static const titleLocation = Color(0xFF287C83);
@@ -48,27 +81,52 @@ abstract final class InventoryColors {
 
   /// Soften a title color for filiation accents (readable on surface).
   static Color guideAccentFor(Color titleColor) {
-    final blend = isDarkChrome ? treeGuide : mutedText;
-    return Color.lerp(titleColor, blend, isDarkChrome ? 0.35 : 0.28) ??
-        titleColor;
+    return _guideAccents.putIfAbsent(titleColor.toARGB32(), () {
+      final blend = isDarkChrome ? treeGuide : mutedText;
+      final softened =
+          Color.lerp(titleColor, blend, isDarkChrome ? 0.35 : 0.28) ??
+          titleColor;
+      return HarmonyForegrounds.ensureContrastKeepingHue(
+        softened,
+        surfaces: _treeSurfaces,
+        minimum: HarmonyForegrounds.graphicMinimum,
+        dark: isDarkChrome,
+      );
+    });
   }
 
-  /// Sync identity aliases with the active harmony chrome.
-  static void applyChrome(HarmonyChromePalette chrome) {
+  static List<Color> _treeSurfaces =
+      HarmonyForegrounds.treeSurfacesOf(AppearanceDefaults.harmony);
+  static final Map<int, Color> _guideAccents = {};
+
+  /// Sync identity aliases and foreground roles with the active harmony.
+  static void applyAppearance(ResolvedAppearanceColors appearance) {
+    final chrome = appearance.chrome;
+    final fg = HarmonyForegrounds.of(appearance.harmony);
     petroleum = chrome.dominant;
     petroleumDark = chrome.dominantDeep;
+    onPetroleum = chrome.onDominant;
     mint = chrome.selectionAccent;
     mintSoft = chrome.selectionSoft;
-    mintDeep = chrome.focusAccent;
+    mintDeep = fg.active;
     surface = chrome.neutralSurface;
     card = chrome.card;
     outline = chrome.outline;
     selectedRow = chrome.selectedRow;
-    mutedText = chrome.mutedText;
+    mutedText = fg.muted;
     chipFill = chrome.chipFill;
     bodyText = chrome.bodyText;
-    treeGuide = chrome.treeGuide;
+    treeGuide = fg.treeStroke;
     isDarkChrome = chrome.isDark;
+    accent = fg.accent;
+    strong = fg.strong;
+    actionAccent = fg.action;
+    heart = fg.heart;
+    alert = fg.alert;
+    bellBadge = fg.badgeFill;
+    onBellBadge = fg.onBadgeFill;
+    _treeSurfaces = HarmonyForegrounds.treeSurfacesOf(appearance.harmony);
+    _guideAccents.clear();
   }
 }
 
@@ -76,28 +134,32 @@ abstract final class AppTheme {
   /// Harmony-aware Material theme (V4-UX-03 / C3). Tree composition unchanged.
   static ThemeData forHarmony(ResolvedAppearanceColors appearance) {
     final chrome = appearance.chrome;
-    InventoryColors.applyChrome(chrome);
+    final fg = HarmonyForegrounds.of(appearance.harmony);
+    InventoryColors.applyAppearance(appearance);
     final brightness =
         chrome.isDark ? Brightness.dark : Brightness.light;
     final onSurface = chrome.bodyText;
-    final onContainer =
-        chrome.isDark ? chrome.bodyText : chrome.dominantDeep;
+    final onContainer = fg.strong;
+    // Material draws `primary` as a foreground over surfaces (focused labels,
+    // radios, cursors): nocturnal dominants are too dark for that role.
+    final primary = chrome.isDark ? fg.accent : chrome.dominant;
+    final onPrimary = chrome.isDark ? chrome.dominantDeep : chrome.onDominant;
 
     final base = ColorScheme.fromSeed(
       seedColor: chrome.dominant,
-      primary: chrome.dominant,
+      primary: primary,
       secondary: chrome.selectionAccent,
       surface: chrome.neutralSurface,
       brightness: brightness,
     );
     final scheme = base.copyWith(
-      onPrimary: chrome.onDominant,
+      onPrimary: onPrimary,
       primaryContainer: chrome.selectionSoft,
       onPrimaryContainer: onContainer,
       secondaryContainer: chrome.selectionSoft,
       onSecondaryContainer: onContainer,
       onSurface: onSurface,
-      onSurfaceVariant: chrome.mutedText,
+      onSurfaceVariant: fg.muted,
       outline: chrome.outline,
       surfaceContainerHighest: chrome.card,
       surfaceContainerLow: chrome.chipFill,
@@ -185,6 +247,9 @@ abstract final class AppTheme {
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: chrome.card,
         surfaceTintColor: Colors.transparent,
+        modalBarrierColor: chrome.dominantDeep.withValues(
+          alpha: InventoryColors.scrimAlpha,
+        ),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
         ),
@@ -228,7 +293,7 @@ abstract final class AppTheme {
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
-            color: chrome.focusAccent,
+            color: fg.active,
             width: 1.5,
           ),
         ),
@@ -239,8 +304,10 @@ abstract final class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: chrome.dominant,
-          foregroundColor: chrome.onDominant,
+          // Nocturnal dominants vanish on nocturnal surfaces: the command
+          // takes the legible primary so its shape stays perceptible.
+          backgroundColor: primary,
+          foregroundColor: onPrimary,
           minimumSize: const Size.fromHeight(48),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -249,10 +316,10 @@ abstract final class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: chrome.isDark ? chrome.selectionAccent : chrome.dominant,
+          foregroundColor: fg.accent,
           minimumSize: const Size.fromHeight(48),
           side: BorderSide(
-            color: chrome.isDark ? chrome.selectionAccent : chrome.dominant,
+            color: fg.accent,
             width: 1.2,
           ),
           shape: RoundedRectangleBorder(
@@ -262,8 +329,7 @@ abstract final class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor:
-              chrome.isDark ? chrome.selectionAccent : chrome.dominant,
+          foregroundColor: fg.accent,
         ),
       ),
       dividerTheme: DividerThemeData(
@@ -272,37 +338,31 @@ abstract final class AppTheme {
         space: 1,
       ),
       listTileTheme: ListTileThemeData(
-        iconColor: chrome.isDark ? chrome.selectionAccent : chrome.dominant,
+        iconColor: fg.accent,
         textColor: onSurface,
       ),
-      snackBarTheme: SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: chrome.dominantDeep,
-        contentTextStyle: TextStyle(color: chrome.onDominant),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: chrome.focusAccent,
+        color: fg.active,
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return chrome.onDominant;
+            return onPrimary;
           }
           return chrome.card;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return chrome.dominant;
+            return primary;
           }
           return chrome.outline;
         }),
       ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: chrome.dominant,
+        activeTrackColor: primary,
         inactiveTrackColor: chrome.selectionSoft,
-        thumbColor: chrome.dominant,
-        overlayColor: chrome.dominant.withValues(alpha: 0.12),
+        thumbColor: primary,
+        overlayColor: primary.withValues(alpha: 0.12),
       ),
     );
   }

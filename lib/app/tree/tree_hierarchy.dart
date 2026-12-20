@@ -88,6 +88,17 @@ abstract final class TreeHierarchy {
   static double guideAxisX(int depth) =>
       indentForDepth(depth) + branchFromIconLeft;
 
+  /// Vertical axis from which a node at [depth] branches: the parent's guide
+  /// axis ([guideAxisX] of `depth - 1`), where [TreeHierarchyGuidePainter]
+  /// draws this row's elbow. Roots have no branch and keep their icon edge.
+  /// Beyond [maxVisualIndent] axes merge and may pass the icon edge; the
+  /// result never exceeds the node's own icon edge.
+  static double branchAxisXForDepth(int depth) {
+    final iconLeft = indentForDepth(depth);
+    if (depth <= 0) return iconLeft;
+    return math.min(guideAxisX(depth - 1), iconLeft);
+  }
+
   /// End of the horizontal elbow — just left of the child icon.
   static double branchConnectorEndX(int depth) =>
       math.max(0.0, indentForDepth(depth) - branchToIconGap);

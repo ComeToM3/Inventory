@@ -57,7 +57,7 @@ class ReminderDurationControl extends StatelessWidget {
                 fontWeight: FontWeight.w700,
                 fontSize: 15,
                 height: 1.0,
-                color: InventoryColors.petroleumDark,
+                color: InventoryColors.strong,
               ),
             ),
           ),
@@ -129,7 +129,7 @@ class ReminderEnabledToggle extends StatelessWidget {
             ? Icons.notifications_active_outlined
             : Icons.notifications_off_outlined,
         size: compact ? 16 : 18,
-        color: enabled ? InventoryColors.mint : InventoryColors.mutedText,
+        color: enabled ? InventoryColors.mintDeep : InventoryColors.mutedText,
       ),
     );
   }

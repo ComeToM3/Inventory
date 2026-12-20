@@ -91,7 +91,25 @@ class BellReminderEntry {
     this.actionId,
     this.actionOrigin,
     this.actionNotes,
+    this.profileId,
   });
+
+  /// Same entry attributed to [profile] (transversal bell, ENV-01).
+  BellReminderEntry withProfile(String profile) => BellReminderEntry(
+    reminder: reminder,
+    title: title,
+    subtitle: subtitle,
+    space: space,
+    occurrenceDue: occurrenceDue,
+    nodeId: nodeId,
+    actionId: actionId,
+    actionOrigin: actionOrigin,
+    actionNotes: actionNotes,
+    profileId: profile,
+  );
+
+  /// Profile holding the reminder; null when a single base is listed.
+  final String? profileId;
 
   /// Navigation token for the Actions tab (not an [InventorySpace] value).
   static const spaceActions = 'actions';
@@ -116,6 +134,23 @@ class BellReminderEntry {
 }
 
 /// Product constants for reminder UX and scheduling (approved V4-04 / V4-RAP-04-C1).
+/// Reminder settings validated with an Action fiche (FIC-04).
+///
+/// Written in the same transaction as the action. A null field keeps
+/// the stored value of an existing reminder; a new reminder takes the
+/// defaults (7 days, 08:00) for null fields and is created enabled.
+class ActionReminderDraft {
+  const ActionReminderDraft({
+    this.intervalDays,
+    this.reminderHour,
+    this.reminderMinute,
+  });
+
+  final int? intervalDays;
+  final int? reminderHour;
+  final int? reminderMinute;
+}
+
 abstract final class ReminderDefaults {
   static const int initialIntervalDays = 7;
   static const int minIntervalDays = 1;

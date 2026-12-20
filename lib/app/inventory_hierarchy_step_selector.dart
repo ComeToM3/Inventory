@@ -259,7 +259,7 @@ class _HierarchyStepRow extends StatelessWidget {
     final node = option.node;
     final appearance = AppearanceScope.colorsOf(context);
     final titleColor = node == null
-        ? InventoryColors.petroleumDark
+        ? InventoryColors.strong
         : inventoryTitleColorForNode(node, appearance: appearance);
     final isSelection = role == _HierarchyStepRowRole.selection;
     final color = isSelection

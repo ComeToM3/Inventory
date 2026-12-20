@@ -1,9 +1,14 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart' show SqliteException;
 // ignore: experimental_member_use
 import 'package:drift/remote.dart' show DriftRemoteException;
 
 import '../database/inventory_database.dart';
+import '../environment/environment_catalog.dart';
+import '../environment/environment_constitution.dart';
+import '../environment/environment_links.dart';
 import 'action_models.dart';
 import 'inventory_exception.dart';
 import 'inventory_models.dart';
@@ -18,9 +23,8 @@ import 'title_orthography.dart';
 import 'uuid_generator.dart';
 
 /// Optional OS reconciliation after reminder domain mutations (outside SQLite).
-typedef ReminderScheduleHook = Future<void> Function(
-  ReminderScheduleRequest request,
-);
+typedef ReminderScheduleHook =
+    Future<void> Function(ReminderScheduleRequest request);
 
 class ReminderScheduleRequest {
   const ReminderScheduleRequest({
@@ -59,6 +63,15 @@ class InventoryEngine {
 
   /// Presentation surfaces (bell pill, etc.) — no métier effect.
   void Function()? onReminderSurfaceChanged;
+
+  /// Spaces whose structures changed as a side effect of an operation
+  /// (propagation, followed correspondents, confirmation of ancestors),
+  /// after it committed: their loaded tree levels are stale. No métier
+  /// effect.
+  void Function(Set<InventorySpace> spaces)? onStructureChanged;
+
+  final _structureChanges = <InventorySpace>{};
+  var _runDepth = 0;
 
   // Hierarchy reads.
 
@@ -497,170 +510,194 @@ class InventoryEngine {
     String? photoRelPath,
     String? iconKey,
     bool awaitingSheetConsultation = false,
-  }) => _run(() async {
-    final normalizedName = InventoryName.normalizeForStorage(name);
-    final isStock = space == InventorySpace.stock;
-    final isToBuy = space == InventorySpace.toBuy;
-    final isStockProduct = isStock && type == NodeType.item;
-    final isStockContainer = isStock && type == NodeType.itemContainer;
-    final isToBuyNeed = isToBuy && type == NodeType.item;
+    StockLevel? stockLevel,
+    List<NodeDocumentWrite> documents = const [],
+  }) async {
+    final outcome = await _run(() async {
+      final normalizedName = InventoryName.normalizeForStorage(name);
+      final isStock = space == InventorySpace.stock;
+      final isToBuy = space == InventorySpace.toBuy;
+      final isStockProduct = isStock && type == NodeType.item;
+      final isStockContainer = isStock && type == NodeType.itemContainer;
+      final isToBuyNeed = isToBuy && type == NodeType.item;
 
-    if (isStock || isToBuy) {
-      if (valuation != null) {
+      if (isStock || isToBuy) {
+        if (valuation != null) {
+          throw const InventoryException(InventoryErrorCode.requiresItem);
+        }
+      }
+      if (isStock) {
+        if (!isStockProduct && quantity != null) {
+          throw const InventoryException(InventoryErrorCode.requiresItem);
+        }
+        if (!isStockProduct && stockReference != null) {
+          throw const InventoryException(InventoryErrorCode.requiresItem);
+        }
+      } else if (isToBuy) {
+        if (!isToBuyNeed && (quantity != null || targetPriceCents != null)) {
+          throw const InventoryException(InventoryErrorCode.requiresItem);
+        }
+        if (stockReference != null) {
+          throw const InventoryException(InventoryErrorCode.requiresItem);
+        }
+      } else if (!type.isItem && (quantity != null || valuation != null)) {
         throw const InventoryException(InventoryErrorCode.requiresItem);
       }
-    }
-    if (isStock) {
-      if (!isStockProduct && quantity != null) {
-        throw const InventoryException(InventoryErrorCode.requiresItem);
+      if (isStockProduct && stockReference != null && stockReference < 1) {
+        throw const InventoryException(InventoryErrorCode.invalidQuantity);
       }
-      if (!isStockProduct && stockReference != null) {
-        throw const InventoryException(InventoryErrorCode.requiresItem);
-      }
-    } else if (isToBuy) {
-      if (!isToBuyNeed && (quantity != null || targetPriceCents != null)) {
-        throw const InventoryException(InventoryErrorCode.requiresItem);
-      }
-      if (stockReference != null) {
-        throw const InventoryException(InventoryErrorCode.requiresItem);
-      }
-    } else if (!type.isItem && (quantity != null || valuation != null)) {
-      throw const InventoryException(InventoryErrorCode.requiresItem);
-    }
-    if (isStockProduct && stockReference != null && stockReference < 1) {
-      throw const InventoryException(InventoryErrorCode.invalidQuantity);
-    }
-    if (targetPriceCents != null &&
-        (!isToBuyNeed || targetPriceCents < 0)) {
-      throw const InventoryException(InventoryErrorCode.invalidFinancialValue);
-    }
-    final isGoodsItem = space == InventorySpace.goods && type.isItem;
-    if (!isGoodsItem &&
-        (barcodeRef != null ||
-            purchaseDate != null ||
-            purchasePriceCents != null ||
-            purchasePlace != null ||
-            photoRelPath != null ||
-            objective != ItemObjective.none)) {
-      throw const InventoryException(InventoryErrorCode.requiresItem);
-    }
-    if (isGoodsItem) {
-      _validateGoodsAdvanced(
-        purchaseDate: purchaseDate,
-        purchasePriceCents: purchasePriceCents,
-      );
-    }
-
-    final int? itemQuantity;
-    final int? desiredQuantity;
-    final NodeValuation? itemValuation;
-    if (isStockProduct) {
-      itemQuantity = StockLevel.full.storageQuarters;
-      desiredQuantity = null;
-      itemValuation = null;
-    } else if (isToBuyNeed) {
-      itemQuantity = quantity ?? defaultItemQuantity;
-      desiredQuantity = itemQuantity;
-      itemValuation = null;
-      _validateQuantity(itemQuantity);
-    } else if (isStockContainer ||
-        type == NodeType.location ||
-        (isToBuy && type == NodeType.itemContainer)) {
-      itemQuantity = null;
-      desiredQuantity = null;
-      itemValuation = null;
-    } else {
-      itemQuantity = type.isItem ? (quantity ?? defaultItemQuantity) : null;
-      desiredQuantity = null;
-      itemValuation = type.isItem ? valuation : null;
-      if (itemQuantity != null) _validateQuantity(itemQuantity);
-      if (itemValuation != null) _validateValuation(itemValuation);
-      if (itemQuantity != null && itemValuation != null) {
-        _validateFinancialTotal(itemValuation, itemQuantity);
-      }
-    }
-
-    final inventoryId = await _requireInventoryId();
-    // Permanent root is the only parentId-null location; all creates nest under
-    // an existing containment node (typically the permanent root).
-    if (parentId == null) {
-      throw const InventoryException(InventoryErrorCode.parentRequired);
-    }
-    await _requireValidParent(parentId, inventoryId, childSpace: space);
-    _rejectGoodsSimpleUnderPermanentRoot(
-      space: space,
-      type: type,
-      parentId: parentId,
-    );
-    await _requireUniqueGoodsName(
-      space: space,
-      type: type,
-      name: normalizedName,
-    );
-
-    final id = _generateId();
-    final now = _timestamp();
-    final siblingOrder = await _nextSiblingOrder(
-      inventoryId: inventoryId,
-      space: space,
-      parentId: parentId,
-    );
-    await _db
-        .into(_db.nodes)
-        .insert(
-          NodesCompanion.insert(
-            id: id,
-            inventoryId: inventoryId,
-            parentId: Value(parentId),
-            space: Value(space.storageValue),
-            name: normalizedName,
-            nodeType: type.storageValue,
-            quantity: Value(itemQuantity),
-            condition: Value(_normalizeOptional(condition)),
-            valueMode: Value(_valueMode(itemValuation)),
-            financialValueCents: Value(_financialCents(itemValuation)),
-            sentimentalValue: Value(_sentimentalRating(itemValuation)),
-            stockUnit: Value(isStockProduct ? stockUnitSentinel : null),
-            stockReference: Value(isStockProduct ? stockReference : null),
-            desiredQuantity: Value(desiredQuantity),
-            targetPriceCents: Value(isToBuyNeed ? targetPriceCents : null),
-            siblingOrder: Value(siblingOrder),
-            barcodeRef: Value(
-              isGoodsItem ? _normalizeOptional(barcodeRef) : null,
-            ),
-            purchaseDate: Value(isGoodsItem ? purchaseDate : null),
-            purchasePriceCents: Value(isGoodsItem ? purchasePriceCents : null),
-            purchasePlace: Value(
-              isGoodsItem ? _normalizeOptional(purchasePlace) : null,
-            ),
-            objective: Value(
-              isGoodsItem ? objective.storageValue : ItemObjective.none.storageValue,
-            ),
-            photoRelPath: Value(
-              isGoodsItem ? _normalizeOptional(photoRelPath) : null,
-            ),
-            iconKey: Value(_normalizeOptional(iconKey)),
-            awaitingSheetConsultation: Value(awaitingSheetConsultation),
-            createdAt: now,
-            updatedAt: now,
-          ),
+      if (targetPriceCents != null && (!isToBuyNeed || targetPriceCents < 0)) {
+        throw const InventoryException(
+          InventoryErrorCode.invalidFinancialValue,
         );
-    if (isStockProduct) {
-      await _insertStockMovement(
-        inventoryId: inventoryId,
-        nodeId: id,
-        type: StockMovementType.initial,
-        deltaQuarters: StockLevel.full.storageQuarters,
-        balanceAfterQuarters: StockLevel.full.storageQuarters,
-        unit: stockUnitSentinel,
-        createdAt: now,
+      }
+      final isGoodsItem = space == InventorySpace.goods && type.isItem;
+      if (!isGoodsItem &&
+          (barcodeRef != null ||
+              purchaseDate != null ||
+              purchasePriceCents != null ||
+              purchasePlace != null ||
+              photoRelPath != null ||
+              objective != ItemObjective.none)) {
+        throw const InventoryException(InventoryErrorCode.requiresItem);
+      }
+      if (isGoodsItem) {
+        _validateGoodsAdvanced(
+          purchaseDate: purchaseDate,
+          purchasePriceCents: purchasePriceCents,
+        );
+      }
+
+      final int? itemQuantity;
+      final int? desiredQuantity;
+      final NodeValuation? itemValuation;
+      if (isStockProduct) {
+        itemQuantity = StockLevel.full.storageQuarters;
+        desiredQuantity = null;
+        itemValuation = null;
+      } else if (isToBuyNeed) {
+        itemQuantity = quantity ?? defaultItemQuantity;
+        desiredQuantity = itemQuantity;
+        itemValuation = null;
+        _validateQuantity(itemQuantity);
+      } else if (isStockContainer ||
+          type == NodeType.location ||
+          (isToBuy && type == NodeType.itemContainer)) {
+        itemQuantity = null;
+        desiredQuantity = null;
+        itemValuation = null;
+      } else {
+        itemQuantity = type.isItem ? (quantity ?? defaultItemQuantity) : null;
+        desiredQuantity = null;
+        itemValuation = type.isItem ? valuation : null;
+        if (itemQuantity != null) _validateQuantity(itemQuantity);
+        if (itemValuation != null) _validateValuation(itemValuation);
+        if (itemQuantity != null && itemValuation != null) {
+          _validateFinancialTotal(itemValuation, itemQuantity);
+        }
+      }
+
+      final inventoryId = await _requireInventoryId();
+      final parent = parentId;
+      // Permanent root is the only parentId-null location; all creates nest under
+      // an existing containment node (typically the permanent root).
+      if (parent == null) {
+        throw const InventoryException(InventoryErrorCode.parentRequired);
+      }
+      await _requireValidParent(parent, inventoryId, childSpace: space);
+      _rejectGoodsSimpleUnderPermanentRoot(
+        space: space,
+        type: type,
+        parentId: parent,
       );
-    }
-    if (isGoodsItem && objective != ItemObjective.none) {
-      await _ensureObjectiveAction(id, objective);
-    }
-    return _toNode(await _requireNode(id));
-  });
+      await _requireUniqueGoodsName(
+        space: space,
+        type: type,
+        name: normalizedName,
+      );
+
+      final id = _generateId();
+      final now = _timestamp();
+      final siblingOrder = await _nextSiblingOrder(
+        inventoryId: inventoryId,
+        space: space,
+        parentId: parent,
+      );
+      await _db
+          .into(_db.nodes)
+          .insert(
+            NodesCompanion.insert(
+              id: id,
+              inventoryId: inventoryId,
+              parentId: Value(parent),
+              space: Value(space.storageValue),
+              name: normalizedName,
+              nodeType: type.storageValue,
+              quantity: Value(itemQuantity),
+              condition: Value(_normalizeOptional(condition)),
+              valueMode: Value(_valueMode(itemValuation)),
+              financialValueCents: Value(_financialCents(itemValuation)),
+              sentimentalValue: Value(_sentimentalRating(itemValuation)),
+              stockUnit: Value(isStockProduct ? stockUnitSentinel : null),
+              stockReference: Value(isStockProduct ? stockReference : null),
+              desiredQuantity: Value(desiredQuantity),
+              targetPriceCents: Value(isToBuyNeed ? targetPriceCents : null),
+              siblingOrder: Value(siblingOrder),
+              barcodeRef: Value(
+                isGoodsItem ? _normalizeOptional(barcodeRef) : null,
+              ),
+              purchaseDate: Value(isGoodsItem ? purchaseDate : null),
+              purchasePriceCents: Value(
+                isGoodsItem ? purchasePriceCents : null,
+              ),
+              purchasePlace: Value(
+                isGoodsItem ? _normalizeOptional(purchasePlace) : null,
+              ),
+              objective: Value(
+                isGoodsItem
+                    ? objective.storageValue
+                    : ItemObjective.none.storageValue,
+              ),
+              photoRelPath: Value(
+                isGoodsItem ? _normalizeOptional(photoRelPath) : null,
+              ),
+              iconKey: Value(_normalizeOptional(iconKey)),
+              awaitingSheetConsultation: Value(awaitingSheetConsultation),
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      // Created by the user: confirmed, and so is the branch receiving it;
+      // its structures exist in the other spaces (ENV-03/06).
+      await _confirmBranch(parent);
+      await _propagate(type.canContain ? id : parent);
+      if (isStockProduct) {
+        await _insertStockMovement(
+          inventoryId: inventoryId,
+          nodeId: id,
+          type: StockMovementType.initial,
+          deltaQuarters: StockLevel.full.storageQuarters,
+          balanceAfterQuarters: StockLevel.full.storageQuarters,
+          unit: stockUnitSentinel,
+          createdAt: now,
+        );
+      }
+      // An initial level below full is recorded as the same correction
+      // movement as a later level change.
+      final schedule = isStockProduct && stockLevel != null
+          ? await _writeStockLevel(await _requireNode(id), stockLevel)
+          : null;
+      if (isGoodsItem && objective != ItemObjective.none) {
+        await _ensureObjectiveAction(id, objective);
+      }
+      if (documents.isNotEmpty) {
+        await _writeNodeDocuments(id, documents);
+      }
+      return (node: _toNode(await _requireNode(id)), schedule: schedule);
+    });
+    await _emitReminderSchedule(outcome.schedule);
+    return outcome.node;
+  }
 
   /// Replaces general properties and an optional item quantity atomically.
   Future<InventoryNode> updateDetails(
@@ -773,101 +810,59 @@ class InventoryEngine {
     NodeValuation? goodsValuation,
   }) async {
     final outcome = await _run(() async {
-    final need = await _requireToBuyNeed(needId);
-    if (quantity < 1 || quantity > need.quantity!) {
-      throw const InventoryException(
-        InventoryErrorCode.invalidPurchaseQuantity,
-      );
-    }
-    if (paidPriceCents != null && paidPriceCents < 0) {
-      throw const InventoryException(InventoryErrorCode.invalidFinancialValue);
-    }
-    if (destinationSpace != InventorySpace.goods &&
-        destinationSpace != InventorySpace.stock) {
-      throw const InventoryException(
-        InventoryErrorCode.invalidPurchaseDestination,
-      );
-    }
+      final need = await _requireToBuyNeed(needId);
+      if (quantity < 1 || quantity > need.quantity!) {
+        throw const InventoryException(
+          InventoryErrorCode.invalidPurchaseQuantity,
+        );
+      }
+      if (paidPriceCents != null && paidPriceCents < 0) {
+        throw const InventoryException(
+          InventoryErrorCode.invalidFinancialValue,
+        );
+      }
+      if (destinationSpace != InventorySpace.goods &&
+          destinationSpace != InventorySpace.stock) {
+        throw const InventoryException(
+          InventoryErrorCode.invalidPurchaseDestination,
+        );
+      }
 
-    final inventoryId = need.inventoryId;
-    final now = _timestamp();
-    late final String destinationNodeId;
-    String? resolvedParentId = destinationParentId;
+      final inventoryId = need.inventoryId;
+      final now = _timestamp();
+      late final String destinationNodeId;
 
-    if (destinationSpace == InventorySpace.goods) {
-      if (goodsValuation != null) {
+      if (destinationSpace == InventorySpace.goods && goodsValuation != null) {
         _validateValuation(goodsValuation);
         _validateFinancialTotal(goodsValuation, quantity);
       }
-      if (destinationParentId == null) {
-        throw const InventoryException(InventoryErrorCode.parentRequired);
-      }
-      await _requireValidParent(
-        destinationParentId,
-        inventoryId,
-        childSpace: InventorySpace.goods,
-      );
-      _rejectGoodsSimpleUnderPermanentRoot(
-        space: InventorySpace.goods,
-        type: NodeType.item,
-        parentId: destinationParentId,
-      );
-      await _requireUniqueGoodsName(
-        space: InventorySpace.goods,
-        type: NodeType.item,
-        name: need.name,
-      );
-      destinationNodeId = _generateId();
-      final goodsOrder = await _nextSiblingOrder(
-        inventoryId: inventoryId,
-        space: InventorySpace.goods,
-        parentId: destinationParentId,
-      );
-      await _db
-          .into(_db.nodes)
-          .insert(
-            NodesCompanion.insert(
-              id: destinationNodeId,
-              inventoryId: inventoryId,
-              parentId: Value(destinationParentId),
-              space: Value(InventorySpace.goods.storageValue),
-              name: need.name,
-              nodeType: NodeType.item.storageValue,
-              quantity: Value(quantity),
-              condition: const Value(null),
-              valueMode: Value(_valueMode(goodsValuation)),
-              financialValueCents: Value(_financialCents(goodsValuation)),
-              sentimentalValue: Value(_sentimentalRating(goodsValuation)),
-              stockUnit: const Value(null),
-              stockReference: const Value(null),
-              desiredQuantity: const Value(null),
-              targetPriceCents: const Value(null),
-              siblingOrder: Value(goodsOrder),
-              objective: Value(ItemObjective.none.storageValue),
-              awaitingSheetConsultation: const Value(true),
-              createdAt: now,
-              updatedAt: now,
-            ),
-          );
-    } else {
-      if (stockMode == StockAcquireMode.createNew) {
-        if (existingStockProductId != null) {
-          throw const InventoryException(
-            InventoryErrorCode.invalidPurchaseDestination,
-          );
-        }
+      final String? destinationParent = destinationParentId;
+      String? resolvedParentId = destinationParent;
+
+      if (destinationSpace == InventorySpace.goods) {
+        final destinationParentId = destinationParent;
         if (destinationParentId == null) {
           throw const InventoryException(InventoryErrorCode.parentRequired);
         }
         await _requireValidParent(
           destinationParentId,
           inventoryId,
-          childSpace: InventorySpace.stock,
+          childSpace: InventorySpace.goods,
+        );
+        _rejectGoodsSimpleUnderPermanentRoot(
+          space: InventorySpace.goods,
+          type: NodeType.item,
+          parentId: destinationParentId,
+        );
+        await _requireUniqueGoodsName(
+          space: InventorySpace.goods,
+          type: NodeType.item,
+          name: need.name,
         );
         destinationNodeId = _generateId();
-        final stockOrder = await _nextSiblingOrder(
+        final goodsOrder = await _nextSiblingOrder(
           inventoryId: inventoryId,
-          space: InventorySpace.stock,
+          space: InventorySpace.goods,
           parentId: destinationParentId,
         );
         await _db
@@ -877,108 +872,160 @@ class InventoryEngine {
                 id: destinationNodeId,
                 inventoryId: inventoryId,
                 parentId: Value(destinationParentId),
-                space: Value(InventorySpace.stock.storageValue),
+                space: Value(InventorySpace.goods.storageValue),
                 name: need.name,
                 nodeType: NodeType.item.storageValue,
-                quantity: Value(StockLevel.full.storageQuarters),
-                  condition: const Value(null),
-                valueMode: const Value(null),
-                financialValueCents: const Value(null),
-                sentimentalValue: const Value(null),
-                stockUnit: const Value(stockUnitSentinel),
+                quantity: Value(quantity),
+                condition: const Value(null),
+                valueMode: Value(_valueMode(goodsValuation)),
+                financialValueCents: Value(_financialCents(goodsValuation)),
+                sentimentalValue: Value(_sentimentalRating(goodsValuation)),
+                stockUnit: const Value(null),
                 stockReference: const Value(null),
                 desiredQuantity: const Value(null),
                 targetPriceCents: const Value(null),
-                siblingOrder: Value(stockOrder),
+                siblingOrder: Value(goodsOrder),
+                objective: Value(ItemObjective.none.storageValue),
                 awaitingSheetConsultation: const Value(true),
                 createdAt: now,
                 updatedAt: now,
               ),
             );
-        await _insertStockMovement(
-          inventoryId: inventoryId,
-          nodeId: destinationNodeId,
-          type: StockMovementType.initial,
-          deltaQuarters: StockLevel.full.storageQuarters,
-          balanceAfterQuarters: StockLevel.full.storageQuarters,
-          unit: stockUnitSentinel,
-          createdAt: now,
-        );
+        await _confirmBranch(destinationParentId);
+        await _propagate(destinationParentId);
       } else {
-        final productId = existingStockProductId;
-        if (productId == null) {
-          throw const InventoryException(
-            InventoryErrorCode.invalidPurchaseDestination,
+        final destinationParentId = destinationParent;
+        if (stockMode == StockAcquireMode.createNew) {
+          if (existingStockProductId != null) {
+            throw const InventoryException(
+              InventoryErrorCode.invalidPurchaseDestination,
+            );
+          }
+          if (destinationParentId == null) {
+            throw const InventoryException(InventoryErrorCode.parentRequired);
+          }
+          await _requireValidParent(
+            destinationParentId,
+            inventoryId,
+            childSpace: InventorySpace.stock,
           );
-        }
-        final product = await _requireStockProduct(productId);
-        if (product.inventoryId != inventoryId) {
-          throw const InventoryException(InventoryErrorCode.inventoryMismatch);
-        }
-        destinationNodeId = product.id;
-        resolvedParentId = product.parentId;
-        if (stockMode == StockAcquireMode.resetToFull) {
-          final oldQ =
-              StockLevel.fromStoredQuarters(product.quantity!).storageQuarters;
-          final newQ = StockLevel.full.storageQuarters;
-          if (oldQ != newQ) {
-            await _writeNode(
-              product.id,
-              NodesCompanion(quantity: Value(newQ)),
+          destinationNodeId = _generateId();
+          final stockOrder = await _nextSiblingOrder(
+            inventoryId: inventoryId,
+            space: InventorySpace.stock,
+            parentId: destinationParentId,
+          );
+          await _db
+              .into(_db.nodes)
+              .insert(
+                NodesCompanion.insert(
+                  id: destinationNodeId,
+                  inventoryId: inventoryId,
+                  parentId: Value(destinationParentId),
+                  space: Value(InventorySpace.stock.storageValue),
+                  name: need.name,
+                  nodeType: NodeType.item.storageValue,
+                  quantity: Value(StockLevel.full.storageQuarters),
+                  condition: const Value(null),
+                  valueMode: const Value(null),
+                  financialValueCents: const Value(null),
+                  sentimentalValue: const Value(null),
+                  stockUnit: const Value(stockUnitSentinel),
+                  stockReference: const Value(null),
+                  desiredQuantity: const Value(null),
+                  targetPriceCents: const Value(null),
+                  siblingOrder: Value(stockOrder),
+                  awaitingSheetConsultation: const Value(true),
+                  createdAt: now,
+                  updatedAt: now,
+                ),
+              );
+          await _confirmBranch(destinationParentId);
+          await _propagate(destinationParentId);
+          await _insertStockMovement(
+            inventoryId: inventoryId,
+            nodeId: destinationNodeId,
+            type: StockMovementType.initial,
+            deltaQuarters: StockLevel.full.storageQuarters,
+            balanceAfterQuarters: StockLevel.full.storageQuarters,
+            unit: stockUnitSentinel,
+            createdAt: now,
+          );
+        } else {
+          final productId = existingStockProductId;
+          if (productId == null) {
+            throw const InventoryException(
+              InventoryErrorCode.invalidPurchaseDestination,
             );
-            await _insertStockMovement(
-              inventoryId: inventoryId,
-              nodeId: product.id,
-              type: StockMovementType.correct,
-              deltaQuarters: newQ - oldQ,
-              balanceAfterQuarters: newQ,
-              unit: stockUnitSentinel,
-              createdAt: now,
+          }
+          final product = await _requireStockProduct(productId);
+          if (product.inventoryId != inventoryId) {
+            throw const InventoryException(
+              InventoryErrorCode.inventoryMismatch,
             );
-            await _applyStockLevelReminderSideEffects(
-              nodeId: product.id,
-              oldQuarters: oldQ,
-              newQuarters: newQ,
-            );
+          }
+          destinationNodeId = product.id;
+          resolvedParentId = product.parentId;
+          if (stockMode == StockAcquireMode.resetToFull) {
+            final oldQ = StockLevel.fromStoredQuarters(
+              product.quantity!,
+            ).storageQuarters;
+            final newQ = StockLevel.full.storageQuarters;
+            if (oldQ != newQ) {
+              await _writeNode(
+                product.id,
+                NodesCompanion(quantity: Value(newQ)),
+              );
+              await _insertStockMovement(
+                inventoryId: inventoryId,
+                nodeId: product.id,
+                type: StockMovementType.correct,
+                deltaQuarters: newQ - oldQ,
+                balanceAfterQuarters: newQ,
+                unit: stockUnitSentinel,
+                createdAt: now,
+              );
+              await _applyStockLevelReminderSideEffects(
+                nodeId: product.id,
+                oldQuarters: oldQ,
+                newQuarters: newQ,
+              );
+            }
           }
         }
       }
-    }
 
-    final remaining = need.quantity! - quantity;
-    final complete = remaining == 0;
-    ReminderScheduleRequest? schedule;
-    if (complete) {
-      schedule = await _deleteReminderForNodeId(needId);
-    }
-    await _writeNode(
-      needId,
-      NodesCompanion(
-        quantity: Value(remaining),
-        status: Value(
-          complete
-              ? NodeStatus.acquired.storageValue
-              : NodeStatus.active.storageValue,
+      final remaining = need.quantity! - quantity;
+      final complete = remaining == 0;
+      ReminderScheduleRequest? schedule;
+      if (complete) {
+        schedule = await _deleteReminderForNodeId(needId);
+      }
+      await _writeNode(
+        needId,
+        NodesCompanion(
+          quantity: Value(remaining),
+          status: Value(
+            complete
+                ? NodeStatus.acquired.storageValue
+                : NodeStatus.active.storageValue,
+          ),
+          parentId: complete ? const Value(null) : const Value.absent(),
         ),
-        parentId: complete ? const Value(null) : const Value.absent(),
-      ),
-    );
-    await _insertPurchaseEvent(
-      inventoryId: inventoryId,
-      needNodeId: needId,
-      type: PurchaseEventType.acquire,
-      quantity: quantity,
-      targetPriceCents: need.targetPriceCents,
-      paidPriceCents: paidPriceCents,
-      destinationSpace: destinationSpace,
-      destinationNodeId: destinationNodeId,
-      destinationParentId: resolvedParentId,
-      createdAt: now,
-    );
-    return (
-      node: _toNode(await _requireNode(needId)),
-      schedule: schedule,
-    );
+      );
+      await _insertPurchaseEvent(
+        inventoryId: inventoryId,
+        needNodeId: needId,
+        type: PurchaseEventType.acquire,
+        quantity: quantity,
+        targetPriceCents: need.targetPriceCents,
+        paidPriceCents: paidPriceCents,
+        destinationSpace: destinationSpace,
+        destinationNodeId: destinationNodeId,
+        destinationParentId: resolvedParentId,
+        createdAt: now,
+      );
+      return (node: _toNode(await _requireNode(needId)), schedule: schedule);
     });
     await _emitReminderSchedule(outcome.schedule);
     return outcome.node;
@@ -987,33 +1034,30 @@ class InventoryEngine {
   /// Abandons an active to-buy need (D04). No goods/stock are created.
   Future<InventoryNode> abandonNeed(String needId) async {
     final outcome = await _run(() async {
-    final need = await _requireToBuyNeed(needId);
-    final remaining = need.quantity!;
-    final now = _timestamp();
-    final schedule = await _deleteReminderForNodeId(needId);
-    await _writeNode(
-      needId,
-      NodesCompanion(
-        status: Value(NodeStatus.abandoned.storageValue),
-        parentId: const Value(null),
-      ),
-    );
-    await _insertPurchaseEvent(
-      inventoryId: need.inventoryId,
-      needNodeId: needId,
-      type: PurchaseEventType.abandon,
-      quantity: remaining,
-      targetPriceCents: need.targetPriceCents,
-      paidPriceCents: null,
-      destinationSpace: null,
-      destinationNodeId: null,
-      destinationParentId: null,
-      createdAt: now,
-    );
-    return (
-      node: _toNode(await _requireNode(needId)),
-      schedule: schedule,
-    );
+      final need = await _requireToBuyNeed(needId);
+      final remaining = need.quantity!;
+      final now = _timestamp();
+      final schedule = await _deleteReminderForNodeId(needId);
+      await _writeNode(
+        needId,
+        NodesCompanion(
+          status: Value(NodeStatus.abandoned.storageValue),
+          parentId: const Value(null),
+        ),
+      );
+      await _insertPurchaseEvent(
+        inventoryId: need.inventoryId,
+        needNodeId: needId,
+        type: PurchaseEventType.abandon,
+        quantity: remaining,
+        targetPriceCents: need.targetPriceCents,
+        paidPriceCents: null,
+        destinationSpace: null,
+        destinationNodeId: null,
+        destinationParentId: null,
+        createdAt: now,
+      );
+      return (node: _toNode(await _requireNode(needId)), schedule: schedule);
     });
     await _emitReminderSchedule(outcome.schedule);
     return outcome.node;
@@ -1061,8 +1105,9 @@ LIMIT ?
               return raw == null ? null : InventorySpace.parse(raw);
             }(),
             destinationNodeId: row.readNullable<String>('destination_node_id'),
-            destinationParentId:
-                row.readNullable<String>('destination_parent_id'),
+            destinationParentId: row.readNullable<String>(
+              'destination_parent_id',
+            ),
             createdAt: _parseDate(row.read<String>('created_at')),
           ),
           needName: row.read<String>('need_name'),
@@ -1071,35 +1116,45 @@ LIMIT ?
   });
 
   /// Updates Stock product name, parent, and optional reference quantity.
+  /// [stockLevel], when given, is written in the same transaction as the
+  /// other fields.
   Future<InventoryNode> updateStockProduct(
     String nodeId, {
     required String name,
     String? parentId,
     int? stockReference,
     String? iconKey,
-  }) => _run(() async {
-    final node = await _requireStockProduct(nodeId);
-    final normalizedName = InventoryName.normalizeForStorage(
-      name,
-      existingStored: node.name,
-    );
-    if (stockReference != null && stockReference < 1) {
-      throw const InventoryException(InventoryErrorCode.invalidQuantity);
-    }
-    if (parentId != node.parentId) {
-      await _writeMove(nodeId, parentId);
-    }
-    await _writeNode(
-      nodeId,
-      NodesCompanion(
-        name: Value(normalizedName),
-        stockReference: Value(stockReference),
-        stockUnit: const Value(stockUnitSentinel),
-        iconKey: Value(_normalizeOptional(iconKey)),
-      ),
-    );
-    return _toNode(await _requireNode(nodeId));
-  });
+    StockLevel? stockLevel,
+  }) async {
+    final outcome = await _run(() async {
+      final node = await _requireStockProduct(nodeId);
+      final normalizedName = InventoryName.normalizeForStorage(
+        name,
+        existingStored: node.name,
+      );
+      if (stockReference != null && stockReference < 1) {
+        throw const InventoryException(InventoryErrorCode.invalidQuantity);
+      }
+      if (parentId != node.parentId) {
+        await _writeMove(nodeId, parentId);
+      }
+      await _writeNode(
+        nodeId,
+        NodesCompanion(
+          name: Value(normalizedName),
+          stockReference: Value(stockReference),
+          stockUnit: const Value(stockUnitSentinel),
+          iconKey: Value(_normalizeOptional(iconKey)),
+        ),
+      );
+      final schedule = stockLevel == null
+          ? null
+          : await _writeStockLevel(node, stockLevel);
+      return (node: _toNode(await _requireNode(nodeId)), schedule: schedule);
+    });
+    await _emitReminderSchedule(outcome.schedule);
+    return outcome.node;
+  }
 
   /// Cycles the visual Stock level: 1 → 3/4 → 2/4 → 1/4 → 0 → 1.
   Future<InventoryNode> cycleStockLevel(String nodeId) async {
@@ -1124,10 +1179,7 @@ LIMIT ?
         oldQuarters: oldQ,
         newQuarters: newQ,
       );
-      return (
-        node: _toNode(await _requireNode(nodeId)),
-        schedule: schedule,
-      );
+      return (node: _toNode(await _requireNode(nodeId)), schedule: schedule);
     });
     await _emitReminderSchedule(outcome.schedule);
     return outcome.node;
@@ -1137,36 +1189,37 @@ LIMIT ?
   Future<InventoryNode> setStockLevel(String nodeId, StockLevel level) async {
     final outcome = await _run(() async {
       final node = await _requireStockProduct(nodeId);
-      final oldQ = StockLevel.fromStoredQuarters(node.quantity!).storageQuarters;
-      final newQ = level.storageQuarters;
-      if (oldQ == newQ) {
-        return (
-          node: _toNode(node),
-          schedule: const ReminderScheduleRequest(),
-        );
-      }
-      await _writeNode(nodeId, NodesCompanion(quantity: Value(newQ)));
-      await _insertStockMovement(
-        inventoryId: node.inventoryId,
-        nodeId: nodeId,
-        type: StockMovementType.correct,
-        deltaQuarters: newQ - oldQ,
-        balanceAfterQuarters: newQ,
-        unit: stockUnitSentinel,
-        createdAt: _timestamp(),
-      );
-      final schedule = await _applyStockLevelReminderSideEffects(
-        nodeId: nodeId,
-        oldQuarters: oldQ,
-        newQuarters: newQ,
-      );
-      return (
-        node: _toNode(await _requireNode(nodeId)),
-        schedule: schedule,
-      );
+      final schedule = await _writeStockLevel(node, level);
+      return (node: _toNode(await _requireNode(nodeId)), schedule: schedule);
     });
     await _emitReminderSchedule(outcome.schedule);
     return outcome.node;
+  }
+
+  /// Writes [level] with its movement and reminder side effects inside the
+  /// caller's transaction. An unchanged level writes nothing.
+  Future<ReminderScheduleRequest?> _writeStockLevel(
+    Node node,
+    StockLevel level,
+  ) async {
+    final oldQ = StockLevel.fromStoredQuarters(node.quantity!).storageQuarters;
+    final newQ = level.storageQuarters;
+    if (oldQ == newQ) return const ReminderScheduleRequest();
+    await _writeNode(node.id, NodesCompanion(quantity: Value(newQ)));
+    await _insertStockMovement(
+      inventoryId: node.inventoryId,
+      nodeId: node.id,
+      type: StockMovementType.correct,
+      deltaQuarters: newQ - oldQ,
+      balanceAfterQuarters: newQ,
+      unit: stockUnitSentinel,
+      createdAt: _timestamp(),
+    );
+    return _applyStockLevelReminderSideEffects(
+      nodeId: node.id,
+      oldQuarters: oldQ,
+      newQuarters: newQ,
+    );
   }
 
   Future<List<StockLedgerEntry>> getStockMovements(String nodeId) =>
@@ -1373,8 +1426,7 @@ LIMIT ?
         final node = await _requireNode(nodeId);
         _requireActive(node);
         final space = InventorySpace.parse(node.space);
-        final resolvedParentId =
-            newParentId ?? PermanentRoots.idFor(space);
+        final resolvedParentId = newParentId ?? PermanentRoots.idFor(space);
         await _writeMove(nodeId, resolvedParentId);
         final order = await _nextSiblingOrder(
           inventoryId: node.inventoryId,
@@ -1382,10 +1434,7 @@ LIMIT ?
           parentId: resolvedParentId,
           excludingId: nodeId,
         );
-        await _writeNode(
-          nodeId,
-          NodesCompanion(siblingOrder: Value(order)),
-        );
+        await _writeNode(nodeId, NodesCompanion(siblingOrder: Value(order)));
         return _toNode(await _requireNode(nodeId));
       });
 
@@ -1429,10 +1478,7 @@ LIMIT ?
       ];
     }
     for (var i = 0; i < order.length; i++) {
-      await _writeNode(
-        order[i],
-        NodesCompanion(siblingOrder: Value(i)),
-      );
+      await _writeNode(order[i], NodesCompanion(siblingOrder: Value(i)));
     }
   });
 
@@ -1476,6 +1522,8 @@ LIMIT ?
 
   /// Updates fields and optionally moves / converts item kind in one
   /// transaction so a failed step never leaves a partial update committed.
+  /// A non-null [documents] replaces the goods item's document set in the
+  /// same transaction (see [syncNodeDocuments]).
   Future<InventoryNode> updateAndOptionallyMove(
     String nodeId, {
     required String name,
@@ -1493,11 +1541,12 @@ LIMIT ?
     ItemObjective? objective,
     String? photoRelPath,
     String? iconKey,
+    List<NodeDocumentWrite>? documents,
   }) async {
     final outcome = await _run(() async {
       final before = await _requireNode(nodeId);
-      final previousObjective = InventorySpace.parse(before.space) ==
-                  InventorySpace.goods &&
+      final previousObjective =
+          InventorySpace.parse(before.space) == InventorySpace.goods &&
               _nodeType(before).isItem
           ? ItemObjective.parse(before.objective)
           : ItemObjective.none;
@@ -1549,6 +1598,9 @@ LIMIT ?
       if (move) {
         await _writeMove(nodeId, newParentId);
       }
+      if (documents != null) {
+        await _writeNodeDocuments(nodeId, documents);
+      }
       final after = await _requireNode(nodeId);
       if (after.name != before.name) {
         schedule = _mergeSchedules(
@@ -1596,10 +1648,7 @@ LIMIT ?
         excludingNodeId: nodeId,
         existingStoredName: node.name,
       );
-      await _writeNode(
-        nodeId,
-        NodesCompanion(name: Value(normalizedName)),
-      );
+      await _writeNode(nodeId, NodesCompanion(name: Value(normalizedName)));
       final renamed = _toNode(await _requireNode(nodeId));
       // V4-12: refresh OS notification copy when this goods node is a reminder target.
       return (
@@ -1742,8 +1791,9 @@ LIMIT ?
         barcodeRef: writeGoodsAdvanced
             ? Value(_normalizeOptional(barcodeRef))
             : const Value.absent(),
-        purchaseDate:
-            writeGoodsAdvanced ? Value(purchaseDate) : const Value.absent(),
+        purchaseDate: writeGoodsAdvanced
+            ? Value(purchaseDate)
+            : const Value.absent(),
         purchasePriceCents: writeGoodsAdvanced
             ? Value(purchasePriceCents)
             : const Value.absent(),
@@ -1774,8 +1824,7 @@ LIMIT ?
     }
     final space = InventorySpace.parse(node.space);
     // Null destination = nest under the permanent root (sole true root).
-    final resolvedParentId =
-        newParentId ?? PermanentRoots.idFor(space);
+    final resolvedParentId = newParentId ?? PermanentRoots.idFor(space);
     if (resolvedParentId == nodeId) {
       throw const InventoryException(InventoryErrorCode.cycleDetected);
     }
@@ -1791,10 +1840,7 @@ LIMIT ?
       parentId: resolvedParentId,
     );
     // Ordinary moves never change space; cross-space transfers are later ops.
-    await _writeNode(
-      nodeId,
-      NodesCompanion(parentId: Value(resolvedParentId)),
-    );
+    await _writeNode(nodeId, NodesCompanion(parentId: Value(resolvedParentId)));
   }
 
   /// Biens only: permanent Inventaire holds locations and containers, not
@@ -1930,12 +1976,1151 @@ LIMIT ?
     );
   }
 
+  /// Base structures for [contexts] (ENV-02): in Stock, then Biens, then À
+  /// acheter, each place of the space's model gets one ordinary node of its
+  /// nature (location or goods container) under the node of its catalogue
+  /// parent, linked to it (ENV-03) and not yet confirmed by the user
+  /// (ENV-06).
+  ///
+  /// A place already linked in a space is left alone there, even renamed,
+  /// moved or deleted: the user's arrangement is never recreated nor
+  /// undone, and the places under a deleted one are not recreated either.
+  /// An unlinked node of the expected nature naming the place under the
+  /// same parent is adopted instead of duplicated; several, or one of
+  /// another nature, are reported, never chosen between. A goods container
+  /// whose goods name is already taken in Biens (LIN-02) is reported too.
+  ///
+  /// Once only, for a structure constituted flat by V4-REF-19: its untouched
+  /// Stock nodes are placed in the hierarchy with their nature
+  /// ([_alignFlatBaseNode]), identity and content kept.
+  ///
+  /// Once only, for a structure constituted before the orientation branches
+  /// (V4-REF-21-C1): see [_attachToOrientation].
+  Future<EnvironmentStructureOutcome> constituteEnvironment(
+    Set<UsageContext> contexts,
+  ) => _run(() => _constitute(contexts));
+
+  /// Places a base structure constituted before the orientation branches in
+  /// them, at most once: what [constituteEnvironment] would do for the places
+  /// already linked, and the orientation parents they need. Nothing else is
+  /// created or adopted. Without effect on a blank inventory, a structure
+  /// already in branches, or a flat V4-REF-19 one (realigned on validation).
+  Future<EnvironmentStructureOutcome> reviseEnvironmentStructure(
+    Set<UsageContext> contexts,
+  ) => _run(() async {
+    if (await _readPreference(_structureRevisionKey) !=
+            _hierarchicalRevision ||
+        (await _readEnvironmentLinks()).isEmpty) {
+      return const EnvironmentStructureOutcome();
+    }
+    return _constitute(contexts, revisionOnly: true);
+  });
+
+  Future<EnvironmentStructureOutcome> _constitute(
+    Set<UsageContext> contexts, {
+    bool revisionOnly = false,
+  }) async {
+    if (InventorySpace.values.every(
+      (space) => EnvironmentCatalog.baseFor(space, contexts).isEmpty,
+    )) {
+      return const EnvironmentStructureOutcome();
+    }
+    final flatStructure = !await _isHierarchicalStructure();
+    final revising = !await _isOrientedStructure();
+    final tracked = await _isConfirmationTracked();
+    final created = <InventorySpace, List<String>>{};
+    final adopted = <String>[];
+    final ambiguous = <String>{};
+    final reorganized = <String>[];
+    final realigned = <String>[];
+    for (final space in const [
+      InventorySpace.stock,
+      InventorySpace.goods,
+      InventorySpace.toBuy,
+    ]) {
+      final base = EnvironmentCatalog.baseFor(space, contexts);
+      if (base.isEmpty) continue;
+      var links = await _readEnvironmentLinks();
+      // Node standing for each place in this run; absent = branch unavailable.
+      final nodeOfPlace = <String, String>{};
+      for (final place in base) {
+        final catalogueParent = place.parent;
+        final parentId = catalogueParent == null
+            ? (await _ensurePermanentRoot(space)).id
+            : nodeOfPlace[catalogueParent];
+        if (parentId == null) continue;
+        final unlinked = links.nodeFor(space, place.id) == null;
+        int? orientationOrder;
+        if (place.orientation && unlinked && revising) {
+          final members = await _orientationMembersAtRoot(space, place, links);
+          if (members != null) {
+            // Its places all deleted or arranged by the user: no empty
+            // parent, nothing of the orientation constituted again.
+            if (members.isEmpty) continue;
+            orientationOrder = members.first.siblingOrder;
+          } else if (revisionOnly) {
+            continue;
+          }
+        } else if (revisionOnly && unlinked) {
+          continue;
+        }
+        final flat = flatStructure && space == InventorySpace.stock;
+        int? takenOverOrder;
+        if (flat) {
+          final takeOver = await _takeOverFlatPlace(
+            place,
+            links,
+            contexts,
+            parentId,
+          );
+          if (takeOver != null) {
+            links = takeOver.links;
+            takenOverOrder = takeOver.siblingOrder;
+          }
+        }
+        final rootId = PermanentRoots.idFor(space);
+        switch (EnvironmentConstitution.resolve(
+          place: place,
+          space: space,
+          links: links,
+          candidates: [
+            ...await _childrenUnder(space, parentId),
+            // The user's own homonym at the root stands for it there too.
+            if (_inOrientationBranch(place) && parentId != rootId)
+              ...await _childrenUnder(space, rootId),
+          ],
+        )) {
+          case PlaceKept():
+            var linked = await _activeNodeIn(
+              space,
+              links.nodeFor(space, place.id)!,
+            );
+            if (linked != null &&
+                flat &&
+                await _alignFlatBaseNode(
+                  space,
+                  place,
+                  linked,
+                  parentId: parentId,
+                  type: place.type,
+                  siblingOrder: takenOverOrder,
+                )) {
+              reorganized.add(place.name);
+              realigned.add(linked.id);
+              linked = await _requireNode(linked.id);
+            } else if (linked != null &&
+                revising &&
+                await _attachToOrientation(space, place, linked, parentId)) {
+              if (!reorganized.contains(place.nameIn(space))) {
+                reorganized.add(place.nameIn(space));
+              }
+              linked = await _requireNode(linked.id);
+            }
+            if (linked != null && _nodeType(linked).canContain) {
+              nodeOfPlace[place.id] = linked.id;
+            }
+          case PlaceAmbiguous():
+            ambiguous.add(place.nameIn(space));
+          case PlaceAdopted(:final nodeId):
+            adopted.add(place.nameIn(space));
+            links = EnvironmentConstitution.uniting(
+              links,
+              space,
+              place.id,
+              nodeId,
+            )!.links;
+            final node = await _requireNode(nodeId);
+            if (_nodeType(node).canContain) nodeOfPlace[place.id] = nodeId;
+          case PlaceToCreate():
+            if (_isGoodsNameUniquenessSubject(space, place.type) &&
+                await _findGoodsNameConflict(
+                      InventoryName.normalizeForStorage(place.nameIn(space)),
+                    ) !=
+                    null) {
+              ambiguous.add(place.nameIn(space));
+              continue;
+            }
+            final id = await _insertBaseNode(
+              place,
+              space,
+              parentId,
+              siblingOrder: orientationOrder,
+            );
+            (created[space] ??= []).add(place.nameIn(space));
+            links = links.linking(space, place.id, id);
+            nodeOfPlace[place.id] = id;
+        }
+      }
+      await _writeEnvironmentLinks(links);
+    }
+    for (final nodeId in realigned) {
+      await _alignFlatGoodsCounterpart(nodeId);
+      final node = await _activeNodeIn(InventorySpace.stock, nodeId);
+      // Already holding the user's products: a used structure (ENV-03).
+      if (node != null && await _holdsProduct(node)) await _propagate(nodeId);
+    }
+    await _markHierarchicalStructure();
+    if (!tracked) await _registerFormerBaseNodes();
+    return EnvironmentStructureOutcome(
+      created: created,
+      adopted: adopted,
+      ambiguous: ambiguous.toList(),
+      reorganized: reorganized,
+    );
+  }
+
+  /// Whether [place] sits directly in an orientation's parent location.
+  static bool _inOrientationBranch(CataloguePlace place) {
+    final parent = place.parent;
+    return parent != null &&
+        (EnvironmentCatalog.byId(parent)?.orientation ?? false);
+  }
+
+  /// Linked nodes of the places of [orientation] still directly under the
+  /// permanent root of [space], where structures were constituted before
+  /// the orientation branches, by sibling order. Null when none of its
+  /// places was ever linked there.
+  Future<List<Node>?> _orientationMembersAtRoot(
+    InventorySpace space,
+    CataloguePlace orientation,
+    EnvironmentLinks links,
+  ) async {
+    final linkedIds = [
+      for (final place in EnvironmentCatalog.all)
+        if (place.parent == orientation.id) ?links.nodeFor(space, place.id),
+    ];
+    if (linkedIds.isEmpty) return null;
+    final rootId = PermanentRoots.idFor(space);
+    final members = <Node>[];
+    for (final id in linkedIds) {
+      final node = await _activeNodeIn(space, id);
+      if (node != null && node.parentId == rootId) members.add(node);
+    }
+    return members..sort((a, b) => a.siblingOrder.compareTo(b.siblingOrder));
+  }
+
+  /// [node] of [place], still directly under the permanent root where a
+  /// structure constituted before the orientation branches left it, is
+  /// placed in the branch of its orientation [parentId]. Its identity, name,
+  /// nature, content and confirmation are kept; when the user already
+  /// confirmed it, its new parent is confirmed too (a used branch is real).
+  /// False when [place] is not in an orientation branch or the move is
+  /// refused.
+  Future<bool> _attachToOrientation(
+    InventorySpace space,
+    CataloguePlace place,
+    Node node,
+    String parentId,
+  ) async {
+    final rootId = PermanentRoots.idFor(space);
+    if (!_inOrientationBranch(place) ||
+        node.parentId != rootId ||
+        parentId == rootId) {
+      return false;
+    }
+    try {
+      await _requireValidParent(
+        parentId,
+        node.inventoryId,
+        childSpace: space,
+        movingNodeId: node.id,
+      );
+    } on InventoryException {
+      return false;
+    }
+    await _writeNode(
+      node.id,
+      NodesCompanion(
+        parentId: Value(parentId),
+        siblingOrder: Value(
+          await _nextSiblingOrder(
+            inventoryId: node.inventoryId,
+            space: space,
+            parentId: parentId,
+          ),
+        ),
+      ),
+      confirms: false,
+    );
+    _structureChanges.add(space);
+    if (!_unconfirmed.contains(node.id) && _unconfirmed.remove(parentId)) {
+      await _writeUnconfirmed();
+    }
+    return true;
+  }
+
+  // Progressive confirmation (ENV-06).
+
+  /// Preference listing the nodes generated by a base structure that the
+  /// user has not confirmed yet. Exported and restored with the other
+  /// preferences; absent from inventories and backups before V4-REF-20,
+  /// whose base nodes are registered at the next constitution
+  /// ([_registerFormerBaseNodes]).
+  static const _unconfirmedKey = 'environment.unconfirmed';
+
+  /// Preference recording that the base nodes of earlier versions were
+  /// registered ([_registerFormerBaseNodes]).
+  static const _confirmationKey = 'environment.confirmation';
+  static const _confirmationTracked = 'tracked';
+
+  /// Unconfirmed node ids, read at the start of every operation ([_run])
+  /// and kept in step by the writes of that operation.
+  Set<String> _unconfirmed = {};
+
+  Future<String?> _readPreference(String key) async => (await (_db.select(
+    _db.appPreferences,
+  )..where((t) => t.key.equals(key))).getSingleOrNull())?.value;
+
+  Future<void> _loadUnconfirmed() async {
+    final raw = await _readPreference(_unconfirmedKey);
+    _unconfirmed = {};
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        _unconfirmed = {
+          for (final id in decoded)
+            if (id is String) id,
+        };
+      }
+    } on FormatException {
+      // Unreadable: everything reads confirmed, nothing is lost.
+    }
+  }
+
+  Future<bool> _isConfirmationTracked() async =>
+      await _readPreference(_confirmationKey) == _confirmationTracked;
+
+  Future<void> _writeUnconfirmed() => _db
+      .into(_db.appPreferences)
+      .insertOnConflictUpdate(
+        AppPreferencesCompanion.insert(
+          key: _unconfirmedKey,
+          value: jsonEncode(_unconfirmed.toList()..sort()),
+        ),
+      );
+
+  /// The user acted on [nodeId] or put something in it: it and its
+  /// ancestors are confirmed (a used branch is real). Descendants keep
+  /// their own state.
+  Future<void> _confirmBranch(String? nodeId) async {
+    if (_unconfirmed.isEmpty) return;
+    var changed = false;
+    final seen = <String>{};
+    String? cursor = nodeId;
+    while (cursor != null &&
+        seen.add(cursor) &&
+        !PermanentRoots.isPermanentId(cursor)) {
+      final row = await _findNode(cursor);
+      if (_unconfirmed.remove(cursor)) {
+        changed = true;
+        if (row != null) _structureChanges.add(InventorySpace.parse(row.space));
+      }
+      cursor = row?.parentId;
+    }
+    if (changed) await _writeUnconfirmed();
+  }
+
+  /// Whether [after] differs from [before] in what the user sees or
+  /// declares of the node. Consultation (DON-06) and manual sibling order
+  /// are not interventions.
+  static bool _isEffectiveChange(Node before, Node after) =>
+      before.copyWith(
+        updatedAt: after.updatedAt,
+        siblingOrder: after.siblingOrder,
+        awaitingSheetConsultation: after.awaitingSheetConsultation,
+      ) !=
+      after;
+
+  /// First constitution since V4-REF-20: the linked nodes still exactly as
+  /// a base structure gives them (see [_appearsAsConstituted]) become
+  /// unconfirmed; the others, and the ancestors of any of them the user
+  /// touched or filled, are confirmed. Done once ([_confirmationKey]).
+  Future<void> _registerFormerBaseNodes() async {
+    final links = await _readEnvironmentLinks();
+    final candidates = <String>{};
+    final touched = <String>[];
+    for (final space in InventorySpace.values) {
+      final linkedIds = {
+        for (final MapEntry(:key, :value) in links.of(space).entries)
+          if (EnvironmentCatalog.byId(key) != null) value,
+      };
+      for (final MapEntry(key: placeId, value: nodeId)
+          in links.of(space).entries) {
+        final place = EnvironmentCatalog.byId(placeId);
+        final node = await _activeNodeIn(space, nodeId);
+        if (place == null || node == null) continue;
+        if (_unconfirmed.contains(node.id) ||
+            await _appearsAsConstituted(space, place, node, links, linkedIds)) {
+          candidates.add(node.id);
+        } else {
+          touched.add(node.id);
+        }
+      }
+    }
+    for (final nodeId in touched) {
+      String? cursor = (await _findNode(nodeId))?.parentId;
+      final seen = <String>{};
+      while (cursor != null && seen.add(cursor)) {
+        candidates.remove(cursor);
+        cursor = (await _findNode(cursor))?.parentId;
+      }
+    }
+    _unconfirmed = candidates;
+    await _writeUnconfirmed();
+    await _db
+        .into(_db.appPreferences)
+        .insertOnConflictUpdate(
+          AppPreferencesCompanion.insert(
+            key: _confirmationKey,
+            value: _confirmationTracked,
+          ),
+        );
+  }
+
+  /// A linked node exactly as a base structure gives it: the place's name
+  /// and nature, under the node of its catalogue parent (the root for a
+  /// first-level place), without icon, photo, valuation, document nor
+  /// action, holding only other linked nodes.
+  Future<bool> _appearsAsConstituted(
+    InventorySpace space,
+    CataloguePlace place,
+    Node node,
+    EnvironmentLinks links,
+    Set<String> linkedIds,
+  ) async {
+    if (node.name != InventoryName.normalizeForStorage(place.nameIn(space)) ||
+        _nodeType(node) != place.type ||
+        node.iconKey != null ||
+        node.photoRelPath != null ||
+        node.valueMode != null) {
+      return false;
+    }
+    final catalogueParent = place.parent;
+    final expectedParent = catalogueParent == null
+        ? PermanentRoots.idFor(space)
+        : links.nodeFor(space, catalogueParent);
+    if (node.parentId != expectedParent) return false;
+    final children = await (_db.select(
+      _db.nodes,
+    )..where((n) => n.parentId.equals(node.id))).get();
+    if (children.any((child) => !linkedIds.contains(child.id))) return false;
+    if ((await _documentRowsForNode(node.id)).isNotEmpty) return false;
+    final action =
+        await (_db.select(_db.inventoryActions)
+              ..where((a) => a.targetNodeId.equals(node.id))
+              ..limit(1))
+            .getSingleOrNull();
+    return action == null;
+  }
+
+  /// Nodes generated by a base structure and not yet confirmed by an
+  /// intervention of the user.
+  Future<Set<String>> unconfirmedNodeIds() =>
+      _run(() async => {..._unconfirmed});
+
+  /// Preference recording which models constituted the base structure:
+  /// [_hierarchicalRevision] (V4-REF-19-C2 to V4-REF-21), then
+  /// [_orientedRevision] (in orientation branches, V4-REF-21-C1). From the
+  /// latter on, nothing is realigned nor attached (a node at the root is
+  /// the user's choice). Absent from inventories and backups of V4-REF-19
+  /// and V4-REF-19-C1.
+  static const _structureRevisionKey = 'environment.structure';
+  static const _hierarchicalRevision = 'hierarchical';
+  static const _orientedRevision = 'oriented';
+
+  Future<bool> _isHierarchicalStructure() async => switch (await _readPreference(
+    _structureRevisionKey,
+  )) {
+    _hierarchicalRevision || _orientedRevision => true,
+    _ => false,
+  };
+
+  Future<bool> _isOrientedStructure() async =>
+      await _readPreference(_structureRevisionKey) == _orientedRevision;
+
+  Future<void> _markHierarchicalStructure() => _db
+      .into(_db.appPreferences)
+      .insertOnConflictUpdate(
+        AppPreferencesCompanion.insert(
+          key: _structureRevisionKey,
+          value: _orientedRevision,
+        ),
+      );
+
+  /// Whether [node] is still what V4-REF-19 constituted for [place]: a
+  /// location under the space's root, under the place's name, without icon
+  /// or photo. Its content (products, sub-locations) is not a change: it
+  /// moves with it.
+  Future<bool> _isUntouchedFlatNode(
+    InventorySpace space,
+    CataloguePlace place,
+    Node node,
+  ) async =>
+      node.parentId == (await _ensurePermanentRoot(space)).id &&
+      _nodeType(node) == NodeType.location &&
+      node.name == InventoryName.normalizeForStorage(place.name) &&
+      node.iconKey == null &&
+      node.photoRelPath == null;
+
+  /// Places the untouched flat node [node] of [place] under [parentId] with
+  /// the nature [type] (a location becomes a container with that nature's
+  /// defaults, id and content kept). False when [node] was personalized,
+  /// already fits, or its goods name is taken (LIN-02).
+  Future<bool> _alignFlatBaseNode(
+    InventorySpace space,
+    CataloguePlace place,
+    Node node, {
+    required String parentId,
+    required NodeType type,
+    int? siblingOrder,
+  }) async {
+    if (!await _isUntouchedFlatNode(space, place, node)) return false;
+    final move = node.parentId != parentId;
+    final convert = type != NodeType.location;
+    if (!move && !convert) return false;
+    if (convert &&
+        space == InventorySpace.goods &&
+        await _findGoodsNameConflict(node.name, excludingNodeId: node.id) !=
+            null) {
+      return false;
+    }
+    if (move) {
+      await _requireValidParent(
+        parentId,
+        node.inventoryId,
+        childSpace: space,
+        movingNodeId: node.id,
+      );
+    }
+    await _writeNode(
+      node.id,
+      NodesCompanion(
+        parentId: move ? Value(parentId) : const Value.absent(),
+        siblingOrder: move
+            ? Value(
+                siblingOrder ??
+                    await _nextSiblingOrder(
+                      inventoryId: node.inventoryId,
+                      space: space,
+                      parentId: parentId,
+                    ),
+              )
+            : const Value.absent(),
+        nodeType: convert ? Value(type.storageValue) : const Value.absent(),
+        quantity: convert
+            ? Value(space == InventorySpace.goods ? defaultItemQuantity : null)
+            : const Value.absent(),
+        objective: convert
+            ? Value(ItemObjective.none.storageValue)
+            : const Value.absent(),
+      ),
+      confirms: false,
+    );
+    return true;
+  }
+
+  /// [place] takes over the untouched flat node of [CataloguePlace.takesOver]
+  /// when the family of that place is not among [contexts] (retired
+  /// families included: a Travail autonome declared before its retirement
+  /// keeps its office): links transferred in both spaces. A node already constituted for [place]
+  /// is given up only if still pristine (empty, never consulted nor
+  /// adorned) and its position handed over; a personalized or deleted one,
+  /// or an unlinked homonym under [parentId], is respected, and both nodes
+  /// are then left as they are.
+  Future<({EnvironmentLinks links, int? siblingOrder})?> _takeOverFlatPlace(
+    CataloguePlace place,
+    EnvironmentLinks links,
+    Set<UsageContext> contexts,
+    String parentId,
+  ) async {
+    final former = place.takesOver;
+    if (former == null) return null;
+    final formerPlace = EnvironmentCatalog.byId(former);
+    final flatId = links.nodeFor(InventorySpace.stock, former);
+    if (formerPlace == null ||
+        flatId == null ||
+        formerPlace.stockBaseFor.any(contexts.contains)) {
+      return null;
+    }
+    final flat = await _activeNodeIn(InventorySpace.stock, flatId);
+    if (flat == null ||
+        !await _isUntouchedFlatNode(InventorySpace.stock, formerPlace, flat) ||
+        flat.name != InventoryName.normalizeForStorage(place.name)) {
+      return null;
+    }
+    int? siblingOrder;
+    final currentId = links.nodeFor(InventorySpace.stock, place.id);
+    if (currentId != null) {
+      final current = await _activeNodeIn(InventorySpace.stock, currentId);
+      if (current == null || !await _isPristineBaseNode(current)) return null;
+      siblingOrder = current.siblingOrder;
+      await (_db.delete(_db.nodes)..where((n) => n.id.equals(current.id))).go();
+      if (_unconfirmed.remove(current.id)) await _writeUnconfirmed();
+    } else if ((await _childrenUnder(
+      InventorySpace.stock,
+      parentId,
+    )).any((row) => place.designates(row.name))) {
+      // The user already has one there: adopted as usual, never doubled.
+      return null;
+    }
+    var next = links.transferring(InventorySpace.stock, former, place.id);
+    if (links.nodeFor(InventorySpace.goods, place.id) == null) {
+      next = next.transferring(InventorySpace.goods, former, place.id);
+    }
+    return (links: next, siblingOrder: siblingOrder);
+  }
+
+  /// A base node exactly as constituted: never consulted, no icon, photo,
+  /// child, document nor action.
+  Future<bool> _isPristineBaseNode(Node node) async {
+    if (!node.awaitingSheetConsultation ||
+        node.iconKey != null ||
+        node.photoRelPath != null) {
+      return false;
+    }
+    final child =
+        await (_db.select(_db.nodes)
+              ..where((n) => n.parentId.equals(node.id))
+              ..limit(1))
+            .getSingleOrNull();
+    if (child != null) return false;
+    if ((await _documentRowsForNode(node.id)).isNotEmpty) return false;
+    final action =
+        await (_db.select(_db.inventoryActions)
+              ..where((a) => a.targetNodeId.equals(node.id))
+              ..limit(1))
+            .getSingleOrNull();
+    return action == null;
+  }
+
+  // Structural propagation between Biens, Stock and À acheter (ENV-03).
+
+  /// Identity key of a structure the user created or confirmed outside the
+  /// catalogue: the id of the node it was first propagated from. Like a
+  /// catalogue place id, it outlives renames, moves, nature changes and
+  /// the deletion of that node.
+  static String userStructureKey(String nodeId) => 'u:$nodeId';
+
+  /// Makes the structures of the branch of [nodeId] — its location and
+  /// container ancestors, and itself when it is one — exist in the other
+  /// spaces, top-down, with their identity, nature and hierarchy. Products,
+  /// simple goods, needs, values and actions are never propagated.
+  ///
+  /// Called after an intervention of the user (creation, content, rename,
+  /// move, change of a characteristic), never by the constitution, so
+  /// unconfirmed base nodes stay where they are. Per target space and per
+  /// structure: a recorded correspondence (even to a since-deleted node) is
+  /// final, nothing is recreated and nothing is propagated below a deleted
+  /// one; otherwise the unique unlinked node of that name and nature under
+  /// the corresponding parent is reused, or a node is created, unconfirmed
+  /// and unconsulted. An ambiguity, a node of another nature or a goods
+  /// name already taken (LIN-02) stops the branch there, pending
+  /// ([pendingCorrespondences]). The caller's operation never fails
+  /// because of it.
+  ///
+  /// Only once a structural referential exists (a base structure was
+  /// constituted): an inventory without orientation keeps its spaces
+  /// independent.
+  Future<void> _propagate(String? nodeId) async {
+    if (nodeId == null || PermanentRoots.isPermanentId(nodeId)) return;
+    if ((await _readEnvironmentLinks()).isEmpty) return;
+    try {
+      await _propagateStructure(nodeId);
+    } on InventoryException {
+      // A hierarchy the rules refuse is left for the user; never fatal.
+    }
+  }
+
+  Future<void> _propagateStructure(String nodeId) async {
+    final start = await _findNode(nodeId);
+    if (start == null || start.status != NodeStatus.active.storageValue) {
+      return;
+    }
+    final space = InventorySpace.parse(start.space);
+    final chain = <Node>[];
+    Node? cursor = start;
+    while (cursor != null && !PermanentRoots.isPermanentId(cursor.id)) {
+      if (SystemLocations.isProtectedId(cursor.id)) return;
+      if (_nodeType(cursor).canContain) {
+        chain.insert(0, cursor);
+      } else if (cursor.id != start.id) {
+        return;
+      }
+      final parentId = cursor.parentId;
+      cursor = parentId == null ? null : await _findNode(parentId);
+    }
+    if (chain.isEmpty) return;
+    var links = await _readEnvironmentLinks();
+    final keys = <String>[];
+    for (final row in chain) {
+      var key = links.placeOf(space, row.id);
+      if (key == null) {
+        key = userStructureKey(row.id);
+        links = links.linking(space, key, row.id);
+      }
+      keys.add(key);
+    }
+    try {
+      for (final target in InventorySpace.values) {
+        if (target == space) continue;
+        links = await _propagateInto(target, chain, keys, space, links);
+      }
+    } finally {
+      await _writeEnvironmentLinks(links);
+    }
+  }
+
+  Future<EnvironmentLinks> _propagateInto(
+    InventorySpace target,
+    List<Node> chain,
+    List<String> keys,
+    InventorySpace space,
+    EnvironmentLinks links,
+  ) async {
+    try {
+      var parentId = (await _ensurePermanentRoot(target)).id;
+      for (var i = 0; i < chain.length; i++) {
+        final linkedId = links.nodeFor(target, keys[i]);
+        if (linkedId != null) {
+          final there = await _activeNodeIn(target, linkedId);
+          if (there == null || !_nodeType(there).canContain) break;
+          parentId = there.id;
+          continue;
+        }
+        final place = _correspondingPlace(keys[i], chain[i], space, target);
+        final resolution = EnvironmentConstitution.resolve(
+          place: place,
+          space: target,
+          links: links,
+          candidates: await _childrenUnder(target, parentId),
+        );
+        String? correspondent;
+        switch (resolution) {
+          case PlaceAdopted(:final nodeId):
+            final united = EnvironmentConstitution.uniting(
+              links,
+              target,
+              keys[i],
+              nodeId,
+            )!;
+            links = united.links;
+            keys[i] = united.key;
+            parentId = nodeId;
+            continue;
+          case PlaceToCreate():
+            if (_isGoodsNameUniquenessSubject(target, place.type) &&
+                await _findGoodsNameConflict(
+                      InventoryName.normalizeForStorage(place.name),
+                    ) !=
+                    null) {
+              break;
+            }
+            correspondent = await _insertBaseNode(place, target, parentId);
+          case PlaceKept() || PlaceAmbiguous():
+            break;
+        }
+        if (correspondent == null) break;
+        links = links.linking(target, keys[i], correspondent);
+        parentId = correspondent;
+      }
+    } on InventoryException {
+      // A hierarchy the rules refuse there: that space stays pending.
+    }
+    return links;
+  }
+
+  /// What [row] of [space] is looked for, or created as, in [target]: its
+  /// own name and nature; a catalogue place still under its catalogue name
+  /// takes the name of [target] (Stock « Chambre », Biens « Chambre
+  /// principale »), and its synonyms still designate it.
+  CataloguePlace _correspondingPlace(
+    String key,
+    Node row,
+    InventorySpace space,
+    InventorySpace target,
+  ) {
+    final catalogue = EnvironmentCatalog.byId(key);
+    final keepsCatalogueName =
+        catalogue != null &&
+        row.name == InventoryName.normalizeForStorage(catalogue.nameIn(space));
+    return CataloguePlace(
+      id: key,
+      name: keepsCatalogueName ? catalogue.nameIn(target) : row.name,
+      aliases: [
+        row.name,
+        if (catalogue != null) ...[
+          catalogue.name,
+          ?catalogue.goodsName,
+          ...catalogue.aliases,
+        ],
+      ],
+      type: _nodeType(row),
+    );
+  }
+
+  /// After the user renamed, moved or changed the nature of the structure
+  /// [after], its correspondents still unconfirmed in the other spaces
+  /// follow (name, parent, location becoming a container), without being
+  /// confirmed. Confirmed correspondents are the user's: left as they are.
+  /// A goods name already taken (LIN-02) or a refused hierarchy leaves
+  /// that aspect unchanged.
+  Future<void> _followCorrespondents(Node before, Node after) async {
+    final space = InventorySpace.parse(after.space);
+    final links = await _readEnvironmentLinks();
+    final key = links.placeOf(space, after.id);
+    if (key == null) return;
+    for (final target in InventorySpace.values) {
+      if (target == space) continue;
+      final linkedId = links.nodeFor(target, key);
+      final there = linkedId == null
+          ? null
+          : await _activeNodeIn(target, linkedId);
+      if (there == null || !_unconfirmed.contains(there.id)) continue;
+      var type = _nodeType(there);
+      String? name;
+      if (after.name != before.name) {
+        name = _correspondingPlace(key, after, space, target).name;
+      }
+      if (_nodeType(before) == NodeType.location &&
+          _nodeType(after) == NodeType.itemContainer &&
+          type == NodeType.location) {
+        type = NodeType.itemContainer;
+      }
+      final convert = type != _nodeType(there);
+      if ((name != null || convert) &&
+          _isGoodsNameUniquenessSubject(target, type) &&
+          await _findGoodsNameConflict(
+                InventoryName.normalizeForStorage(name ?? there.name),
+                excludingNodeId: there.id,
+              ) !=
+              null) {
+        name = null;
+        type = _nodeType(there);
+      }
+      final converting = type != _nodeType(there);
+      String? parentId;
+      if (after.parentId != before.parentId && after.parentId != null) {
+        parentId = await _correspondentOf(
+          space,
+          after.parentId!,
+          target,
+          links,
+        );
+        if (parentId != null) {
+          try {
+            await _requireValidParent(
+              parentId,
+              there.inventoryId,
+              childSpace: target,
+              movingNodeId: there.id,
+            );
+          } on InventoryException {
+            parentId = null;
+          }
+        }
+        if (parentId == there.parentId) parentId = null;
+      }
+      if (name == null && !converting && parentId == null) continue;
+      await _writeNode(
+        there.id,
+        NodesCompanion(
+          name: name == null
+              ? const Value.absent()
+              : Value(InventoryName.normalizeForStorage(name)),
+          nodeType: converting
+              ? Value(type.storageValue)
+              : const Value.absent(),
+          quantity: converting
+              ? Value(
+                  target == InventorySpace.goods ? defaultItemQuantity : null,
+                )
+              : const Value.absent(),
+          parentId: parentId == null ? const Value.absent() : Value(parentId),
+          siblingOrder: parentId == null
+              ? const Value.absent()
+              : Value(
+                  await _nextSiblingOrder(
+                    inventoryId: there.inventoryId,
+                    space: target,
+                    parentId: parentId,
+                  ),
+                ),
+        ),
+        confirms: false,
+      );
+      _structureChanges.add(target);
+    }
+  }
+
+  /// Active containing node of [target] corresponding to [nodeId] of
+  /// [space]: the permanent root for a root, else the node linked to the
+  /// same identity.
+  Future<String?> _correspondentOf(
+    InventorySpace space,
+    String nodeId,
+    InventorySpace target,
+    EnvironmentLinks links,
+  ) async {
+    if (PermanentRoots.isPermanentId(nodeId)) {
+      return (await _ensurePermanentRoot(target)).id;
+    }
+    final key = links.placeOf(space, nodeId);
+    final linkedId = key == null ? null : links.nodeFor(target, key);
+    final there = linkedId == null
+        ? null
+        : await _activeNodeIn(target, linkedId);
+    return there != null && _nodeType(there).canContain ? there.id : null;
+  }
+
+  /// Position in [target] for an object coming from [sourceNodeId] (a need
+  /// being acquired): the correspondent of its nearest structure that has
+  /// one, by identity, never by name alone (ENV-03/04).
+  Future<String?> correspondingPosition(
+    String sourceNodeId,
+    InventorySpace target,
+  ) => _run(() async {
+    final source = await _findNode(sourceNodeId);
+    if (source == null) return null;
+    final space = InventorySpace.parse(source.space);
+    final links = await _readEnvironmentLinks();
+    final seen = <String>{};
+    var cursor = source.parentId;
+    while (cursor != null &&
+        seen.add(cursor) &&
+        !PermanentRoots.isPermanentId(cursor)) {
+      final there = await _correspondentOf(space, cursor, target, links);
+      if (there != null) return there;
+      cursor = (await _findNode(cursor))?.parentId;
+    }
+    return null;
+  });
+
+  /// C2 realignment: the Biens element of a realigned flat Stock node, if
+  /// still untouched, is placed under the Biens node of its parent place
+  /// with the nature of the Stock node.
+  Future<void> _alignFlatGoodsCounterpart(String stockNodeId) async {
+    final links = await _readEnvironmentLinks();
+    final placeId = links.placeOf(InventorySpace.stock, stockNodeId);
+    final place = placeId == null ? null : EnvironmentCatalog.byId(placeId);
+    final stockNode = await _activeNodeIn(InventorySpace.stock, stockNodeId);
+    final goodsId = placeId == null
+        ? null
+        : links.nodeFor(InventorySpace.goods, placeId);
+    final goods = goodsId == null
+        ? null
+        : await _activeNodeIn(InventorySpace.goods, goodsId);
+    if (place == null || stockNode == null || goods == null) return;
+    final parentPlace = place.parent;
+    final parentGoodsId = parentPlace == null
+        ? null
+        : links.nodeFor(InventorySpace.goods, parentPlace);
+    final parentId = parentPlace == null
+        ? PermanentRoots.goodsId
+        : parentGoodsId == null
+        ? null
+        : (await _activeNodeIn(InventorySpace.goods, parentGoodsId))?.id;
+    if (parentId == null) return;
+    await _alignFlatBaseNode(
+      InventorySpace.goods,
+      place,
+      goods,
+      parentId: parentId,
+      type: _nodeType(stockNode),
+    );
+  }
+
+  Future<Node?> _activeNodeIn(InventorySpace space, String nodeId) =>
+      (_db.select(_db.nodes)..where(
+            (n) =>
+                n.id.equals(nodeId) &
+                n.space.equals(space.storageValue) &
+                n.status.equals(NodeStatus.active.storageValue),
+          ))
+          .getSingleOrNull();
+
+  /// Active nodes directly under [parentId] with their nature, as the
+  /// constitution rule reads them (ENV-02/03).
+  Future<List<({String id, String name, NodeType type})>> _childrenUnder(
+    InventorySpace space,
+    String parentId,
+  ) async {
+    final rows =
+        await (_db.select(_db.nodes)..where(
+              (n) =>
+                  n.space.equals(space.storageValue) &
+                  n.parentId.equals(parentId) &
+                  n.status.equals(NodeStatus.active.storageValue),
+            ))
+            .get();
+    return [
+      for (final row in rows)
+        if (!SystemLocations.isProtectedId(row.id))
+          (id: row.id, name: row.name, type: _nodeType(row)),
+    ];
+  }
+
+  Future<EnvironmentLinks> _readEnvironmentLinks() async {
+    final row = await (_db.select(
+      _db.appPreferences,
+    )..where((t) => t.key.equals(EnvironmentLinks.key))).getSingleOrNull();
+    return EnvironmentLinks.parse(row?.value);
+  }
+
+  Future<void> _writeEnvironmentLinks(EnvironmentLinks links) => _db
+      .into(_db.appPreferences)
+      .insertOnConflictUpdate(
+        AppPreferencesCompanion.insert(
+          key: EnvironmentLinks.key,
+          value: links.serialize(),
+        ),
+      );
+
+  /// Active nodes of [space] standing for a catalogue place: node id →
+  /// place id, the identity destination assistance relies on (ENV-04).
+  Future<Map<String, String>> placeOfLinkedNodes(InventorySpace space) =>
+      _run(() async {
+        final links = await _readEnvironmentLinks();
+        final result = <String, String>{};
+        for (final MapEntry(key: placeId, value: nodeId)
+            in links.of(space).entries) {
+          if (EnvironmentCatalog.byId(placeId) != null &&
+              await _activeNodeIn(space, nodeId) != null) {
+            result[nodeId] = placeId;
+          }
+        }
+        return result;
+      });
+
+  /// Confirmed structures whose correspondent in another space waits for
+  /// the user (ENV-03): several candidates bear their name there, a node of
+  /// another nature does, or their goods name is already taken in Biens.
+  /// Structures waiting only behind such a one, or below a correspondent
+  /// the user deleted, are not listed.
+  Future<List<({InventorySpace space, String name})>>
+  pendingCorrespondences() => _run(() async {
+    final links = await _readEnvironmentLinks();
+    final pending = <({InventorySpace space, String name})>[];
+    for (final space in InventorySpace.values) {
+      for (final MapEntry(:key, value: nodeId) in links.of(space).entries) {
+        if (_unconfirmed.contains(nodeId)) continue;
+        final node = await _activeNodeIn(space, nodeId);
+        if (node == null || !_nodeType(node).canContain) continue;
+        for (final target in InventorySpace.values) {
+          if (target == space || links.nodeFor(target, key) != null) {
+            continue;
+          }
+          final parentId = node.parentId == null
+              ? null
+              : await _correspondentOf(space, node.parentId!, target, links);
+          if (parentId == null) continue;
+          final place = _correspondingPlace(key, node, space, target);
+          final blocked = switch (EnvironmentConstitution.resolve(
+            place: place,
+            space: target,
+            links: links,
+            candidates: await _childrenUnder(target, parentId),
+          )) {
+            PlaceAmbiguous() => true,
+            PlaceToCreate() =>
+              _isGoodsNameUniquenessSubject(target, place.type) &&
+                  await _findGoodsNameConflict(
+                        InventoryName.normalizeForStorage(place.name),
+                      ) !=
+                      null,
+            _ => false,
+          };
+          final entry = (space: target, name: place.name);
+          if (blocked && !pending.contains(entry)) pending.add(entry);
+        }
+      }
+    }
+    return pending;
+  });
+
+  /// Node of a base structure, created without its fiche: flagged
+  /// unconsulted (DON-06) and unconfirmed (ENV-06), named for [space], of
+  /// [type] (by default the place's nature) with the defaults of that
+  /// nature (a goods container in Biens: quantity 1, no valuation, no
+  /// objective).
+  Future<String> _insertBaseNode(
+    CataloguePlace place,
+    InventorySpace space,
+    String parentId, {
+    NodeType? type,
+    int? siblingOrder,
+  }) async {
+    final inventoryId = await _requireInventoryId();
+    await _requireValidParent(parentId, inventoryId, childSpace: space);
+    final nature = type ?? place.type;
+    final id = _generateId();
+    final now = _timestamp();
+    final order =
+        siblingOrder ??
+        await _nextSiblingOrder(
+          inventoryId: inventoryId,
+          space: space,
+          parentId: parentId,
+        );
+    await _db
+        .into(_db.nodes)
+        .insert(
+          NodesCompanion.insert(
+            id: id,
+            inventoryId: inventoryId,
+            parentId: Value(parentId),
+            space: Value(space.storageValue),
+            name: InventoryName.normalizeForStorage(place.nameIn(space)),
+            nodeType: nature.storageValue,
+            quantity: Value(
+              space == InventorySpace.goods && nature.isItem
+                  ? defaultItemQuantity
+                  : null,
+            ),
+            condition: const Value(null),
+            valueMode: const Value(null),
+            financialValueCents: const Value(null),
+            sentimentalValue: const Value(null),
+            siblingOrder: Value(order),
+            objective: Value(ItemObjective.none.storageValue),
+            awaitingSheetConsultation: const Value(true),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    _unconfirmed.add(id);
+    await _writeUnconfirmed();
+    _structureChanges.add(space);
+    return id;
+  }
+
+  /// Whether the user has created anything (first-use orientation, ENV-01).
+  Future<bool> hasUserContent() => _run(() async {
+    final node =
+        await (_db.select(_db.nodes)
+              ..where(
+                (n) => n.id.isNotIn([
+                  PermanentRoots.goodsId,
+                  PermanentRoots.stockId,
+                  PermanentRoots.toBuyId,
+                  SystemLocations.unfiledGoodsId,
+                ]),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (node != null) return true;
+    final action = await (_db.select(
+      _db.inventoryActions,
+    )..limit(1)).getSingleOrNull();
+    return action != null;
+  });
+
   Future<InventoryNode> _ensureUnfiledGoodsLocation() async {
     await _ensurePermanentRoot(InventorySpace.goods);
-    final existing = await (_db.select(
-      _db.nodes,
-    )..where((n) => n.id.equals(SystemLocations.unfiledGoodsId)))
-        .getSingleOrNull();
+    final existing =
+        await (_db.select(_db.nodes)
+              ..where((n) => n.id.equals(SystemLocations.unfiledGoodsId)))
+            .getSingleOrNull();
     if (existing != null) {
       // Keep system invariants without touching user children.
       await _writeNode(
@@ -2006,10 +3191,7 @@ LIMIT ?
         continue;
       }
       if (row.siblingOrder != next) {
-        await _writeNode(
-          row.id,
-          NodesCompanion(siblingOrder: Value(next)),
-        );
+        await _writeNode(row.id, NodesCompanion(siblingOrder: Value(next)));
       }
       next += 1;
     }
@@ -2035,10 +3217,7 @@ LIMIT ?
           parentId: const Value(null),
         ),
       );
-      return (
-        node: _toNode(await _requireNode(nodeId)),
-        schedule: schedule,
-      );
+      return (node: _toNode(await _requireNode(nodeId)), schedule: schedule);
     });
     await _emitReminderSchedule(outcome.schedule);
     return outcome.node;
@@ -2049,7 +3228,9 @@ LIMIT ?
   Future<List<String>> deleteNodePermanently(String nodeId) async {
     final outcome = await _run(() async {
       if (PermanentRoots.isPermanentId(nodeId)) {
-        throw const InventoryException(InventoryErrorCode.permanentRootProtected);
+        throw const InventoryException(
+          InventoryErrorCode.permanentRootProtected,
+        );
       }
       if (SystemLocations.isSystemId(nodeId)) {
         throw const InventoryException(
@@ -2064,6 +3245,7 @@ LIMIT ?
       final paths = [for (final doc in docs) doc.relPath];
       final schedule = await _deleteReminderForNodeId(nodeId);
       await (_db.delete(_db.nodes)..where((row) => row.id.equals(nodeId))).go();
+      if (_unconfirmed.remove(nodeId)) await _writeUnconfirmed();
       return (paths: paths, schedule: schedule);
     });
     await _emitReminderSchedule(outcome.schedule);
@@ -2122,26 +3304,37 @@ LIMIT ?
   ///
   /// [awaitingSheetConsultation] defaults to false (fiche Action presented).
   /// Pass true for rapid / sister creations without a full sheet (V4-ACT-05 §3.8).
+  /// [reminder] activates the action's reminder in the same transaction
+  /// (FIC-04); null creates no reminder.
   Future<InventoryAction> createAction({
     required String targetNodeId,
     required String title,
     ActionOrigin origin = ActionOrigin.manual,
     String? notes,
     bool awaitingSheetConsultation = false,
-  }) => _run(() async {
-    await _requireAdmissibleActionTarget(targetNodeId);
-    if (origin != ActionOrigin.manual) {
-      final existing = await _findActionByOrigin(targetNodeId, origin);
-      if (existing != null) return _toAction(existing);
-    }
-    return _insertAction(
-      targetNodeId: targetNodeId,
-      title: title,
-      origin: origin,
-      notes: notes,
-      awaitingSheetConsultation: awaitingSheetConsultation,
-    );
-  });
+    ActionReminderDraft? reminder,
+  }) async {
+    final outcome = await _run(() async {
+      await _requireAdmissibleActionTarget(targetNodeId);
+      if (origin != ActionOrigin.manual) {
+        final existing = await _findActionByOrigin(targetNodeId, origin);
+        if (existing != null) {
+          return (action: _toAction(existing), schedule: null);
+        }
+      }
+      final action = await _insertAction(
+        targetNodeId: targetNodeId,
+        title: title,
+        origin: origin,
+        notes: notes,
+        awaitingSheetConsultation: awaitingSheetConsultation,
+      );
+      final schedule = await _writeActionReminderDraft(action.id, reminder);
+      return (action: action, schedule: schedule);
+    });
+    await _emitReminderSchedule(outcome.schedule);
+    return outcome.action;
+  }
 
   /// Creates a goods context node and a manual action in one transaction.
   ///
@@ -2189,35 +3382,48 @@ LIMIT ?
     required String actionTitle,
     String? actionNotes,
     bool actionAwaitingSheetConsultation = false,
-  }) => _run(() async {
-    final resolvedParent =
-        parentId ?? (await _ensureUnfiledGoodsLocation()).id;
-    final node = await _createGoodsContextNode(
-      name: goodsName,
-      type: NodeType.item,
-      parentId: resolvedParent,
-      awaitingSheetConsultation: true,
-    );
-    final action = await _insertAction(
-      targetNodeId: node.id,
-      title: actionTitle,
-      origin: ActionOrigin.manual,
-      notes: actionNotes,
-      awaitingSheetConsultation: actionAwaitingSheetConsultation,
-    );
-    return (node: node, action: action);
-  });
+    ActionReminderDraft? reminder,
+  }) async {
+    final outcome = await _run(() async {
+      final resolvedParent =
+          parentId ?? (await _ensureUnfiledGoodsLocation()).id;
+      final node = await _createGoodsContextNode(
+        name: goodsName,
+        type: NodeType.item,
+        parentId: resolvedParent,
+        awaitingSheetConsultation: true,
+      );
+      final action = await _insertAction(
+        targetNodeId: node.id,
+        title: actionTitle,
+        origin: ActionOrigin.manual,
+        notes: actionNotes,
+        awaitingSheetConsultation: actionAwaitingSheetConsultation,
+      );
+      final schedule = await _writeActionReminderDraft(action.id, reminder);
+      return (node: node, action: action, schedule: schedule);
+    });
+    await _emitReminderSchedule(outcome.schedule);
+    return (node: outcome.node, action: outcome.action);
+  }
 
   Future<InventoryAction> renameAction(String actionId, String title) =>
       updateAction(actionId, title: title);
 
   /// Updates title and/or optional notes (V4-05-C4). Pass [clearNotes] to remove.
+  /// [reminder] creates or reconfigures the action's reminder, and
+  /// [removeReminder] deletes it, in the same transaction (FIC-04).
   Future<InventoryAction> updateAction(
     String actionId, {
     String? title,
     String? notes,
     bool clearNotes = false,
+    ActionReminderDraft? reminder,
+    bool removeReminder = false,
   }) async {
+    if (removeReminder && reminder != null) {
+      throw ArgumentError('reminder and removeReminder are exclusive');
+    }
     final outcome = await _run(() async {
       final row = await _requireAction(actionId);
       final now = _timestamp();
@@ -2240,13 +3446,21 @@ LIMIT ?
       await (_db.update(
         _db.inventoryActions,
       )..where((action) => action.id.equals(actionId))).write(companion);
+      final reminderSchedule = removeReminder
+          ? await _deleteActionReminder(actionId)
+          : await _writeActionReminderDraft(actionId, reminder);
+      if (reminderSchedule != null) {
+        return (
+          action: _toAction(await _requireAction(actionId)),
+          schedule: reminderSchedule,
+        );
+      }
       final updated = _toAction(await _requireAction(actionId));
       ReminderScheduleRequest? schedule;
       if (title != null) {
-        final reminder =
-            await (_db.select(_db.reminders)
-                  ..where((r) => r.actionId.equals(actionId)))
-                .getSingleOrNull();
+        final reminder = await (_db.select(
+          _db.reminders,
+        )..where((r) => r.actionId.equals(actionId))).getSingleOrNull();
         if (reminder != null && reminder.enabled) {
           // Content-only OS refresh; timing still derived from unchanged métier fields.
           schedule = ReminderScheduleRequest(reconcileIds: [reminder.id]);
@@ -2331,6 +3545,8 @@ LIMIT ?
             updatedAt: now,
           ),
         );
+    await _confirmBranch(parentId);
+    await _propagate(type.canContain ? id : parentId);
     return _toNode(await _requireNode(id));
   }
 
@@ -2383,25 +3599,25 @@ LIMIT ?
         final conflict = await _findActionByOrigin(nodeId, nextOrigin);
         if (conflict != null && conflict.id != existing.id) {
           cancelIds.addAll(await _reminderIdsForAction(conflict.id));
-          await (_db.delete(_db.inventoryActions)
-                ..where((row) => row.id.equals(conflict.id)))
-              .go();
+          await (_db.delete(
+            _db.inventoryActions,
+          )..where((row) => row.id.equals(conflict.id))).go();
         }
         final now = _timestamp();
-        await (_db.update(_db.inventoryActions)
-              ..where((row) => row.id.equals(existing.id)))
-            .write(
-              InventoryActionsCompanion(
-                origin: Value(nextOrigin.storageValue),
-                title: Value(
-                  InventoryName.normalizeForStorage(
-                    _titleForObjective(next),
-                    existingStored: existing.title,
-                  ),
-                ),
-                updatedAt: Value(now),
+        await (_db.update(
+          _db.inventoryActions,
+        )..where((row) => row.id.equals(existing.id))).write(
+          InventoryActionsCompanion(
+            origin: Value(nextOrigin.storageValue),
+            title: Value(
+              InventoryName.normalizeForStorage(
+                _titleForObjective(next),
+                existingStored: existing.title,
               ),
-            );
+            ),
+            updatedAt: Value(now),
+          ),
+        );
         final reconcileIds = await _reminderIdsForAction(
           existing.id,
           enabledOnly: true,
@@ -2550,6 +3766,24 @@ LIMIT ?
     }
   }
 
+  /// Whether [node] is or holds a product: locations and containers alone
+  /// are structure, not a use (ENV-03).
+  Future<bool> _holdsProduct(Node node) async {
+    if (_nodeType(node) == NodeType.item) return true;
+    final ids = await _subtreeNodeIds(node.id);
+    if (ids.length == 1) return false;
+    final content =
+        await (_db.select(_db.nodes)
+              ..where(
+                (n) =>
+                    n.id.isIn(ids) &
+                    n.nodeType.equals(NodeType.item.storageValue),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    return content != null;
+  }
+
   Future<List<String>> _subtreeNodeIds(String rootId) async {
     final ids = <String>[rootId];
     final queue = <String>[rootId];
@@ -2612,12 +3846,13 @@ LIMIT ?
 
   // --- Reminders (V4-04) ---------------------------------------------------
 
-  Future<InventoryReminder?> getReminderForNode(String nodeId) => _run(() async {
-    final row = await (_db.select(
-      _db.reminders,
-    )..where((r) => r.nodeId.equals(nodeId))).getSingleOrNull();
-    return row == null ? null : _toReminder(row);
-  });
+  Future<InventoryReminder?> getReminderForNode(String nodeId) =>
+      _run(() async {
+        final row = await (_db.select(
+          _db.reminders,
+        )..where((r) => r.nodeId.equals(nodeId))).getSingleOrNull();
+        return row == null ? null : _toReminder(row);
+      });
 
   Future<InventoryReminder?> getReminderForAction(String actionId) =>
       _run(() async {
@@ -2688,22 +3923,13 @@ LIMIT ?
       final entry = await _bellEntryFor(reminder, occurrenceDue: occurrence);
       if (entry != null) out.add(entry);
     }
-    out.sort((a, b) {
-      final aToday =
-          ReminderPolicy.drawerOccurrenceAgeDays(
-            occurrenceDue: a.occurrenceDue,
-            now: now,
-          ) ==
-          0;
-      final bToday =
-          ReminderPolicy.drawerOccurrenceAgeDays(
-            occurrenceDue: b.occurrenceDue,
-            now: now,
-          ) ==
-          0;
-      if (aToday != bToday) return aToday ? -1 : 1;
-      return b.occurrenceDue.compareTo(a.occurrenceDue);
-    });
+    out.sort(
+      (a, b) => ReminderPolicy.compareDrawerOccurrences(
+        a.occurrenceDue,
+        b.occurrenceDue,
+        now: now,
+      ),
+    );
     return List.unmodifiable(out);
   });
 
@@ -2711,10 +3937,9 @@ LIMIT ?
   Future<ReminderNotificationPresentation?> reminderNotificationPresentation(
     String reminderId,
   ) => _run(() async {
-    final row =
-        await (_db.select(_db.reminders)
-              ..where((r) => r.id.equals(reminderId)))
-            .getSingleOrNull();
+    final row = await (_db.select(
+      _db.reminders,
+    )..where((r) => r.id.equals(reminderId))).getSingleOrNull();
     if (row == null) return null;
     final reminder = _toReminder(row);
     final schedulable = await _isReminderEffectivelySchedulable(row.id);
@@ -2749,10 +3974,9 @@ LIMIT ?
   /// Leave-by-age (former J3) is no longer a membership transition (V4-RAP-04-C2).
   Future<DateTime?> nextBellRelevanceTransitionAt() => _run(() async {
     final inventoryId = await _requireInventoryId();
-    final rows =
-        await (_db.select(_db.reminders)
-              ..where((r) => r.inventoryId.equals(inventoryId)))
-            .get();
+    final rows = await (_db.select(
+      _db.reminders,
+    )..where((r) => r.inventoryId.equals(inventoryId))).get();
     final now = _clock();
     DateTime? soonest;
     void consider(DateTime? candidate) {
@@ -2898,40 +4122,86 @@ LIMIT ?
   }) async {
     final outcome = await _run(() async {
       await _requireAction(actionId);
-      final existing = await (_db.select(
-        _db.reminders,
-      )..where((r) => r.actionId.equals(actionId))).getSingleOrNull();
-      if (existing == null) {
-        final created = await _insertReminder(
-          nodeId: null,
-          actionId: actionId,
-          intervalDays: intervalDays ?? ReminderDefaults.initialIntervalDays,
-          enabled: enabled ?? true,
-          reminderHour: reminderHour ?? ReminderDefaults.morningHour,
-          reminderMinute: reminderMinute ?? ReminderDefaults.morningMinute,
-        );
-        return (
-          reminder: created,
-          schedule: ReminderScheduleRequest(reconcileIds: [created.id]),
-        );
-      }
-      final updated = await _mutateReminderRow(
-        existing,
+      return _writeActionReminder(
+        actionId,
         intervalDays: intervalDays,
         enabled: enabled,
         reminderHour: reminderHour,
         reminderMinute: reminderMinute,
       );
-      return (
-        reminder: updated,
-        schedule: ReminderScheduleRequest(
-          reconcileIds: updated.enabled ? [updated.id] : const [],
-          cancelIds: updated.enabled ? const [] : [updated.id],
-        ),
-      );
     });
     await _emitReminderSchedule(outcome.schedule);
     return outcome.reminder;
+  }
+
+  /// Creates or updates the action's reminder inside the caller's
+  /// transaction; the returned request is emitted after commit.
+  Future<({InventoryReminder reminder, ReminderScheduleRequest schedule})>
+  _writeActionReminder(
+    String actionId, {
+    int? intervalDays,
+    bool? enabled,
+    int? reminderHour,
+    int? reminderMinute,
+  }) async {
+    final existing = await (_db.select(
+      _db.reminders,
+    )..where((r) => r.actionId.equals(actionId))).getSingleOrNull();
+    if (existing == null) {
+      final created = await _insertReminder(
+        nodeId: null,
+        actionId: actionId,
+        intervalDays: intervalDays ?? ReminderDefaults.initialIntervalDays,
+        enabled: enabled ?? true,
+        reminderHour: reminderHour ?? ReminderDefaults.morningHour,
+        reminderMinute: reminderMinute ?? ReminderDefaults.morningMinute,
+      );
+      return (
+        reminder: created,
+        schedule: ReminderScheduleRequest(reconcileIds: [created.id]),
+      );
+    }
+    final updated = await _mutateReminderRow(
+      existing,
+      intervalDays: intervalDays,
+      enabled: enabled,
+      reminderHour: reminderHour,
+      reminderMinute: reminderMinute,
+    );
+    return (
+      reminder: updated,
+      schedule: ReminderScheduleRequest(
+        reconcileIds: updated.enabled ? [updated.id] : const [],
+        cancelIds: updated.enabled ? const [] : [updated.id],
+      ),
+    );
+  }
+
+  Future<ReminderScheduleRequest?> _deleteActionReminder(
+    String actionId,
+  ) async {
+    final existing = await (_db.select(
+      _db.reminders,
+    )..where((r) => r.actionId.equals(actionId))).getSingleOrNull();
+    if (existing == null) return null;
+    await (_db.delete(
+      _db.reminders,
+    )..where((r) => r.id.equals(existing.id))).go();
+    return ReminderScheduleRequest(cancelIds: [existing.id]);
+  }
+
+  Future<ReminderScheduleRequest?> _writeActionReminderDraft(
+    String actionId,
+    ActionReminderDraft? draft,
+  ) async {
+    if (draft == null) return null;
+    final written = await _writeActionReminder(
+      actionId,
+      intervalDays: draft.intervalDays,
+      reminderHour: draft.reminderHour,
+      reminderMinute: draft.reminderMinute,
+    );
+    return written.schedule;
   }
 
   Future<InventoryReminder> setReminderInterval(
@@ -2941,10 +4211,7 @@ LIMIT ?
     final outcome = await _run(() async {
       final row = await _requireReminder(reminderId);
       _requireConfigurableReminder(row);
-      final updated = await _mutateReminderRow(
-        row,
-        intervalDays: intervalDays,
-      );
+      final updated = await _mutateReminderRow(row, intervalDays: intervalDays);
       return (
         reminder: updated,
         schedule: ReminderScheduleRequest(
@@ -3002,7 +4269,9 @@ LIMIT ?
       final row = await _requireReminder(reminderId);
       _requireConfigurableReminder(row);
       if (!row.enabled) {
-        throw const InventoryException(InventoryErrorCode.invalidReminderTarget);
+        throw const InventoryException(
+          InventoryErrorCode.invalidReminderTarget,
+        );
       }
       final until = ReminderPolicy.snoozeUntilFromMinutes(
         now: _clock(),
@@ -3050,17 +4319,11 @@ LIMIT ?
         minute: reminder.reminderMinute,
       );
       if (occurrence == null) {
-        return (
-          reminder: reminder,
-          schedule: const ReminderScheduleRequest(),
-        );
+        return (reminder: reminder, schedule: const ReminderScheduleRequest());
       }
       final ack = reminder.acknowledgedOccurrenceAt;
       if (ack != null && !occurrence.isAfter(ack)) {
-        return (
-          reminder: reminder,
-          schedule: const ReminderScheduleRequest(),
-        );
+        return (reminder: reminder, schedule: const ReminderScheduleRequest());
       }
       final stamp = _timestamp();
       await (_db.update(
@@ -3102,17 +4365,22 @@ LIMIT ?
       final row = await _requireReminder(reminderId);
       _requireConfigurableReminder(row);
       if (!row.enabled) {
-        throw const InventoryException(InventoryErrorCode.invalidReminderTarget);
+        throw const InventoryException(
+          InventoryErrorCode.invalidReminderTarget,
+        );
       }
       final now = _clock();
-      final localUntil =
-          snoozeUntil.isUtc ? snoozeUntil.toLocal() : snoozeUntil;
+      final localUntil = snoozeUntil.isUtc
+          ? snoozeUntil.toLocal()
+          : snoozeUntil;
       final localNow = now.isUtc ? now.toLocal() : now;
       if (localUntil.year != localNow.year ||
           localUntil.month != localNow.month ||
           localUntil.day != localNow.day ||
           !localUntil.isAfter(localNow)) {
-        throw const InventoryException(InventoryErrorCode.invalidReminderSnooze);
+        throw const InventoryException(
+          InventoryErrorCode.invalidReminderSnooze,
+        );
       }
       final stamp = _timestamp();
       await (_db.update(
@@ -3204,14 +4472,14 @@ LIMIT ?
     return ReminderScheduleRequest(cancelIds: [reminder.id]);
   }
 
-  Future<ReminderScheduleRequest?> _deleteReminderForNodeId(String nodeId) async {
+  Future<ReminderScheduleRequest?> _deleteReminderForNodeId(
+    String nodeId,
+  ) async {
     final row = await (_db.select(
       _db.reminders,
     )..where((r) => r.nodeId.equals(nodeId))).getSingleOrNull();
     if (row == null) return null;
-    await (_db.delete(
-      _db.reminders,
-    )..where((r) => r.id.equals(row.id))).go();
+    await (_db.delete(_db.reminders)..where((r) => r.id.equals(row.id))).go();
     return ReminderScheduleRequest(cancelIds: [row.id]);
   }
 
@@ -3228,7 +4496,9 @@ LIMIT ?
         reminderHour > 23 ||
         reminderMinute < 0 ||
         reminderMinute > 59) {
-      throw const InventoryException(InventoryErrorCode.invalidReminderInterval);
+      throw const InventoryException(
+        InventoryErrorCode.invalidReminderInterval,
+      );
     }
     if ((nodeId == null) == (actionId == null)) {
       throw const InventoryException(InventoryErrorCode.invalidReminderTarget);
@@ -3239,14 +4509,18 @@ LIMIT ?
         _db.reminders,
       )..where((r) => r.nodeId.equals(nodeId))).getSingleOrNull();
       if (clash != null) {
-        throw const InventoryException(InventoryErrorCode.reminderAlreadyExists);
+        throw const InventoryException(
+          InventoryErrorCode.reminderAlreadyExists,
+        );
       }
     } else {
       final clash = await (_db.select(
         _db.reminders,
       )..where((r) => r.actionId.equals(actionId!))).getSingleOrNull();
       if (clash != null) {
-        throw const InventoryException(InventoryErrorCode.reminderAlreadyExists);
+        throw const InventoryException(
+          InventoryErrorCode.reminderAlreadyExists,
+        );
       }
     }
     final id = _generateId();
@@ -3288,7 +4562,9 @@ LIMIT ?
         nextHour > 23 ||
         nextMinute < 0 ||
         nextMinute > 59) {
-      throw const InventoryException(InventoryErrorCode.invalidReminderInterval);
+      throw const InventoryException(
+        InventoryErrorCode.invalidReminderInterval,
+      );
     }
     final nextEnabled = enabled ?? row.enabled;
     final intervalChanged = nextInterval != row.intervalDays;
@@ -3299,9 +4575,7 @@ LIMIT ?
     final resetAnchor = intervalChanged || reactivating;
     final nowClock = _clock();
     final now = _timestamp();
-    await (_db.update(
-      _db.reminders,
-    )..where((r) => r.id.equals(row.id))).write(
+    await (_db.update(_db.reminders)..where((r) => r.id.equals(row.id))).write(
       RemindersCompanion(
         intervalDays: Value(nextInterval),
         enabled: Value(nextEnabled),
@@ -3361,8 +4635,7 @@ LIMIT ?
       final target = await (_db.select(
         _db.nodes,
       )..where((n) => n.id.equals(action.targetNodeId))).getSingleOrNull();
-      return target != null &&
-          target.status == NodeStatus.active.storageValue;
+      return target != null && target.status == NodeStatus.active.storageValue;
     }
     final node = await (_db.select(
       _db.nodes,
@@ -3484,10 +4757,7 @@ LIMIT ?
       order += 1;
       await _writeNode(
         orphan.id,
-        NodesCompanion(
-          parentId: Value(rootId),
-          siblingOrder: Value(order),
-        ),
+        NodesCompanion(parentId: Value(rootId), siblingOrder: Value(order)),
       );
     }
 
@@ -3516,7 +4786,12 @@ LIMIT ?
   Future<List<String>> syncNodeDocuments(
     String nodeId, {
     required List<NodeDocumentWrite> documents,
-  }) => _run(() async {
+  }) => _run(() => _writeNodeDocuments(nodeId, documents));
+
+  Future<List<String>> _writeNodeDocuments(
+    String nodeId,
+    List<NodeDocumentWrite> documents,
+  ) async {
     final node = await _requireActiveItem(nodeId);
     if (InventorySpace.parse(node.space) != InventorySpace.goods) {
       throw const InventoryException(InventoryErrorCode.requiresItem);
@@ -3528,6 +4803,10 @@ LIMIT ?
         if (doc.existingId != null) doc.existingId!,
     };
     final removedPaths = <String>[];
+    if (existing.length != keepIds.length ||
+        documents.any((doc) => doc.existingId == null)) {
+      await _confirmBranch(nodeId);
+    }
     for (final row in existing) {
       if (!keepIds.contains(row.id)) {
         removedPaths.add(row.relPath);
@@ -3547,11 +4826,9 @@ LIMIT ?
           throw const InventoryException(InventoryErrorCode.nodeNotFound);
         }
         if (row.sortIndex != i) {
-          await (_db.update(
-            _db.nodeDocuments,
-          )..where((doc) => doc.id.equals(existingId))).write(
-            NodeDocumentsCompanion(sortIndex: Value(i)),
-          );
+          await (_db.update(_db.nodeDocuments)
+                ..where((doc) => doc.id.equals(existingId)))
+              .write(NodeDocumentsCompanion(sortIndex: Value(i)));
         }
         continue;
       }
@@ -3572,16 +4849,14 @@ LIMIT ?
           );
     }
     return removedPaths;
-  });
+  }
 
   Future<List<NodeDocumentRow>> _documentRowsForNode(String nodeId) {
     return (_db.select(_db.nodeDocuments)
           ..where((doc) => doc.nodeId.equals(nodeId))
           ..orderBy([
-            (doc) => OrderingTerm(
-              expression: doc.sortIndex,
-              mode: OrderingMode.asc,
-            ),
+            (doc) =>
+                OrderingTerm(expression: doc.sortIndex, mode: OrderingMode.asc),
             (doc) => OrderingTerm(expression: doc.createdAt),
           ]))
         .get();
@@ -3603,8 +4878,15 @@ LIMIT ?
   // Transaction and error boundary.
 
   Future<T> _run<T>(Future<T> Function() action) async {
+    _runDepth++;
+    var committed = false;
     try {
-      return await _db.transaction(action);
+      final result = await _db.transaction(() async {
+        await _loadUnconfirmed();
+        return action();
+      });
+      committed = true;
+      return result;
     } on InventoryException {
       rethrow;
     } on DriftRemoteException catch (error) {
@@ -3614,6 +4896,13 @@ LIMIT ?
       throw _mapSqliteException(error);
     } on CouldNotRollBackException catch (error) {
       throw InventoryException(InventoryErrorCode.storageFailure, cause: error);
+    } finally {
+      _runDepth--;
+      if (_runDepth == 0) {
+        final spaces = {..._structureChanges};
+        _structureChanges.clear();
+        if (committed && spaces.isNotEmpty) onStructureChanged?.call(spaces);
+      }
     }
   }
 
@@ -3776,10 +5065,33 @@ LIMIT ?
     }
   }
 
-  Future<void> _writeNode(String nodeId, NodesCompanion changes) =>
-      (_db.update(_db.nodes)..where((node) => node.id.equals(nodeId))).write(
-        changes.copyWith(updatedAt: Value(_timestamp())),
-      );
+  /// Every node update goes through here. Unless [confirms] is false (the
+  /// constitution and the propagation themselves), an effective change
+  /// confirms the node and its ancestors, a new parent confirms the
+  /// receiving branch (ENV-06), and a structure is propagated with its
+  /// unconfirmed correspondents following it (ENV-03).
+  Future<void> _writeNode(
+    String nodeId,
+    NodesCompanion changes, {
+    bool confirms = true,
+  }) async {
+    final before = confirms ? await _findNode(nodeId) : null;
+    await (_db.update(_db.nodes)..where((node) => node.id.equals(nodeId)))
+        .write(changes.copyWith(updatedAt: Value(_timestamp())));
+    if (before == null) return;
+    final after = await _requireNode(nodeId);
+    if (!_isEffectiveChange(before, after)) return;
+    final newParentId = after.parentId;
+    final moved = newParentId != null && newParentId != before.parentId;
+    if (moved) await _confirmBranch(newParentId);
+    if (_unconfirmed.contains(nodeId)) await _confirmBranch(nodeId);
+    if (after.status != NodeStatus.active.storageValue) return;
+    if (moved) await _propagate(newParentId);
+    if (_nodeType(before).canContain || _nodeType(after).canContain) {
+      await _followCorrespondents(before, after);
+      await _propagate(nodeId);
+    }
+  }
 
   static String? _normalizeOptional(String? value) {
     final normalized = value?.trim();
@@ -3851,10 +5163,11 @@ LIMIT ?
   static NodeType _nodeType(Node node) =>
       _parse(NodeType.values, (type) => type.storageValue, node.nodeType);
 
-  static InventoryNode _toNode(Node node) {
+  InventoryNode _toNode(Node node) {
     final type = _nodeType(node);
     final space = InventorySpace.parse(node.space);
-    final isStockProduct = space == InventorySpace.stock && type == NodeType.item;
+    final isStockProduct =
+        space == InventorySpace.stock && type == NodeType.item;
     final isToBuyNeed = space == InventorySpace.toBuy && type == NodeType.item;
     final carriesQuantity =
         ((space == InventorySpace.goods || space == InventorySpace.toBuy) &&
@@ -3917,9 +5230,9 @@ LIMIT ?
       createdAt: _parseDate(node.createdAt),
       updatedAt: _parseDate(node.updatedAt),
       awaitingSheetConsultation: node.awaitingSheetConsultation,
+      awaitingConfirmation: _unconfirmed.contains(node.id),
     );
   }
-
 
   static void _validateGoodsAdvanced({
     String? purchaseDate,
@@ -3929,7 +5242,9 @@ LIMIT ?
       throw const InventoryException(InventoryErrorCode.invalidFinancialValue);
     }
     if (purchaseDate != null) {
-      final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(purchaseDate);
+      final match = RegExp(
+        r'^(\d{4})-(\d{2})-(\d{2})$',
+      ).firstMatch(purchaseDate);
       if (match == null) {
         throw const InventoryException(InventoryErrorCode.invalidStoredData);
       }

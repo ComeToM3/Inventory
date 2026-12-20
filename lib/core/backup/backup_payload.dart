@@ -101,7 +101,10 @@ abstract final class BackupPayload {
 
     final normalizedNodes = [
       for (final node in nodes)
-        normalizeLegacyNode(Map<String, Object?>.from(node)),
+        normalizeLegacyNode(
+          Map<String, Object?>.from(node),
+          dataSchemaVersion: dataSchemaVersion,
+        ),
     ];
     final snapshot = BackupSnapshot(
       inventory: inventory,
@@ -122,7 +125,14 @@ abstract final class BackupPayload {
 
   /// Maps legacy Contenant rows, clears abandoned fields, and ensures `space`.
   /// V1 backups (no `space`) and blank values become `goods`.
-  static Map<String, Object?> normalizeLegacyNode(Map<String, Object?> node) {
+  ///
+  /// A financial valuation of 0 $ is an explicit state (« aucune » ≠ 0 $) and
+  /// is kept, except in V1 payloads ([dataSchemaVersion] 1): there, 0 $ was
+  /// the creation default before DEV-17 and stands for « not valued ».
+  static Map<String, Object?> normalizeLegacyNode(
+    Map<String, Object?> node, {
+    required int dataSchemaVersion,
+  }) {
     final type = node['node_type'];
     node['description'] = null;
     if (type == 'container') {
@@ -131,7 +141,8 @@ abstract final class BackupPayload {
       node['value_mode'] = null;
       node['financial_value_cents'] = null;
       node['sentimental_value'] = null;
-    } else if (type == 'item' || type == 'item_container') {
+    } else if (dataSchemaVersion < 2 &&
+        (type == 'item' || type == 'item_container')) {
       if (node['value_mode'] == 'financial' &&
           node['financial_value_cents'] == 0) {
         node['value_mode'] = null;
@@ -446,6 +457,9 @@ abstract final class BackupPayload {
     }
   }
 
+  /// Same key as `EnvironmentPreferences.keyContexts` (application layer).
+  static const environmentContextsKey = 'environment.contexts';
+
   static BackupRestoreSummary summaryFor(
     BackupFile file,
     BackupSnapshot snapshot,
@@ -453,10 +467,15 @@ abstract final class BackupPayload {
     final withdrawn = snapshot.nodes
         .where((node) => node['status'] == 'withdrawn')
         .length;
+    String? contexts;
+    for (final row in snapshot.appPreferences) {
+      if (row['key'] == environmentContextsKey) contexts = '${row['value']}';
+    }
     return BackupRestoreSummary(
       createdAtUtc: file.header.createdAtUtc,
       nodeCount: snapshot.nodes.length,
       withdrawnCount: withdrawn,
+      environmentContexts: contexts,
     );
   }
 

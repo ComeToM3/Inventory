@@ -138,13 +138,13 @@ class _InventoryHistoryScreenState extends State<InventoryHistoryScreen> {
               return ListTile(
                 leading: InventoryGlyph.forNode(
                   item,
-                  color: InventoryColors.petroleum,
+                  color: InventoryColors.accent,
                 ),
                 title: Text(
                   inventoryDisplayName(item.name),
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: InventoryColors.petroleumDark,
+                    color: InventoryColors.strong,
                   ),
                 ),
                 subtitle: Text(

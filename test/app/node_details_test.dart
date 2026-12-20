@@ -200,6 +200,7 @@ class _EditEngine extends InventoryEngine {
     ItemObjective? objective,
     String? photoRelPath,
     String? iconKey,
+    List<NodeDocumentWrite>? documents,
   }) async {
     writeCalls++;
     await holdWrite?.future;
@@ -223,6 +224,7 @@ class _EditEngine extends InventoryEngine {
       objective: objective,
       photoRelPath: photoRelPath,
       iconKey: iconKey,
+      documents: documents,
     );
   }
 

@@ -620,12 +620,14 @@ class ActionsTreeController extends ChangeNotifier {
     String? title,
     String? notes,
     bool awaitingSheetConsultation = false,
+    ActionReminderDraft? reminder,
   }) async {
     final created = await _engine.createAction(
       targetNodeId: target.id,
       title: title ?? target.name,
       notes: notes,
       awaitingSheetConsultation: awaitingSheetConsultation,
+      reminder: reminder,
     );
     await _revealHostForTarget(target);
     await reloadActionsOnly();
@@ -641,12 +643,14 @@ class ActionsTreeController extends ChangeNotifier {
     String? parentId,
     required String actionTitle,
     String? actionNotes,
+    ActionReminderDraft? reminder,
   }) async {
     final created = await _engine.createActionWithNewSimpleGoods(
       goodsName: goodsName,
       parentId: parentId,
       actionTitle: actionTitle,
       actionNotes: actionNotes,
+      reminder: reminder,
     );
     // Full reload: new goods + « À classer » may be absent from the prior tree.
     await reload();
@@ -684,12 +688,16 @@ class ActionsTreeController extends ChangeNotifier {
     String? title,
     String? notes,
     bool clearNotes = false,
+    ActionReminderDraft? reminder,
+    bool removeReminder = false,
   }) async {
     final updated = await _engine.updateAction(
       actionId,
       title: title,
       notes: notes,
       clearNotes: clearNotes,
+      reminder: reminder,
+      removeReminder: removeReminder,
     );
     await reloadActionsOnly();
     return updated;

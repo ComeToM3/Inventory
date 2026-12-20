@@ -94,7 +94,7 @@ class _IconPickerBodyState extends State<_IconPickerBody> {
               leading: InventoryGlyph.forName(
                 name: widget.name,
                 type: widget.type,
-                color: InventoryColors.petroleum,
+                color: InventoryColors.accent,
               ),
               title: Text(
                 autoKey == null
@@ -103,7 +103,7 @@ class _IconPickerBodyState extends State<_IconPickerBody> {
               ),
               subtitle: const Text(AppStrings.iconAutomaticHelp),
               trailing: widget.currentManualKey == null
-                  ? Icon(Icons.check, color: InventoryColors.petroleum)
+                  ? Icon(Icons.check, color: InventoryColors.accent)
                   : null,
               onTap: () => Navigator.pop(context, ''),
             ),
@@ -131,7 +131,7 @@ class _IconPickerBodyState extends State<_IconPickerBody> {
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
                           color: selected
-                              ? InventoryColors.petroleum
+                              ? InventoryColors.accent
                               : InventoryColors.mintSoft,
                         ),
                       ),
@@ -139,7 +139,7 @@ class _IconPickerBodyState extends State<_IconPickerBody> {
                         child: InventoryGlyph.forKey(
                           key,
                           fallbackType: widget.type,
-                          color: InventoryColors.petroleum,
+                          color: InventoryColors.accent,
                         ),
                       ),
                     ),

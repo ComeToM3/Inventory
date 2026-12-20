@@ -1,8 +1,10 @@
 import '../core/domain/action_models.dart';
 import '../core/domain/inventory_models.dart';
+import '../core/domain/inventory_name.dart';
 import '../core/domain/purchase_models.dart';
 import '../core/domain/reminder_models.dart';
 import '../core/domain/stock_quantity.dart';
+import '../core/profiles/inventory_profile.dart';
 
 abstract final class AppStrings {
   static const appTitle = 'Inventory';
@@ -174,7 +176,157 @@ abstract final class AppStrings {
   static const history = 'Historique';
   static const settings = 'Paramètres';
   static const appearanceSection = 'Apparence';
-  static const remindersPresentationSection = 'Rappels';
+  static const settingsGroupPreferences = 'Préférences';
+  static const settingsGroupData = 'Données';
+  static const settingsGroupAssistance = 'Assistance';
+  static const backupSection = 'Sauvegarde et restauration';
+  static const backupOperationInProgress =
+      'Opération en cours. Attendez sa fin avant de quitter cette page.';
+  static String pendingCorrespondencesCount(int count) =>
+      count == 1 ? '1 élément à relier' : '$count éléments à relier';
+  static const remindersSummaryAllAvailable = 'Tout est disponible';
+  static String remindersSummary({required int essential, required int optional}) {
+    final parts = [
+      if (essential > 0)
+        essential == 1
+            ? '1 point essentiel à vérifier'
+            : '$essential points essentiels à vérifier',
+      if (essential == 0) 'Essentiel disponible',
+      if (optional > 0)
+        optional == 1
+            ? '1 option limitée ou désactivée'
+            : '$optional options limitées ou désactivées',
+    ];
+    if (essential == 0 && optional == 0) return remindersSummaryAllAvailable;
+    return parts.join(' · ');
+  }
+  static const remindersGroupEssential = 'Essentiel';
+  static const remindersGroupPresentation = 'Présentation';
+  static const remindersGroupContext = 'Contexte';
+
+  // Profils (ENV-01) et environnement assisté (ENV-02 à 04).
+  static const profileSection = 'Profil';
+  static const profileDomestic = 'Domestique';
+  static const profileBusiness = 'Entreprise';
+  static String profileLabel(InventoryProfile profile) => switch (profile) {
+    InventoryProfile.domestic => profileDomestic,
+    InventoryProfile.business => profileBusiness,
+  };
+  static String profileDescription(InventoryProfile profile) =>
+      switch (profile) {
+        InventoryProfile.domestic =>
+          'Logement, biens et provisions du foyer.',
+        InventoryProfile.business =>
+          'Locaux, équipements et fournitures de l’entreprise.',
+      };
+  static const profileHelp =
+      'Inventory tient deux inventaires indépendants. Un seul est ouvert à '
+      'la fois ; chacun a ses Biens, son Stock, ses achats, ses Actions, son '
+      'apparence et ses sauvegardes. Les rappels des deux restent actifs et '
+      's’affichent ensemble, chacun avec son profil.';
+  static const profileStructureHelp =
+      'À sa création, chaque inventaire reçoit une seule fois quelques pièces '
+      'et rangements de base, réunis dans un emplacement propre à son usage '
+      '(par exemple Maison ou appartement, avec sa Cuisine, son Réfrigérateur '
+      'et son Garde-manger), et Inventory propose une position quand vous '
+      'ajoutez un objet. Ces éléments proposés restent en italique tant que '
+      'vous ne les avez pas utilisés ou modifiés. Tout est à vous : renommez, '
+      'déplacez ou supprimez librement ; un élément supprimé ne revient pas.';
+  static const profileActive = 'Ouvert';
+  static const profileNotCreated = 'Créé à sa première ouverture.';
+  static const profileOpen = 'Ouvrir';
+  static String profileMarker(InventoryProfile profile) =>
+      'Profil ${profileLabel(profile)}';
+  static const profileFirstUseTitle = 'Quel inventaire commencer ?';
+  static const profileFirstUseHelp =
+      'Inventory tient deux inventaires indépendants. Choisissez celui par '
+      'lequel commencer ; l’autre pourra être ouvert à tout moment depuis '
+      'Paramètres.';
+  static const profileFirstUseConfirm = 'Commencer';
+  static String profileActivated(InventoryProfile profile) =>
+      'Profil ${profileLabel(profile)} ouvert.';
+  static const profileSwitchWorkInProgress =
+      'Terminez ou fermez la saisie en cours avant de changer de profil.';
+  static const profileSwitchBusy = 'Changement de profil déjà en cours.';
+  static String profileMissing(InventoryProfile profile) =>
+      'L’inventaire ${profileLabel(profile)} est introuvable sur cet '
+      'appareil. Aucun inventaire n’a été recréé.';
+  static const profileActivationFailed =
+      'Impossible d’ouvrir ce profil. Le profil précédent reste ouvert.';
+  static const profileStartFailed =
+      'Impossible d’ouvrir l’inventaire. Aucune donnée n’a été modifiée.';
+  static const profileRegistryUnreadable =
+      'La liste des profils de cet appareil est illisible. Aucun inventaire '
+      'n’a été modifié ni recréé. Choisissez l’inventaire à ouvrir.';
+  static String profileOpenOther(InventoryProfile profile) =>
+      'Ouvrir ${profileLabel(profile)}';
+  static String backupProfileScope(InventoryProfile profile) =>
+      'Sauvegarde et restauration concernent l’inventaire '
+      '${profileLabel(profile)} seulement.';
+  static String restoreTargetProfile(InventoryProfile profile) =>
+      'Inventaire remplacé : ${profileLabel(profile)}.';
+  static String restoreOtherUsage(String usages) =>
+      'Cette sauvegarde a été faite pour un autre usage ($usages) : ses '
+      'éléments et son orientation remplaceront ceux de ce profil.';
+  static const contextPersonal = 'Maison ou appartement';
+  static const contextProfessional = 'Travail autonome';
+  static const contextBusiness = 'Entreprise';
+  static const contextOrganization = 'Organisation';
+  static const locationSuggestionsLabel = 'Suggestions';
+  static const unconfirmedNode = '(proposé)';
+  static const environmentStructureError =
+      'Impossible de préparer les structures de base. Réessayez.';
+  static String environmentStructureOutcome({
+    required Map<InventorySpace, int> created,
+    required int adopted,
+    required List<String> ambiguous,
+    int reorganized = 0,
+  }) {
+    final createdIn = [
+      for (final space in const [
+        InventorySpace.goods,
+        InventorySpace.stock,
+        InventorySpace.toBuy,
+      ])
+        if ((created[space] ?? 0) > 0)
+          '${created[space]} dans ${spaceLabel(space)}',
+    ];
+    final total = created.values.fold(0, (sum, count) => sum + count);
+    final parts = <String>[
+      if (total > 0)
+        '${total == 1 ? 'élément de base créé' : 'éléments de base créés'} : '
+            '${createdIn.join(', ')}',
+      if (adopted > 0)
+        adopted == 1
+            ? '1 emplacement existant reconnu'
+            : '$adopted emplacements existants reconnus',
+      if (reorganized > 0)
+        reorganized == 1
+            ? '1 élément de base réorganisé'
+            : '$reorganized éléments de base réorganisés',
+      if (ambiguous.isNotEmpty)
+        'non créé, car ce nom désigne déjà plusieurs éléments ou un élément '
+            'd’une autre nature : ${ambiguous.join(', ')}',
+    ];
+    if (parts.isEmpty) return 'Les éléments de base sont déjà en place.';
+    final text = parts.join(' · ');
+    return '${text[0].toUpperCase()}${text.substring(1)}.';
+  }
+  static String pendingCorrespondences(
+    List<({InventorySpace space, String name})> pending,
+  ) =>
+      'À relier : ${[
+        for (final entry in pending)
+          '${InventoryName.display(entry.name)} dans ${spaceLabel(entry.space)}',
+      ].join(', ')}. Ce nom y désigne déjà plusieurs éléments, un élément '
+      'd’une autre nature ou un autre bien ; renommez ou fusionnez-les pour '
+      'qu’Inventory sache lequel utiliser.';
+  static String spaceLabel(InventorySpace space) => switch (space) {
+    InventorySpace.goods => spaceGoods,
+    InventorySpace.stock => spaceStock,
+    InventorySpace.toBuy => spaceToBuy,
+  };
+  static const remindersPresentationSection = 'Rappels et notifications';
   static const remindersPresentationHelp =
       'Inventory vous indique ici ce qui est disponible pour vous prévenir. '
       'Un réglage favorable n’assure pas que vous verrez ou entendrez chaque '
@@ -221,10 +373,6 @@ abstract final class AppStrings {
   static const remindersCapDndBenefit =
       'Lorsqu’il est actif, le son et la vibration peuvent être réduits ou '
       'bloqués, même si les notifications sont autorisées.';
-  static const remindersCapFsi = 'Alerte plein écran système';
-  static const remindersCapFsiBenefit =
-      'Inventory n’utilise pas cette capacité pour les rappels. Les '
-      'notifications, la bannière persistante et la cloche suffisent.';
   static const remindersCapExact = 'Horaires précis';
   static const remindersCapExactBenefit =
       'Lorsque le téléphone l’autorise, Inventory programme les échéances et '
@@ -364,6 +512,8 @@ abstract final class AppStrings {
   static const targetPrice = 'Prix cible';
   static const paidPrice = 'Prix payé';
   static const purchaseAction = 'Acheté';
+  static const acquireToGoods = 'Acquérir vers Biens';
+  static const acquireToStock = 'Acquérir vers Stock';
   static const purchaseTitle = 'Confirmer l’achat';
   static const purchaseSuccess = 'Achat enregistré.';
   static const purchaseError = 'Impossible d’enregistrer cet achat.';
@@ -471,7 +621,6 @@ abstract final class AppStrings {
   static const creating = 'Création…';
   static const cancel = 'Annuler';
   static const creationSuccess = 'Élément ajouté.';
-  static const dismissMessage = 'Fermer le message';
   static const creationError = 'Impossible d’ajouter cet élément. Réessayez.';
   static const parentUnavailable =
       'Cet emplacement n’est plus disponible. '
@@ -585,6 +734,14 @@ abstract final class AppStrings {
   static const confirmDelete = 'Supprimer définitivement ?';
   static const deleteConfirmation =
       'Cette suppression est définitive. Aucun historique ne sera conservé.';
+  static const confirmDeleteFilledSheetTitle = 'Confirmer la suppression';
+  static const deleteFilledSheetConfirmation =
+      'La fiche de cet élément contient des informations renseignées qui '
+      'seront définitivement perdues.';
+  static const deleteFilledActionConfirmation =
+      'La fiche de cette action contient des informations associées '
+      '(précisions ou rappel) qui seront définitivement perdues.';
+  static const confirmDeleteAction = 'Supprimer définitivement';
   static const delete = 'Supprimer';
   static const deleting = 'Suppression…';
   static const deleteSuccess = 'Fiche supprimée définitivement.';
@@ -859,6 +1016,13 @@ abstract final class AppStrings {
   static const helpBackupTitle = 'Sauvegarde';
   static const helpBackupBody =
       'Dans Paramètres : exportez un fichier .invbackup, puis conservez-le '
-      'hors de l’application. La restauration remplace tout l’inventaire '
-      'local (pas de fusion).';
+      'hors de l’application. La sauvegarde et la restauration portent sur '
+      'le profil actif ; la restauration remplace tout son inventaire '
+      '(pas de fusion).';
+  static const helpProfilesTitle = 'Profils';
+  static const helpProfilesBody =
+      'Deux inventaires indépendants : Domestique et Entreprise. Le profil '
+      'actif est indiqué sous le titre ; changez-le dans Paramètres › Profil. '
+      'La cloche réunit les rappels des deux profils : Consulter ouvre le '
+      'profil du rappel.';
 }

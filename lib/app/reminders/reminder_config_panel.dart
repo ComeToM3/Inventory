@@ -178,7 +178,7 @@ class ReminderConfigPanelState extends State<ReminderConfigPanel> {
                 Icon(
                   Icons.notifications_outlined,
                   size: 16,
-                  color: InventoryColors.petroleum,
+                  color: InventoryColors.accent,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -350,7 +350,7 @@ class _SnoozePresetChip extends StatelessWidget {
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: enabled
-                  ? InventoryColors.petroleumDark
+                  ? InventoryColors.strong
                   : InventoryColors.mutedText,
             ),
           ),
