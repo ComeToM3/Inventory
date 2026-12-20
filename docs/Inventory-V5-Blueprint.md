@@ -96,7 +96,7 @@ Analyse n'est ni une condition d'utilisation des autres espaces ni un inventaire
 - **Terminaison (R2 clos).** « Terminer » fait passer un élément immatériel dans l'historique d'Analyse, avec ses acquisitions et justificatifs.
 - **Reprise.** Les acquisitions établies sont reprises séparément, avec leur provenance, sans fusion présumée ni double comptage.
 
-La conception fonctionnelle est close par [`rapport-v5/v5-ref-06-c1-harmonisation-structurelle-analyse-publication.md`](rapport-v5/v5-ref-06-c1-harmonisation-structurelle-analyse-publication.md), sans arbitrage résiduel. La conception technique reste subordonnée à la clôture de 4.1. Les conceptions antérieures sont conservées comme traces :
+La conception fonctionnelle est close par [`rapport-v5/v5-ref-06-c1-harmonisation-structurelle-analyse-publication.md`](rapport-v5/v5-ref-06-c1-harmonisation-structurelle-analyse-publication.md), sans arbitrage résiduel. La conception technique est établie par [`rapport-v5/v5-ref-07-conception-technique-analyse.md`](rapport-v5/v5-ref-07-conception-technique-analyse.md) ; l'implémentation reste soumise à mandat. Les conceptions antérieures sont conservées comme traces :
 - [V5-REF-05](rapport-v5/v5-ref-05-conception-fonctionnelle-cinquieme-espace.md) ;
 - [V5-REF-05-C1](rapport-v5/v5-ref-05-c1-consolidation-analyse-parcours-documentaires.md) ;
 - [V5-REF-05-C2](rapport-v5/v5-ref-05-c2-arbitrages-finaux-cloture-conception-analyse.md).
@@ -366,7 +366,8 @@ Le contexte de cuisine collective constitue un autre terrain d'observation possi
 | Tolérance sur les écarts financiers mineurs | Hypothèse expérimentale (0,01 $ à 0,20 $) ; aucun seuil retenu avant qualification |
 | Répartition CPU, GPU et mémoire ; moteur, modèle, architecture | Non fixés ; capacités mesurées sous Windows seulement (V5-REF-03) |
 | Traitement asynchrone et notification | Principe directeur ; mécanismes non définis |
-| Conception fonctionnelle d'Analyse | **Close** par V5-REF-06-C1, sans arbitrage résiduel ; conception technique subordonnée à la clôture de 4.1. Consultation interne, navigation, notifications et écran de réception : propositions ergonomiques à qualifier. Stockage, migration et sauvegarde : conception technique |
+| Conception fonctionnelle d'Analyse | **Close** par V5-REF-06-C1, sans arbitrage résiduel. Consultation interne, navigation, notifications et écran de réception : propositions ergonomiques à qualifier |
+| Conception technique d'Analyse | **Établie** par V5-REF-07, prête sous réserves techniques identifiées (RT1 à RT3). Elle couvre l'espace SQL `analysis` dans `nodes`, les biens projetés par calcul, les tables d'acquisition, le patrimoine documentaire partagé, la migration (schéma 26), la reprise, la sauvegarde (données 11), la réception Android et les étapes E0 à E8. La clôture administrative de 4.1 n'est plus un préalable ; seul le versionnement des modifications 4.1 de persistance précède E1. Aucune implémentation sans mandat |
 
 ## 12. Préparation de la conception V5
 
